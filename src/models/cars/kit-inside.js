@@ -71,8 +71,9 @@ export function engineBay(k, shape) {
       k.cyl(0.075, 0.062, 0.03, 0x4a5058, (X + Wr) / 2 + 0.005, ys + 0.015, s.ax, 'y', 10, 0.008);      // strut tower
       k.with({ surf: 'chrome' }, () => k.cyl(0.02, 0.02, 0.02, COL.chrome, (X + Wr) / 2 + 0.005, ys + 0.038, s.ax, 'y', 6));
     });
-    q([-Wr, y0, zr], [-Wr, lid(Wr, zr), zr], [Wr, lid(Wr, zr), zr], [Wr, y0, zr], tub);                 // firewall
-    q([Wf, y0, zf], [Wf, lid(Wf, zf), zf], [-Wf, lid(Wf, zf), zf], [-Wf, y0, zf], tub);
+    // firewall and front wall: narrow between the wheel wells, wide above them
+    q([-X, y0, zr], [-X, ys, zr], [X, ys, zr], [X, y0, zr], tub); q([-Wr, ys, zr], [-Wr, lid(Wr, zr), zr], [Wr, lid(Wr, zr), zr], [Wr, ys, zr], tub);
+    q([X, y0, zf], [X, ys, zf], [-X, ys, zf], [-X, y0, zf], tub); q([Wf, ys, zf], [Wf, lid(Wf, zf), zf], [-Wf, lid(Wf, zf), zf], [-Wf, ys, zf], tub);
     // engine: block, ribbed cam cover, air filter, intake runners, belt side
     const [ex, ez] = B.engine, t = ys + 0.008;
     k.box(0.36, 0.2, 0.34, 0x6d757d, ex, t - 0.16, ez, 0.02);

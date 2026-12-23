@@ -14,7 +14,7 @@ import { Kit, role, lerp, lerp3, clamp, smooth } from './kit-mesh.js';
 import { curve, Outline } from './kit-curve.js';
 
 export const TREAD = 0.0135;      // tread blocks stand this far proud of the tyre radius
-export const ARCH_GAP = 0.03;     // air between the tread and the arch
+export const ARCH_GAP = 0.04;     // air between the tread and the arch (the springs use most of it, see kit-motion.js)
 export const WELL = 0x15181c;
 export const SEAM = role('paint', 0.34);
 const LIP = 0.045;                // the arch / sill edge turns in this far

@@ -4,7 +4,7 @@ import { role } from '../kit-mesh.js';
 import { SEAM } from '../kit-body.js';
 import { inside, engineBay } from '../kit-inside.js';
 import * as F from '../kit-parts.js';
-const { COL, GLASS } = F;
+const { COL, GLASS } = F, TAIL = role(COL.tail).id;
 
 const DOOR = [0.40, -0.12, -0.50];       // front edge of the front door, B-pillar, rear edge of the rear door
 
@@ -79,6 +79,9 @@ export default {
   door: { hinge: [0.655, 0.408], open: 1.12, stand: [1.12, -0.12] },
   inside: { floor: 0.27, x: 0.6, z0: 0.44, z1: -0.78, seat: [0.275, 0.45, -0.06], rearSeat: -0.6, col: 0x9a6a48, wheelAt: [0.275, 0.74, 0.2] },
   bay: { floor: 0.31, shelf: 0.594, x: 0.325, battery: [0.2, 0.62, 0.99], engine: [-0.04, 0.8] },
+  pipe: [-0.4, 0.2, -1.36],
+  damage: { hood: [0, 0.86], roof: [0, -0.28], deck: [0.12, -1.07], doors: 0.52 },
+  glints: [[0.42, 1.2, -0.02], [-0.42, 1.2, -0.5], [0.1, 1.24, -0.25], [0.55, 0.74, 1.0], [-0.55, 0.74, 0.8], [0.6, 0.76, -1.1], [-0.74, 0.6, 0.2], [0.74, 0.6, -0.4], [0, 0.66, 1.28], [-0.3, 0.78, -1.2]],
   smoke: { y: 0.7, z: 0.86 }, sump: 0.96,
   build(k, shape) {
     shape.buildWall(k, this.wall).buildCabin(k, this.cab).buildCowl(k);
@@ -86,6 +89,23 @@ export default {
     shape.buildPanel(k, this.trunk, { nx: 6, nz: 2 });
     shape.buildDoorInside(k);
     inside(k, shape); engineBay(k, shape);
+  },
+  // ---- lamps that light up: each fills its own small mesh
+  lamps: {
+    brake: (k, on) => k.mirror(() => { on.decal(k, 'rear', [[0.365, 0.37], [0.62, 0.37], [0.62, 0.57], [0.365, 0.57]], { col: 0xff4a3d, surf: 'glow', off: 0.006, filter: (t) => t.surf === 'lens' && t.r[0] === TAIL }); }),
+    reverse: (k, on) => k.mirror(() => F.chip(k, on.hit('rear', 0.41, 0.46), 0.075, 0.085, 0xffffff, { depth: 0.012 })),
+    hazard: (k, on) => k.mirror(() => {
+      const A = 0xffb02e;
+      F.chip(k, on.hit('front', 0.565, 0.455), 0.066, 0.115, A, { depth: 0.012 }); F.chip(k, on.hit('rear', 0.575, 0.5), 0.075, 0.085, A, { depth: 0.012 });
+      F.chip(k, on.hit('top', 0.675, 0.315), 0.085, 0.05, A, { depth: 0.012 });      // repeater on the mirror: this one reads from above
+    }),
+  },
+  // the driver as seen through the (opaque) windows: hair, face, shoulders cut into the glass
+  driver(k, on) {
+    const glass = { surf: 'glass', filter: (t) => t.surf === 'glass', face: 0.05 }, egg = (u, v, a, b) => Array.from({ length: 10 }, (_, i) => [u + Math.cos(i * 0.6283) * a, v + Math.sin(i * 0.6283) * b]);
+    const cut = (dir, poly, col, off) => on.decal(k, dir, poly, { ...glass, col: role(col, 0.8, 0.25, GLASS.mid), off });
+    const at = (dir, u, y, w) => { cut(dir, [[u - w, 0.7], [u + w, 0.7], [u + w * 0.8, y - 0.09], [u - w * 0.8, y - 0.09]], 'shirt', 0.0085); cut(dir, egg(u, y + 0.012, 0.088, 0.1), 'hair', 0.0125); cut(dir, egg(dir === 'left' ? u + 0.02 : u, y - 0.012, 0.075, 0.078), dir === 'rear' ? 'hair' : 'skin', 0.0165); };
+    at('front', 0.255, 0.955, 0.17); at('left', 0.0, 0.965, 0.13); at('rear', 0.255, 0.955, 0.17);
   },
   // ---- fittings, placed on the finished shell
   details(k, shape, on) {
