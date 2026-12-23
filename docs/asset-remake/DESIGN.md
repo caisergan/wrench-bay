@@ -1,4 +1,4 @@
-# Asset remake: every vehicle, every person, every animation, from scratch
+# Asset remake: everything you see, from scratch
 
 Started 2026-12-24 at the user's request. Branch: `asset-remake` (from `origin/dev` 407b559). The lead (orchestrator)
 designs, reviews and integrates; Opus 5.6 agents build. Work log: `docs/asset-remake/` (README = status).
@@ -10,7 +10,12 @@ a sine wave on whole limbs. People get into cars by shrinking into them. We repl
 - **People**: the player, all staff, customers, VIPs, pedestrians (`characters.js`), and the tools they hold.
 - **Animation**: people (skeleton + clips), vehicles (suspension, steering, doors, lights), and how gameplay uses them.
 
-Out of scope: buildings, streets, props, stations, UI, sounds, balance, gameplay rules. Do not restyle them.
+- **World** (added 2026-12-24, user: "onları da istiyorum"): buildings, streets, ground, terrain, harbour, plants, street
+  furniture, stations, lifts, parts, cash, pads and mats, effects.
+- **UI** (added the same day): HUD, labels, panels, boards, icons, title screen, touch feedback.
+
+Out of scope: sounds, balance, gameplay rules, the layout of the map (positions, sizes, collision boxes) and what each UI
+control does.
 "From scratch" means new geometry and new motion, not tweaked numbers in the old builders. Old code is a reference for the
 API and for what every state means, never a source of shapes.
 
@@ -22,6 +27,12 @@ The world is a chunky toy diorama. Cars are its die-cast models, people its viny
   paint (cheap shared reflection), satin rubber, bright chrome. Each type is recognisable by silhouette alone.
 - **People**: about 1.5 m, big rounded head (about 1/3 of the height), soft tapered body, real knees and elbows, mitten
   hands with a thumb, chunky shoes. Simple face: eyes, brows, cheeks, small mouth. Role readable by silhouette and colour.
+- **World**: the diorama they stand in. Same soft toy language: big forms with rounded edges, crafted details, warm light.
+  Seen from 29 m up, **roofs and floors are the facades**: tiles, skylights, vents, parapets, awnings and paving carry the look.
+  Plants are soft rounded clumps, not cubes. Shading is baked into the vertex colours (darker towards the ground, under eaves
+  and in corners), so it costs nothing at run time. Calm surfaces: less noise and fewer stains than today, so cars and people
+  stand out. Cars and people stay the most saturated and glossiest things on screen.
+- **UI**: see section 6.
 - **Palette** stays: `PALETTE` in `src/config.js`, `CAR_COLORS`, `VIP_COLORS`. The player stays the brightest thing in the
   garage (coral overalls, mustard cap).
 - **Original designs only**: no real brand, badge, model or livery, and no lookalike of one.
@@ -51,6 +62,7 @@ clear motion beats small detail. Judge every model twice: close up, and at the r
   | Person | 1,500 or less | 1 (today 5), +1 per tool in hand | 800 or less |
   | Tow truck | 7,000 or less | 13 or fewer (as today) | 3,000 or less |
   | Traffic vehicle | 5,000 or less | today's count or fewer | 2,000 or less |
+  | World, any one view | 1.5x today's or less | today's count or fewer | today's count or fewer |
 
   Parts that only move sometimes (doors) are separate meshes only while they move; at rest they are in the merged body.
 - **The public API stays backward compatible.** Every function and method gameplay calls today keeps its name, arguments and
@@ -86,11 +98,32 @@ thighs x = +/-0.11. `carryAnchor` stays at (0, 0.95, 0.4) with its own light swa
 **Left and right are anatomical**: a person faces +z, so the right hand is at local **-x**. (Today's code has them swapped:
 its `armR` at +x is really the left arm.) Tools go in the real right hand.
 
-## 6. Order of work
-1. **Pilot**: `lab` (test bench and checks), `cars` (kit + sedan + sports), `people` (rig + kit + player, mechanic,
-   customers with every existing pose). The user sees pictures of the pilot before the style goes to everything else.
-2. **Roll-out**: the other garage types and all town states; town cars; club cars and classics; tow truck, traffic, ferry;
-   all looks and outfits; the full clip set.
-3. **Wiring**: gameplay uses the new motion (doors and getting in / out instead of shrinking, real stride speed, phone and
+## 6. World and UI contracts
+**World.** Every factory in `src/models/index.js` keeps its name, arguments, returned methods and footprint. `townSolids()`,
+`plotSolids()` and every solid in `userData` return the same boxes as today: walking and driving must not change. Nothing new may
+stand where the player, staff, customers or cars walk, stop or are read from the camera. Positions come from `config.js` /
+`config.town.js` only, and each building is built in its own local frame, so it can move if the map ever changes.
+Signs are drawn text (font Fredoka). Ground textures keep real scale and show no visible tiling.
+
+**UI.** Same language as the toys: chunky, tactile, warm; navy, cream, coral, mustard, teal; font Fredoka. From scratch means a
+real visual system (type scale, spacing, depth, states, motion) and a redrawn icon family, instead of today's
+identical cream cards with navy outlines everywhere. Pictures of things (cars, parts, staff, buildings) should be renders of the
+new models, so menu and world match. What the user already decided stays:
+- buying is a hold on the key (0.65 s), never a tap; pictures in cards stay still; the card colour shows "can afford";
+- world tags show icon and count from afar, the name only within about 3.5 m;
+- a purchase gets a big feedback moment; there is no UI for earnings made while away from a place;
+- see-through bubbles over the player, at most 3 edge pointers, safe areas, one-thumb play.
+Touch targets at least 44 px. Text at least 11 px and readable on the bright world. Animate transform and opacity only.
+
+## 7. Order of work
+1. **Pilots**: `lab` (test bench and checks); `cars` (kit, sedan, sports); `people` (rig, kit, player, mechanic, customers with
+   every existing pose); then `world` (kit, garage hall and forecourt, lift, two stations) and `ui` (visual system, HUD, one panel, title).
+   The user sees each pilot before its style goes to everything else.
+2. **Roll-out**: the other garage cars and all town states; town cars; club cars and classics; tow truck, traffic, ferry; the
+   full clip set; the rest of the garage; home-block buildings; Main Street buildings; all panels and icons.
+3. **Streets, terrain, harbour last**: an older proposal for a new map layout (branch `map-redesign`) is still undecided. Until
+   the user says otherwise the layout stays as it is.
+4. **Wiring**: gameplay uses the new motion (doors and getting in / out instead of shrinking, real stride speed, phone and
    radio as activities, repair poses that fit the job, moods). Timings of the core loop may not get slower.
-4. **Finish**: performance on the iPhone build, old code removed, contracts updated, icon and splash if the user wants them.
+5. **Finish**: performance on the iPhone build (cached static shadows and instancing, see `docs/performance.md`), old code
+   removed, contracts updated, app icon and splash if the user wants them.

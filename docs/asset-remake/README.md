@@ -8,11 +8,27 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `lab`: test bench and checks | Opus 5.6, high | running (2026-12-24) |
 | `cars` 1: kit, sedan, sports | Opus 5.6, xhigh | running (2026-12-24) |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | running (2026-12-24) |
-| **Checkpoint**: the user looks at the pilot | | |
+| `world` 1: kit, garage hall, forecourt, lift, two stations | Opus 5.6, xhigh | next free slot |
+| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | after `world` 1 starts |
+| **Checkpoints**: the user looks at each pilot | | |
 | `cars` 2: town states, compact, pickup, van | Opus 5.6, xhigh | |
 | `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | |
 | `cars-club`: supercar, limo, classic, gsuv + 6 classics with restore stages | Opus 5.6, high | |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | |
 | `people` 2: full clip set | Opus 5.6, xhigh | |
+| `world` 2: the other stations, parts, pads, mats, patio, garage extras, fx | Opus 5.6, high | |
+| `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | |
+| `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | |
+| `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | waits for the map decision |
+| `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
+
+At most 3 agents at once (the machine is shared and the disk is nearly full).
+
+## Open questions for the user
+- Pilot style: cars and people, then world, then UI.
+- Map layout: keep today's (default) or first decide on the `map-redesign` proposals A (bay) / B (compact)? Only
+  `world-streets` waits for this.
+- The VIP club models (`createVipHall` and friends in `buildings-home.js`) are still empty stubs with no gameplay. Not in this
+  remake unless the user asks.
