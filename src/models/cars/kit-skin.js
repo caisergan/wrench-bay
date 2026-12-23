@@ -12,6 +12,9 @@ const DIR = {
   front: { a: 0, b: 1, n: 2, s: 1 }, rear: { a: 0, b: 1, n: 2, s: -1 },
 };
 
+/** A decal cut on the left side inside kit.mirror also makes its twin on the right: there it belongs to the right door. */
+const partOf = (kit, t) => (!kit.flip ? t.part : t.part === 'doorL' ? 'doorR' : t.part === 'doorR' ? 'doorL' : t.part);
+
 export class Sampler {
   /** tris: Skin.tris (with normals). filter(t): which triangles count (default: all). */
   constructor(tris, filter = null) {
@@ -81,7 +84,7 @@ export class Sampler {
         const l = Math.hypot(...w.n) || 1, nn = w.n.map((e) => e / l), p = w.p.map((e, m) => e + nn[m] * off);
         return { p, n: o.bend ? o.bend(p, nn, w.p[a], w.p[b]) : nn };
       });
-      kit.with({ part: t.part, surf: o.surf ?? 'paint' }, () => {
+      kit.with({ part: partOf(kit, t), surf: o.surf ?? 'paint' }, () => {
         for (let i = 1; i + 1 < V.length; i++) kit.tri(V[0].p, V[i].p, V[i + 1].p, o.col, [V[0].n, V[i].n, V[i + 1].n]);
       });
     }
@@ -93,7 +96,7 @@ export class Sampler {
     for (const t of this.tris) {
       if (filter && !filter(t)) continue;
       const P = t.p.map((p, i) => p.map((e, m) => e + t.n[i][m] * off));
-      kit.with({ part: t.part, surf }, () => kit.tri(P[0], P[1], P[2], typeof col === 'function' ? [0, 1, 2].map((i) => col(t, i)) : col, t.n));
+      kit.with({ part: partOf(kit, t), surf }, () => kit.tri(P[0], P[1], P[2], typeof col === 'function' ? [0, 1, 2].map((i) => col(t, i)) : col, t.n));
     }
     return this;
   }

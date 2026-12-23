@@ -31,7 +31,7 @@ export default {
   rows: [[0, 0, 0], [0.16, 0.2, 0.2], [0.42, 0.46, 0.44], [0.75, 0.94, 0.9], [1, 1, 1]],
   front: [0, 0.16, 0.31, 0.35, 0.45, 0.54], side: [1.2, 0.2, -0.3, -1.2], rear: [0, 0.17, 0.31, 0.35, 0.46, 0.55],
   seams: [{ name: 'a', z: DOOR[0] }, { name: 'b', z: DOOR[1] }, { name: 'c', z: DOOR[2] }],
-  wellF: 0.335, wellR: 0.44, archSeg: 8,
+  wellF: 0.315, wellR: 0.44, archSeg: 7,
   hood: { z0: 0.53, z1: 1.13, bow0: 0.09, bow1: 0.085, w0: 0.56, w1: 0.48, corner: 0.5 },
   trunk: { z0: -1.16, z1: -0.955, bow0: -0.075, bow1: -0.055, w0: 0.5, w1: 0.55, corner: 0.52 },
   cabin: {
@@ -77,8 +77,8 @@ export default {
   belt: 0.7,
   // ---- what is behind the panels: only drawn while a door or the hood is open
   door: { hinge: [0.655, 0.408], open: 1.12, stand: [1.12, -0.12] },
-  inside: { floor: 0.27, x: 0.6, z0: 0.44, z1: -0.78, seat: [0.275, 0.45, -0.06], rearSeat: -0.6, col: 0x9a6a48, wheelAt: [0.275, 0.74, 0.2] },
-  bay: { floor: 0.31, shelf: 0.594, x: 0.325, battery: [0.2, 0.62, 0.99], engine: [-0.04, 0.8] },
+  inside: { floor: 0.27, x: 0.6, z0: 0.44, z1: -0.53, seat: [0.275, 0.45, -0.02], rearSeat: -0.43, col: 0x9a6a48, wheelAt: [0.275, 0.74, 0.2] },
+  bay: { floor: 0.31, shelf: 0.594, x: 0.303, battery: [0.2, 0.62, 0.99], engine: [-0.04, 0.8] },
   pipe: [-0.4, 0.2, -1.36],
   damage: { hood: [0, 0.86], roof: [0, -0.28], deck: [0.12, -1.07], doors: 0.52 },
   glints: [[0.42, 1.2, -0.02], [-0.42, 1.2, -0.5], [0.1, 1.24, -0.25], [0.55, 0.74, 1.0], [-0.55, 0.74, 0.8], [0.6, 0.76, -1.1], [-0.74, 0.6, 0.2], [0.74, 0.6, -0.4], [0, 0.66, 1.28], [-0.3, 0.78, -1.2]],

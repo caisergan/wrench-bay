@@ -83,7 +83,7 @@ export class Shape {
     };
     const ins = (l) => curve(l), I = { side: ins(s.inset.side), front: ins(s.inset.front ?? s.inset.side), rear: ins(s.inset.rear ?? s.inset.side) };
     this.inset = (h, wf, wr) => I.side(h) * (1 - wf - wr) + I.front(h) * wf + I.rear(h) * wr;
-    this.arches = [[s.ax, s.rf ?? s.r, s.wellF], [s.axR, s.r, s.wellR]].map(([z, r, xi], i) => ({ z, cy: r, R: r + TREAD + ARCH_GAP, xi, front: i === 0 }));
+    this.arches = [[s.ax, s.rf ?? s.r, s.wellF, (s.wxf ?? s.wx) - (s.wrf ?? s.wr) / 2], [s.axR, s.r, s.wellR, s.wx - s.wr / 2]].map(([z, r, xi, xm], i) => ({ xm: xm - 0.02, z, cy: r, R: r + TREAD + ARCH_GAP, xi, front: i === 0 }));
     this._columns();
     if (s.cabin) this._cabin();
   }
@@ -140,7 +140,8 @@ export class Shape {
       };
       c.at = at;
       const y0 = c.bottom ?? base, o = at(y0);
-      const pts = [[Math.max(0, o[0] - p.nx * LIP), y0 + (c.bottom ? 0 : 0.004), o[2] - p.nz * LIP]];
+      // the lip: arches turn in straight towards the wheel (at a rounded corner the normal would point into the tyre)
+      const pts = [c.arch ? [o[0] - (s.lip ?? LIP), y0, o[2]] : [Math.max(0, o[0] - p.nx * LIP), y0 + 0.004, o[2] - p.nz * LIP]];
       for (const fr of f) pts.push(at(lerp(y0, yt, Array.isArray(fr) ? fr[0] * (1 - c.wf - c.wr) + fr[1] * c.wf + fr[2] * c.wr : fr)));
       for (const a of [Math.PI / 4, Math.PI / 2]) {
         const i = iTop + rho * (1 - Math.cos(a));
@@ -232,9 +233,14 @@ export class Shape {
       for (let c = 0; c + 1 < this.cols.length; c++) {
         const a = this.cols[c], b = this.cols[c + 1];
         if (!a.arch || a.arch !== b.arch) continue;
-        const p = a.pts[0], q = b.pts[0], xi = a.arch.xi;
-        kit.quad([xi, p[1], p[2]], [xi, q[1], q[2]], q, p, WELL);
-        kit.quad([xi, a.base, p[2]], [xi, b.base, q[2]], [xi, q[1], q[2]], [xi, p[1], p[2]], WELL);
+        const p = a.pts[0], q = b.pts[0], xi = a.arch.xi, xm = a.arch.xm;
+        // under a hood that is lower than the wheels the tunnel's roof slopes down towards the middle of the car
+        const cap = (o) => Math.min(o[1], this.lid(xi, o[2]) - 0.05), yp = cap(p), yq = cap(q);
+        if (yp < p[1] || yq < q[1]) {
+          kit.quad([xm, p[1], p[2]], [xm, q[1], q[2]], q, p, WELL);
+          kit.quad([xi, yp, p[2]], [xi, yq, q[2]], [xm, q[1], q[2]], [xm, p[1], p[2]], WELL);
+        } else kit.quad([xi, p[1], p[2]], [xi, q[1], q[2]], q, p, WELL);
+        kit.quad([xi, a.base, p[2]], [xi, b.base, q[2]], [xi, yq, q[2]], [xi, yp, p[2]], WELL);
       }
     }));
     // floor pan

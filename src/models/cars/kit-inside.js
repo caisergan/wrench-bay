@@ -20,6 +20,7 @@ export function inside(k, shape) {
     q([X, y0, z0], [X, y0, z1], [-X, y0, z1], [-X, y0, z0], W2);                                       // floor (seen from above)
     q([-Xf, y0, Zf], [-Xf, belt, Zf], [Xf, belt, Zf], [Xf, y0, Zf], W2);                                   // firewall
     q([X, y0, z1], [X, belt, z1], [-X, belt, z1], [-X, y0, z1], W);                                    // behind the bench
+    q([X, belt, z1], rwB, m(rwB), [-X, belt, z1], W2);                                                 // parcel shelf over the wheels
     q(m(wsB), m(wsT), wsT, wsB, sky);                                // windshield from inside
     q(rwB, rwT, m(rwT), m(rwB), sky);                                // rear window from inside
     q(wsT, m(wsT), m(rwT), rwT, 0xb9b2a4);                             // headliner
@@ -31,7 +32,7 @@ export function inside(k, shape) {
       k.box(w * 0.7, 0.1, 0.34, W2, x, y - 0.18, z);
     };
     k.mirror(() => seat(I.seat[0], I.seat[2], 0.4));
-    if (I.rearSeat != null) { k.box(1.06, 0.14, 0.3, C, 0, I.seat[1] - 0.05, I.rearSeat + 0.1, 0.03); k.box(1.06, 0.42, 0.1, C, 0, I.seat[1] + 0.16, I.rearSeat - 0.1, 0.03); }
+    if (I.rearSeat != null) { k.box(1.06, 0.14, 0.2, C, 0, I.seat[1] - 0.05, I.rearSeat + 0.06, 0.03); k.box(1.06, 0.4, 0.08, C, 0, I.seat[1] + 0.15, I.rearSeat - 0.05, 0.03); }
     k.box(0.13, 0.12, 0.6, W, 0, y0 + 0.1, I.seat[2] + 0.1, 0.02);                                     // tunnel, gear lever
     k.tube([[0, y0 + 0.15, I.seat[2] + 0.22], [0, y0 + 0.3, I.seat[2] + 0.18]], 0.014, COL.chrome, 5);
     k.box(Xf * 2 - 0.02, 0.16, 0.18, W, 0, belt - 0.045, Zf - 0.09, 0.035);                                      // dash
@@ -70,10 +71,10 @@ export function engineBay(k, shape) {
     q([X, y0, zf], [X, y0, zr], [-X, y0, zr], [-X, y0, zf], 0x15181c);
     k.mirror(() => {
       q([X, y0, zf], [X, ys, zf], [X, ys, zr], [X, y0, zr], tub);                                       // side of the wheel well
-      q([X, ys, zf], [Wf, ys, zf], [Wr, ys, zr], [X, ys, zr], fender);                                  // inner fender
-      q([Wf, ys, zf], [Wf, lid(Wf, zf), zf], [Wr, lid(Wr, zr), zr], [Wr, ys, zr], fender);
-      k.cyl(0.075, 0.062, 0.03, 0x4a5058, (X + Wr) / 2 + 0.005, ys + 0.015, s.ax, 'y', 10, 0.008);      // strut tower
-      k.with({ surf: 'chrome' }, () => k.cyl(0.02, 0.02, 0.02, COL.chrome, (X + Wr) / 2 + 0.005, ys + 0.038, s.ax, 'y', 6));
+      if (B.slope) q([X, ys, zf], [Wf, lid(Wf, zf), zf], [Wr, lid(Wr, zr), zr], [X, ys, zr], fender);    // inner fender
+      else { q([X, ys, zf], [Wf, ys, zf], [Wr, ys, zr], [X, ys, zr], fender); q([Wf, ys, zf], [Wf, lid(Wf, zf), zf], [Wr, lid(Wr, zr), zr], [Wr, ys, zr], fender); }
+      if (!B.slope) k.cyl(0.075, 0.062, 0.03, 0x4a5058, (X + Wr) / 2 + 0.005, ys + 0.015, s.ax, 'y', 10, 0.008);      // strut tower
+      if (!B.slope) k.with({ surf: 'chrome' }, () => k.cyl(0.02, 0.02, 0.02, COL.chrome, (X + Wr) / 2 + 0.005, ys + 0.038, s.ax, 'y', 6));
     });
     // firewall and front wall: narrow between the wheel wells, wide above them
     q([-X, y0, zr], [-X, ys, zr], [X, ys, zr], [X, y0, zr], tub); q([-Wr, ys, zr], [-Wr, lid(Wr, zr), zr], [Wr, lid(Wr, zr), zr], [Wr, ys, zr], tub);
@@ -102,6 +103,7 @@ export function engineBay(k, shape) {
     k.with({ surf: 'paint' }, () => k.box(0.045, 0.02, 0.05, 0xd23b32, bx - 0.068, by + 0.018, bz + 0.03, 0.006));
     k.tube([[bx - 0.068, by + 0.018, bz], [bx - 0.12, by + 0.004, bz - 0.1], [ex + 0.17, t - 0.06, ez + 0.1]], 0.011, 0xd23b32, 5);
     k.tube([[bx + 0.068, by + 0.01, bz], [bx + 0.09, by - 0.01, bz - 0.11], [X - 0.01, ys - 0.05, bz - 0.16]], 0.011, 0x15181c, 5);
+    if (B.slope) { k.tube([[-X, ys + 0.03, s.ax], [0, ys + 0.055, s.ax - 0.02], [X, ys + 0.03, s.ax]], 0.014, 0xd23b32, 5); return; }   // strut brace; no room for the rest
     // washer bottle with a blue cap, coolant tank, fuse box
     k.with({ surf: 'lens' }, () => k.box(0.11, 0.05, 0.12, 0xe8edf0, -(X + Wf) / 2 - 0.004, ys + 0.022, zf - 0.09, 0.012));
     k.cyl(0.026, 0.026, 0.016, 0x3f8fd6, -(X + Wf) / 2 - 0.004, ys + 0.053, zf - 0.075, 'y', 8, 0.004);
