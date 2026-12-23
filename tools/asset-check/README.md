@@ -58,5 +58,7 @@ props: {
   `gloss=0..1` or four values, `restore=0..3`, `sweep=0.5`, `y=0.9` (on a lift), `door=L|R|LR`, `driver=f26b5b`, `drive=straight|eight|reverse`, `v`
 - People: `pose=working+carrying`, `carry=4`, `walk=2.4` (m/s, 0.5 m floor squares), `path=line|circle|stop`, `act`, `play`, `mood`, `look=60`
 - Vehicles: `drive`, `v`, `boom`, `beacon`, `doors`, `ramp`
+- **Known quirk**: in a tab just opened in the Search browser, `ab=1` stays empty on the first load. Load the page again (`navigate` to
+  the same URL) and it works. Cause not found: frames run and repeating the `ready` message does not help.
 - `ab=1`: before | after. The left half is the old game's own copy of this page on port 5209 (`old=http://...` for another server),
   fed with the same state and clock. After changing lab files run `node tools/asset-check/sync-baseline.mjs` to copy them there.
