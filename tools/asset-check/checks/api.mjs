@@ -78,13 +78,9 @@ function carContract(ctx) {
       const snap = () => { d.group.updateMatrixWorld(true); return boxOf(parts(d.group).filter((p) => !p.mesh.isSkinnedMesh)); };
       const b0 = snap();
       d.api.setDoor(k, true);
-      let steps = 0, last = -1;
-      for (; steps < 60; steps++) {
-        d.update(1 / 60, 0);
-        const b = snap(), w = sx > 0 ? b.max[0] : -b.min[0];
-        if (steps > 3 && Math.abs(w - last) < 1e-5) break;
-        last = w;
-      }
+      const widths = [];
+      for (let i = 0; i < 45; i++) { d.update(1 / 60, 0); const b = snap(); widths.push(sx > 0 ? b.max[0] : -b.min[0]); }
+      const end = widths[44], steps = widths.findIndex((w) => Math.abs(w - end) < 0.01);
       const b1 = snap(), out = sx > 0 ? b1.max[0] - b0.max[0] : b0.min[0] - b1.min[0], wrong = sx > 0 ? b0.min[0] - b1.min[0] : b1.max[0] - b0.max[0];
       if (wrong > 0.1) ctx.fail(`setDoor('${k}', true) opens the door on the wrong side: left is local +x`);
       else if (out < 0.1) ctx.warn(`setDoor('${k}', true) moves nothing outwards (fine only for a car without that door)`);

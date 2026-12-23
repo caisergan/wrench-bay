@@ -124,8 +124,10 @@ export function boxOf(partList) {
 
 /**
  * Parts that are effects, not body: while the model stands still for `secs` they blink, fly, swell or spin (smoke puffs,
- * sparkles, zaps, beacons). Advances the model. Returns a Set of 'uuid|instance'.
+ * sparkles, zaps, beacons). Nothing longer than half a metre is an effect: a body that trembles must not hide here.
+ * Advances the model. Returns a Set of 'uuid|instance'.
  */
+const FX_SIZE = 0.5;
 export function effectParts(asset, secs = 1.6) {
   const seen = new Map(), fx = new Set(), N = Math.round(secs * 30);
   for (let f = 0; f <= N; f++) {
@@ -133,7 +135,7 @@ export function effectParts(asset, secs = 1.6) {
     asset.group.updateMatrixWorld(true);
     const now = new Set();
     for (const p of parts(asset.group)) {
-      if (p.mesh.isSkinnedMesh) continue;
+      if (p.mesh.isSkinnedMesh || sizeOf(p.mesh) > FX_SIZE) continue;
       const k = keyOf(p), e = Array.from(partMatrix(p.mesh, p.instance)), a = seen.get(k);
       now.add(k);
       if (!a) { seen.set(k, e); if (f) fx.add(k); continue; }
@@ -144,5 +146,11 @@ export function effectParts(asset, secs = 1.6) {
     for (const k of seen.keys()) if (!now.has(k)) fx.add(k);
   }
   return fx;
+}
+function sizeOf(mesh) {
+  const g = mesh.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const { min, max } = g.boundingBox, e = mesh.matrixWorld.elements, k = Math.hypot(e[0], e[1], e[2]);
+  return Math.max(max.x - min.x, max.y - min.y, max.z - min.z) * k;
 }
 export const keyOf = (p) => p.mesh.uuid + '|' + p.instance;

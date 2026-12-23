@@ -53,7 +53,8 @@ export default {
     let max = 0;
     for (const s of ctx.kind === 'car' ? STEERED : ['ok']) for (const d of [1, -1]) max = Math.max(max, test(s, d) || 0);
     ctx.info(max ? `front wheels steer to ${((max * 180) / Math.PI).toFixed(0)} degrees` : 'front wheels do not steer');
-    for (const [k, f] of found) ctx.fail(`something enters the ${k} tyre: ${f.n} sample points, up to ${(f.deep * 1000).toFixed(0)} mm deep, at ${f.at.map((x) => x.toFixed(2)).join(', ')} [${f.states.length > 5 ? `${f.states.slice(0, 4).join(', ')}, +${f.states.length - 4}` : f.states.join(', ')}]`);
+    // 5 mm is as fine as the tyre's shape is measured: that little is a warning
+    for (const [k, f] of found) ctx[f.deep > XB + 1e-6 ? 'fail' : 'warn'](`something enters the ${k} tyre: ${f.n} sample points, up to ${(f.deep * 1000).toFixed(0)} mm deep, at ${f.at.map((x) => x.toFixed(2)).join(', ')} [${f.states.length > 5 ? `${f.states.slice(0, 4).join(', ')}, +${f.states.length - 4}` : f.states.join(', ')}]`);
   },
 };
 
@@ -126,8 +127,12 @@ function intrude(t, e) {
     if (rho > e.R || rho < e.r * RIM) return;
     const xi = Math.floor(l[0] / XB) + NX / 2;
     if (xi < 0 || xi >= NX) return;
-    const d = e.env[xi * NA + (Math.floor(((Math.atan2(l[1], l[2]) / Math.PI + 1) / 2) * NA) % NA)] - rho;
-    if (d > TOL) { res.n++; if (d > res.deep) { res.deep = d; res.at = [x, y, z]; } }
+    const ai = Math.floor(((Math.atan2(l[1], l[2]) / Math.PI + 1) / 2) * NA) % NA;
+    let d = e.env[xi * NA + ai] - rho;
+    if (d <= TOL) return;
+    // depth = the shortest way out, over the tread or sideways through a sidewall
+    for (let k = 1; k * XB < d; k++) if (!(e.env[(xi + k) * NA + ai] > rho) || !(e.env[(xi - k) * NA + ai] > rho)) { d = k * XB; break; }
+    { res.n++; if (d > res.deep) { res.deep = d; res.at = [x, y, z]; } }
   }, far);
   return res;
 }
