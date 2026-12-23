@@ -2,8 +2,8 @@
 // the keys, tools/asset-check/README.md explains them). ?ab=1 shows the old game's models on the left, this tree's on the
 // right: two copies of this page in frames, fed with the same state and the same clock.
 import * as THREE from 'three';
-import { allModules, BASE_MODULES, SETS } from './lab/registry.js';
-import { readState, toQuery } from './lab/state.js';
+import { allModules, BASE_MODULES, SETS, kindOf } from './lab/registry.js';
+import { readState, toQuery, DEFAULTS } from './lab/state.js';
 import { createStage } from './lab/stage.js';
 import { createPanel } from './lab/panel.js';
 
@@ -11,7 +11,7 @@ const q = new URLSearchParams(location.search), pane = q.get('pane');   // 'old'
 const OLD = q.get('old') || 'http://127.0.0.1:5209';                    // server of the untouched checkout
 const stageEl = document.getElementById('stage'), errEl = document.getElementById('err');
 const fail = (e) => { const t = `${e?.message ?? e}`; if (!errEl.textContent.includes(t)) errEl.textContent += (errEl.textContent ? '\n' : '') + t; };
-addEventListener('error', (e) => fail(e.error ?? e.message));
+addEventListener('error', (e) => { if (e.error || e.filename) fail(e.error ?? e.message); });   // without either it is some other site's script
 addEventListener('unhandledrejection', (e) => fail(e.reason));
 
 async function load() {
@@ -46,11 +46,12 @@ if (pane) {
   parent.postMessage({ lab: 'ready', pane }, '*');
 } else {
   if (s.ui === '0') document.body.classList.add('bare');
-  let stage = null, frames = [], ready = 0;
+  let stage = null, frames = [], ready = new Set();
+  const KEEP = ['cam', 'spin', 'yaw', 'mag', 'ab', 'ui', 'labels', 'seed', 'pause', 'rate'];   // the rest means nothing for another kind of asset
   const save = () => history.replaceState(null, '', toQuery(s, { old: q.get('old') ?? '' }));
   const send = (m, except = null) => { for (const f of frames) if (f.dataset.pane !== except) f.contentWindow?.postMessage(m, '*'); };
   function mount() {
-    stageEl.replaceChildren(); stage?.renderer.dispose(); stage?.renderer.forceContextLoss(); stage = null; frames = []; ready = 0;
+    stageEl.replaceChildren(); stage?.renderer.dispose(); stage?.renderer.forceContextLoss(); stage = null; frames = []; ready.clear();
     if (s.ab) {
       frames = [['old', OLD], ['new', location.origin]].map(([p, origin]) => {
         const f = document.createElement('iframe');
@@ -63,7 +64,9 @@ if (pane) {
   }
   function view(v, done) { if (done) { Object.assign(s, { az: String(v.az), el: String(v.el), dist: String(v.dist) }); save(); } }
   function set(patch, redraw = true) {
-    const was = s; s = { ...s, ...patch };
+    const was = s;
+    if (patch.set && kindOf(patch.set) !== kindOf(s.set)) s = { ...DEFAULTS, ...Object.fromEntries(KEEP.map((k) => [k, s[k]])) };
+    s = { ...s, ...patch };
     if (patch.id !== undefined || patch.set !== undefined) Object.assign(s, { az: '', el: '', dist: '' });
     save();
     if (was.ab !== s.ab) mount(); else { stage?.set(s); send({ lab: 'state', s }); }
@@ -76,7 +79,7 @@ if (pane) {
   addEventListener('message', ({ data, source }) => {
     if (!data?.lab || !frames.some((f) => f.contentWindow === source)) return;
     if (data.lab === 'view') { send({ lab: 'view', v: data.v }, data.pane); view(data.v, data.done); }
-    if (data.lab === 'ready' && ++ready === frames.length) { send({ lab: 'state', s }); send({ lab: 'restart' }); }   // both halves start at the same moment
+    if (data.lab === 'ready') { ready.add(data.pane); if (ready.size === frames.length) { send({ lab: 'state', s }); send({ lab: 'restart' }); } }   // also when one half reloads: both start again together
   });
   const panel = createPanel(M, document.getElementById('panel'), () => s, set, act);
   panel.draw(); mount();
@@ -84,6 +87,6 @@ if (pane) {
     requestAnimationFrame(frame);
     const real = Math.min(0.05, Math.max(0, (now - last) / 1000)), dt = s.pause ? 0 : real * +s.rate; last = now;
     if (stage) { if (dt) stage.step(dt); else stage.spinOnly(real); stage.render(); }
-    if (ready === frames.length) send({ lab: 'tick', dt, real });
+    if (ready.size === frames.length) send({ lab: 'tick', dt, real });
   });
 }

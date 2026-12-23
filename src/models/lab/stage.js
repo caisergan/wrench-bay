@@ -5,8 +5,8 @@ import { SETS, createAsset, kindOf, seeded } from './registry.js';
 import { applyState, fireOnce, hexOf, motionAt, needsRebuild } from './state.js';
 import { modelStats, budgetFor } from './stats.js';
 
-const VIEW = { car: { dist: 5.6, el: 24, az: 35, look: 0.55, half: 1.9, gap: [2.5, 3.6], cols: 4 }, person: { dist: 3.6, el: 12, az: 25, look: 0.75, half: 1.05, gap: [1.25, 1.5], cols: 7 },
-  vehicle: { dist: 9, el: 24, az: 35, look: 0.8, half: 3.1, gap: [2.8, 6], cols: 4 }, model: { dist: 6, el: 26, az: 35, look: 0.7, half: 2.2, gap: [3, 3], cols: 4 } };
+const VIEW = { car: { dist: 5.6, el: 24, az: 35, look: 0.55, half: 1.9, gap: [2.5, 3.6], row: 2.2, cols: 4 }, person: { dist: 3.6, el: 12, az: 25, look: 0.75, half: 1.05, gap: [1.25, 1.5], row: 2, cols: 7 },
+  vehicle: { dist: 9, el: 24, az: 35, look: 0.8, half: 3.1, gap: [2.8, 6], row: 3.4, cols: 4 }, model: { dist: 6, el: 26, az: 35, look: 0.7, half: 2.2, gap: [3, 3], row: 3, cols: 4 } };
 const DEG = Math.PI / 180;
 
 export function createStage(M, el, { onView } = {}) {
@@ -34,17 +34,29 @@ export function createStage(M, el, { onView } = {}) {
     chosen.forEach((id, i) => {
       let a;
       try { a = createAsset(M, s.set, id, { color: hexOf(s.color) }); } catch (e) { console.error(`${id} cannot be built`, e); return; }
-      a.home = { x: ((i % cols) - (Math.min(cols, chosen.length) - 1) / 2) * V.gap[0], z: -Math.floor(i / cols) * V.gap[1] + ((Math.ceil(chosen.length / cols) - 1) * V.gap[1]) / 2 };
       scene.add(a.group);
       assets.push(a);
-      if (chosen.length > 1) { const l = document.createElement('div'); l.className = 'lb'; l.textContent = id; box.append(l); labels.push(l); }
+      if (chosen.length > 1) { const l = document.createElement('div'); l.className = 'lb'; l.textContent = id.replace(/^(customer|ped)-/, ''); box.append(l); labels.push(l); }
     });
-    place();
+    layout();
     for (const a of assets) applyState(M, a, null, s);
     for (let i = 0, n = Math.round(+s.t * 60); i < n; i++) step(1 / 60);
   }
+  let wall = false, rows = 1;
+  /** Many assets: a grid on the floor, or for the flat side and front views a wall of silhouettes, row above row. */
+  function layout() {
+    const n = assets.length, cols = +s.cols || Math.min(V.cols, n), flat = s.cam === 'side' || s.cam === 'front';
+    wall = flat && n > 1; rows = Math.ceil(n / cols);
+    assets.forEach((a, i) => {
+      const c = (i % cols) - (Math.min(cols, n) - 1) / 2, r = Math.floor(i / cols);
+      if (!wall) a.home = { x: c * V.gap[0], y: 0, z: ((rows - 1) / 2 - r) * V.gap[1] };
+      else { const w = Math.max(...V.gap) * c; a.home = { x: s.cam === 'front' ? c * V.gap[0] : 0, y: (rows - 1 - r) * V.row, z: s.cam === 'side' ? -w : 0 }; }
+    });
+    floor.visible = !wall;
+    place();
+  }
   function place() {
-    for (const a of assets) { a.group.position.x = a.home.x + path.x; a.group.position.z = a.home.z + path.z; a.group.rotation.y = path.yaw + +s.yaw * DEG; }
+    for (const a of assets) { a.group.position.y = a.home.y + +s.y; a.group.position.x = a.home.x + path.x; a.group.position.z = a.home.z + path.z; a.group.rotation.y = path.yaw + +s.yaw * DEG; }
   }
   /** Advance the world by dt seconds. */
   function step(dt) {
@@ -64,8 +76,8 @@ export function createStage(M, el, { onView } = {}) {
   // ---- camera
   const view = { az: 0, el: 0, dist: 0 };
   function readView() {
-    const many = s.id === 'all' ? Math.max(2.2, Math.sqrt(assets.length) * 0.9) : 1;
-    view.az = s.az === '' ? V.az : +s.az; view.el = s.el === '' ? V.el : +s.el; view.dist = s.dist === '' ? V.dist * many : +s.dist;
+    const cols = Math.min(+s.cols || V.cols, assets.length), far = 1.35 * Math.hypot(cols * V.gap[0], Math.ceil(assets.length / cols) * V.gap[1]) + 1;
+    view.az = s.az === '' ? V.az : +s.az; view.el = s.el === '' ? V.el : +s.el; view.dist = s.dist === '' ? (s.id === 'all' ? far : V.dist) : +s.dist;
   }
   let drag = null;
   box.addEventListener('pointerdown', (e) => { if (s.cam !== 'close') return; drag = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); });
@@ -107,12 +119,15 @@ export function createStage(M, el, { onView } = {}) {
       persp.lookAt(focus.x, V.look + +s.y, focus.z); persp.updateProjectionMatrix();
       return persp;
     }
-    let half = V.half * (many ? Math.max(2, Math.sqrt(assets.length)) : 1);
-    half = Math.max(half, half / aspect);
+    let half = Math.max(V.half, V.half / aspect), mid = half * 0.82;
+    if (many) {
+      const cols = Math.min(+s.cols || V.cols, assets.length), wide = (cols * (s.cam === 'side' ? Math.max(...V.gap) : V.gap[0])) / 2;
+      half = Math.max(wall ? (rows * V.row) / 2 + 0.2 : (rows * V.gap[1]) / 2 + 0.3, (wide + 0.2) / aspect); mid = (rows * V.row) / 2 - 0.1;
+    }
     Object.assign(ortho, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
     const c = s.cam === 'top' ? [0, 30, 0.001] : s.cam === 'front' ? [0, 0, 30] : [30, 0, 0];   // side = the car's left
-    ortho.position.set(focus.x + c[0], (s.cam === 'top' ? 0 : half * 0.82) + c[1], focus.z + c[2]);
-    ortho.lookAt(focus.x, s.cam === 'top' ? 0 : half * 0.82, focus.z); ortho.updateProjectionMatrix();
+    ortho.position.set(focus.x + c[0], (s.cam === 'top' ? 0 : mid) + c[1], focus.z + c[2]);
+    ortho.lookAt(focus.x, s.cam === 'top' ? 0 : mid, focus.z); ortho.updateProjectionMatrix();
     return ortho;
   }
 
@@ -129,7 +144,7 @@ export function createStage(M, el, { onView } = {}) {
     renderer.render(scene, cam);
     const show = s.labels !== '0';
     labels.forEach((l, i) => {
-      const g = assets[i].group.position, p = new THREE.Vector3(g.x, 0, g.z + V.gap[1] * 0.32).project(cam), r = canvas.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const g = assets[i].group.position, p = new THREE.Vector3(g.x, wall ? g.y : 0, g.z + (wall ? 0 : V.gap[1] * 0.32)).project(cam), r = canvas.getBoundingClientRect(), b = box.getBoundingClientRect();
       l.style.display = show && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 ? '' : 'none';
       l.style.left = r.left - b.left + (p.x * 0.5 + 0.5) * r.width + 'px'; l.style.top = r.top - b.top + (0.5 - p.y * 0.5) * r.height + 'px';
     });
@@ -147,7 +162,7 @@ export function createStage(M, el, { onView } = {}) {
     get assets() { return assets; }, get renderer() { return renderer; }, scene, view,
     set(next) {
       const prev = s; s = { ...next };
-      if (!prev || needsRebuild(prev, s)) build(); else for (const a of assets) applyState(M, a, prev, s);
+      if (!prev || needsRebuild(prev, s)) build(); else { if (prev.cam !== s.cam) layout(); place(); for (const a of assets) applyState(M, a, prev, s); }
       if (prev && (prev.play !== s.play || prev.shine !== s.shine)) fire = 0;
       if (!prev || ['az', 'el', 'dist', 'id', 'set'].some((k) => prev[k] !== s[k])) readView();
     },

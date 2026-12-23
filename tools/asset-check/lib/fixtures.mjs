@@ -49,7 +49,7 @@ export function makeFixtures(THREE) {
     const wheels = [];
     for (const [sx, z] of [[-1, 0.86], [1, 0.86], [-1, -0.86], [1, -0.86]]) {
       const pivot = new THREE.Group(), spin = mesh(wheelGeo);
-      pivot.position.set(sx * 0.6 + (bug === 'wheelMoved' && z > 0 ? 0.04 * sx : 0), 0.27, z);
+      pivot.position.set(sx * 0.6 + (bug === 'wheelMoved' && z > 0 ? 0.04 * sx : 0), 0.27, z);   // 4 cm outwards
       pivot.add(spin); group.add(pivot); wheels.push({ pivot, spin, front: z > 0 });
     }
     let steer = 0, yaw = null, t = 0, towed = false, door = null, doorK = 0, doorTo = 0;

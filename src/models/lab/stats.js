@@ -34,7 +34,7 @@ export function drawRanges(mesh) {
 }
 /** Visit every mesh that would be drawn (parents visible too). */
 export function eachVisibleMesh(root, fn) {
-  if (root.visible === false) return;
+  if (root.visible === false || root.userData.lab) return;   // userData.lab: props the lab puts there (a carried stack)
   if (root.isMesh || root.isLine || root.isPoints || root.isSprite) fn(root);
   for (const c of root.children) eachVisibleMesh(c, fn);
 }

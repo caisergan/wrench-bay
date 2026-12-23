@@ -3,7 +3,7 @@ import { corners, moved, brokenNode } from '../lib/track.mjs';
 import { effectParts, keyOf } from '../lib/mesh.mjs';
 import { findWheels, ofWheel } from '../lib/wheels.mjs';
 import { hub, frame, steerAngle } from './tyres.mjs';
-import { PROBLEMS } from '../../../src/models/lab/registry.js';
+import { PROBLEMS, lenient } from '../../../src/models/lab/registry.js';
 
 const DEG = 180 / Math.PI, cm = (m) => `${(m * 100).toFixed(1)} cm`;
 const BODY = 1.5, SLACK = 0.004;      // m/s a body part may move against the car while driving
@@ -23,7 +23,7 @@ export default function run(ctx) {
   if (id === 'ferry') return ferry(ctx);
   for (const fps of [60, 30]) drive(ctx, fps, 'healthy', () => {}, BODY);
   if (kind === 'car') {
-    drive(ctx, 60, 'all problems', (c) => { c.setProblems(PROBLEMS); c.setTyreStory?.('flat'); }, 15);   // coughs and a slamming hood: only broken numbers and leaps
+    drive(ctx, 60, 'all problems', (c) => { c.setProblems(PROBLEMS); c.setTyreStory('flat'); }, 15);   // coughs and a slamming hood: only broken numbers and leaps
     calm(ctx);
   } else if (ctx.make().api.setBoom) {
     const a = ctx.make();
@@ -37,7 +37,7 @@ function drive(ctx, fps, name, prepare, limit) {
   const a = ctx.make(), wheels = findWheels(a);
   if (!wheels.length) { ctx.fail('no rolling wheels found'); return; }
   for (const w of wheels) hub(w);
-  prepare(a.api);
+  prepare(lenient(a.api));
   for (let i = 0; i < 90; i++) a.update(1 / 60, 0);
   const fx = effectParts(a), dt = 1 / fps, g = a.group, body = (p) => !fx.has(keyOf(p)) && !ofWheel(p, wheels);
   let last = corners(a, body), worst = { d: 0 }, hub0 = wheels.map((w) => local(g, frame(w).c)), hubWorst = 0;
@@ -131,7 +131,7 @@ function calm(ctx) {
   const d = moved(p0, corners(a, body)).d;
   if (!(d < 1e-5)) ctx.fail(`update(0) moves the body by ${cm(d)}: a paused car must not change`);
   const t = setup();
-  t.a.api.setTowed(1); t.a.update(1 / 60, 0);
+  lenient(t.a.api).setTowed(1); t.a.update(1 / 60, 0);
   const r0 = corners(t.a, t.body); let td = 0, ts = 0;
   for (let i = 0; i < 180; i++) { t.a.group.rotation.y += (Math.sin(i / 20) * 0.5) / 60; t.a.update(1 / 60, 3); td = Math.max(td, moved(r0, corners(t.a, t.body)).d); ts = Math.max(ts, Math.abs(steerAngle(t.a, t.wheels))); }
   if (td > 0.06) ctx.fail(`on the hook the body moves ${cm(td)}: a towed car stays calm`);

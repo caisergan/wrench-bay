@@ -1,6 +1,6 @@
 // coplanar: two faces of different colours in the same place (under 3 mm apart, facing the same way, more than 1 cm2 of
 // overlap) that can be seen from above or from a side. They fight for the same pixels: the flicker the user spots.
-import { CAR_STATES, POSES, settleCar } from '../../../src/models/lab/registry.js';
+import { CAR_STATES, POSES, settleCar, lenient } from '../../../src/models/lab/registry.js';
 import { parts, triangles, effectParts, keyOf, hex } from '../lib/mesh.mjs';
 
 const GAP = 0.00295, MIN_AREA = 1e-4, CELL = 0.12, PARALLEL = Math.cos((3 * Math.PI) / 180), COLOUR = 0.012;
@@ -26,7 +26,7 @@ export default {
     if (ctx.kind === 'car') for (const s of Object.keys(CAR_STATES)) { if (s !== 'sweep' && (CAR_STATES[s].has?.(ctx.make().api) ?? true)) add(settleCar(ctx.make(), s), s); }
     else {
       add(ctx.make(), 'rest');
-      if (ctx.kind === 'person') for (const [n, set] of Object.entries(POSES)) { const a = ctx.make(); set(a.api, true); for (let i = 0; i < 60; i++) a.update(1 / 60, 0); add(a, n); }
+      if (ctx.kind === 'person') for (const [n, set] of Object.entries(POSES)) { const a = ctx.make(); set(lenient(a.api), true); for (let i = 0; i < 60; i++) a.update(1 / 60, 0); add(a, n); }
     }
     // one line per pair of colours: the worst place, how many others, in which states
     const pairs = new Map();

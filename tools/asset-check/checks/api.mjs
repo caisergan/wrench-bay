@@ -23,7 +23,7 @@ export default {
       if (!(k in api)) ctx.fail(`${k} is gone (was ${t})`);
       else if (typeOf(api[k]) !== t && !(t === 'undefined')) ctx.fail(`${k} is ${typeOf(api[k])}, was ${t}`);
     }
-    if (base.dims) for (const [k, v] of Object.entries(base.dims)) {
+    if (base.dims && api.dims) for (const [k, v] of Object.entries(base.dims)) {
       const now = api.dims?.[k];
       if (typeof now !== 'number') ctx.fail(`dims.${k} is ${typeOf(now)}, was ${v}`);
       else if (!near(now, v)) ctx.fail(`dims.${k} is ${now}, was ${v} (more than 2 cm off)`);
@@ -56,7 +56,9 @@ function wheelsSame(ctx, base) {
   for (const w of base.wheels) {
     const n = now.reduce((b, x) => (dist(x.centre, w.centre) < dist(b.centre, w.centre) ? x : b));
     const off = n.centre.map((x, i) => x - w.centre[i]);
-    if (off.some((d) => Math.abs(d) > TOL + 0.0015)) ctx.fail(`${w.front ? 'front' : 'rear'} ${w.side} axle end is ${off.map((d) => (d * 100).toFixed(1))} cm (x, y, z) from where it was`);
+    // the old wheels stand 2.5 cm outside the 1.5 m box, so inwards is allowed up to 5 cm
+    const inward = -off[0] * Math.sign(w.centre[0]);
+    if (inward > 0.05 || inward < -TOL - 0.0015 || Math.max(Math.abs(off[1]), Math.abs(off[2])) > TOL + 0.0015) ctx.fail(`${w.front ? 'front' : 'rear'} ${w.side} axle end is ${off.map((d) => (d * 100).toFixed(1))} cm (x, y, z) from where it was`);
     if (Math.abs(n.r - w.r) > TOL + 0.0015) ctx.fail(`${w.front ? 'front' : 'rear'} ${w.side} wheel radius is ${n.r.toFixed(3)}, was ${w.r.toFixed(3)} (tread included)`);
   }
 }

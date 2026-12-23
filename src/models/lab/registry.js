@@ -151,10 +151,12 @@ export const CAR_STATES = {
   shine: { run: (c) => c.setShine(true) },
   driver: { has: (c) => typeof c.setDriver === 'function', run: (c) => c.setDriver(0xf26b5b) },
 };
+/** The same API, but calling something it does not have (yet) does nothing. The api check is what reports the gap. */
+export const lenient = (api) => new Proxy(api, { get: (o, k) => (k in o ? o[k] : () => {}) });
 /** Put a fresh car into a state and let it settle. */
 export function settleCar(asset, state) {
   const s = CAR_STATES[state];
-  s.run(asset.api);
+  s.run(lenient(asset.api));
   const n = Math.round((s.settle ?? 1.5) * 60);
   for (let i = 0; i < n; i++) asset.update(1 / 60, s.drive ?? 0);
   return asset;

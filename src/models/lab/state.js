@@ -33,7 +33,6 @@ export const hexOf = (v) => (v ? parseInt(v.replace('#', ''), 16) : null);
 /** Bring an asset from state `a` (null = fresh) to state `b`. Calls only setters the asset has. */
 export function applyState(M, asset, a, b) {
   const { api } = asset, ch = (...ks) => ks.some((k) => (a ? a[k] : DEFAULTS[k]) !== b[k]), call = (fn, ...x) => api[fn]?.(...x);
-  asset.group.position.y = +b.y;
   if (asset.kind === 'car') {
     if (ch('tyre') || !a) call('setTyreStory', b.tyre);
     if (ch('p')) call('setProblems', list(b.p));

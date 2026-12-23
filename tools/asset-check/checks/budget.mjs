@@ -1,6 +1,6 @@
 // budget: triangles, draw calls and shadow-casting triangles at rest, against DESIGN.md section 3. People also with a tool.
 import { modelStats, budgetFor } from '../../../src/models/lab/stats.js';
-import { POSES } from '../../../src/models/lab/registry.js';
+import { POSES, lenient } from '../../../src/models/lab/registry.js';
 
 export default {
   id: 'budget',
@@ -18,9 +18,9 @@ export default {
     if (calls != null && calls < Infinity && s.calls > calls) ctx.fail(`${s.calls} draw calls at rest, budget ${calls}`);
     if (b.shadow && s.shadow > b.shadow) ctx.fail(`${s.shadow} shadow-casting triangles, budget ${b.shadow}`);
     if (kind === 'person') for (const pose of ['working', 'spraying', 'polishing', 'eating']) {
-      POSES[pose](a.api, true); settle();
+      POSES[pose](lenient(a.api), true); settle();
       const t = modelStats(a.group);
-      POSES[pose](a.api, false); settle();
+      POSES[pose](lenient(a.api), false); settle();
       if (t.calls > b.calls + 1) ctx.fail(`${t.calls} draw calls while ${pose}, budget ${b.calls} + 1 for the tool`);
     }
   },

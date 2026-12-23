@@ -1,6 +1,6 @@
 // leaks: build, use and drop 200 random assets of a kind, three times over the same list. Geometries and materials that
 // are still alive afterwards must level off, and the update loop must not create geometries, materials or objects.
-import { SETS, createAsset, kindOf, withRandom, seeded, CAR_STATES, POSES, activities, oneShots } from '../../../src/models/lab/registry.js';
+import { SETS, createAsset, kindOf, withRandom, seeded, CAR_STATES, POSES, activities, oneShots, lenient } from '../../../src/models/lab/registry.js';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 
@@ -67,15 +67,15 @@ export async function leakTest(M, name, list, make, { n = N } = {}) {
 function use(M, a, as, pick) {
   if (a.kind === 'car') {
     const names = Object.keys(CAR_STATES);
-    for (let i = 0; i < 3; i++) { const s = CAR_STATES[names[Math.floor(pick() * names.length)]]; if (s.has?.(a.api) ?? true) s.run(a.api); for (let f = 0; f < 20; f++) a.update(1 / 20, 0); }
+    for (let i = 0; i < 3; i++) { const s = CAR_STATES[names[Math.floor(pick() * names.length)]]; if (s.has?.(a.api) ?? true) s.run(lenient(a.api)); for (let f = 0; f < 20; f++) a.update(1 / 20, 0); }
     a.api.setDoor?.('L', true); for (let f = 0; f < 10; f++) a.update(1 / 20, 0); a.api.setDoor?.('L', false);
   } else if (a.kind === 'person') {
     const names = Object.keys(POSES), p = names[Math.floor(pick() * names.length)], acts = a.api.setActivity ? activities(M) : [], shots = a.api.play ? oneShots(M) : [];
-    POSES[p](a.api, true); for (let f = 0; f < 20; f++) a.update(1 / 20, 0); POSES[p](a.api, false);
+    POSES[p](lenient(a.api), true); for (let f = 0; f < 20; f++) a.update(1 / 20, 0); POSES[p](lenient(a.api), false);
     if (acts.length) { a.api.setActivity(acts[Math.floor(pick() * acts.length)]); for (let f = 0; f < 10; f++) a.update(1 / 20, 0); a.api.setActivity(null); }
     if (shots.length) a.api.play(shots[Math.floor(pick() * shots.length)]);
-    if (as.id?.startsWith('player')) { a.api.setSuit(true, M.H.paintSuitLook(a.api.look)); for (let f = 0; f < 30; f++) a.update(1 / 20, 0); a.api.setSuit(false); }
-    a.api.cheer(); for (let f = 0; f < 20; f++) a.update(1 / 20, 0.5);
+    if (as.id?.startsWith('player')) { a.api.setSuit?.(true, M.H.paintSuitLook(a.api.look)); for (let f = 0; f < 30; f++) a.update(1 / 20, 0); a.api.setSuit?.(false); }
+    a.api.cheer?.(); for (let f = 0; f < 20; f++) a.update(1 / 20, 0.5);
   } else {
     a.api.setBeacon?.(true); a.api.setBoom?.(pick()); a.api.setDoors?.(true); a.api.setRamp?.(pick());
     for (let f = 0; f < 20; f++) a.update(1 / 20, 2);

@@ -1,7 +1,7 @@
 // The human half of the motion check: walking, every pose, every activity and one-shot of the animation engine.
 import { bonePoints, corners, moved, brokenNode } from '../lib/track.mjs';
 import { parts, worldVerts, keyOf } from '../lib/mesh.mjs';
-import { POSES, activities, oneShots } from '../../../src/models/lab/registry.js';
+import { POSES, activities, oneShots, lenient } from '../../../src/models/lab/registry.js';
 
 const cm = (m) => `${(m * 100).toFixed(1)} cm`;
 const LIMB = 12, CORE = 5, SLACK = 0.01;     // m/s a hand or foot / the trunk may move against the person
@@ -65,15 +65,15 @@ function watcher(ctx, a, skeleton, name, fps) {
 function clip(ctx, skeleton, name, set, fps, secs, out) {
   const a = ctx.make(); settle(a);
   const w = watcher(ctx, a, skeleton, name, fps);
-  set?.(a.api, true);
+  set?.(lenient(a.api), true);
   for (let i = 0; i < secs * fps; i++) w.step();
-  set?.(a.api, false);
+  set?.(lenient(a.api), false);
   for (let i = 0; i < out * fps; i++) w.step();
   w.end();
 }
 function shot(ctx, skeleton, name, go, fps) {
   const a = ctx.make(); settle(a);
-  const w = watcher(ctx, a, skeleton, name, fps), secs = go(a.api);
+  const w = watcher(ctx, a, skeleton, name, fps), secs = go(lenient(a.api));
   if (!(secs > 0 && secs < 30)) { ctx.fail(`${name}: play() returned ${secs}, it must return the length in seconds`); return; }
   for (let i = 0; i < (secs + 1) * fps; i++) w.step();
   w.end();
@@ -98,7 +98,7 @@ const solePoints = (foot) => { const o = []; for (const { p, idx } of foot) o.pu
 /** Walks 20 s over the ground at the real speed. The planted foot must stand still on it. */
 function walk(ctx, fps, mps, speed01, { carry = false } = {}) {
   const a = ctx.make(), feet = soles(a), dt = 1 / fps, name = `walking ${mps.toFixed(1)} m/s${carry ? ' carrying' : ''}`;
-  if (carry) a.api.setCarrying(true);
+  if (carry) lenient(a.api).setCarrying(true);
   if (!feet[0].length || !feet[1].length) { ctx.warn(`${name}: could not find the soles of both feet`); return; }
   const w = watcher(ctx, a, bonePoints(a).size > 0, name, fps), slide = [];
   let last = null, air = 0, n = 0;
@@ -152,7 +152,7 @@ function lookLimits(ctx) {
 function frozen(ctx, skeleton, clips) {
   for (const [name, set] of clips) {
     const a = ctx.make(); settle(a, 20);
-    set?.(a.api, true); settle(a, 25, name === 'idle' ? 1 : 0);
+    set?.(lenient(a.api), true); settle(a, 25, name === 'idle' ? 1 : 0);
     const sp = name === 'idle' ? 1 : 0;
     a.update(0, sp);
     const p = snap(a, skeleton);
@@ -180,7 +180,7 @@ export function palm(ctx, a, side = 'R') {
 function hold(ctx) {
   const { M } = ctx, a = ctx.make(); settle(a);
   const idle = new Set(parts(a.group).map(keyOf));
-  const poses = TOOL_POSES.map((n) => [n, (on) => POSES[n](a.api, on)]);
+  const poses = TOOL_POSES.map((n) => [n, (on) => POSES[n](lenient(a.api), on)]);
   if (a.api.setActivity) for (const n of activities(M)) poses.push([`activity ${n}`, (on) => a.api.setActivity(on ? n : null)]);
   for (const [name, set] of poses) {
     set(true); settle(a, 60);
@@ -200,7 +200,7 @@ function hold(ctx) {
   }
   if (!M.P?.createPart) return;
   const box = M.P.createPart('tire');
-  a.api.setCarrying(true); a.api.carryAnchor.add(box); settle(a, 90);
+  lenient(a.api).setCarrying(true); a.api.carryAnchor.add(box); settle(a, 90);
   a.group.updateMatrixWorld(true);
   const load = parts(box), d = ['R', 'L'].map((s) => { const h = palm(ctx, a, s); return Math.min(...load.map((p) => distance(h, p))); });
   if (Math.max(...d) > 0.08) ctx.warn(`carrying: the hands are ${d.map(cm).join(' and ')} away from the bottom part of the stack`);

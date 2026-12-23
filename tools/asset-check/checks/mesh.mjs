@@ -1,5 +1,5 @@
 // mesh: broken numbers, zero-area triangles, missing colours or normals (fail); faces that look inside out (warn).
-import { CAR_STATES, POSES, settleCar } from '../../../src/models/lab/registry.js';
+import { CAR_STATES, POSES, settleCar, lenient } from '../../../src/models/lab/registry.js';
 import { parts, triangles } from '../lib/mesh.mjs';
 import { drawRanges } from '../../../src/models/lab/stats.js';
 
@@ -20,7 +20,7 @@ export default {
       }
     };
     if (ctx.kind === 'car') for (const s of Object.keys(CAR_STATES)) { if (CAR_STATES[s].has?.(ctx.make().api) ?? true) look(settleCar(ctx.make(), s), s); }
-    else if (ctx.kind === 'person') { const a = ctx.make(); look(a, 'idle'); for (const [n, set] of Object.entries(POSES)) { set(a.api, true); for (let i = 0; i < 40; i++) a.update(1 / 60, 0); look(a, n); set(a.api, false); } }
+    else if (ctx.kind === 'person') { const a = ctx.make(); look(a, 'idle'); for (const [n, set] of Object.entries(POSES)) { set(lenient(a.api), true); for (let i = 0; i < 40; i++) a.update(1 / 60, 0); look(a, n); set(lenient(a.api), false); } }
     else look(ctx.make(), 'at rest');
   },
 };

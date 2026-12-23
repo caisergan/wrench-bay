@@ -1,7 +1,7 @@
 // tyres: no part of the body, or of anything lying on it, enters a tyre: healthy, flat, worn, on the spare, towed, and
 // with the front wheels steered to both limits. The tyre's real shape is measured (rounded shoulders, squash at the
 // floor), so nothing here depends on how the car is built. Extends docs/town-agents/tools/cars-test/tyre-clearance.mjs.
-import { CAR_STATES } from '../../../src/models/lab/registry.js';
+import { CAR_STATES, lenient } from '../../../src/models/lab/registry.js';
 import { parts, triangles, effectParts, keyOf, partMatrix } from '../lib/mesh.mjs';
 import { findWheels, ofWheel } from '../lib/wheels.mjs';
 
@@ -22,7 +22,7 @@ export default {
       let speed = 0;
       if (ctx.kind === 'car') {
         const s = CAR_STATES[state];
-        s.run(a.api); speed = s.drive ?? 0;
+        s.run(lenient(a.api)); speed = s.drive ?? 0;
         for (let i = 0; i < Math.round((s.settle ?? 1.5) * 60); i++) a.update(1 / 60, speed);
       }
       const fx = effectParts(a, speed ? 0.2 : 1.6);
