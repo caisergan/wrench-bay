@@ -40,7 +40,7 @@ The world is a chunky toy diorama. Cars are its die-cast models, people its viny
   (moving / parked / lifted / towed). Doors open at hinges, wheels steer, feet do not slide, hands touch what they hold.
 
 ### What the player really sees
-Camera: fov 44, 29 m up and 17.3 m back (`CAMERA_OFFSET` in `src/core/engine.js`), portrait phone 430x932. A car is about
+Camera: fov 44 (`engine.js` widens it to about 47 on a tall phone), 29 m up and 17.3 m back (`CAMERA_OFFSET` in `src/core/engine.js`), portrait phone 430x932. A car is about
 90 px long, a person about 40 px tall. So: roofs, hoods, hats, shoulders and the camera-side flank carry the design; big
 clear motion beats small detail. Judge every model twice: close up, and at the real game camera in portrait.
 
@@ -66,8 +66,8 @@ clear motion beats small detail. Judge every model twice: close up, and at the r
 
   Parts that only move sometimes (doors) are separate meshes only while they move; at rest they are in the merged body.
 - **The public API stays backward compatible.** Every function and method gameplay calls today keeps its name, arguments and
-  meaning; new things are added. Sizes stay: every car fits `CAR` (1.5 x 2.8 m, wheels included), axle positions, wheel
-  radii and heights per type stay within 2 cm of today's (`dims`; lifts, booths, the wash and the tow hitch depend on them).
+  meaning; new things are added. Sizes stay: every car fits `CAR` (1.5 x 2.8 m, wheels included; today's wheels stand 2.5 cm
+  outside it, so new ones may move inwards up to 5 cm), axle positions, wheel radii and heights per type stay within 2 cm of today's (`dims`; lifts, booths, the wash and the tow hitch depend on them).
 
 ## 4. Vehicle contract (additions to `createCar`)
 Everything returned today stays: `group, look, setProblems, setTyreStory, setShine, update(dt, speed), setColor, setStripe,

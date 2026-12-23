@@ -7,6 +7,8 @@ Port 5214. Read `common.md`, `../DESIGN.md` (sections 2, 3, 6), then `src/models
 **Why**: the user wants the whole world remade from scratch in a richer style. The garage is where they spend most of the game,
 so it is the pilot. They judge it before the other buildings and streets follow.
 
+**Session plan**: this is two or three sessions of work. Hand off after the kit with the hall, and again after the lot.
+
 **You own**: `src/models/environment.js`, new `src/models/world/*`, `src/models/props.js`, `src/models/preview.*`,
 `src/models/preview-dress.*`. Read-only: every other `env-*.js`, `buildings-*.js`, `props-town.js`, cars, people.
 
@@ -30,7 +32,7 @@ so it is the pilot. They judge it before the other buildings and streets follow.
 ## Check
 - A script that compares `townSolids()` and every prop's solids and sizes with the old game (port 5209): identical.
 - Draw calls, triangles and shadow triangles of the garage view and of 4 other views, against the old game, same save.
-- No coplanar overlaps, no patterns under 3 cm (use `tools/asset-check` if it has landed on your branch, else your own scan).
+- No coplanar overlaps, no patterns under 3 cm (add a `props` set to `src/models/lab/registry.js`, see `tools/asset-check/README.md`; you may edit that one file, one entry only).
 - Play in the game (`?autoplay&save=world`) from an early garage and a late one: walk, drive in, lift up and down, pick up parts,
   collect cash. Parts, mats, cars and people must stand out better than before, not worse.
 Save screenshots (old and new side by side, at the game camera, and two close-ups) under `docs/asset-remake/img/world-*.jpg`,

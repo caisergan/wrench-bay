@@ -20,6 +20,14 @@ end; other agents use the same browser, so never touch tabs you did not open). L
 real game camera in portrait (430x932): fix what looks wrong before you go on. In the game use `?autoplay&save=<your role>`
 so you never touch the user's save. A page that renders without errors is not proof that it looks good.
 
+**Test bench** (in the repo since `lab`): `tools/asset-check/README.md`. `node tools/asset-check/run.mjs --type <ids>` checks the
+assets you work on, without an argument it checks all 219 (about 20 s). Old models fail many checks: only your own must be clean.
+Page: `/src/models/lab.html` (`ab=1` = old | new). Do not weaken a check; if one is wrong, prove it in your report.
+
+**Time**: keep commands fast. Run independent checks side by side in one call (at most 4 worker processes in total, other agents
+share this Mac), check only the ids you changed while you work and everything once at the end. A script you write should finish
+in about a minute, unless a reliable answer needs longer. Never skip a check to save time.
+
 **Do not**: build or open the iOS app, start or create simulators, push, open PRs, touch other worktrees or branches, edit
 files outside your ownership list. The disk is nearly full (about 7 GB free): no big files, no video dumps in the repo.
 
