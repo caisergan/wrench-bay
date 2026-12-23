@@ -16,7 +16,7 @@ function look(v, k) {
 export const duty = (v) => look(v, 1);
 export const stroke = (v, leg) => look(v, 2) * (0.25 + 0.75 * leg);
 /** Seconds for a full cycle (two steps). */
-export const period = (v, leg) => (v < 0.05 ? 0.7 : Math.max(0.24, stroke(v, leg) / (v * duty(v))));
+export const period = (v, leg) => (v < 0.05 ? 0.7 : Math.max(0.16, stroke(v, leg) / (v * duty(v))));
 
 /** foot: writes z, y, pitch of one foot for its own phase ph (0 = it touches down). */
 const foot = { z: 0, y: 0, pitch: 0 };

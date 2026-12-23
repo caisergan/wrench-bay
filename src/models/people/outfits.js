@@ -9,7 +9,7 @@ const SLEEVED = ['suit', 'hoodie', 'jacket', 'paintsuit'];
 
 /** Trunk rows from y0 up to the neck at offset o, one colour, optional colour bands [[y0, y1, hex], ...]. */
 function shell(y0, o, hex, bands = [], top = 0.992) {
-  const Y = new Set([0.6, 0.71, 0.81, 0.885, 0.938, 0.97].filter((y) => y > y0 + 0.012 && y < top - 0.004));
+  const Y = new Set([0.6, 0.71, 0.81, 0.885, 0.943].filter((y) => y > y0 + 0.012 && y < top - 0.004));
   for (const [a, b] of bands) { Y.add(a); Y.add(b); for (const y of [...Y]) if ((Math.abs(y - a) < 0.045 && y !== a) || (Math.abs(y - b) < 0.045 && y !== b)) Y.delete(y); }
   const ys = [y0, ...[...Y].sort((p, q) => p - q), top];
   const at = (y) => { for (const [a, b, c] of bands) if (y >= a - 1e-6 && y < b - 1e-6) return c; return hex; };
@@ -103,7 +103,7 @@ export function buildBody(m, p, l) {
     const stripe = l.stripe != null ? [[0.745, 0.815, l.stripe]] : [];
     if (ov) {
       top = 0.004;
-      b.buildTrunk([[0.455, 0.008, c], [0.52, 0.012, c], [0.61, 0.013, cD], [0.662, 0.013, cD], [0.664, 0.003, shirt], ...shell(0.75, 0.003, shirt, stripe)]);
+      b.buildTrunk([[0.455, 0.008, c], [0.52, 0.012, c], [0.622, 0.0125, shade(c, 0.86)], [0.662, 0.0125, shade(c, 0.86)], [0.664, 0.003, shirt], ...shell(0.81, 0.003, shirt, stripe)]);
     } else {
       const over = of !== 'vest' && of !== 'apron', o = over ? 0.012 : 0.005;
       top = o;
@@ -116,7 +116,7 @@ export function buildBody(m, p, l) {
       for (const s of [1, -1]) { b.strap(s * 0.085, 0.027, 0.825, 0.775, c, { base: 0.003, o: 0.018 }); b.stud(s * 0.083, 0.832, 0.022, MUSTARD, { base: 0.003, o: 0.034 }); }
       b.tab(-0.062, 0.062, 0.71, 0.785, cD, { base: 0.016, o: 0.008 });                       // bib pocket + name patch
       if (l.patch != null) b.tab(-0.05, 0.02, 0.73, 0.772, l.patch, { base: 0.024, o: 0.008 });
-      for (const s of [1, -1]) b.tab(s > 0 ? 0.035 : -0.125, s > 0 ? 0.125 : -0.035, 0.52, 0.6, cD, { base: 0.012, o: 0.01, side: -1 });       // back pockets
+      b.tab(-0.125, -0.03, 0.52, 0.6, cD, { base: 0.012, o: 0.01, side: -1 });       // back pockets
     } else if (of === 'vest') {
       const o = 0.018; top = o;
       b.buildTrunk([[0.455, 0, pants], [0.503, 0.002, pants], [0.505, o, cD], ...shell(0.54, o, c)]);

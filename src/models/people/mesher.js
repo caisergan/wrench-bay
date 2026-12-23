@@ -77,7 +77,7 @@ export class Mesher {
     let vote = 0;
     for (let i = 0; i < n; i++) for (let j = 0; j < J; j++) {
       const r = raw(i, j, i < n - 1 ? i : i - 1);
-      if (r) vote += Math.sign(dot(r, sub(rows[i][j], inside || centre[i]))) * (pole[i] ? 0 : 1);
+      if (r && !pole[i]) vote += dot(r, sub(rows[i][j], inside || centre[i]));      // (tucked-in rims count for little)
     }
     const s = vote < 0 ? -1 : 1;
 

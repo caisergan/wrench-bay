@@ -60,9 +60,9 @@ export const FIDGET_LIST = Object.values(FIDGETS);
 /** Gestures done with the arms alone (no contact), as loops. */
 export const LOOPS = {
   wave: clip(0.72, [
-    [0, { aRlift: 2.8, aRout: 0.1, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
-    [0.36, { aRlift: 2.75, aRout: 0.85, aRbend: 0.32, aRhz: 0.25, spRz: 0.03, hipX: 0.0, aLout: 0.36 }],
-    [0.72, { aRlift: 2.8, aRout: 0.1, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+    [0, { aRlift: 2.75, aRout: 0.3, aRbend: 0.25, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+    [0.36, { aRlift: 2.7, aRout: 1.05, aRbend: 0.35, aRhz: 0.25, spRz: 0.03, hipX: 0.0, aLout: 0.36 }],
+    [0.72, { aRlift: 2.75, aRout: 0.3, aRbend: 0.25, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
   ], { loop: true }),
   // the free hand while talking on the phone
   talk: clip(3.4, [

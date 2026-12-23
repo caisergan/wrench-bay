@@ -21,10 +21,10 @@ export const ACTS = {
   wrench(r, pose, w, T, legs, free) {
     begin(pose, w, legs);
     const u = (T / 0.92) % 1, pull = ramp(u, 0.04, 0.46), back = ramp(u, 0.56, 0.95), k = pull * (1 - back);       // 0 up .. 1 pulled down
-    const a = 0.12 + 1.2 * k, by = r.p.t(1.1), bx = 0.03, bz = 0.37;
+    const a = 0.12 + 1.2 * k, by = r.p.t(1.0), bx = 0.03, bz = 0.38;
     const hx = bx - Math.cos(a) * WR, hy = by - Math.sin(a) * WR, hz = bz - 0.05;
     r.reachR.to(w, hx, hy, hz, bx - hx, by - hy, bz - hz, 0.35, 0.1, 1, -0.9, -0.55, -0.25);
-    r.reachL.to(w * free, 0.15, r.p.t(1.0), 0.36, -1, 0.15, 0, 0, 1, 0.35, 0.9, -0.7, -0.2);
+    r.reachL.to(w * free, 0.17, r.p.t(0.93), 0.36, -1, 0.15, 0, 0, 1, 0.35, 0.9, -0.7, -0.2);
     stance(0.1, 0.07, 0.035 + 0.03 * k);
     low(CH.hipX, -0.02 * k); low(CH.hipRx, 0.05);
     mix(CH.spRx, 0.13 + 0.09 * k); mix(CH.spRy, 0.14 - 0.34 * k); mix(CH.spRz, 0.07 * k);
@@ -65,7 +65,7 @@ export const ACTS = {
     begin(pose, w, legs);
     const p = r.p, k = p.headH / 0.227, sway = Math.sin(T * 0.9);
     sample(LOOPS.talk, T, pose, w, free, 0);
-    r.reachR.to(w, -0.262 * k, p.headC - 0.055 * k, 0.045 * k, 0, 0.35, -1, 0.05, 1, 0.3, -1, -0.45, 0.25);
+    r.reachR.to(w, -0.292 * k, p.headC - 0.06 * k, 0.05 * k, 0, 0.35, -1, 0.05, 1, 0.3, -1, -0.45, 0.25);
     mix(CH.headRz, 0.13); mix(CH.headRy, 0.12 * sway); mix(CH.headRx, 0.03 + 0.04 * Math.sin(T * 2.3)); mix(CH.spRz, 0.05);
     if (!sit) { low(CH.hipX, 0.022 * sway); low(CH.hipRz, 0.035 * sway); }
   },
@@ -73,7 +73,7 @@ export const ACTS = {
   radio(r, pose, w, T, legs, free) {
     begin(pose, w, legs);
     const p = r.p, k = p.headH / 0.227, u = (T / 3.2) % 1, ear = ramp(u, 0.56, 0.66) * (1 - ramp(u, 0.92, 1));
-    const x = lerp(-0.1, -0.255, ear) * k, y = lerp(p.headC - 0.15 * k, p.headC - 0.05 * k, ear), z = lerp(0.29, 0.08, ear) * k;
+    const x = lerp(-0.1, -0.29, ear) * k, y = lerp(p.headC - 0.15 * k, p.headC - 0.05 * k, ear), z = lerp(0.29, 0.08, ear) * k;
     r.reachR.to(w, x, y, z, lerp(0.35, 0.0, ear), 0.9, lerp(-0.35, 0.3, ear), 0.7, lerp(0.2, 0.8, ear), lerp(-0.25, -0.2, ear), -1, -0.6, 0.1);
     r.reachL.to(w * free, 0.215 * p.girth, p.t(0.63), 0.03, 0.1, 0.35, 1, 0.55, -0.75, 0, 1, 0.05, -0.45);
     mix(CH.headRx, lerp(0.12 + 0.03 * Math.sin(T * 9), -0.02, ear)); mix(CH.headRz, 0.12 * ear); mix(CH.headRy, lerp(-0.08, 0.16, ear)); mix(CH.spRx, 0.04);
