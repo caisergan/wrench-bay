@@ -27,6 +27,18 @@ files outside your ownership list. The disk is nearly full (about 7 GB free): no
 `docs/asset-remake/progress/<role>.md` current (done / verified / next), so the work can be resumed if you are cut off. Write
 one part at a time, never one giant file in a single write.
 
+**Context limit (the user's rule): your session must stay under 60 % of its context window.** Check it from your worktree
+root before every new part, and at least every 15 tool calls:
+```
+python3 /Users/egeayyildiz/Desktop/personal-projects/wrench-bay-worktrees/asset-remake/docs/asset-remake/tools/context.py --here
+```
+- From 50 %: start no new part; finish and commit the one you are in.
+- At 55 %, whatever you are doing: commit, write the hand-off into `progress/<role>.md` (done, verified, half-done and where, next
+  steps in order, decisions, traps you found, which files to read and which can be skipped), commit again, and end your turn with
+  a message whose first line is `STATUS: HANDOFF`. A fresh session continues in your worktree from that file.
+- Save context: read only the line ranges you need, never print a whole big file twice, let scripts print failures and totals only,
+  cut long output with `head`, take screenshots at scale 0.5 and only when you will act on them, batch browser steps.
+
 **When done**: write `docs/asset-remake/reports/<role>.md`, commit, and end with that report as your last message. First line
 `STATUS: DONE` or `STATUS: BLOCKED`, then: commit SHA, what you built, the checks you ran with their real results, what you saw
 in the browser, decisions and assumptions, what is unfinished or unverified, what you need from others. Say plainly what

@@ -26,6 +26,10 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 
 At most 3 agents at once (the machine is shared and the disk is nearly full).
 
+**Context rule (user, 2026-12-24)**: no session, the lead's included, goes over 60-65 % of its context window. Agents hand off at
+55 % (`STATUS: HANDOFF`, see `briefs/common.md`); the lead then starts a fresh agent in the same worktree. Every new task gets a
+fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
+
 ## Open questions for the user
 - Pilot style: cars and people, then world, then UI.
 - Map layout: keep today's (default) or first decide on the `map-redesign` proposals A (bay) / B (compact)? Only
