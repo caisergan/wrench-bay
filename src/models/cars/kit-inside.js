@@ -1,0 +1,129 @@
+// What shows when a car is opened: the interior behind the doors, the engine bay and the hood's underside. These are
+// parts of the body skin ('cabin', 'trimL/R', 'bay', 'rod', 'hoodX') that build.js only draws while something is open.
+import { Kit, role, lerp } from './kit-mesh.js';
+import { COL } from './kit-parts.js';
+import { mid } from './kit-body.js';
+
+export const HOOD_OPEN = 0.95;   // how far the hood swings up (rad)
+
+/** Dark tub with front seats, a rear bench, dash and steering wheel. s.inside: { floor, x (half width), z0 (firewall),
+ *  z1 (rear), seat [x, y top of the cushion, z], rearSeat (z or null), col, wheelAt }. */
+export function inside(k, shape) {
+  const s = shape.s, I = s.inside, { floor: y0, x: X, z0, z1 } = I, belt = s.belt, C = I.col, W = 0x30353c, W2 = 0x24282e, sky = 0x6f8d99;
+  const top = s.cabin.cols, yt = s.top - 0.07, tf = top[0].top[1], tr = top[top.length - 1].top[1], xt = shape.cabTop.xMax - 0.04;
+  k.with({ part: 'cabin', surf: 'matte' }, () => {
+    const q = (...a) => k.quad(...a);
+    q([X, y0, z0], [X, y0, z1], [-X, y0, z1], [-X, y0, z0], W2);                                       // floor (seen from above)
+    q([-X, y0, z0], [-X, belt, z0], [X, belt, z0], [X, y0, z0], W2);                                   // firewall
+    q([X, y0, z1], [X, belt, z1], [-X, belt, z1], [-X, y0, z1], W);                                    // behind the bench
+    q([-X, belt, z0], [-xt, yt, tf], [xt, yt, tf], [X, belt, z0], sky);                                // windshield from inside
+    q([X, belt, z1], [xt, yt, tr], [-xt, yt, tr], [-X, belt, z1], sky);                                // rear window from inside
+    q([xt, yt, tf], [-xt, yt, tf], [-xt, yt, tr], [xt, yt, tr], 0xb9b2a4);                             // headliner
+    // seats
+    const seat = (x, z, w) => {
+      const y = I.seat[1];
+      k.box(w, 0.13, 0.42, C, x, y - 0.065, z, 0.03);
+      k.at(x, y + 0.2, z - 0.24, -0.2, 0, 0, () => { k.box(w, 0.46, 0.12, C, 0, 0, 0, 0.035); k.box(w * 0.5, 0.13, 0.09, role(C, 0.8), 0, 0.3, 0.01, 0.03); });
+      k.box(w * 0.7, 0.1, 0.34, W2, x, y - 0.18, z);
+    };
+    k.mirror(() => seat(I.seat[0], I.seat[2], 0.4));
+    if (I.rearSeat != null) { k.box(1.06, 0.14, 0.3, C, 0, I.seat[1] - 0.05, I.rearSeat + 0.1, 0.03); k.box(1.06, 0.42, 0.1, C, 0, I.seat[1] + 0.16, I.rearSeat - 0.1, 0.03); }
+    k.box(0.13, 0.12, 0.6, W, 0, y0 + 0.1, I.seat[2] + 0.1, 0.02);                                     // tunnel, gear lever
+    k.tube([[0, y0 + 0.15, I.seat[2] + 0.22], [0, y0 + 0.3, I.seat[2] + 0.18]], 0.014, COL.chrome, 5);
+    k.box(X * 1.9, 0.16, 0.2, W, 0, belt - 0.03, z0 - 0.1, 0.035);                                      // dash
+    const [wx, wy, wz] = I.wheelAt;
+    k.at(wx, wy, wz, 1.1, 0, 0, () => {
+      k.with({ surf: 'plastic' }, () => {
+        const R = 0.115, t = 0.016;
+        k.lathe([[R - t, 0], [R, -t], [R + t, 0], [R, t], [R - t, 0]], 0x15181c, 0, 0, 0, 'y', 14);
+        k.box(R * 2, 0.014, 0.03, 0x15181c); k.box(0.03, 0.014, R, 0x15181c, 0, 0, R / 2);
+      });
+      k.with({ surf: 'chrome' }, () => k.cyl(0.03, 0.026, 0.02, COL.chrome, 0, 0.012, 0, 'y', 8));
+    });
+    k.tube([[wx, wy - 0.005, wz + 0.01], [wx, belt - 0.05, z0 - 0.14]], 0.018, W2, 5);
+    // side walls behind the front doors
+    const zb = s.seams.find((d) => d.name === 'b')?.z ?? -0.1;
+    k.mirror(() => { q([X, y0, z1], [X, y0, zb], [X, belt, zb], [X, belt, z1], W); q([X, belt, z1], [X, belt, zb], [xt, yt, zb], [xt, yt, tr], sky); });
+  });
+  // the inside of a door that is shut while the other one is open
+  const zb = s.seams.find((d) => d.name === 'b')?.z ?? -0.1;
+  k.mirror((sx) => k.with({ part: sx > 0 ? 'trimL' : 'trimR', surf: 'matte' }, () => {
+    k.quad([X, y0, zb], [X, y0, z0], [X, belt, z0], [X, belt, zb], W);
+    k.quad([X, belt, zb], [X, belt, z0], [xt, yt, tf], [xt, yt, zb], sky);
+    k.box(0.05, 0.05, 0.3, C, X - 0.02, belt - 0.16, (zb + z0) / 2 - 0.04, 0.015);
+  }));
+}
+
+/** Engine bay under the front hood: tub, engine, radiator, battery, the small stuff; the prop rod; the hood's underside.
+ *  s.bay: { floor, shelf (top of the inner fenders), x (half width between the wheel wells), battery [x, y top, z],
+ *  engine [x, z] }. */
+export function engineBay(k, shape) {
+  const s = shape.s, B = s.bay, H = s.hood, { floor: y0, shelf: ys, x: X } = B;
+  const zr = H.z0 + 0.03, zf = H.z1 - 0.015, Wr = H.w0 - 0.015, Wf = H.w1 - 0.015, fender = role('paint', 0.62), tub = role('paint', 0.4);
+  const lid = (x, z) => shape.lid(x, z) - 0.03;
+  k.with({ part: 'bay', surf: 'plastic' }, () => {
+    const q = (...a) => k.quad(...a);
+    q([X, y0, zf], [X, y0, zr], [-X, y0, zr], [-X, y0, zf], 0x15181c);
+    k.mirror(() => {
+      q([X, y0, zf], [X, ys, zf], [X, ys, zr], [X, y0, zr], tub);                                       // side of the wheel well
+      q([X, ys, zf], [Wf, ys, zf], [Wr, ys, zr], [X, ys, zr], fender);                                  // inner fender
+      q([Wf, ys, zf], [Wf, lid(Wf, zf), zf], [Wr, lid(Wr, zr), zr], [Wr, ys, zr], fender);
+      k.cyl(0.075, 0.062, 0.03, 0x4a5058, (X + Wr) / 2 + 0.005, ys + 0.015, s.ax, 'y', 10, 0.008);      // strut tower
+      k.with({ surf: 'chrome' }, () => k.cyl(0.02, 0.02, 0.02, COL.chrome, (X + Wr) / 2 + 0.005, ys + 0.038, s.ax, 'y', 6));
+    });
+    q([-Wr, y0, zr], [-Wr, lid(Wr, zr), zr], [Wr, lid(Wr, zr), zr], [Wr, y0, zr], tub);                 // firewall
+    q([Wf, y0, zf], [Wf, lid(Wf, zf), zf], [-Wf, lid(Wf, zf), zf], [-Wf, y0, zf], tub);
+    // engine: block, ribbed cam cover, air filter, intake runners, belt side
+    const [ex, ez] = B.engine, t = ys + 0.008;
+    k.box(0.36, 0.2, 0.34, 0x6d757d, ex, t - 0.16, ez, 0.02);
+    k.with({ surf: 'paint' }, () => {
+      k.box(0.17, 0.05, 0.33, 0xc8412f, ex - 0.07, t - 0.035, ez, 0.018);
+      for (let i = -2; i <= 2; i++) k.box(0.13, 0.014, 0.03, 0xe0654f, ex - 0.07, t - 0.006, ez + i * 0.058);
+    });
+    k.with({ surf: 'chrome' }, () => { k.cyl(0.022, 0.022, 0.03, 0xf6c453, ex - 0.07, t + 0.008, ez + 0.146, 'y', 8, 0.005); });
+    k.cyl(0.1, 0.1, 0.05, 0x22262b, ex + 0.12, t - 0.02, ez - 0.08, 'y', 14, 0.01);
+    k.with({ surf: 'chrome' }, () => { k.cyl(0.088, 0.088, 0.012, 0xd9dee2, ex + 0.12, t + 0.01, ez - 0.08, 'y', 14, 0.004); k.cyl(0.014, 0.014, 0.02, 0x9aa3ab, ex + 0.12, t + 0.022, ez - 0.08, 'y', 6); });
+    k.with({ surf: 'satin' }, () => { for (let i = 0; i < 3; i++) k.tube([[ex + 0.02, t - 0.05, ez + 0.03 + i * 0.06], [ex + 0.1, t - 0.035, ez + 0.03 + i * 0.06], [ex + 0.16, t - 0.09, ez + 0.03 + i * 0.06]], 0.017, 0xaeb6bd, 5); });
+    // radiator with its cap and the top hose
+    k.box(0.52, 0.2, 0.05, 0x1b1f24, -0.04, ys - 0.1, zf - 0.035);
+    k.with({ surf: 'satin' }, () => k.box(0.54, 0.035, 0.06, 0x9aa3ab, -0.04, ys + 0.002, zf - 0.035, 0.008));
+    k.cyl(0.024, 0.024, 0.02, 0x2a2e34, -0.2, ys + 0.028, zf - 0.035, 'y', 8, 0.004);
+    k.tube([[-0.24, ys - 0.02, zf - 0.06], [-0.25, ys - 0.02, zf - 0.13], [ex - 0.1, t - 0.05, ez + 0.19]], 0.022, 0x1b1f24, 6);
+    // battery in its tray
+    const [bx, by, bz] = B.battery;
+    k.box(0.21, 0.13, 0.15, 0x2f6fb0, bx, by - 0.09, bz, 0.01);
+    k.box(0.214, 0.022, 0.154, 0x1c2a3c, bx, by - 0.022, bz, 0.006);
+    k.with({ surf: 'chrome' }, () => { for (const d of [-1, 1]) k.cyl(0.016, 0.018, 0.024, 0xb9c0c6, bx + d * 0.068, by, bz + 0.03, 'y', 7); });
+    k.with({ surf: 'paint' }, () => k.box(0.045, 0.02, 0.05, 0xd23b32, bx - 0.068, by + 0.018, bz + 0.03, 0.006));
+    k.tube([[bx - 0.068, by + 0.018, bz], [bx - 0.12, by + 0.004, bz - 0.1], [ex + 0.17, t - 0.06, ez + 0.1]], 0.011, 0xd23b32, 5);
+    k.tube([[bx + 0.068, by + 0.01, bz], [bx + 0.09, by - 0.01, bz - 0.11], [X - 0.01, ys - 0.05, bz - 0.16]], 0.011, 0x15181c, 5);
+    // washer bottle with a blue cap, coolant tank, fuse box
+    k.with({ surf: 'lens' }, () => k.box(0.11, 0.05, 0.12, 0xe8edf0, -(X + Wf) / 2 - 0.004, ys + 0.022, zf - 0.09, 0.012));
+    k.cyl(0.026, 0.026, 0.016, 0x3f8fd6, -(X + Wf) / 2 - 0.004, ys + 0.053, zf - 0.075, 'y', 8, 0.004);
+    k.box(0.13, 0.04, 0.12, 0x1b1f24, (X + Wr) / 2, ys + 0.02, zr + 0.08, 0.008);
+  });
+  // prop rod: from the inner fender up to the open hood
+  const hy = shape.lid(0, H.z0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);
+  k.with({ part: 'rod', surf: 'satin' }, () => k.tube([[rx, ys + 0.02, zf - 0.05], [rx + 0.02, hy + Math.sin(a) * d - 0.03, H.z0 + Math.cos(a) * d]], 0.012, 0xb9c0c6, 5));
+  // underside of the hood: painted frame, dark insulating mat
+  const G = H.grid, J = G.length - 1, N = G[0].length - 1, low = (p, y = 0.02) => [p[0], p[1] - y, p[2]];
+  k.with({ part: 'hoodX', surf: 'matte' }, () => {
+    for (let j = 0; j < J; j++) for (let i = 0; i < N; i++) {
+      const mat = i > 0 && i < N - 1 && j > 0 && j < J - 1;
+      k.quad(low(G[j][i + 1]), low(G[j + 1][i + 1]), low(G[j + 1][i]), low(G[j][i]), mat ? 0x262a30 : role('paint', 0.62));
+    }
+  });
+  return mid;
+}
+
+/** A driver as far as the windows show: head, shoulders, hands on the wheel. Colours: 'skin', 'shirt', 'hair'. */
+export function bust(s) {
+  const k = new Kit(), [x, y, z] = s.inside.seat, [wx, wy, wz] = s.inside.wheelAt;
+  k.with({ surf: 'matte' }, () => {
+    k.box(0.34, 0.34, 0.2, 'shirt', x, y + 0.18, z - 0.08, 0.06);
+    k.lathe([[0, -0.13], [0.09, -0.1], [0.13, 0], [0.1, 0.09], [0, 0.13]], 'skin', x, y + 0.47, z - 0.05, 'y', 10);
+    k.lathe([[0.136, 0.0], [0.125, 0.08], [0.07, 0.135], [0, 0.145]], 'hair', x, y + 0.475, z - 0.06, 'y', 10);
+    for (const d of [-1, 1]) k.tube([[x + d * 0.17, y + 0.28, z - 0.06], [x + d * 0.18, y + 0.16, lerp(z, wz, 0.5)], [wx + d * 0.1, wy + 0.01, wz - 0.01]], 0.04, 'shirt', 5);
+  });
+  return k.finish();
+}

@@ -13,7 +13,7 @@ export const SPARE_K = 0.8;          // radius of the space-saver spare relative
 export const FLAT_DROP = 0.38;       // a flat tyre's rim sinks this much of the radius towards the floor
 const FLAT_BULGE = 0.4;              // its outer sidewall bulges out up to this much of the tyre width ...
 const FLAT_SPREAD = 0.16;            // ... and the squashed tread spreads along the floor by up to this much
-const SEG = 18;
+const SEG = 16;
 
 const cache = new Map();
 const memo = (k, fn) => { let v = cache.get(k); if (!v) cache.set(k, v = fn()); return v; };
@@ -22,10 +22,10 @@ const memo = (k, fn) => { let v = cache.get(k); if (!v) cache.set(k, v = fn()); 
 // lighter, so a rolling wheel reads as rolling without any fine lines.
 function tyre(k, r, w, { worn = false, white = false, seg = SEG } = {}) {
   const rb = r * 0.66, h = w / 2;
-  const prof = [[rb, -h * 0.9], [r * 0.9, -h], [r, -h * 0.66], [r, h * 0.66], [r * 0.955, h * 0.93], [r * 0.86, h], [rb, h * 0.94]];
+  const prof = [[rb, -h * 0.9], [r * 0.93, -h], [r, -h * 0.68], [r, h * 0.68], [r * 0.93, h * 0.98], [rb, h * 0.94]];
   const c = worn ? WORN : RUBBER, side = worn ? WORN : WALL;
   k.with({ surf: worn ? 'matte' : 'rubber' }, () => k.lathe(prof, c, 0, 0, 0, 'x', seg, {
-    colAt: (i, j) => (j === 2 ? (worn ? WORN_L : i % 2 ? TREAD_L : RUBBER) : j === 3 || j === 1 ? (worn ? WORN : i % 2 ? RUBBER : TREAD_L) : j === 5 && white ? 0xf1ece0 : side),
+    colAt: (i, j) => (j === 2 ? (worn ? WORN_L : i % 2 ? TREAD_L : RUBBER) : j === 3 || j === 1 ? (worn ? WORN : i % 2 ? RUBBER : TREAD_L) : j === 4 && white ? 0xf1ece0 : side),
   }));
   if (!worn) return;
   // bald: the steel belt shows through in places, the sidewall is crazed with cracks
@@ -69,7 +69,7 @@ const RIMS = {
   },
   // five broad spokes
   five(k, r, h) {
-    dish(k, r, h, 0x2a2e34, 0.12);
+    dish(k, r, h, 0x1d2126, 0.12);
     spokes(k, r, h, 5, { w0: 0.1, w1: 0.13, x0: 0.72, x1: 0.88 });
     cap(k, r, h, 0.17, 0.8, HUB_D, 'satin');
   },
@@ -95,16 +95,16 @@ const RIMS = {
 };
 function dish(k, r, h, col, x) {   // the dark bottom of the rim with the brake disc in it
   k.lathe([[r * 0.6, h * x], [r * 0.46, h * x]], col, 0, 0, 0, 'x', SEG);
-  k.with({ surf: 'satin' }, () => k.lathe([[r * 0.46, h * (x + 0.05)], [0, h * (x + 0.05)]], 0x8b929a, 0, 0, 0, 'x', 12));
+  k.with({ surf: 'satin' }, () => k.lathe([[r * 0.46, h * (x + 0.05)], [0, h * (x + 0.05)]], 0x8b929a, 0, 0, 0, 'x', 10));
 }
 function cap(k, r, h, rr, x, col, surf) {
-  k.with({ surf }, () => k.lathe([[r * rr, h * (x - 0.3)], [r * rr, h * (x - 0.04)], [r * rr * 0.7, h * x], [0, h * x]], col, 0, 0, 0, 'x', 10));
+  k.with({ surf }, () => k.lathe([[r * rr, h * (x - 0.3)], [r * rr * 0.85, h * x], [0, h * x]], col, 0, 0, 0, 'x', 8));
 }
 function rim(k, r, w, style) {
   const h = w / 2, x = style === 'twin' || style === 'five' || style === 'wire' ? 0.12 : 0.86;
   // the lip and the barrel behind it
-  k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.665, h * 0.93], [r * 0.655, h * 0.99], [r * 0.6, h * 0.96]], HUB, 0, 0, 0, 'x', SEG));
-  if (x < 0.5) k.with({ surf: 'satin' }, () => k.lathe([[r * 0.6, h * 0.96], [r * 0.6, h * x]], HUB_D, 0, 0, 0, 'x', SEG));
+  k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.665, h * 0.95], [r * 0.6, h * 0.99]], HUB, 0, 0, 0, 'x', SEG));
+  if (x < 0.5) k.with({ surf: 'satin' }, () => k.lathe([[r * 0.6, h * 0.99], [r * 0.6, h * x]], HUB_D, 0, 0, 0, 'x', SEG));
   k.with({ surf: 'satin' }, () => (RIMS[style] ?? RIMS.five)(k, r, h));
 }
 

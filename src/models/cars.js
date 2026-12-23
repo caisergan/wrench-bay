@@ -4,10 +4,16 @@
 //   cars/kit-*.js        the machinery: mesh builder, body lofts, wheels, lamps, overlays, motion
 //   cars/legacy.js       the old box cars, still used by every type that has no new spec yet
 import * as legacy from './cars/legacy.js';
+import * as build from './cars/build.js';
+import sedan from './cars/types/sedan.js';
+
+/** The types that have a new model. */
+const NEW_TYPES = { sedan };
 
 export { CAR_COLORS, VIP_COLORS, TOW_LIFT, CAR_TYPE_IDS, randomCarLook, lookOf } from './cars/legacy.js';
 
 /** One car. Which build a type gets depends on whether it has a new spec (NEW_TYPES). */
 export function createCar(look = legacy.randomCarLook()) {
-  return legacy.createCar(look);
+  const spec = NEW_TYPES[look.type];
+  return spec ? build.createCar(spec, { ...look }) : legacy.createCar(look);
 }

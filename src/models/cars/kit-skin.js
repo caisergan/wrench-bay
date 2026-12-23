@@ -15,7 +15,7 @@ const DIR = {
 export class Sampler {
   /** tris: Skin.tris (with normals). filter(t): which triangles count (default: all). */
   constructor(tris, filter = null) {
-    this.tris = filter ? tris.filter(filter) : tris;
+    this.tris = tris.filter(filter ?? (() => true));   // a copy: the kit may go on growing
     for (const t of this.tris) {
       if (t.box) continue;
       const b = t.box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];

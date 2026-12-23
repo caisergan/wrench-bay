@@ -176,8 +176,9 @@ export class Shape {
       if (c.s >= s1 - 1e-6) { const z = lerp(T.z1, T.z0, (c.s - s1) / (sc - s1)); return [P.hw(z), z]; }
     }
     // beside the cabin: a little inside its foot, so the cabin wall stands on the ring without a slit
-    const sf = H ? cab.sAtZ(Math.min(H.z0 - 0.05, cab.tab[0][1])) : 0;
-    const q = cab.at(clamp(cab.sAtZ(clamp(c.z, cab.tab[cab.tab.length - 1][1], cab.tab[0][1])), sf, 1));
+    const sf = H ? this._sOf(cab, s.cabin.cols[1].base) : 0;
+    c.cabS = clamp(cab.sAtZ(clamp(c.z, cab.tab[cab.tab.length - 1][1], cab.tab[0][1])), sf, 1);
+    const q = cab.at(c.cabS);
     return [Math.max(0, q.x - q.nx * 0.02), q.z - q.nz * 0.02];
   }
 
@@ -304,11 +305,11 @@ export class Shape {
   buildCowl(kit, { col = 0x1d2126, rearCol = 'paint' } = {}) {
     const H = this.s.hood, T = this.s.trunk, cab = this.cabBase, side = (a) => (a < 0 ? -1 : 1);
     if (H) {
-      const sf = cab.sAtZ(Math.min(H.z0 - 0.05, cab.tab[0][1]));
+      const sf = this.cols.find((c) => c.cabS !== undefined).cabS;   // where the body's own edge reaches the cabin
       this.buildStrip(kit, (a) => [a * H.w0, this.hoodP.z0(a * H.w0)], (a) => { const q = cab.at(Math.abs(a) * sf); return [side(a) * Math.max(0, q.x - q.nx * 0.02), q.z - q.nz * 0.02]; }, { nx: 8, col, surf: 'plastic', dy: -0.006 });
     }
     if (T) {
-      const sr = cab.sAtZ(this.plan.at(this.sDeck).z + 0.02);
+      const sr = this.cols.filter((c) => c.cabS !== undefined).pop().cabS;
       this.buildStrip(kit, (a) => { const q = cab.at(1 - Math.abs(a) * (1 - sr)); return [side(a) * Math.max(0, q.x - q.nx * 0.02), q.z - q.nz * 0.02]; }, (a) => [a * T.w1, this.trunkP.z1(a * T.w1)], { nx: 8, col: rearCol });
     }
     return this;
@@ -322,6 +323,26 @@ export class Shape {
       return tag({ c, r, sx, name: cols[c].name, i: cols[c].i, j: cols[c].j, x: q[0], y: q[1], z: q[2], roof: r >= nW + 1 ? r - nW - 1 : -1, round: r >= nW - 1 && r < nW + 1 });
     }));
     return this;
+  }
+
+  /** The low-poly solid drawn into the shadow map: hull, cabin and wheels, 2-3 cm inside the real surface. */
+  shadowKit({ hull = 9, wheels = true } = {}) {
+    const k = new Kit(), s = this.s, pick = (l, n) => Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]);
+    const solid = (rows) => {   // rows: rings of half outlines, bottom to top, closed left-right and capped
+      k.mirror(() => { for (let r = 0; r + 1 < rows.length; r++) for (let c = 0; c + 1 < rows[r].length; c++) k.quad(rows[r][c], rows[r][c + 1], rows[r + 1][c + 1], rows[r + 1][c], 0); });
+      const m = (p) => [-p[0], p[1], p[2]], T = rows[rows.length - 1], B = rows[0];
+      for (let c = 0; c + 1 < T.length; c++) { k.quad(T[c], T[c + 1], m(T[c + 1]), m(T[c]), 0); k.quad(m(B[c]), m(B[c + 1]), B[c + 1], B[c], 0); }
+    };
+    const cols = pick(this.cols, hull), pull = (c, y, d) => { const p = c.at(y); return [Math.max(0, p[0] - c.nx * d), y, p[2] - c.nz * d]; };
+    const low = Math.max(...this.arches.map((a) => a.cy));
+    solid([cols.map((c) => pull(c, low, 0.03)), cols.map((c) => pull(c, Math.max(low + 0.02, c.top - 0.03), 0.045))]);
+    if (this.cabCols) {
+      const cc = [0, ...this.cabCols.map((c, i) => (c.j === 0 && i ? i : 0)).filter(Boolean)].map((i) => this.cabCols[i]), n = this.nCab - 1;
+      const inn = (p, c, dy) => [Math.max(0, p[0] - c.t.nx * 0.03), p[1] + dy, p[2] - c.t.nz * 0.03];
+      solid([cc.map((c) => inn(c.pts[0], c, -0.05)), cc.map((c) => inn(c.pts[n], c, 0.012))]);
+    }
+    if (wheels) for (const sx of [1, -1]) for (const [z, r, w, x] of [[s.ax, s.rf ?? s.r, s.wrf ?? s.wr, s.wxf ?? s.wx], [s.axR, s.r, s.wr, s.wx]]) k.cyl(r - 0.012, r - 0.012, w - 0.03, 0, sx * x, r, z, 'x', 10);
+    return k;
   }
 
   /** The inside of a door: its cells pushed inwards, plus the edges all round. Parts doorL / doorR get `X` parts that are

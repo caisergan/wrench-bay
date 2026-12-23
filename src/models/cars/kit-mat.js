@@ -17,8 +17,8 @@ vec3 carSky(vec3 r) {
 	// two long light boxes across the sky (along world x), one high behind the car, one lower in front
 	float a = atan(r.z, max(r.y, 0.001));
 	float side = 1.0 - smoothstep(0.55, 0.92, abs(r.x));
-	c += vec3(1.55, 1.50, 1.42) * side * (smoothstep(-0.98, -0.88, a) - smoothstep(-0.66, -0.56, a)) * step(0.0, r.y);
-	c += vec3(0.85, 0.85, 0.85) * side * (smoothstep(0.30, 0.38, a) - smoothstep(0.58, 0.70, a)) * step(0.0, r.y);
+	c += vec3(1.15, 1.12, 1.06) * side * (smoothstep(-1.06, -0.84, a) - smoothstep(-0.70, -0.46, a)) * step(0.0, r.y);
+	c += vec3(0.60, 0.60, 0.60) * side * (smoothstep(0.24, 0.40, a) - smoothstep(0.56, 0.76, a)) * step(0.0, r.y);
 	return c;
 }
 `;
@@ -37,7 +37,7 @@ function patch(m) {
 		vec3 R = inverseTransformDirection(reflect(-V, normal), viewMatrix);
 		vec3 sky = carSky(R);
 		float f = 1.0 - nv; f = f * f * f;
-		outgoingLight += sky * vSurf.x * (0.13 + 0.62 * f);
+		outgoingLight += sky * vSurf.x * (0.10 + 0.60 * f);
 		outgoingLight = mix(outgoingLight, sky * (diffuseColor.rgb * 0.85 + 0.12), vSurf.y);
 		outgoingLight = mix(outgoingLight, diffuseColor.rgb, vSurf.z);
 	}`);
