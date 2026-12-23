@@ -1,0 +1,85 @@
+// Keyframed motion: one-shots, idle fidgets, gestures and the paint-suit change. A clip is a list of [seconds, pose];
+// a pose names only the channels it moves (see rig.js), everything else shows what is underneath. Eased between keys.
+import { CH, isArm, isLeg } from './rig.js';
+import { ramp } from './util.js';
+
+function clip(dur, keys, { loop = false, fadeIn = 0.1, fadeOut = 0.16 } = {}) {
+  const tracks = [];
+  for (const name of new Set(keys.flatMap(([, p]) => Object.keys(p)))) {
+    if (!(name in CH)) throw new Error('people clip: no channel ' + name);
+    const k = keys.filter(([, p]) => name in p);
+    tracks.push({ c: CH[name], arm: isArm[CH[name]], leg: isLeg[CH[name]], t: Float32Array.from(k, (q) => q[0]), v: Float32Array.from(k, (q) => q[1][name]) });
+  }
+  return { dur, loop, fadeIn, fadeOut, tracks };
+}
+/** Blend clip c at time t into pose P with weight w; arms / legs scale the weight of those channels. */
+export function sample(c, t, P, w, arms = 1, legs = 1) {
+  if (c.loop) t %= c.dur;
+  for (let i = 0; i < c.tracks.length; i++) {
+    const k = c.tracks[i], T = k.t, n = T.length, m = w * (k.arm ? arms : k.leg ? legs : 1);
+    if (m < 0.001) continue;
+    let val;
+    if (t <= T[0]) val = k.v[0]; else if (t >= T[n - 1]) val = k.v[n - 1];
+    else { let j = 1; while (T[j] < t) j++; let u = (t - T[j - 1]) / (T[j] - T[j - 1]); u = u * u * (3 - 2 * u); val = k.v[j - 1] + (k.v[j] - k.v[j - 1]) * u; }
+    P[k.c] += (val - P[k.c]) * m;
+  }
+}
+/** Weight of a one-shot at time t: in, hold, out. */
+export const envelope = (c, t) => ramp(t, 0, c.fadeIn) * (1 - ramp(t, c.dur - c.fadeOut, c.dur));
+
+const both = (o) => { const r = {}; for (const k in o) { r[k.replace('*', 'L')] = o[k]; r[k.replace('*', 'R')] = o[k]; } return r; };
+
+export const ONE_SHOTS = {
+  // crouch, jump with both arms thrown up, land soft, settle
+  cheer: clip(0.95, [
+    [0, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.4, 'f*y': 0, 'f*z': 0, 'f*pitch': 0 }) }],
+    [0.13, { hop: 0, hipY: -0.085, spRx: 0.26, headRx: 0.05, ...both({ 'a*lift': -0.55, 'a*out': 0.3, 'a*bend': 0.55, 'f*pitch': 0, 'f*y': 0 }) }],
+    [0.34, { hop: 0.27, hipY: 0.0, spRx: -0.16, headRx: -0.28, ...both({ 'a*lift': 2.85, 'a*out': 0.42, 'a*bend': 0.12, 'f*pitch': 0.5, 'f*y': 0.02 }), fLz: -0.09, fRz: 0.04 }],
+    [0.52, { hop: 0, hipY: -0.02, spRx: 0.0, headRx: -0.15, ...both({ 'a*lift': 2.7, 'a*out': 0.5, 'a*bend': 0.3, 'f*pitch': 0.1, 'f*y': 0, 'f*z': 0 }) }],
+    [0.62, { hop: 0, hipY: -0.07, spRx: 0.1, ...both({ 'a*lift': 2.5, 'a*out': 0.5, 'a*bend': 0.6, 'f*pitch': 0 }) }],
+    [0.95, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3, 'f*z': 0, 'f*y': 0 }) }],
+  ], { fadeIn: 0.05, fadeOut: 0.2 }),
+  nod: clip(0.7, [[0, { headRx: 0 }], [0.16, { headRx: 0.3, spRx: 0.05 }], [0.34, { headRx: -0.02 }], [0.5, { headRx: 0.2, spRx: 0.03 }], [0.7, { headRx: 0, spRx: 0 }]]),
+  shakeHead: clip(0.95, [[0, { headRy: 0, headRx: 0.08 }], [0.17, { headRy: 0.5 }], [0.39, { headRy: -0.5 }], [0.6, { headRy: 0.35 }], [0.8, { headRy: -0.15 }], [0.95, { headRy: 0, headRx: 0 }]]),
+  shrug: clip(1.0, [[0, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2 }), headRz: 0 }], [0.28, { ...both({ 'a*lift': 0.35, 'a*out': 0.62, 'a*bend': 1.75, 'a*twist': -0.75 }), headRz: 0.18, headRx: -0.06, spRx: -0.06 }], [0.66, { ...both({ 'a*lift': 0.35, 'a*out': 0.6, 'a*bend': 1.7, 'a*twist': -0.7 }), headRz: 0.16 }], [1.0, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2 }), headRz: 0, spRx: 0 }]]),
+};
+/** Small things people do while they stand about. */
+export const FIDGETS = {
+  lookAround: clip(3.2, [[0, { headRy: 0, spRy: 0 }], [0.5, { headRy: 0.75, spRy: 0.16, headRx: -0.05 }], [1.2, { headRy: 0.8, spRy: 0.18 }], [1.85, { headRy: -0.7, spRy: -0.16 }], [2.6, { headRy: -0.75, spRy: -0.16 }], [3.2, { headRy: 0, spRy: 0 }]], { fadeIn: 0.3, fadeOut: 0.4 }),
+  stretch: clip(2.6, [
+    [0, { ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3 }), spRx: 0, hipY: 0 }],
+    [0.7, { ...both({ 'a*lift': 2.9, 'a*out': 0.35, 'a*bend': 0.7 }), spRx: -0.16, headRx: -0.3, hipY: 0.004 }],
+    [1.35, { ...both({ 'a*lift': 3.0, 'a*out': 0.2, 'a*bend': 0.12 }), spRx: -0.2, headRx: -0.34, spRz: 0.1 }],
+    [1.8, { ...both({ 'a*lift': 2.8, 'a*out': 0.4, 'a*bend': 0.3 }), spRz: -0.08, spRx: -0.12 }],
+    [2.6, { ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3 }), spRx: 0, headRx: 0, spRz: 0, hipY: 0 }]], { fadeIn: 0.25, fadeOut: 0.35 }),
+  tapFoot: clip(1.9, [[0, { fRz: 0, fRpitch: 0 }], [0.2, { fRz: 0.05, fRy: 0.02, fRpitch: 0 }], [0.32, { fRy: 0, fRpitch: -0.35 }], [0.48, { fRpitch: 0 }], [0.66, { fRpitch: -0.35 }], [0.82, { fRpitch: 0 }], [1.0, { fRpitch: -0.35 }], [1.16, { fRpitch: 0 }], [1.34, { fRpitch: -0.35 }], [1.5, { fRpitch: 0, fRy: 0, fRz: 0.05 }], [1.68, { fRy: 0.025, fRz: 0.02 }], [1.9, { fRy: 0, fRz: 0 }]], { fadeIn: 0.12, fadeOut: 0.12 }),
+  scratch: clip(2.1, [[0, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, aLtwist: 0.2, headRz: 0 }], [0.45, { aLlift: 2.05, aLout: 0.75, aLbend: 1.85, aLtwist: 0.2, headRz: -0.14, headRx: 0.08 }], [0.65, { aLbend: 2.05 }], [0.85, { aLbend: 1.8 }], [1.05, { aLbend: 2.05 }], [1.25, { aLbend: 1.8 }], [1.45, { aLbend: 2.0, aLlift: 2.05, aLout: 0.75, headRz: -0.14 }], [2.1, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, headRz: 0, headRx: 0 }]], { fadeIn: 0.2, fadeOut: 0.3 }),
+};
+export const FIDGET_LIST = Object.values(FIDGETS);
+
+/** Gestures done with the arms alone (no contact), as loops. */
+export const LOOPS = {
+  wave: clip(0.72, [
+    [0, { aRlift: 2.8, aRout: 0.1, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+    [0.36, { aRlift: 2.75, aRout: 0.85, aRbend: 0.32, aRhz: 0.25, spRz: 0.03, hipX: 0.0, aLout: 0.36 }],
+    [0.72, { aRlift: 2.8, aRout: 0.1, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+  ], { loop: true }),
+  // the free hand while talking on the phone
+  talk: clip(3.4, [
+    [0, { aLlift: 0.2, aLout: 0.2, aLbend: 0.7, aLtwist: 0.3, spRy: 0 }], [0.4, { aLlift: 0.55, aLout: 0.45, aLbend: 1.35, aLtwist: -0.45, spRy: 0.06 }], [0.75, { aLlift: 0.6, aLout: 0.3, aLbend: 1.2, aLtwist: -0.1 }],
+    [1.1, { aLlift: 0.55, aLout: 0.55, aLbend: 1.3, aLtwist: -0.6, spRy: -0.05 }], [1.7, { aLlift: 0.2, aLout: 0.18, aLbend: 0.7, aLtwist: 0.3 }], [2.5, { aLlift: 0.2, aLout: 0.22, aLbend: 0.75, spRy: 0.04 }], [3.4, { aLlift: 0.2, aLout: 0.2, aLbend: 0.7, aLtwist: 0.3, spRy: 0 }],
+  ], { loop: true }),
+};
+
+/** Getting into the paint suit, on progress 0..1 (backwards = taking it off). Hat off, legs, sleeves, hood. */
+export const SUIT_UP = clip(1, [
+  [0, { spRx: 0.05, hipY: 0, headRx: 0, fLy: 0, fLz: 0, ...both({ 'a*lift': 0.3, 'a*out': 0.2, 'a*bend': 0.5, 'a*twist': 0.2 }) }],
+  [0.1, { spRx: 0.55, hipRx: 0.25, hipY: -0.09, hipZ: -0.05, headRx: 0.15, fLy: 0.1, fLz: 0.05, fLpitch: 0.2, ...both({ 'a*lift': 0.75, 'a*out': 0.12, 'a*bend': 0.25 }) }],
+  [0.22, { spRx: 0.42, hipY: -0.06, fLy: 0, fLz: 0, fLpitch: 0, fRy: 0.08, fRz: 0.04, ...both({ 'a*lift': 0.6, 'a*bend': 0.9 }) }],
+  [0.38, { spRx: 0.1, hipRx: 0.04, hipY: -0.01, hipZ: 0, headRx: 0.1, fRy: 0, fRz: 0, ...both({ 'a*lift': 0.35, 'a*out': 0.28, 'a*bend': 1.55, 'a*twist': 0.3 }) }],
+  [0.54, { spRx: -0.06, spRy: 0.2, aLlift: 1.45, aLout: 0.25, aLbend: 0.15, aLtwist: 0, aRlift: 0.6, aRout: 0.3, aRbend: 1.5 }],
+  [0.68, { spRy: -0.2, aRlift: 1.45, aRout: 0.25, aRbend: 0.15, aRtwist: 0, aLlift: 0.5, aLout: 0.3, aLbend: 1.3 }],
+  [0.82, { spRy: 0, spRx: -0.1, headRx: 0.12, ...both({ 'a*lift': 2.35, 'a*out': 0.45, 'a*bend': 1.75, 'a*twist': 0.1 }) }],
+  [0.92, { headRx: 0.05, spRx: 0.02, ...both({ 'a*lift': 1.7, 'a*out': 0.3, 'a*bend': 2.1, 'a*twist': 0.35 }) }],
+  [1, { spRx: 0.02, hipRx: 0, headRx: -0.05, hipY: 0, ...both({ 'a*lift': 0.2, 'a*out': 0.15, 'a*bend': 0.5, 'a*twist': 0.25 }) }],
+]);

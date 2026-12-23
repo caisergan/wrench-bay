@@ -1,0 +1,68 @@
+// Walking and running. While a foot is planted it moves backwards at exactly the ground speed, so it cannot slide; the
+// step length grows with speed and the rhythm follows from both. Everything else (hips, trunk, arms, head) hangs on
+// the same phase.
+import { CH } from './rig.js';
+import { lerp, ramp } from './util.js';
+
+const TAU = Math.PI * 2;
+//          m/s  share of the cycle a foot is down, how far it travels under the body while it is
+const G = [[0, 0.66, 0], [0.4, 0.65, 0.2], [1, 0.6, 0.34], [1.7, 0.53, 0.42], [2.4, 0.45, 0.47], [3.4, 0.38, 0.52], [4.8, 0.33, 0.55], [7.5, 0.27, 0.6]];
+function look(v, k) {
+  if (v >= G[G.length - 1][0]) return G[G.length - 1][k];
+  let i = 1; while (G[i][0] < v) i++;
+  const a = G[i - 1], b = G[i];
+  return a[k] + (b[k] - a[k]) * (v - a[0]) / (b[0] - a[0]);
+}
+export const duty = (v) => look(v, 1);
+export const stroke = (v, leg) => look(v, 2) * (0.25 + 0.75 * leg);
+/** Seconds for a full cycle (two steps). */
+export const period = (v, leg) => (v < 0.05 ? 0.7 : Math.max(0.24, stroke(v, leg) / (v * duty(v))));
+
+/** foot: writes z, y, pitch of one foot for its own phase ph (0 = it touches down). */
+const foot = { z: 0, y: 0, pitch: 0 };
+function step(ph, d, L, v, lift, run) {
+  if (ph < d) {
+    const u = ph / d, on = 1 - ramp(u, 0, 0.2), off = ramp(u, 0.55, 1);
+    foot.z = L * (0.5 - u); foot.y = 0;
+    foot.pitch = -0.3 * on * (1 - run * 0.6) + off * lerp(0.55, 0.85, run);
+  } else {
+    const u = (ph - d) / (1 - d), m = -L * (1 - d) / d, u2 = u * u, u3 = u2 * u;       // leaves and lands at ground speed
+    foot.z = (2 * u3 - 3 * u2 + 1) * -L / 2 + (u3 - 2 * u2 + u) * m + (3 * u2 - 2 * u3) * L / 2 + (u3 - u2) * m;
+    const up = Math.sin(Math.PI * u ** 0.85);
+    foot.y = lift * up * up ** 0.2;
+    const a = lerp(0.55, 0.85, run), top = a + 0.35 * run;
+    foot.pitch = u < 0.3 ? lerp(a, top, u / 0.3) : lerp(top, -0.3 * (1 - run * 0.6), ramp(u, 0.3, 0.95));
+  }
+}
+
+/** Blend the gait into pose P with weight w. ph 0..1 cycle phase, v m/s, turn 0..1 stepping on the spot, carry 0..1. */
+export function gait(P, w, ph, v, leg, turn, carry) {
+  const d = duty(v), L = stroke(v, leg), run = ramp(v, 1.5, 4.2), walk = ramp(v, 0.1, 1.2);
+  const lift = Math.max(lerp(0.035, 0.05, walk) + 0.085 * run, turn * 0.05) * leg, zo = -0.02 * run;
+  const c = Math.cos(TAU * ph), c1 = Math.cos(TAU * (ph - d / 2)), bob = Math.cos(2 * TAU * (ph - d / 2));
+  const mix = (ch, val) => { P[ch] += (val - P[ch]) * w; };
+  step(ph, d, L, v, lift, run);
+  mix(CH.fLz, foot.z + zo); mix(CH.fLy, foot.y); mix(CH.fLpitch, foot.pitch * walk); mix(CH.fLx, -0.022 * run); mix(CH.fLyaw, 0.06);
+  step((ph + 0.5) % 1, d, L, v, lift, run);
+  mix(CH.fRz, foot.z + zo); mix(CH.fRy, foot.y); mix(CH.fRpitch, foot.pitch * walk); mix(CH.fRx, -0.022 * run); mix(CH.fRyaw, 0.06);
+  // the body rides over the planted leg when walking, drops into it and flies between steps when running
+  const calm = 1 - 0.45 * carry;
+  mix(CH.hipY, (-0.018 - 0.03 * run) * leg + (lerp(0.012 * walk, 0, Math.min(1, run * 2.5)) - 0.034 * run) * bob * calm + 0.012 * run);
+  mix(CH.hipX, 0.022 * walk * (1 - 0.75 * run) * c1 * calm);
+  mix(CH.hipZ, 0.02 * run);
+  mix(CH.hipRy, -lerp(0.13 * walk, 0.24, run) * c * calm);
+  mix(CH.hipRz, lerp(0.05 * walk, 0.045, run) * c1 * calm);
+  mix(CH.hipRx, (0.03 * walk + 0.1 * run) * (1 - 0.7 * carry));
+  mix(CH.spRy, lerp(0.24 * walk, 0.5, run) * c * calm);
+  mix(CH.spRz, -lerp(0.045 * walk, 0.04, run) * c1 * calm);
+  mix(CH.spRx, (0.03 * walk + 0.13 * run) * (1 - carry) - 0.05 * carry - 0.02 * run * bob);
+  mix(CH.headRy, -(lerp(0.24 * walk, 0.5, run) - lerp(0.13 * walk, 0.24, run)) * c * calm * 0.9);
+  mix(CH.headRx, -0.05 - 0.15 * run * (1 - carry) + 0.03 * run * bob);
+  mix(CH.headRz, 0.02 * walk * c1);
+  // arms: against the legs; bent and pumping when running
+  const A = lerp(0.42 * walk, 0.95, run), base = lerp(0.05, 0.12, run), be = lerp(0.3 + 0.12 * walk, 1.5, run), be2 = lerp(0.18 * walk, 0.28, run);
+  mix(CH.aLlift, base - A * c); mix(CH.aRlift, base + A * c);
+  mix(CH.aLbend, be - be2 * c); mix(CH.aRbend, be + be2 * c);
+  mix(CH.aLout, lerp(0.12, 0.2, run)); mix(CH.aRout, lerp(0.12, 0.2, run));
+  mix(CH.aLtwist, lerp(0.25, 0.32, run)); mix(CH.aRtwist, lerp(0.25, 0.32, run));
+}

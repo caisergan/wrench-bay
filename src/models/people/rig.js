@@ -1,0 +1,152 @@
+// The rig: turns a flat array of pose numbers into bone transforms. Animation code only ever writes numbers; all bone
+// maths is here. Legs are always solved from foot targets (so planted feet stay planted whatever the hips do); arms are
+// posed by angles and can be pulled to a point in space (so hands touch what they hold).
+//
+// Conventions: person space, +z ahead, +y up, LEFT = +x. Angles in radians. For both sides alike:
+//   lift  arm raised forwards (0 hanging, PI/2 ahead, PI up)     out   away from the body, sideways
+//   twist forearm turned towards the belly                        bend  elbow
+//   foot x: outwards from its rest place, y: lifted, z: ahead, pitch: heel up (+) / toes up (-), yaw: toes outwards
+import * as THREE from 'three';
+import { clamp } from './util.js';
+
+const NAMES = [
+  'hop', 'hipX', 'hipY', 'hipZ', 'hipRx', 'hipRy', 'hipRz', 'spRx', 'spRy', 'spRz', 'headRx', 'headRy', 'headRz',
+  'aLlift', 'aLout', 'aLtwist', 'aLbend', 'aLhx', 'aLhy', 'aLhz', 'aRlift', 'aRout', 'aRtwist', 'aRbend', 'aRhx', 'aRhy', 'aRhz',
+  'fLx', 'fLy', 'fLz', 'fLpitch', 'fLyaw', 'fRx', 'fRy', 'fRz', 'fRpitch', 'fRyaw', 'kneeOut',
+];
+/** Channel name -> index in a pose array. */
+export const CH = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+export const NCH = NAMES.length;
+/** Channels that belong to the arms (an upper-body action owns them), the trunk + head, and the legs. */
+export const isArm = NAMES.map((n) => /^a[LR]/.test(n)), isLeg = NAMES.map((n) => /^(f[LR]|knee|hip|hop)/.test(n));
+
+/** Standing at rest. */
+export const REST = new Float32Array(NCH);
+for (const s of ['L', 'R']) { REST[CH[`a${s}lift`]] = 0.06; REST[CH[`a${s}out`]] = 0.13; REST[CH[`a${s}bend`]] = 0.24; REST[CH[`a${s}twist`]] = 0.25; REST[CH[`f${s}yaw`]] = 0.14; }
+REST[CH.headRx] = -0.05;
+
+/** A pull on one hand: palm at p with weight w; q: the hand's orientation (weight wq); pole: where the elbow points. */
+export class Reach {
+  constructor() { this.w = 0; this.wq = 0; this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.pole = new THREE.Vector3(0, -1, 0); }
+  clear() { this.w = 0; this.wq = 0; }
+  /** Blend a target in with weight w, over whatever was asked before. thumb / fingers: directions of the hand. */
+  to(w, x, y, z, tx, ty, tz, fx, fy, fz, px, py, pz) {
+    if (w <= 0.001) return this;
+    if (w > 1) w = 1;
+    handQuat(_q0, tx, ty, tz, fx, fy, fz);
+    if (this.w < 0.001) { this.p.set(x, y, z); this.q.copy(_q0); this.pole.set(px, py, pz); }
+    else { this.p.lerp(_v0.set(x, y, z), w); this.q.slerp(_q0, w); this.pole.lerp(_v0.set(px, py, pz), w); }
+    this.w = this.wq = 1 - (1 - this.w) * (1 - w);
+    return this;
+  }
+}
+const _q0 = new THREE.Quaternion(), _v0 = new THREE.Vector3(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+/** Hand orientation: its thumb side (+z) along t, its fingers (-y) as near to f as that allows. */
+function handQuat(out, tx, ty, tz, fx, fy, fz) {
+  _z.set(tx, ty, tz).normalize();
+  _y.set(-fx, -fy, -fz).addScaledVector(_z, fx * _z.x + fy * _z.y + fz * _z.z).normalize();
+  _x.crossVectors(_y, _z);
+  return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+}
+
+const _e = new THREE.Euler(), qH = new THREE.Quaternion(), qC = new THREE.Quaternion(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
+const pH = new THREE.Vector3(), pC = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3(), D = new THREE.Vector3(), F = new THREE.Vector3();
+const X1 = new THREE.Vector3(1, 0, 0);
+
+/** Write a bone's rotation without three's quaternion -> Euler sync (nobody reads bone.rotation; this runs 20x a person). */
+function setQ(bone, q) { const b = bone.quaternion; b._x = q.x; b._y = q.y; b._z = q.z; b._w = q.w; }
+const euler = (q, x, y, z, order) => q.setFromEuler(_e.set(x, y, z, order));
+
+/**
+ * Two-bone chain from S to T with lengths a, b; N holds the direction the middle joint points to. Leaves the upper
+ * bone's orientation in qU (its -y along the bone, +z = the way the lower bone folds when fold = 1, away when -1) and
+ * returns the bend angle.
+ */
+function solve2(a, b, fold) {
+  D.subVectors(T, S);
+  let d = D.length();
+  if (d < 1e-5) { D.set(0, -1, 0); d = 1e-5; } else D.multiplyScalar(1 / d);
+  d = clamp(d, Math.abs(a - b) + 0.02, (a + b) * 0.9985);
+  const along = (a * a + d * d - b * b) / (2 * d), off = Math.sqrt(Math.max(0, a * a - along * along));
+  N.addScaledVector(D, -N.dot(D));
+  if (N.lengthSq() < 1e-8) N.set(0, 0, 1).addScaledVector(D, -D.z);
+  N.normalize();
+  U.copy(D).multiplyScalar(along).addScaledVector(N, off).multiplyScalar(1 / a);      // direction of the upper bone
+  _y.copy(U).negate();
+  _z.copy(N).multiplyScalar(-fold); _z.addScaledVector(U, -_z.dot(U)).normalize();
+  _x.crossVectors(_y, _z);
+  qU.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+  return Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+}
+
+export class Rig {
+  constructor(p, bones) {
+    this.p = p; this.b = bones;
+    this.reachL = new Reach(); this.reachR = new Reach();
+    this.lookYaw = 0; this.lookPitch = 0;
+    this.chestQ = new THREE.Quaternion(); this.chestP = new THREE.Vector3();
+  }
+  /** Pose array -> bones. */
+  apply(P) {
+    const p = this.p, b = this.b;
+    b.root.position.y = P[CH.hop];
+    // trunk
+    pH.set(P[CH.hipX], p.hipY + P[CH.hipY], P[CH.hipZ]);
+    b.hips.position.copy(pH);
+    euler(qH, P[CH.hipRx], P[CH.hipRy], P[CH.hipRz], 'YXZ'); setQ(b.hips, qH);
+    euler(qA, P[CH.spRx] * 0.5, P[CH.spRy] * 0.5, P[CH.spRz] * 0.5, 'YXZ'); setQ(b.spine, qA); setQ(b.chest, qA);
+    qT.multiplyQuaternions(qH, qA);
+    pC.set(0, p.spineY - p.hipY, 0).applyQuaternion(qH).add(pH).add(_v0.set(0, p.chestY - p.spineY, 0).applyQuaternion(qT));
+    qC.multiplyQuaternions(qT, qA);
+    this.chestQ.copy(qC); this.chestP.copy(pC);
+    const hx = P[CH.headRx] + this.lookPitch, hy = P[CH.headRy] + this.lookYaw, hz = P[CH.headRz];
+    euler(qA, hx * 0.35, hy * 0.4, hz * 0.4, 'YXZ'); setQ(b.neck, qA);
+    euler(qA, hx * 0.65, hy * 0.6, hz * 0.6, 'YXZ'); setQ(b.head, qA);
+    this.arm(P, 1, CH.aLlift, b.upperArmL, b.foreArmL, b.handL, this.reachL);
+    this.arm(P, -1, CH.aRlift, b.upperArmR, b.foreArmR, b.handR, this.reachR);
+    this.leg(P, 1, CH.fLx, b.thighL, b.shinL, b.footL);
+    this.leg(P, -1, CH.fRx, b.thighR, b.shinR, b.footR);
+  }
+
+  arm(P, s, c, up, fore, hand, r) {
+    const p = this.p;
+    // R = Rx(-lift) Rz(out) Ry(twist)
+    euler(qA, -P[c], -s * P[c + 2], s * P[c + 1], 'XZY');
+    let bend = P[c + 3];
+    euler(qB, P[c + 4], s * P[c + 5], s * P[c + 6], 'XYZ');              // hand, relative to the forearm
+    if (r.w > 0.001) {
+      S.set(s * p.shX, p.shY - p.chestY, 0).applyQuaternion(qC).add(pC);
+      // the wrist: palm target minus the palm's offset in the hand
+      T.set(-s * 0.012, -p.palm, 0).applyQuaternion(r.q).negate().add(r.p);
+      N.copy(r.pole);
+      const k = solve2(p.upper, p.fore, 1);
+      qU.premultiply(qT.copy(qC).invert());                               // into chest space
+      if (r.w > 0.999) { qA.copy(qU); bend = k; } else { qA.slerp(qU, r.w); bend += (k - bend) * r.w; }
+      // the hand keeps its asked orientation in person space
+      qT.multiplyQuaternions(qC, qA).multiply(qU.setFromAxisAngle(X1, -bend)).invert().multiply(r.q);
+      if (r.wq > 0.999) qB.copy(qT); else qB.slerp(qT, r.wq);
+    }
+    setQ(up, qA);
+    setQ(fore, qT.setFromAxisAngle(X1, -bend));
+    setQ(hand, qB);
+  }
+
+  leg(P, s, c, thigh, shin, foot) {
+    const p = this.p, pitch = P[c + 3], yaw = s * P[c + 4];
+    // the ankle over a sole that lies flat at (x, y, z), rolled over the ball (heel up) or the heel (toes up)
+    const zp = pitch > 0 ? 0.072 : -0.068, dy = p.ankle, dz = -zp, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y = dy * cp - dz * sp, z = zp + dy * sp + dz * cp;
+    T.set(s * (p.legX + P[c]) + Math.sin(yaw) * z, P[c + 1] + y, P[c + 2] + Math.cos(yaw) * z);
+    S.set(s * p.legX, p.hipJ - p.hipY, 0).applyQuaternion(qH).add(pH);
+    const out = yaw * 0.7 + s * P[CH.kneeOut];
+    N.set(Math.sin(out), 0, Math.cos(out)).applyQuaternion(qT.copy(qH).slerp(qA.identity(), 0.5));
+    const bend = solve2(p.thigh, p.shin, -1);
+    // foot in person space: yaw then pitch
+    euler(qB, pitch, yaw, 0, 'YXZ');
+    qA.multiplyQuaternions(qU, qT.setFromAxisAngle(X1, bend));             // shin
+    qB.premultiply(qA.invert());
+    setQ(foot, qB);
+    setQ(shin, qT);
+    setQ(thigh, qA.copy(qH).invert().multiply(qU));
+  }
+}

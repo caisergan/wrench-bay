@@ -9,21 +9,21 @@ const SLEEVED = ['suit', 'hoodie', 'jacket', 'paintsuit'];
 
 /** Trunk rows from y0 up to the neck at offset o, one colour, optional colour bands [[y0, y1, hex], ...]. */
 function shell(y0, o, hex, bands = [], top = 0.992) {
-  const Y = new Set([0.5, 0.58, 0.66, 0.74, 0.81, 0.88, 0.935, 0.968].filter((y) => y > y0 + 0.012 && y < top - 0.004));
-  for (const [a, b] of bands) { Y.add(a); Y.add(b); for (const y of [...Y]) if ((Math.abs(y - a) < 0.018 && y !== a) || (Math.abs(y - b) < 0.018 && y !== b)) Y.delete(y); }
+  const Y = new Set([0.6, 0.71, 0.81, 0.885, 0.938, 0.97].filter((y) => y > y0 + 0.012 && y < top - 0.004));
+  for (const [a, b] of bands) { Y.add(a); Y.add(b); for (const y of [...Y]) if ((Math.abs(y - a) < 0.045 && y !== a) || (Math.abs(y - b) < 0.045 && y !== b)) Y.delete(y); }
   const ys = [y0, ...[...Y].sort((p, q) => p - q), top];
   const at = (y) => { for (const [a, b, c] of bands) if (y >= a - 1e-6 && y < b - 1e-6) return c; return hex; };
   return ys.map((y) => [y, o * (y > 0.93 ? lerp(1, 0.35, clamp((y - 0.93) / 0.06, 0, 1)) : 1), at(y)]);
 }
 
 function collar(b, hex, { h = 0.034, r = 1, o = 0.014, open = false } = {}) {
-  const p = b.p, seg = 10, k = 0.6 + 0.4 * p.girth;
+  const p = b.p, seg = 8, k = 0.6 + 0.4 * p.girth;
   const ring = (y, w, d, z = 0) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * (j + 0.5) / seg; return [Math.sin(t) * w * k * r, p.t(y), (z + Math.cos(t) * d) * k * r]; });
-  b.m.grid([ring(0.958, 0.078 + o * 0.6, 0.07 + o * 0.6), ring(0.962 + h * 0.5, 0.092 + o, 0.084 + o), ring(0.962 + h, 0.09 + o, 0.082 + o), ring(0.962 + h, 0.07, 0.062), ring(0.96, 0.06, 0.055)],
-    { wrap: true, col: (i, j) => (open && (j === seg - 1) ? null : i > 1 ? shade(hex, 0.72) : hex), skin: B.chest, hard: [2], shadow: false });
+  b.m.grid([ring(0.955, 0.096 + o, 0.084 + o), ring(0.962 + h, 0.09 + o, 0.082 + o), ring(0.966 + h * 0.5, 0.062, 0.058)],
+    { wrap: true, col: (i, j) => (open && (j === seg - 1) ? null : i ? shade(hex, 0.72) : hex), skin: B.chest, hard: [1], shadow: false });
 }
 /** A panel between two edges given as functions of height v = 0..1 (lapels, shirt fronts, bibs with a neckline). */
-function sheet(b, y0, y1, xa, xb, hex, { o = 0.01, base = 0, side = 1, ny = 3, nx = 1 } = {}) {
+function sheet(b, y0, y1, xa, xb, hex, { o = 0.01, base = 0, side = 1, ny = 2, nx = 1 } = {}) {
   const rows = [];
   for (let i = -1; i <= ny + 1; i++) {
     const v = clamp(i, 0, ny) / ny, y = lerp(y0, y1, v), a = xa(v), c = xb(v), rim = i < 0 || i > ny, row = [];
@@ -49,7 +49,7 @@ function bowtie(b, hex, base) {
   for (const s of [1, -1]) b.m.blob([c[0] + s * 0.034, c[1], c[2]], 0.032, 0.023, 0.012, hex, B.chest, { seg: 6, rings: 2, rot: [0, 0, s * 0.12] });
   b.m.blob([c[0], c[1], c[2] + 0.006], 0.013, 0.015, 0.012, shade(hex, 0.75), B.chest, { seg: 6, rings: 2 });
 }
-const pocketSquare = (b, hex, base) => b.panel(-0.115, -0.07, 0.8, 0.825, hex, { base, o: 0.012, nx: 1, ny: 1 });
+const pocketSquare = (b, hex, base) => b.tab(-0.125, -0.075, 0.8, 0.83, hex, { base, o: 0.012 });
 
 /** Build the clothed body of look `l` (without the head) into mesher m. */
 export function buildBody(m, p, l) {
@@ -78,7 +78,7 @@ export function buildBody(m, p, l) {
       collar(b, shirt, { o: 0.006 });
     } else if (of === 'jacket') {
       sheet(b, 0.51, 0.955, () => -0.03, (v) => 0.03 + 0.012 * v, shirt, { base: o, o: 0.005, ny: 4 });     // worn open over the shirt
-      for (const s of [1, -1]) b.panel(s > 0 ? 0.07 : -0.13, s > 0 ? 0.13 : -0.07, 0.575, 0.635, cD, { base: o, nx: 1, ny: 1 });
+      for (const s of [1, -1]) b.tab(s > 0 ? 0.07 : -0.13, s > 0 ? 0.13 : -0.07, 0.575, 0.635, cD, { base: o });
       collar(b, shade(c, 1.12), { h: 0.05, o: 0.03, open: true });
     } else if (of === 'hoodie') {
       b.panel(-0.1, 0.1, 0.555, 0.655, cD, { base: o, taper: 0.7, ny: 1 });                               // kangaroo pocket
@@ -89,38 +89,37 @@ export function buildBody(m, p, l) {
       if (l.patch != null) b.stud(0, 0.755, 0.042, l.patch, { base: o, seg: 8 });
     } else {
       sheet(b, 0.5, 0.95, () => -0.018, () => 0.018, 0xc4ccd2, { base: o, o: 0.006, ny: 4 });               // zip, up to the chin
-      if (l.patch != null) b.panel(-0.135, -0.06, 0.79, 0.835, l.patch, { base: o, nx: 1, ny: 1 });
+      if (l.patch != null) b.tab(-0.135, -0.055, 0.785, 0.835, l.patch, { base: o });
       collar(b, c, { h: 0.05, o: 0.034 });
     }
   } else if (of === 'dress') {
     top = 0.008;
     b.buildTrunk([[0.45, 0, pants], [0.54, 0, pants], ...shell(0.6, top, c)]);
     skirt(b, [[0.665, 0.202, 0.152], [0.58, 0.226, 0.172], [0.47, 0.25, 0.2], [0.36, 0.272, 0.228], [0.325, 0.279, 0.234]], c, { hem: l.trim ?? cD });
-    m.grid([b.ring(0.632, 0.004), b.ring(0.632, 0.02), b.ring(0.676, 0.02), b.ring(0.676, 0.004)], { wrap: true, col: l.trim ?? cD, skin: b.skinTrunk, hard: [1, 2], shadow: false });
+    m.grid([b.ring(0.632, 0.02), b.ring(0.676, 0.02), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: b.skinTrunk, hard: [1], shadow: false });
     collar(b, shirt, { h: 0.022, o: 0.01 });
   } else {
     // shirt tucked into, or hanging over, the trousers
     const stripe = l.stripe != null ? [[0.745, 0.815, l.stripe]] : [];
     if (ov) {
       top = 0.004;
-      b.buildTrunk([[0.45, 0.012, c], [0.5, 0.013, c], [0.58, 0.014, c], [0.625, 0.014, cD], [0.665, 0.014, cD], [0.667, 0.003, shirt], ...shell(0.69, 0.003, shirt, stripe.map(([a, d, h]) => [a, d, h]))]);
+      b.buildTrunk([[0.455, 0.008, c], [0.52, 0.012, c], [0.61, 0.013, cD], [0.662, 0.013, cD], [0.664, 0.003, shirt], ...shell(0.75, 0.003, shirt, stripe)]);
     } else {
       const over = of !== 'vest' && of !== 'apron', o = over ? 0.012 : 0.005;
       top = o;
-      b.buildTrunk([[0.45, 0, pants], [0.5, 0.001, pants], [over ? 0.525 : 0.56, 0.002, pants], [over ? 0.527 : 0.562, o, shade(shirt, 0.86)], ...shell(over ? 0.55 : 0.585, o, shirt, stripe)]);
+      const y0 = over ? 0.53 : 0.565;
+      if (of !== 'vest' && of !== 'hiviz') b.buildTrunk([[0.455, 0, pants], [y0 - 0.002, 0.002, pants], [y0, o, shade(shirt, 0.86)], ...shell(y0 + 0.028, o, shirt, stripe)]);
     }
     if (ov) {
-      sheet(b, 0.655, 0.85, (v) => -0.118 + 0.022 * v, (v) => 0.118 - 0.022 * v, c, { base: 0.003, o: 0.013, nx: 4 });      // bib
-      sheet(b, 0.655, 0.8, (v) => -0.112 + 0.04 * v, (v) => 0.112 - 0.04 * v, c, { base: 0.003, o: 0.013, nx: 3, side: -1 });
+      sheet(b, 0.655, 0.85, (v) => -0.118 + 0.022 * v, (v) => 0.118 - 0.022 * v, c, { base: 0.003, o: 0.013, nx: 3 });      // bib
+      sheet(b, 0.655, 0.8, (v) => -0.112 + 0.04 * v, (v) => 0.112 - 0.04 * v, c, { base: 0.003, o: 0.013, nx: 2, side: -1 });
       for (const s of [1, -1]) { b.strap(s * 0.085, 0.027, 0.825, 0.775, c, { base: 0.003, o: 0.018 }); b.stud(s * 0.083, 0.832, 0.022, MUSTARD, { base: 0.003, o: 0.034 }); }
-      b.panel(-0.06, 0.06, 0.715, 0.785, cD, { base: 0.016, o: 0.007, nx: 2, ny: 1 });                       // bib pocket + name patch
-      if (l.patch != null) b.panel(-0.05, 0.014, 0.735, 0.77, l.patch, { base: 0.023, o: 0.007, nx: 1, ny: 1 });
-      for (const s of [1, -1]) b.panel(s > 0 ? 0.045 : -0.125, s > 0 ? 0.125 : -0.045, 0.53, 0.6, cD, { base: 0.013, o: 0.008, nx: 2, ny: 1, side: -1 });       // back pockets
-      collar(b, shirt, { h: 0.02, o: 0.008 });
+      b.tab(-0.062, 0.062, 0.71, 0.785, cD, { base: 0.016, o: 0.008 });                       // bib pocket + name patch
+      if (l.patch != null) b.tab(-0.05, 0.02, 0.73, 0.772, l.patch, { base: 0.024, o: 0.008 });
+      for (const s of [1, -1]) b.tab(s > 0 ? 0.035 : -0.125, s > 0 ? 0.125 : -0.035, 0.52, 0.6, cD, { base: 0.012, o: 0.01, side: -1 });       // back pockets
     } else if (of === 'vest') {
       const o = 0.018; top = o;
-      m.grid(shell(0.535, o, c, [], 0.955).map(([y, q]) => b.ring(y, q)), { wrap: true, col: c, skin: b.skinTrunk, shadow: false });
-      m.grid([b.ring(0.5, 0.003), b.ring(0.503, o + 0.002), b.ring(0.535, o)], { wrap: true, col: cD, skin: b.skinTrunk, hard: [1], shadow: false });
+      b.buildTrunk([[0.455, 0, pants], [0.503, 0.002, pants], [0.505, o, cD], ...shell(0.54, o, c)]);
       sheet(b, 0.71, 0.96, (v) => -0.01 - 0.062 * v, (v) => 0.01 + 0.062 * v, shirt, { base: o, o: 0.004 });
       for (const y of [0.56, 0.615, 0.67]) b.stud(0.0, y, 0.0165, MUSTARD, { base: o });
       pocketSquare(b, WHITE, o);
@@ -128,36 +127,35 @@ export function buildBody(m, p, l) {
       if (l.bowtie != null) bowtie(b, l.bowtie, o);
     } else if (of === 'apron') {
       const o = 0.012; top = o;
-      sheet(b, 0.62, 0.86, (v) => -0.125 + 0.03 * v, (v) => 0.125 - 0.03 * v, c, { base: 0.004, o, nx: 4 });
+      sheet(b, 0.62, 0.86, (v) => -0.125 + 0.03 * v, (v) => 0.125 - 0.03 * v, c, { base: 0.004, o, nx: 3 });
       skirt(b, [[0.645, 0.207, 0.156], [0.55, 0.226, 0.172], [0.42, 0.236, 0.19], [0.34, 0.24, 0.198]], c, { from: -1.95, to: 1.95, seg: 10, hem: cD });
-      m.grid([b.ring(0.628, 0.004), b.ring(0.628, 0.02), b.ring(0.664, 0.02), b.ring(0.664, 0.004)], { wrap: true, col: cD, skin: b.skinTrunk, hard: [1, 2], shadow: false });
+      m.grid([b.ring(0.628, 0.021), b.ring(0.664, 0.021), b.ring(0.668, 0.004)], { wrap: true, col: cD, skin: b.skinTrunk, hard: [1], shadow: false });
       for (const s of [1, -1]) b.strap(s * 0.075, 0.018, 0.845, 0.93, cD, { base: 0.004, o: 0.012 });
       if (l.patch != null) b.stud(0, 0.77, 0.036, l.patch, { base: 0.016, seg: 8 });
       collar(b, shirt, { h: 0.024, o: 0.008 });
     } else if (of === 'hiviz') {
       const o = 0.022, R = 0xeef3f4; top = o;
-      m.grid(shell(0.51, o, c, [[0.6, 0.645, R], [0.71, 0.755, R]], 0.955).map(([y, q]) => b.ring(y, q)), { wrap: true, col: (() => { const S = shell(0.51, o, c, [[0.6, 0.645, R], [0.71, 0.755, R]], 0.955); return (i) => S[i][2]; })(), skin: b.skinTrunk, shadow: false });
-      m.grid([b.ring(0.5, 0.004), b.ring(0.503, o + 0.002), b.ring(0.51, o)], { wrap: true, col: cD, skin: b.skinTrunk, hard: [1], shadow: false });
+      b.buildTrunk([[0.455, 0, pants], [0.501, 0.002, pants], [0.503, o, cD], ...shell(0.53, o, c, [[0.59, 0.64, R], [0.705, 0.755, R]])]);
       for (const s of [1, -1]) b.strap(s * 0.098, 0.023, 0.75, 0.75, R, { base: o, o: 0.008 });
       sheet(b, 0.5, 0.955, () => -0.016, (v) => 0.016 + 0.02 * v * v, shirt, { base: o, o: 0.006, ny: 4 });
-      if (l.patch != null) b.panel(-0.062, -0.022, 0.8, 0.84, l.patch, { base: o, nx: 1, ny: 1 });
+      if (l.patch != null) b.tab(-0.07, -0.022, 0.795, 0.84, l.patch, { base: o });
       collar(b, shirt, { o: 0.008 });
-    } else collar(b, shade(shirt, 0.84), { h: 0.012, o: 0.004 });
+    }
   }
 
   // ---- things worn over the clothes
   if (l.splat) SPLATS.forEach(([x, y, r, side], i) => b.stud(x, y, r, l.splat[i % l.splat.length], { side, base: y > 0.655 && Math.abs(x) < 0.1 ? 0.017 : 0.015, o: 0.006, seg: 6 }));
   if (l.backpack != null) {
     const z = b.trunk(0.74, top)[1], q = l.backpack, Z = -z - 0.075;
-    m.blob([0, p.t(0.735), Z], 0.155, 0.185, 0.095, q, B.chest, { seg: 10, rings: 6, e: 3, shadow: true });
-    m.blob([0, p.t(0.675), Z - 0.078], 0.11, 0.075, 0.045, shade(q, 0.8), B.chest, { seg: 8, rings: 3, e: 3 });
+    m.blob([0, p.t(0.735), Z], 0.155, 0.185, 0.095, q, B.chest, { seg: 8, rings: 4, e: 3.2, shadow: true });
+    m.blob([0, p.t(0.675), Z - 0.078], 0.11, 0.075, 0.045, shade(q, 0.8), B.chest, { seg: 6, rings: 3, e: 3 });
     for (const s of [1, -1]) b.strap(s * 0.115, 0.024, 0.64, 0.86, shade(q, 0.62), { base: top, o: 0.012 });
   }
   if (l.scarf != null) {
-    const q = l.scarf, seg = 12, ring = (y, r, d, z) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [Math.sin(t) * r * (0.5 + 0.5 * p.girth), p.t(y), z + Math.cos(t) * d]; });
-    m.grid([ring(0.925, 0.12, 0.105, 0.0), ring(0.938, 0.158, 0.146, 0.004), ring(0.972, 0.164, 0.152, 0.006), ring(1.0, 0.13, 0.12, 0.004), ring(0.995, 0.09, 0.08, 0)], { wrap: true, col: q, skin: B.chest });
+    const q = l.scarf, seg = 10, ring = (y, r, d, z) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [Math.sin(t) * r * (0.5 + 0.5 * p.girth), p.t(y), z + Math.cos(t) * d]; });
+    m.grid([ring(0.925, 0.135, 0.12, 0.0), ring(0.95, 0.166, 0.152, 0.004), ring(0.995, 0.145, 0.135, 0.006), ring(0.99, 0.09, 0.08, 0)], { wrap: true, col: q, skin: B.chest });
     sheet(b, 0.7, 0.945, (v) => 0.03 + 0.01 * v, (v) => 0.105 - 0.01 * v, q, { base: top, o: 0.026 });
-    sheet(b, 0.695, 0.728, () => 0.029, () => 0.106, shade(q, 0.72), { base: top + 0.02, o: 0.012, ny: 1 });
+    b.tab(0.029, 0.106, 0.692, 0.728, shade(q, 0.72), { base: top + 0.022, o: 0.012 });
   }
   if (l.necklace != null) {
     const pts = [[-0.075, 0.955], [-0.045, 0.915], [0, 0.893], [0.045, 0.915], [0.075, 0.955]].map(([x, y]) => b.face(x, y, top + 0.006));
@@ -166,8 +164,8 @@ export function buildBody(m, p, l) {
   }
   if (l.badge != null) {                                    // lanyard and pass
     for (const s of [1, -1]) sheet(b, 0.725, 0.955, (v) => s * (0.004 + 0.066 * v), (v) => s * (0.024 + 0.066 * v), l.badge, { base: top, o: 0.019 });
-    b.panel(-0.04, 0.04, 0.64, 0.735, WHITE, { base: top + 0.014, o: 0.012, nx: 1, ny: 1 });
-    b.panel(-0.03, 0.03, 0.7, 0.722, l.badge, { base: top + 0.026, o: 0.006, nx: 1, ny: 1 });
+    b.tab(-0.042, 0.042, 0.635, 0.735, WHITE, { base: top + 0.014, o: 0.012 });
+    b.tab(-0.033, 0.033, 0.695, 0.725, l.badge, { base: top + 0.027, o: 0.006 });
   }
 
   // ---- arms and legs

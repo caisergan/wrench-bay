@@ -11,7 +11,7 @@ import { SHOE, MUSTARD, hashOf, shade } from './util.js';
 import { PALETTE as P } from '../../config.js';
 
 /** Shared material of every person and every tool: smooth, vertex colours, matt like soft vinyl. */
-export const vinylMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const vinylMat = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide });
 
 export const DEFAULT_LOOK = {
   shirt: 0xf6c453, pants: P.wall, skin: 0xedb98a, hair: 0x4a3222, hairStyle: 'short',

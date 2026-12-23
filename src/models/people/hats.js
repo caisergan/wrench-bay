@@ -22,7 +22,7 @@ export function addHat(H, l) {
     return [se(Math.sin(t), e) * w * k, H.cy + y * k, (z + se(Math.cos(t), e) * d) * k];
   })), { wrap: true, col: (i) => (Array.isArray(cols) ? cols[i] : cols), skin: bone, hard });
   /** A stiff peak in front: reach metres long, from the hat's edge at height y and radii w, d. */
-  const peak = (y, w, d, reach, hex, { span = 1.18, droop = 0.02, th = 0.014, under = shade(hex, 0.55), n = 8 } = {}) => {
+  const peak = (y, w, d, reach, hex, { span = 1.18, droop = 0.02, th = 0.014, under = shade(hex, 0.55), n = 6 } = {}) => {
     const A = Array.from({ length: n + 1 }, (_, i) => -span + 2 * span * i / n);
     const inn = (a, yy) => [Math.sin(a) * w * k, H.cy + yy * k, se(Math.cos(a), 2.2) * d * k];
     const out = (a, yy) => { const f = Math.cos(a / span * Math.PI / 2) ** 0.62; return [Math.sin(a) * w * (1 + 0.06 * f) * k, H.cy + (yy - droop * f - 0.026 * Math.sin(a) ** 2 * f) * k, (se(Math.cos(a), 2.2) * d + reach * f) * k]; };
@@ -36,29 +36,29 @@ export function addHat(H, l) {
   const crest = (t, o, rx, ry, hex, seg = 8) => {
     const rim = [], mid = [];
     const yc = t * 0.227;
-    const zAt = (x, y) => { const p = H.at(Math.asin(Math.min(0.9, Math.abs(x) / 0.27)) * Math.sign(x || 1), (y) / 0.227, o * k); return p[2]; };
-    for (let j = 0; j < seg; j++) { const a = Math.PI * 2 * j / seg + Math.PI / seg, x = Math.cos(a) * rx, y = yc + Math.sin(a) * ry; rim.push([x * k, H.cy + y * k, zAt(x, y) - 0.002 * k]); mid.push([0, H.cy + yc * k, zAt(0, yc) + 0.014 * k]); }
+    const zAt = (x, y) => { let lo = 0, hi = 1.2; for (let i = 0; i < 14; i++) { const a = (lo + hi) / 2; if (H.at(a, y / 0.227, o * k)[0] < Math.abs(x) * k) lo = a; else hi = a; } return H.at(lo, y / 0.227, o * k)[2]; };
+    for (let j = 0; j < seg; j++) { const a = Math.PI * 2 * j / seg + Math.PI / seg, x = Math.cos(a) * rx, y = yc + Math.sin(a) * ry; rim.push([x * k, H.cy + y * k, zAt(x, y) + 0.004 * k]); mid.push([0, H.cy + yc * k, zAt(0, yc) + 0.016 * k]); }
     m.grid([rim, mid], { wrap: true, col: hex, skin: bone, inside: [0, H.cy + yc * k, 0], shadow: false });
   };
-  const knob = (y, r, hex, ry = r * 0.6) => m.blob([0, H.cy + y * k, 0], r * k, ry * k, r * k, hex, bone, { seg: 7, rings: 3 });
+  const knob = (y, r, hex, ry = r * 0.6) => m.blob([0, H.cy + y * k, 0], r * k, ry * k, r * k, hex, bone, { seg: 6, rings: 2 });
 
   if (kind === 'cap' || kind === 'goldcap') {
     const g = kind === 'goldcap', C = g ? 0xf2c230 : c, D = g ? 0xc99a14 : shade(c, 0.84), T = g ? 0xffe27a : c;
-    dome([[0.3, 0.022], [0.3, 0.048], [0.42, 0.051], [0.66, 0.054, 0.012], [0.88, 0.055, 0.02], [1, 0.05, 0.018]], [shade(C, 0.6), D, C, C, T], [1, 2]);
-    knob(0.292, 0.026, g ? CORAL : badge);
-    peak(0.076, 0.262, 0.245, 0.175, D);
-    crest(0.6, 0.066, g ? 0.062 : 0.054, 0.046, g ? 0xfff0a0 : badge);
-    if (g) crest(0.6, 0.082, 0.03, 0.026, CORAL, 6);
+    dome([[0.3, 0.047], [0.44, 0.051], [0.74, 0.05, 0.012], [0.93, 0.044, 0.026], [1, 0.034, 0.03]], [D, C, C, T], [1]);
+    knob(0.291, 0.026, g ? CORAL : badge);
+    peak(0.074, 0.262, 0.245, 0.19, D);
+    crest(0.6, 0.05, 0.062, 0.044, g ? 0xfff0a0 : badge);
+    if (g) crest(0.6, 0.064, 0.03, 0.022, CORAL, 6);
   } else if (kind === 'paintcap') {
-    dome([[0.28, 0.022], [0.28, 0.048], [0.46, 0.052], [0.47, 0.048], [0.7, 0.05, 0.01], [0.9, 0.05, 0.016], [1, 0.046, 0.014]], [shade(c, 0.6), badge, badge, c, c, c], [1, 2, 3]);
+    dome([[0.28, 0.047], [0.48, 0.051], [0.74, 0.05, 0.002], [0.92, 0.046, 0.006], [1, 0.034, 0.006]], [badge, c, c, c], [1]);
     peak(0.072, 0.262, 0.245, 0.14, shade(c, 0.86));
     // neck flap
     const A = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95].map((a) => Math.PI + a);
     m.grid([A.map((a) => H.at(a, 0.32, 0.044 * k)), A.map((a) => H.at(a, -0.15, 0.055 * k)), A.map((a) => { const q = H.at(a, -0.55, 0.075 * k); return q; })], { col: shade(c, 0.95), skin: bone, inside: [0, H.cy, 0], shadow: false });
   } else if (kind === 'valet' || kind === 'peaked') {
     const p = kind === 'peaked', gold = p ? badge : 0xf6c453, flare = p ? 0.045 : 0.018, h = p ? 0.29 : 0.262;
-    rings([[0.066, 0.23, 0.215], [0.066, 0.264, 0.248], [0.118, 0.266, 0.25], [0.12, 0.258, 0.243], [h - 0.045, 0.262 + flare, 0.248 + flare, 0.004], [h - 0.012, 0.258 + flare, 0.244 + flare, 0.004], [h, 0.2, 0.19], [h - 0.006, 0, 0]],
-      [shade(c, 0.6), gold, c, c, c, shade(c, 1.35), shade(c, 1.35)], [1, 2, 3, 5]);
+    rings([[0.066, 0.264, 0.248], [0.12, 0.26, 0.245], [h - 0.03, 0.262 + flare, 0.248 + flare, 0.004], [h, 0.215 + flare, 0.202 + flare], [h - 0.004, 0, 0]],
+      [gold, c, shade(c, 1.25), shade(c, 1.5)], [1, 3]);
     peak(0.072, 0.258, 0.243, p ? 0.125 : 0.115, 0x15181c, { droop: 0.045, under: 0x0c0e10 });
     const y = p ? 0.19 : 0.17, z = (p ? 0.275 : 0.258), e = p ? 0.042 : 0.034;
     m.blob([0, H.cy + y * k, z * k], e * k, e * 1.1 * k, 0.016 * k, gold, bone, { seg: 6, rings: 2 });

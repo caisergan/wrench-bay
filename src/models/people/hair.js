@@ -35,7 +35,7 @@ export function addHair(H, style, hex, hatLevel = null) {
     if (hat) o = Math.min(o, curly ? 0.05 : 0.034);
     return o * k;
   };
-  const U = hat ? [1, 0.45, 0] : [1, 0.93, 0.72, 0.38, 0];
+  const U = hat ? [1, 0] : [1, 0.93, 0.72, 0.38, 0];
   const top = hat ? hatLevel + 0.1 : 1;
   const rows = U.map((u) => Array.from({ length: N }, (_, j) => {
     if (!hat && u === 1) return [0, H.cy + (0.227 + (curly ? 0.075 : 0.034)) * k, 0];

@@ -27,7 +27,7 @@ export function proportions(build, shape = 0) {
     leg, trunk, head, girth, limb, arm, shape, t,
     ankle, thigh, shin, hipJ, hipY, legX: 0.105 * (0.35 + 0.65 * w),
     spineY: t(0.62), chestY: t(0.8), neckY: t(0.985), headY: t(0.985) + 0.012,
-    shX: 0.245 * (0.2 + 0.8 * w), shY: t(0.925), upper: 0.2 * arm, fore: 0.185 * arm, palm: 0.052,
+    shX: 0.24 * (0.2 + 0.8 * w), shY: t(0.925), upper: 0.2 * arm, fore: 0.185 * arm, palm: 0.052,
     headH: 0.227 * head,                                // half height of the skull; its centre sits one of these above headY
     get headC() { return this.headY + this.headH; },
     get top() { return this.headY + this.headH * 2; },

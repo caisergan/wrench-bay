@@ -6,8 +6,8 @@ import { se, table } from './mesher.js';
 import { clamp, shade } from './util.js';
 
 //             y      half width, half depth, centre z
-const TRUNK = [[0.42, 0.05, 0.05, 0], [0.45, 0.145, 0.1, 0], [0.5, 0.19, 0.13, 0], [0.58, 0.203, 0.145, 0.004], [0.68, 0.196, 0.143, 0.006],
-  [0.8, 0.188, 0.13, 0.002], [0.88, 0.17, 0.115, 0], [0.935, 0.13, 0.094, -0.002], [0.968, 0.086, 0.074, -0.002], [0.992, 0.055, 0.055, 0]];
+const TRUNK = [[0.42, 0.05, 0.05, 0], [0.455, 0.14, 0.098, 0], [0.51, 0.176, 0.126, 0], [0.6, 0.186, 0.138, 0.004], [0.7, 0.189, 0.138, 0.006],
+  [0.8, 0.194, 0.132, 0.002], [0.88, 0.19, 0.119, 0], [0.935, 0.16, 0.1, -0.002], [0.97, 0.1, 0.078, -0.002], [0.992, 0.06, 0.057, 0]];
 // body shapes: factors on [y, width, depth] so people differ in more than colour
 const SHAPES = [
   [[0.4, 1, 1], [1, 1, 1]],                                                                        // 0 regular
@@ -49,7 +49,7 @@ export class Body {
   buildTrunk(bands, { seg = SEG, closeTop = true } = {}) {
     const rows = [], cols = [], hard = [];
     const y0 = bands[0][0];
-    if (y0 < 0.47) { const c = this.trunk(y0); const pt = [0, this.p.t(y0 - 0.008), c[2]]; rows.push(Array.from({ length: seg }, () => pt)); cols.push(bands[0][2]); }
+    if (y0 < 0.48) { const c = this.trunk(y0); const pt = [0, this.p.t(y0 - 0.008), c[2]]; rows.push(Array.from({ length: seg }, () => pt)); cols.push(bands[0][2]); }
     bands.forEach(([y, o, c], i) => {
       rows.push(this.ring(y, o, seg)); cols.push(c);
       const n = bands[i + 1], q = bands[i - 1];
@@ -64,6 +64,14 @@ export class Body {
    * A soft raised panel on the trunk: x from -w(y)..w(y) (or [x0, x1]), y from y0 to y1, `o` metres off the trunk, its
    * rim tucked under the surface so there is no visible gap.
    */
+  /** A small raised rectangle (patch, pocket, badge): rim on the cloth, face `o` off it. 10 triangles. */
+  tab(x0, x1, y0, y1, hex, { side = 1, o = 0.009, base = 0, skin = this.skinTrunk } = {}) {
+    const q = (e, oo) => [[x0 + e, y0 + e], [x1 - e, y0 + e], [x1 - e, y1 - e], [x0 + e, y1 - e]].map(([x, y]) => this.face(x, y, base + oo, side));
+    const a = q(0, -0.003), c = q(0.005, o), inside = this.face((x0 + x1) / 2, (y0 + y1) / 2, base - 0.06, side);
+    this.m.grid([a, c], { wrap: true, col: shade(hex, 0.9), skin, inside, shadow: false });
+    this.m.grid([[c[0], c[1]], [c[3], c[2]]], { col: hex, skin, inside, shadow: false });
+    return this;
+  }
   panel(x0, x1, y0, y1, hex, { side = 1, o = 0.009, nx = 3, ny = 2, taper = 1, base = 0, skin = this.skinTrunk } = {}) {
     const rows = [];
     for (let i = -1; i <= ny + 1; i++) {
@@ -76,7 +84,7 @@ export class Body {
     return this;
   }
   /** A strap at x from height ya on the front, over the shoulder, down to yb on the back. */
-  strap(x, hw, ya, yb, hex, { o = 0.009, n = 3, base = 0 } = {}) {
+  strap(x, hw, ya, yb, hex, { o = 0.009, n = 2, base = 0 } = {}) {
     const yTop = this.topAt(x, base), pts = [];
     for (let i = 0; i <= n; i++) pts.push([ya + (yTop - ya) * (i / n) ** 0.8, 1]);
     for (let i = n - 1; i >= 0; i--) pts.push([yb + (yTop - yb) * (i / n) ** 0.8, -1]);
@@ -122,36 +130,36 @@ export class Body {
       const X = s * p.shX, ring = (y, r, dz = 0) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [X + Math.sin(t) * r, y, dz + Math.cos(t) * r]; });
       const tip = (y) => Array.from({ length: seg }, () => [X, y, 0]);
       const long = sleeve === 'long', cU = sleeve === 'none' ? skin : cloth, cL = long ? cloth : skin, g = sleeve === 'none' ? 0 : loose;
-      const r0 = (0.066 + g) * k, r1 = (long ? 0.056 + g : 0.052) * k, U = p.upper, ey = p.shY - U;
+      const r0 = (0.071 + g) * k, r1 = (long ? 0.059 + g : 0.053) * k, U = p.upper, ey = p.shY - U;
       // upper arm: round shoulder, sleeve, round elbow (the elbow ball fills the outside of the bend)
       const rows = [tip(p.shY + r0 * 0.98), ring(p.shY + r0 * 0.7, r0 * 0.7), ring(p.shY, r0)], cols = [cU, cU, cU], hard = [];
       if (sleeve === 'short') {
-        rows.push(ring(p.shY - U * 0.66, (0.071 + g) * k), ring(p.shY - U * 0.665, 0.05 * k)); hard.push(3, 4); cols.push(shade(cloth, 0.8), skin);
-      } else { rows.push(ring(p.shY - U * 0.5, (0.061 + g) * k)); cols.push(cU); }
-      rows.push(ring(ey, r1), ring(ey - r1 * 0.7, r1 * 0.72), tip(ey - r1)); cols.push(cL, cL, cL);
+        rows.push(ring(p.shY - U * 0.68, (0.073 + g) * k), ring(p.shY - U * 0.685, 0.054 * k)); hard.push(3, 4); cols.push(shade(cloth, 0.8), skin);
+      }
+      hard.push(rows.length); rows.push(ring(ey, r1), tip(ey - r1 * 0.95)); cols.push(cL, cL);
       m.grid(rows, { wrap: true, col: (i) => cols[i], skin: bu, hard });
       // forearm
-      const wy = ey - p.fore, fr = [ring(ey, r1), ring(ey - p.fore * 0.45, r1 * 0.98)], fc = [cL, cL], fh = [];
+      const wy = ey - p.fore, fr = [ring(ey, r1)], fc = [cL], fh = [];
       if (long) {
-        const c = cuff ?? shade(cloth, 0.82), rc = (0.05 + g) * k;
-        fr.push(ring(wy + 0.045, rc), ring(wy + 0.044, rc + 0.006), ring(wy + 0.012, rc + 0.006), ring(wy + 0.012, 0.03)); fc.push(trim ?? c, c, shade(c, 0.7), c); fh.push(2, 3, 4);
-      } else { fr.push(ring(wy, 0.04 * k)); fc.push(skin); }
+        const c = cuff ?? shade(cloth, 0.82), rc = (0.054 + g) * k;
+        fr.push(ring(wy + 0.044, rc), ring(wy + 0.01, rc + 0.004), ring(wy + 0.014, 0.03)); fc.push(c, shade(c, 0.6), c); fh.push(1, 2);
+      } else { fr.push(ring(wy, 0.043 * k)); fc.push(skin); }
       m.grid(fr, { wrap: true, col: (i) => fc[i], skin: bf, hard: fh });
       if (glove != null) {                               // glove cuff, a flared band round the wrist
         const rg = (long ? 0.05 + g : 0.047) * k;
-        if (!long) m.grid([ring(wy + 0.036, rg * 0.8), ring(wy + 0.036, rg + 0.006), ring(wy - 0.002, rg), ring(wy - 0.002, 0.03)], { wrap: true, col: (i) => (i === 1 ? shade(glove, 0.85) : shade(glove, 0.7)), skin: bh, hard: [1, 2], shadow: false });
+        if (!long) m.grid([ring(wy + 0.042, rg * 0.85), ring(wy + 0.034, rg + 0.008), ring(wy - 0.004, rg - 0.006)], { wrap: true, col: shade(glove, 1.5), skin: bh, hard: [1], shadow: false });
       }
       this.hand(s, X, wy, glove ?? skin, bh);
     }
   }
   /** A mitten: palm and fingers as one soft paddle, slightly cupped, and a thumb at the front. */
   hand(s, X, wy, hex, bone) {
-    const k = 0.35 + 0.65 * this.p.limb, seg = 8, rows = [];
-    const R = [[0.012, 0.024, 0.024, 0], [-0.016, 0.029, 0.039, 0], [-0.056, 0.032, 0.046, 0.003], [-0.09, 0.027, 0.038, 0.01]];
+    const k = 0.35 + 0.65 * this.p.limb, seg = 6, rows = [];
+    const R = [[0.01, 0.03, 0.03, 0], [-0.03, 0.036, 0.047, 0.001], [-0.082, 0.034, 0.045, 0.009]];
     for (const [y, rx, rz, cup] of R) rows.push(Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [X - s * cup * k + Math.sin(t) * rx * k, wy + y * k, Math.cos(t) * rz * k]; }));
     rows.push(Array.from({ length: seg }, () => [X - s * 0.017 * k, wy - 0.112 * k, 0]));
     this.m.grid(rows, { wrap: true, col: hex, skin: bone });
-    this.m.blob([X - s * 0.014 * k, wy - 0.036 * k, 0.05 * k], 0.017 * k, 0.034 * k, 0.018 * k, hex, bone, { seg: 5, rings: 3, rot: [-0.55, 0, 0] });
+    this.m.blob([X - s * 0.014 * k, wy - 0.036 * k, 0.05 * k], 0.019 * k, 0.037 * k, 0.02 * k, hex, bone, { seg: 5, rings: 3, rot: [-0.55, 0, 0] });
   }
 
   /**
@@ -167,8 +175,7 @@ export class Body {
       const rk = short ? 0.055 * k : (0.07 + g) * k, cK = short ? skin : pants;
       const rows = [ring(p.hipJ + 0.045, 0.07 * k), ring(p.hipJ, (0.088 + g) * k)], cols = [pants, pants], hard = [];
       if (short) { rows.push(ring(kn + p.thigh * 0.24, (0.091 + g) * k), ring(kn + p.thigh * 0.235, 0.056 * k)); cols.push(shade(pants, 0.75), skin); hard.push(2, 3); }
-      else { rows.push(ring(kn + p.thigh * 0.5, (0.081 + g) * k)); cols.push(pants); }
-      rows.push(ring(kn, rk), ring(kn - rk * 0.7, rk * 0.72), tip(kn - rk)); cols.push(cK, cK, cK);
+      hard.push(rows.length); rows.push(ring(kn, rk), tip(kn - rk * 0.95)); cols.push(cK, cK);
       m.grid(rows, { wrap: true, col: (i) => cols[i], skin: bt, hard });
       // shin down to the shoe
       const sr = [ring(kn, rk)], sc = [cK], sh = [];
@@ -178,24 +185,23 @@ export class Body {
         if (sock != null) { sr.push(ring(an + 0.075, 0.05 * k), ring(an + 0.074, 0.056 * k), ring(an + 0.01, 0.054 * k)); sc.push(sock, sock, sock); sh.push(2, 3); }
         else { sr.push(ring(an + 0.01, 0.048 * k)); sc.push(skin); }
       } else if (cuff != null) {
-        sr.push(ring(hem + 0.045, (0.067 + g) * k), ring(hem + 0.045, (0.078 + g) * k), ring(hem, (0.079 + g) * k), ring(hem, 0.045 * k)); sc.push(cuff, cuff, shade(cuff, 0.6), cuff); sh.push(1, 2, 3);
+        sr.push(ring(hem + 0.05, (0.069 + g) * k), ring(hem + 0.044, (0.079 + g) * k), ring(hem, (0.079 + g) * k)); sc.push(cuff, cuff, cuff); sh.push(1, 2);
       } else if (elastic != null) {
-        sr.push(ring(hem + 0.05, (0.072 + g) * k), ring(hem + 0.03, 0.062 * k), ring(hem, 0.064 * k), ring(hem, 0.045 * k)); sc.push(elastic, elastic, elastic, elastic); sh.push(2, 3);
+        sr.push(ring(hem + 0.05, (0.072 + g) * k), ring(hem + 0.03, 0.06 * k), ring(hem, 0.066 * k)); sc.push(elastic, elastic, elastic); sh.push(2);
       } else {
-        sr.push(ring(kn - p.shin * 0.55, (0.068 + g) * k), ring(hem, (0.069 + g) * k), ring(hem, 0.045 * k)); sc.push(pants, shade(pants, 0.6), pants); sh.push(2);
+        sr.push(ring(hem, (0.071 + g) * k), ring(hem + 0.004, 0.045 * k)); sc.push(shade(pants, 0.6), pants); sh.push(1);
       }
       m.grid(sr, { wrap: true, col: (i) => sc[i], skin: bs, hard: sh });
       this.shoe(s, X, shoe, sole ?? shade(shoe, 0.6), bf, boot, top);
     }
   }
   shoe(s, X, hex, sole, bone, boot, top) {
-    const k = 0.5 + 0.5 * this.p.limb, seg = 10, m = this.m;
+    const k = 0.5 + 0.5 * this.p.limb, seg = 8, m = this.m;
     //        y      half w  half l  centre z
-    const R = [[0, 0.058, 0.098, 0.03], [0.012, 0.066, 0.107, 0.031], [0.034, 0.067, 0.108, 0.031], [0.035, 0.061, 0.1, 0.03], [0.07, 0.057, 0.088, 0.02], [0.1, 0.05, 0.058, -0.004]];
-    if (boot) R.push([0.14, 0.05, 0.053, -0.008]); else R.push([0.113, 0.044, 0.046, -0.01]);
+    const R = [[0.002, 0.063, 0.106, 0.031], [0.034, 0.067, 0.11, 0.031], [0.076, 0.06, 0.092, 0.021], boot ? [0.135, 0.051, 0.055, -0.006] : [0.112, 0.045, 0.048, -0.009]];
     const rows = R.map(([y, w, l, z]) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [X + se(Math.sin(t), 2.5) * w * k, y, (z + se(Math.cos(t), 2.3) * l) * k]; }));
-    rows.unshift(Array.from({ length: seg }, () => [X, 0, 0.03 * k]));
-    m.grid(rows, { wrap: true, col: (i) => (i < 3 ? sole : i === 6 && top != null ? top : hex), skin: bone, hard: [1, 3, 4] });
+    rows.unshift(Array.from({ length: seg }, () => [X, 0.001, 0.03 * k]));
+    m.grid(rows, { wrap: true, col: (i) => (i < 2 ? sole : i === 3 && top != null ? top : hex), skin: bone, hard: [1, 2] });
   }
 }
 
