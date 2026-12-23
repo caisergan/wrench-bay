@@ -23,7 +23,7 @@ export const isArm = NAMES.map((n) => /^a[LR]/.test(n)), isLeg = NAMES.map((n) =
 /** Standing at rest. */
 export const REST = new Float32Array(NCH);
 for (const s of ['L', 'R']) { REST[CH[`a${s}lift`]] = 0.06; REST[CH[`a${s}out`]] = 0.13; REST[CH[`a${s}bend`]] = 0.24; REST[CH[`a${s}twist`]] = 0.25; REST[CH[`f${s}yaw`]] = 0.14; }
-REST[CH.headRx] = -0.05;
+REST[CH.headRx] = -0.13;                              // chin up a little: faces show from the high camera
 
 /** A pull on one hand: palm at p with weight w; q: the hand's orientation (weight wq); pole: where the elbow points. */
 export class Reach {

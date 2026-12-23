@@ -57,7 +57,7 @@ export function gait(P, w, ph, v, leg, turn, carry) {
   mix(CH.spRz, -lerp(0.045 * walk, 0.04, run) * c1 * calm);
   mix(CH.spRx, (0.03 * walk + 0.13 * run) * (1 - carry) - 0.05 * carry - 0.02 * run * bob);
   mix(CH.headRy, -(lerp(0.24 * walk, 0.5, run) - lerp(0.13 * walk, 0.24, run)) * c * calm * 0.9);
-  mix(CH.headRx, -0.05 - 0.15 * run * (1 - carry) + 0.03 * run * bob);
+  mix(CH.headRx, -0.12 - 0.14 * run * (1 - carry) + 0.03 * run * bob);
   mix(CH.headRz, 0.02 * walk * c1);
   // arms: against the legs; bent and pumping when running
   const A = lerp(0.42 * walk, 0.95, run), base = lerp(0.05, 0.12, run), be = lerp(0.3 + 0.12 * walk, 1.5, run), be2 = lerp(0.18 * walk, 0.28, run);
