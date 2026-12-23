@@ -104,7 +104,7 @@ export default {
   driver(k, on) {
     const glass = { surf: 'glass', filter: (t) => t.surf === 'glass', face: 0.05 }, egg = (u, v, a, b) => Array.from({ length: 10 }, (_, i) => [u + Math.cos(i * 0.6283) * a, v + Math.sin(i * 0.6283) * b]);
     const cut = (dir, poly, col, off) => on.decal(k, dir, poly, { ...glass, col: role(col, 0.8, 0.25, GLASS.mid), off });
-    const at = (dir, u, y, w) => { cut(dir, [[u - w, 0.7], [u + w, 0.7], [u + w * 0.8, y - 0.09], [u - w * 0.8, y - 0.09]], 'shirt', 0.0085); cut(dir, egg(u, y + 0.012, 0.088, 0.1), 'hair', 0.0125); cut(dir, egg(dir === 'left' ? u + 0.02 : u, y - 0.012, 0.075, 0.078), dir === 'rear' ? 'hair' : 'skin', 0.0165); };
+    const at = (dir, u, y, w) => { cut(dir, [[u - w, 0.7], [u + w, 0.7], [u + w * 0.8, y - 0.09], [u - w * 0.8, y - 0.09]], 'shirt', 0.0085); const f = dir === 'left' ? 1 : 0.72; cut(dir, egg(u, y + 0.012, 0.09, 0.1 * f), 'hair', 0.0125); cut(dir, egg(dir === 'left' ? u + 0.02 : u, y - 0.014 * f, 0.077, 0.078 * f), dir === 'rear' ? 'hair' : 'skin', 0.0165); };
     at('front', 0.255, 0.955, 0.17); at('left', 0.0, 0.965, 0.13); at('rear', 0.255, 0.955, 0.17);
   },
   // ---- fittings, placed on the finished shell

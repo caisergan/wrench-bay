@@ -11,10 +11,14 @@ const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST =
 export function paintDamage(on, s, seed = 7) {
   const k = new Kit(), rnd = mulberry32(seed), paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
   const cut = (dir, poly, col, off, o) => on.decal(k, dir, poly, { col, off, filter: paint, ...o });
-  // a patch that peeled down to the primer: dark paint edge, primer, sanded darker middle
+  // paint that peeled down to the primer: two overlapping patches with a thin dark edge, a worn-through corner, chips
   const patch = (dir, u, v, ru, rv, o) => {
-    const b = blob(u, v, ru, rv, rnd, 9), grow = (g) => b.map(([p, q]) => [u + (p - u) * g, v + (q - v) * g]);
-    cut(dir, grow(1.1), EDGE, 0.0035, o); cut(dir, b, PRIMER, 0.008, o); cut(dir, grow(0.52).map(([p, q]) => [p + ru * 0.12, q - rv * 0.1]), PRIMER_D, 0.0125, { surf: 'matte', ...o });
+    const grow = (l, c, g) => l.map(([p, q]) => { const d = Math.hypot(p - c[0], q - c[1]) || 1; return [p + (p - c[0]) / d * g, q + (q - c[1]) / d * g]; });
+    const c1 = [u - ru * 0.25, v], c2 = [u + ru * 0.42, v + rv * 0.3], b1 = blob(...c1, ru * 0.75, rv, rnd, 9, 0.32), b2 = blob(...c2, ru * 0.55, rv * 0.62, rnd, 8, 0.3);
+    cut(dir, grow(b1, c1, 0.012), EDGE, 0.0035, o); cut(dir, grow(b2, c2, 0.012), EDGE, 0.0035, o);
+    cut(dir, b1, PRIMER, 0.008, o); cut(dir, b2, PRIMER, 0.008, o);
+    cut(dir, blob(u - ru * 0.5, v - rv * 0.38, ru * 0.3, rv * 0.34, rnd, 7), PRIMER_D, 0.0125, { surf: 'matte', ...o });
+    for (let i = 0; i < 3; i++) { const an = rnd() * 6.28; cut(dir, blob(u + Math.cos(an) * ru * 1.35, v + Math.sin(an) * rv * 1.4, 0.022 + rnd() * 0.014, 0.018 + rnd() * 0.01, rnd, 6), PRIMER, 0.008, o); }
   };
   // a dent: the same paint, but its normals lean inwards, so light and reflections bend as in a hollow
   const dent = (dir, u, v, r, o) => {
@@ -45,10 +49,11 @@ export function paintDamage(on, s, seed = 7) {
     patch(dir, 0.12 * f - 0.05, y - 0.02, 0.19, 0.085, o);
     dent(dir, -0.3 * f, y - 0.015, 0.09, o);
     for (let i = 0; i < 3; i++) scratch(dir, -0.42 + i * 0.05, y + 0.045 - i * 0.04, 0.3 - i * 0.06, y + 0.07 - i * 0.046, 0.02, o);
-    for (const [z, r] of [[s.ax, s.rf ?? s.r], [s.axR, s.r]]) {      // rust bubbling out of the arch lips
-      for (const a of [0.7, 1.9]) {
-        const R = r + 0.085, u = z + Math.cos(a) * R * f, v = r + Math.sin(a) * R, b = blob(u, v, 0.06, 0.045, rnd, 7);
-        cut(dir, b, RUST, 0.0045); cut(dir, b.map(([p, q]) => [u + (p - u) * 0.5, v + (q - v) * 0.5]), RUST_D, 0.009, { surf: 'matte' });
+    for (const [z, r] of [[s.ax, s.rf ?? s.r], [s.axR, s.r]]) {      // rust creeping along the arch lip, thinning out upwards
+      const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066;
+      for (let i = 0; i < 4; i++) {
+        const a = a0 + i * 0.15, size = [0.04, 0.056, 0.046, 0.03][i], u = z + Math.cos(a) * (R + size * 0.35), v = r + Math.sin(a) * (R + size * 0.35);
+        cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, i === 1 ? 0.009 : 0.0045, { surf: 'matte' });
       }
     }
   }

@@ -10,15 +10,19 @@ export const HOOD_OPEN = 0.95;   // how far the hood swings up (rad)
  *  z1 (rear), seat [x, y top of the cushion, z], rearSeat (z or null), col, wheelAt }. */
 export function inside(k, shape) {
   const s = shape.s, I = s.inside, { floor: y0, x: X, z0, z1 } = I, belt = s.belt, C = I.col, W = 0x30353c, W2 = 0x24282e, sky = 0x6f8d99;
-  const top = s.cabin.cols, yt = s.top - 0.07, tf = top[0].top[1], tr = top[top.length - 1].top[1], xt = shape.cabTop.xMax - 0.04;
+  const top = s.cabin.cols, yt = s.top - 0.07, xt = shape.cabTop.xMax - 0.04;
+  // the cabin's corners seen from inside: 3 cm in from the pillars
+  const col = (n) => top.find((c) => c.name === n), foot = (c) => [Math.max(0, c.base[0] - 0.03), belt, c.base[1] - Math.sign(c.base[1]) * 0.03];
+  const head = (c) => [Math.max(0, c.top[0] - 0.035), yt, c.top[1]], m = (p) => [-p[0], p[1], p[2]];
+  const A = col('pa'), R = col('rw'), wsB = foot(A), wsT = head(A), rwB = foot(R), rwT = head(R), Zf = wsB[2] - 0.02, Xf = wsB[0];
   k.with({ part: 'cabin', surf: 'matte' }, () => {
     const q = (...a) => k.quad(...a);
     q([X, y0, z0], [X, y0, z1], [-X, y0, z1], [-X, y0, z0], W2);                                       // floor (seen from above)
-    q([-X, y0, z0], [-X, belt, z0], [X, belt, z0], [X, y0, z0], W2);                                   // firewall
+    q([-Xf, y0, Zf], [-Xf, belt, Zf], [Xf, belt, Zf], [Xf, y0, Zf], W2);                                   // firewall
     q([X, y0, z1], [X, belt, z1], [-X, belt, z1], [-X, y0, z1], W);                                    // behind the bench
-    q([-X, belt, z0], [-xt, yt, tf], [xt, yt, tf], [X, belt, z0], sky);                                // windshield from inside
-    q([X, belt, z1], [xt, yt, tr], [-xt, yt, tr], [-X, belt, z1], sky);                                // rear window from inside
-    q([xt, yt, tf], [-xt, yt, tf], [-xt, yt, tr], [xt, yt, tr], 0xb9b2a4);                             // headliner
+    q(m(wsB), m(wsT), wsT, wsB, sky);                                // windshield from inside
+    q(rwB, rwT, m(rwT), m(rwB), sky);                                // rear window from inside
+    q(wsT, m(wsT), m(rwT), rwT, 0xb9b2a4);                             // headliner
     // seats
     const seat = (x, z, w) => {
       const y = I.seat[1];
@@ -30,7 +34,7 @@ export function inside(k, shape) {
     if (I.rearSeat != null) { k.box(1.06, 0.14, 0.3, C, 0, I.seat[1] - 0.05, I.rearSeat + 0.1, 0.03); k.box(1.06, 0.42, 0.1, C, 0, I.seat[1] + 0.16, I.rearSeat - 0.1, 0.03); }
     k.box(0.13, 0.12, 0.6, W, 0, y0 + 0.1, I.seat[2] + 0.1, 0.02);                                     // tunnel, gear lever
     k.tube([[0, y0 + 0.15, I.seat[2] + 0.22], [0, y0 + 0.3, I.seat[2] + 0.18]], 0.014, COL.chrome, 5);
-    k.box(X * 1.9, 0.16, 0.2, W, 0, belt - 0.03, z0 - 0.1, 0.035);                                      // dash
+    k.box(Xf * 2 - 0.02, 0.16, 0.18, W, 0, belt - 0.045, Zf - 0.09, 0.035);                                      // dash
     const [wx, wy, wz] = I.wheelAt;
     k.at(wx, wy, wz, 1.1, 0, 0, () => {
       k.with({ surf: 'plastic' }, () => {
@@ -43,13 +47,13 @@ export function inside(k, shape) {
     k.tube([[wx, wy - 0.005, wz + 0.01], [wx, belt - 0.05, z0 - 0.14]], 0.018, W2, 5);
     // side walls behind the front doors
     const zb = s.seams.find((d) => d.name === 'b')?.z ?? -0.1;
-    k.mirror(() => { q([X, y0, z1], [X, y0, zb], [X, belt, zb], [X, belt, z1], W); q([X, belt, z1], [X, belt, zb], [xt, yt, zb], [xt, yt, tr], sky); });
+    k.mirror(() => { q([X, y0, z1], [X, y0, zb], [X, belt, zb], [X, belt, z1], W); q(rwB, [X - 0.02, belt, zb], [xt, yt, zb], rwT, sky); });
   });
   // the inside of a door that is shut while the other one is open
   const zb = s.seams.find((d) => d.name === 'b')?.z ?? -0.1;
   k.mirror((sx) => k.with({ part: sx > 0 ? 'trimL' : 'trimR', surf: 'matte' }, () => {
     k.quad([X, y0, zb], [X, y0, z0], [X, belt, z0], [X, belt, zb], W);
-    k.quad([X, belt, zb], [X, belt, z0], [xt, yt, tf], [xt, yt, zb], sky);
+    k.quad([X - 0.02, belt, zb], wsB, wsT, [xt, yt, zb], sky);
     k.box(0.05, 0.05, 0.3, C, X - 0.02, belt - 0.16, (zb + z0) / 2 - 0.04, 0.015);
   }));
 }
