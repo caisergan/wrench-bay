@@ -20,7 +20,7 @@ const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
 
 /**
  * car: { group, doorSpot, seatSpot, setDoor?, setDriver?, dims? }; opts.spots = { doorSpot, seatSpot } instead of the car's own. opts: side 'L' | 'R'; time (seconds at the door);
- * onDone(); driver: colour for car.setDriver (false = leave it alone); hide = false: stay visible in the seat;
+ * onSeated(): in the seat, the car may drive off (the door falls shut meanwhile); onDone(); driver: colour for car.setDriver (false = leave it alone); hide = false: stay visible in the seat;
  * yaw: where to look after getting out (world, default away from the car).
  * post: { x, z }: something stands beside the door (a lift's post: its inner face at |x|, half its depth z, car's frame): out behind it.
  * to: { x, z } world: once out, run on to this place (still part of the ride).
@@ -63,7 +63,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
     if (Math.abs(from.x) < 0.95 && Math.abs(from.z) > 1.15) via = { x: q * 1.12, z: Math.sign(from.z) * Math.max(1.5, Math.abs(from.z) - 0.4) };
     first = via ? Math.hypot(via.x - from.x, via.z - from.z) : 0;
     const d = first + Math.hypot(A.x - (via ?? from).x, A.z - (via ?? from).z); first /= d;
-    near = d < 0.5 ? 0 : d / (isPlayer ? 6 : 2.4);       // closer than that it is one step, done while the hand goes out
+    near = d < (isPlayer ? 0.7 : 0.5) ? 0 : (d - (isPlayer ? 0.35 : 0)) / (isPlayer ? 6.5 : 2.4);       // closer than that it is one step, done while the hand goes out
   }
   // ... and the way on after getting out
   let far = 0; const E = { x: 0, z: 0, yaw: 0 };
@@ -82,7 +82,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   }
   Object.assign(F.c.o, { x: S.x + q * 0.055, y: foot, z: S.z + 0.27, yaw: 0 }); Object.assign(F.c.i, { x: S.x - q * 0.055, y: foot, z: S.z + 0.29, yaw: 0 });
 
-  let u = 0, t = 0, opened = false, shut = false, finished = false;
+  let u = 0, t = 0, opened = false, shut = false, finished = false, sat = false;
   const face = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function rootAt(w) {
     if (!out) {
@@ -142,6 +142,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
       ride.k = out ? 1 - ramp(u, 0.86, 1) : ramp(u, 0, 0.18);
       if (!opened && u >= (out ? 0 : OPEN)) { opened = true; car.setDoor?.(side, true); if (out && o.driver !== false) car.setDriver?.(null); }
       if (out && u >= 0.74) shutDoor();
+      if (!out && !sat && u >= 0.88) { sat = true; car.setDoor?.(side, false); o.onSeated?.(); }
       rootAt(u); put();
       if (u >= 1 && !finished && !far) {
         finished = true; ride.over = true;

@@ -16,7 +16,7 @@ import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
 
 /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
  *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
-const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.35, burstTime: 0.7 };
+const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.4, burstTime: 1.3 };
 
 /**
  * One step of joystick driving (customer cars and player vehicles share the handling).
@@ -115,8 +115,7 @@ export function createPlayer(ctx) {
       ui.sfx('pickup');
       getIn(player, car.model, {
         side: nearDoor(group.position, car.pos, car.yaw), time: DOOR.player,
-        onDone: () => {
-          group.position.set(car.pos.x, 0, car.pos.z);
+        onSeated: () => {
           player.mode = 'driving';
           car.mode = 'driven';
           drv.dSpeed = 0; drv.vYaw = car.yaw;
@@ -153,8 +152,7 @@ export function createPlayer(ctx) {
       ui.sfx('pickup');
       getIn(player, v.model, {
         side: v.doorAt?.() ?? nearDoor(group.position, v.pos, v.yaw), time: DOOR.player,
-        onDone: () => {
-          group.position.set(v.pos.x, 0, v.pos.z);
+        onSeated: () => {
           player.mode = 'vehicle';
           drv.dSpeed = 0; drv.vYaw = v.yaw;
           follow(v.group);
@@ -207,7 +205,7 @@ export function createPlayer(ctx) {
       player.pickTimer -= dt; player.dropTimer -= dt;
       if (player.mode !== 'foot') { player.speed = 0; player.stillT = 0; }
       if (player.mode === 'driving') updateDriving(dt);
-      else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); group.position.set(player.vehicle.pos.x, 0, player.vehicle.pos.z); realX = realZ = 0; }
+      else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); follows(player.vehicle.pos, dt); }
       else if (player.mode === 'foot') updateFoot(dt);
       else ch.update(dt, 0);
 
@@ -251,6 +249,11 @@ export function createPlayer(ctx) {
     vel.set(0, 0, 0); realX = realZ = 0;
     player.mode = 'foot';
     fresh = OUT.burstTime;
+  }
+  /** At the wheel. The last moment of getting in (the door falls shut) is still the body's own. */
+  function follows(p, dt) {
+    if (ch.boarding) ch.update(dt, 0); else group.position.set(p.x, 0, p.z);
+    realX = realZ = 0;
   }
   function runTo(places) { run = { places, t: 0 }; }
   /** Velocity of the run round to the mat, null when it is over (there, stuck, or it took too long). */
@@ -316,8 +319,7 @@ export function createPlayer(ctx) {
     joystickDrive(dt, drv, maxS, car, (p) => resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car));
     car.wheelSpeed = drv.dSpeed;
     car.speed = drv.dSpeed;
-    group.position.set(car.pos.x, 0, car.pos.z);
-    realX = realZ = 0;
+    follows(car.pos, dt);
     // pushing against the edge of the facility's drive area once the town is open: explain why
     if (townOpen()) {
       const r = CAR.radius + 0.03, inp = input.vector;

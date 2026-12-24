@@ -14,7 +14,7 @@ import { CashPile } from './cash.js';
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 
-const GET_OUT = 0.5;       // share of the way onto the bay after which the driver gets out (the car has 12 % of its way left)
+const GET_OUT = 0.52;      // share of the time onto the bay after which the driver gets out (the car has 23 % of its way left)
 export class Bay {
   constructor(sys, index, animate) {
     const ctx = sys.ctx, fac = sys.fac, L = fac.L;
@@ -80,7 +80,7 @@ export class Bay {
     let left = false;
     const leave = () => { if (left) return; left = true; if (who === 'player') this.ctx.player.exitCar(this); else driver?.alight(this); };
     tween({
-      duration: clamp(0.25 + dist * 0.07, 0.3, 0.6), ease: ease.outCubic,
+      duration: clamp(0.2 + dist * 0.055, 0.28, 0.5), ease: ease.outQuad,
       onUpdate: (e, k) => {
         car.pos.x = sx + (this.x - sx) * e;
         car.pos.z = sz + (this.z - sz) * e;
