@@ -106,9 +106,9 @@ export function seats(k, shape, O) {
       if (O.hoops) k.with({ surf: 'chrome' }, () => { const z = sz - 0.34, y = belt - 0.03, h = O.hoopH ?? 0.27, r = 0.125; k.tube([[sx - r, y, z], [sx - r * 0.8, y + h, z], [sx + r * 0.8, y + h, z], [sx + r, y, z]], 0.02, COL.chrome, 4); });
     });
     // dash: a padded roll under the windshield, a cowl and two dials before the driver
-    k.box(X * 2 - 0.06, 0.13, 0.17, D, 0, belt - 0.055, front - 0.15, 0.04);
-    const [wx] = I.wheelAt, zd = front - 0.235;
-    k.box(0.27, 0.07, 0.12, 0x2f343b, wx, belt + 0.03, front - 0.17);
+    k.box(X * 2 - 0.1, 0.13, 0.17, D, 0, belt - 0.06, front - 0.17, 0.04);
+    const [wx] = I.wheelAt, zd = front - 0.249;
+    k.box(0.24, 0.07, 0.07, 0x2f343b, wx, belt + 0.03, front - 0.21);
     k.with({ surf: 'lens' }, () => { for (const d of [-0.055, 0.055]) k.onto([wx + d, belt + 0.012, zd], [0, 0.25, -1], () => k.puck(ngon(0.034, 6), 0.014, 0xf1ead8)); });
     k.box(0.15, 0.13, 0.62, D, 0, I.floor + 0.065, sz + 0.08);
     k.tube([[0, I.floor + 0.12, sz + 0.2], [0, I.floor + 0.25, sz + 0.17]], 0.012, COL.chrome, 3);

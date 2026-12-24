@@ -10,12 +10,12 @@ const DOOR = [0.5, -0.03, -0.49], STEEL = 0xaeb6bc;      // front edge of the fr
 
 export default {
   id: 'suv',
-  L: 2.74, W: 1.4, r: 0.33, wr: 0.28, ax: 0.9, axR: -0.888, yb: 0.9, sill: 0.36, top: 1.6,
+  L: 2.74, W: 1.4, r: 0.33, wr: 0.28, ax: 0.9, axR: -0.888, yb: 0.9, sill: 0.335, top: 1.6,
   wx: 0.59, wxf: 0.59, rim: 'five', hub: 0x9aa5ad,
   palette: (look) => ({ paint: look.color, wing: COL.trim }),
 
   // ---- shape
-  y0: { side: 0.36, front: 0.36, rear: 0.36 },
+  y0: { side: 0.335, front: 0.35, rear: 0.35 },
   plan: [[0, 1.36], [0.35, 1.354], [0.575, 1.328], [0.682, 1.245], [0.708, 1.1], [0.711, 0.9], [0.703, 0.5], [0.698, 0], [0.703, -0.5], [0.711, -0.9], [0.709, -1.13], [0.695, -1.245], [0.645, -1.312], [0.48, -1.334], [0.25, -1.344], [0, -1.345]],
   lid: [[-1.345, 0.96], [-0.4, 0.955], [0.1, 0.948], [0.55, 0.94], [0.9, 0.918], [1.16, 0.885], [1.34, 0.81]],
   crown: 0.022, humps: [],
@@ -56,7 +56,7 @@ export default {
     if (c.zone === 'side') {
       if (c.seam && !c.arch) return { col: SEAM, surf: 'matte' };
       const door = !c.arch && c.z < DOOR[0] && c.z > DOOR[1], part = door ? (c.sx > 0 ? 'doorL' : 'doorR') : 'body';
-      if ((c.wall === 0 && !c.arch) || (c.wall <= 1 && c.wall >= 0 && c.z < -1.22 && c.y < 0.56)) return { ...dark, part };                                          // cladding
+      if ((c.wall === 0 && !c.arch) || (c.wall <= 1 && c.wall >= 0 && Math.abs(c.z) > 1.2 && c.y < 0.6)) return { ...dark, part };                                          // cladding
       return { col: 'paint', part };
     }
     if (c.wall === 0) return ax < 0.37 ? { col: STEEL, surf: 'satin' } : dark;                            // skid plate
@@ -102,7 +102,7 @@ export default {
   details(k, shape, on) {
     k.mirror((sx) => {
       const door = sx > 0 ? 'doorL' : 'doorR';
-      for (const z of [this.ax, this.axR]) F.archTrim(k, on, z, this.r, 0.3802, 0.06, { up: 0.009, seg: 8, zMax: 1.288, zMin: -1.288 });
+      for (const z of [this.ax, this.axR]) F.archTrim(k, on, z, this.r, 0.3802, 0.06, { up: 0.009, seg: 8, skip: z > 0 ? [2, 0] : [0, 2], zMax: 1.288, zMin: -1.288 });
       F.roundLamp(k, on.hit('front', 0.468, 0.71), 0.074, { depth: 0.024 });
       F.chip(k, on.hit('front', 0.6, 0.71), 0.045, 0.105, COL.amber, { depth: 0.012 });
       F.chip(k, on.hit('rear', 0.55, 0.84), 0.065, 0.06, COL.amber, { depth: 0.012 }); F.chip(k, on.hit('rear', 0.55, 0.68), 0.06, 0.04, COL.white, { depth: 0.012 });

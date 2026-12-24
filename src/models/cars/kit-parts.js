@@ -74,15 +74,15 @@ export function slats(k, x0, x1, ys, zAt, { h = 0.02, col = COL.chrome, surf = '
   });
 }
 /** A band of trim round a wheel arch (radius R about (z, cy)): stands `up` proud of the skin; zMax / zMin: where
- *  a round corner of the body cuts it off. Use inside kit.mirror. */
-export function archTrim(k, on, z, cy, R, w = 0.05, { col = COL.trim, surf = 'plastic', up = 0.01, seg = 7, zMax = 9, zMin = -9 } = {}) {
+ *  a round corner of the body cuts it off; skip: pieces left out at the front and the rear end. Use inside kit.mirror. */
+export function archTrim(k, on, z, cy, R, w = 0.05, { col = COL.trim, surf = 'plastic', up = 0.01, seg = 7, zMax = 9, zMin = -9, skip = [0, 0] } = {}) {
   const n = seg + 2, angle = (i) => (i === 0 ? 0.03 : i === n ? Math.PI - 0.03 : 0.26 + (Math.PI - 0.52) * (i - 1) / seg);      // the arch's own columns (kit-body.js)
   const at = (i, r, d) => {
     const a = angle(i), q = i === 0 || i === n ? Math.max(r, R + 0.014) : r, h = on.hit('left', Math.max(zMin, Math.min(zMax, z + Math.cos(a) * q)), cy + Math.sin(a) * q, (t) => !t.lay);
     return h && h.p.map((v, e) => v + h.n[e] * d);
   };
   k.with({ surf }, () => {
-    for (let i = 0; i < n; i++) {
+    for (let i = skip[0]; i < n - skip[1]; i++) {
       if ([i, i + 1].every((j) => { const u = z + Math.cos(angle(j)) * (R + w); return u > zMax || u < zMin; })) continue;
       const p = [at(i, R + 0.004, up), at(i, R + w, up), at(i + 1, R + w, up), at(i + 1, R + 0.004, up), at(i, R + w, -0.004), at(i + 1, R + w, -0.004), at(i, R + 0.004, -0.004), at(i + 1, R + 0.004, -0.004)];
       if (p.some((v) => !v)) continue;

@@ -100,7 +100,7 @@ export default {
   details(k, shape, on) {
     k.mirror((sx) => {
       const door = sx > 0 ? 'doorL' : 'doorR';
-      for (const z of [this.ax, this.axR]) F.archTrim(k, on, z, this.r, 0.3202, 0.034, { up: 0.017, zMax: 1.142, zMin: -1.142 });
+      for (const z of [this.ax, this.axR]) F.archTrim(k, on, z, this.r, 0.3202, 0.034, { up: 0.017, skip: z > 0 ? [2, 0] : [0, 1], zMax: 1.142, zMin: -1.142 });
       // two thin light blades in the black band, the outer one turns into the indicator
       const slit = (poly, col) => on.decal(k, 'front', poly, { col, surf: 'lens', off: 0.006, filter: (t) => t.surf === 'lens' });
       slit([[0.345, 0.425], [0.506, 0.435], [0.506, 0.485], [0.36, 0.475]], COL.head); slit([[0.522, 0.436], [0.568, 0.438], [0.568, 0.488], [0.522, 0.486]], COL.amber);
