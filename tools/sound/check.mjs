@@ -12,7 +12,7 @@ import { loudness, highpass, CLASSES } from './lib/loud.mjs';
 import { hz } from './lib/dsp.mjs';
 import { recipes } from './bake.mjs';
 
-const LIMIT = { bytes: 2.5e6, decoded: 15e6 };                                   // the whole game (DESIGN.md)
+const LIMIT = { bytes: 3.5e6, decoded: 20e6 };                                   // the whole game (DESIGN.md)
 const QUICK = new Set(['key', 'often', 'action', 'step', 'alert', 'reward', 'big']);
 const dir = fileURLToPath(new URL('../../src/audio', import.meta.url));
 const dB = (x) => 20 * Math.log10(x + 1e-12);

@@ -28,7 +28,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
-At most 3 agents at once that use the browser and 3D (the machine is shared and the disk is nearly full); `sound` runs beside them, it hardly needs either.
+At most 4 agents at once (the machine is shared, memory is tight and the disk is nearly full).
 
 **Context rule (user, 2026-12-24)**: no session, the lead's included, goes over 60-65 % of its context window. Agents hand off at
 55 % (`STATUS: HANDOFF`, see `briefs/common.md`); the lead then starts a fresh agent in the same worktree. Every new task gets a
