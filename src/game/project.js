@@ -141,7 +141,7 @@ function createProject(ctx) {
     };
     go([{ x: KERB.x + 8, z: -22.8 }, { x: S.x + 2.2, z: -23.6 }, { x: S.x, z: S.z }], {
       speed: 8, restYaw: S.yaw,
-      onDone: () => { truck.phase = 'hook'; ctx.rescue.hook(tv, haul, { onDone: () => { truck.phase = 'go'; go([{ x: tv.pos.x - 5, z: -22.8 }, { x: -68, z: -22.8 }], { speed: 8, onDone: () => queueMicrotask(bring) }); } }); },
+      onDone: () => { truck.phase = 'hook'; ctx.rescue.hook(tv, haul, { onDone: () => { truck.phase = 'go'; go([{ x: tv.pos.x - 5, z: -22.8 }, { x: -68, z: -22.8 }], { speed: 8, onDone: bring }); } }); },
     });
   }
 

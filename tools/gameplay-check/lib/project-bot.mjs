@@ -32,9 +32,12 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     if (!north(p) && north(to)) out.push(W(-9.3, 2.6), ALLEY_S, ALLEY_N);
     if (north(p) && !north(to)) out.push(ALLEY_N, ALLEY_S, W(-9.3, 2.6));
     if (inYard(to) && !inYard(p)) out.push(GATE_OUT, GATE_IN);
+    if (!north(p) && !north(to) && to.x < -9.4 && to.z < 2.2 && p.x > -9.8) out.push(W(-9.9, 2.8));          // round the corner of the hall to the shed
     out.push(to);
     return out;
   }
+  /** Inside the Spray Bay: along the free lane between the tanks and the booths, then straight to the mat. */
+  const room = (key, x, z, near) => { const p = pl().pos, L = -7.35; return go(key, [...(Math.abs(p.x - x) > 0.5 ? [...(p.z > L + 0.5 ? [W(p.x, L)] : []), W(x, L)] : []), W(x, z)], { near, pass: 0.35 }); };
   const foot = (key, to, near = 0.3) => go(key, feet(to), { near, pass: 0.9 });
 
   function dropOnLot(truck, tow) {             // round the block: Main Street west, West Avenue south, Harbor Street east, into the lay-by
@@ -116,10 +119,10 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
       if (b.phase === 'cure' || r.paint) { foot('dry', W(b.x, b.z - 3.6), 0.4); return true; }
       const need = p.car.jobs.filter((j) => j.state === 'need' && !j.incoming).length, key = p.car.jobs[0].type === 'spray:any' ? bot.paint : p.car.jobs[0].type.slice(6);
       const have = me.stack.items.filter((it) => it.userData.partType === 'spray:' + key).length;
-      if (need && (have >= need || (have && me.stack.count >= me.capacity()) || (have && bot.loading))) { bot.loading = true; foot('feed', W(b.feedPos.x, b.feedPos.z), 0.15); return true; }
+      if (need && (have >= need || (have && me.stack.count >= me.capacity()) || (have && bot.loading))) { bot.loading = true; room('feed' + b.index, b.feedPos.x, b.feedPos.z, 0.15); return true; }
       bot.loading = false;
-      if (need) { const z = fac.stations.get(key).zonePos; go('tank', [...(me.pos.z > -5 ? [W(b.x - 3.4, -5.8)] : []), W(z.x, z.z)], { near: 0.15, pass: 0.7 }); return true; }
-      go('spray', [...(me.pos.z > -5.6 && Math.abs(me.pos.x - b.x) > 1.3 ? [W(b.x - 3.2, -6.4)] : []), W(b.x, -6.6), W(b.workPos.x, b.workPos.z)], { near: 0.12, pass: 0.5 });
+      if (need) { const z = fac.stations.get(key).zonePos; room('tank' + key, z.x, z.z, 0.15); return true; }
+      room('spray' + b.index, b.workPos.x, b.workPos.z, 0.12);
       return true;
     }
     const v = p.v; if (!v) { halt(); return true; }
@@ -137,7 +140,7 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
       if (st.polishing()) {
         const D = p.model.dims, sides = r.gloss || [0, 0, 0, 0], i = [1, 0, 3, 2].find((k) => sides[k] < 1), s = Math.sin(v.yaw), c = Math.cos(v.yaw);
         const lx = [0, 1, 0, -1][i] * (D.width / 2 + 0.6), lz = [1, 0, -1, 0][i] * (D.length / 2 + 0.6), dx = me.pos.x - v.pos.x, dz = me.pos.z - v.pos.z, ax = dx * c - dz * s, az = dx * s + dz * c;
-        const wv = (a, b2) => W(v.pos.x + a * c + b2 * s, v.pos.z - a * s + b2 * c), corner = wv((ax || lx) > 0 ? D.width / 2 + 0.7 : -D.width / 2 - 0.7, az > 0 ? D.length / 2 + 0.7 : -D.length / 2 - 0.7);
+        const wv = (a, b2) => W(v.pos.x + a * c + b2 * s, v.pos.z - a * s + b2 * c), cs = Math.abs(ax) > D.width / 2 + 0.3 ? Math.sign(lz) : Math.sign(az) || 1, corner = wv((ax || 1) > 0 ? D.width / 2 + 0.7 : -D.width / 2 - 0.7, cs * (D.length / 2 + 0.7));
         const far = i % 2 ? Math.sign(ax) !== Math.sign(lx) || Math.abs(ax) < D.width / 2 : Math.sign(az) !== Math.sign(lz) || Math.abs(az) < D.length / 2;
         const goal = i % 2 ? wv(lx, Math.sin(bot.t * 1.6) * D.length * 0.35) : wv(Math.sin(bot.t * 2) * D.width * 0.3, lz);
         const next = i % 2 ? wv(Math.sign(lx) * (D.width / 2 + 0.7), (az > 0 ? 1 : -1) * (D.length / 2 + 0.7)) : corner;
