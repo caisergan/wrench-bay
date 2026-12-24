@@ -1,0 +1,32 @@
+# Sounds: how they are made and tested
+
+Every sound is code, rendered to files before the build. No downloaded sounds.
+
+| What | Command |
+|---|---|
+| Bake all (2 s) or some | `node tools/sound/bake.mjs`, `... --only click,work_*` |
+| Measure all (4 s) | `node tools/sound/check.mjs`, `--table` for the numbers, `--selftest` for the checker itself |
+| Pictures | `node tools/sound/look.mjs out.png 'engine_*'` |
+| Music sketches | `node tools/sound/music.mjs` (listening page only) |
+| In a muted Chrome | `node tools/sound/chrome.mjs <url> <file.js>` |
+
+- `recipes/*.mjs`: the sounds, one file per family. `lib/things.mjs`: what things are made of (steel, tin, wood, rubber, glockenspiel ...).
+  `lib/dsp.mjs`: the parts below that (struck modes, noise, bubbles, room). `lib/loud.mjs`: how loud each class plays.
+- `src/audio/files/*.flac` + `src/audio/bank.json`: the result, committed. `src/audio/sounds.js`: which of them a name of `ui.sfx()` plays.
+- A new sound: write a recipe, bake, check, look at the picture, add its name to `MADE` in `sounds.js`. Until then the old one plays.
+
+**Why FLAC**: Safari and Chromium both decode it, and it starts on the first sample, so loops close exactly. AAC, MP3 and Opus add silence at the
+front that each browser trims in its own way. Dropping the lowest bits block by block (about 42 dB under what plays) makes it as small as those.
+
+## In the running game, without a noise
+
+`?soundtest` on the dev server plays everything into a dead end and logs it in `window.__sound.log`. The first tap starts it, as in the game.
+
+```
+node tools/sound/receive.mjs /tmp/logs                        # takes the log (port 52130)
+const b = await import('/tools/sound/bot.js')                 # in the page: plays the garage by itself
+const bot = b.record(__game); ... await bot.finish('log.json')
+node tools/sound/log.mjs /tmp/logs/log.json                   # causes, rates, loops left behind, frame times
+```
+
+`docs/sound-overhaul/mixdown.html` renders such a log into a recording. A tab nobody uses stops drawing after about a minute.
