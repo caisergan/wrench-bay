@@ -98,7 +98,7 @@ export function suitcase(k, x, y, z, w, h, d, col, { strap = 0x6b3b22, turn = 0,
     k.with({ surf: 'plastic' }, () => k.box(w, h, d, col, 0, 0, 0, 0.022));
     k.with({ surf: 'matte' }, () => {
       for (const e of [-1, 1]) k.box(0.035, h + 0.012, d + 0.012, strap, e * w * 0.27, 0, 0);
-      for (const e of [-1, 1]) for (const f of [-1, 1]) k.box(0.05, h * 0.5, 0.05, corner, e * (w / 2 - 0.018), h * 0.27, f * (d / 2 - 0.018));
+      if (corner != null) for (const e of [-1, 1]) for (const f of [-1, 1]) k.box(0.05, h * 0.5, 0.05, corner, e * (w / 2 - 0.018), h * 0.27, f * (d / 2 - 0.018));
       k.box(0.1, 0.025, 0.03, strap, 0, 0, d / 2 + 0.016);
     });
   });
@@ -119,4 +119,20 @@ export function vine(k, on, dir, pts, { seed = 4, r = 0.05, step = 0.07, col = [
 }
 /** The other half of a lamp story, a hub cap or a sign lying on the skin. */
 export const patchOf = (k, h, w, ht, col, { depth = 0.012, roll = 0, r = 0.02 } = {}) => h && k.onto(h.p, h.n, () => k.with({ surf: 'matte' }, () => k.puck(rrect(w, ht, r, 1), depth, col, { z: -0.002 })), roll);
+/** A hit moved d out of the surface: a handle on top of a trim. */
+export const lift = (h, d) => ({ ...h, p: h.p.map((v, i) => v + h.n[i] * d) });
 export { ngon, blob };
+/** A toadstool standing at a hit on the skin (or at { p, n }): r = radius of its cap. */
+export function toadstool(k, h, r, { cap = 0xc8402f, tilt = 0 } = {}) {
+  if (!h) return;
+  k.at(h.p[0], h.p[1], h.p[2], tilt, 0, tilt * 0.6, () => k.with({ surf: 'matte' }, () => {
+    k.lathe([[r * 0.34, -0.01], [r * 0.24, r * 1.05]], 0xeadfc6, 0, 0, 0, 'y', 5);
+    k.lathe([[r * 0.24, r * 0.9], [r, r * 0.98], [r * 0.78, r * 1.4], [0, r * 1.62]], cap, 0, 0, 0, 'y', 7, { colAt: (i, j) => (j ? cap : 0xd9c8a4) });
+    for (const [a, d] of [[0.4, 0.5], [2.4, 0.56], [4.5, 0.48]]) k.onto([Math.cos(a) * r * d, r * 1.47, Math.sin(a) * r * d], [Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35], () => k.fan(ngon(r * 0.17, 5).map(([x, y]) => [x, y, 0.012]), 0xf6efdf));
+  }));
+}
+/** A tuft of grass: n blades standing on a hit. */
+export function tuft(k, h, r, { n = 6, col = [0x6f8f38, 0x8bab4a, 0x557a2e] } = {}) {
+  if (!h) return;
+  k.with({ surf: 'matte' }, () => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * (0.25 + 0.12 * (i % 3)), b = [h.p[0] + Math.cos(a) * r * 0.2, h.p[1] - 0.004, h.p[2] + Math.sin(a) * r * 0.2], w = r * 0.17, t = [b[0] + Math.cos(a) * d * 1.6, b[1] + r * (0.9 + 0.3 * (i % 2)), b[2] + Math.sin(a) * d * 1.6], l = [b[0] - Math.sin(a) * w, b[1], b[2] + Math.cos(a) * w], q = [b[0] + Math.sin(a) * w, b[1], b[2] - Math.cos(a) * w]; k.tri(l, q, t, col[i % 3]); k.tri(q, l, t, col[i % 3]); } });
+}

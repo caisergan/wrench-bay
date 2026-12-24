@@ -142,7 +142,7 @@ export default {
       stage(k, '0', () => k.onto(h.p, h.n, () => { k.with({ surf: 'matte' }, () => k.lathe([[0.1, -0.02], [0.1, 0.018], [0.082, 0.03]], 0x7d6f62, 0, 0, 0, 'z', 12)); K.lens(k, 0, 0, 0.03, 0.082, sx > 0 ? 'lost' : 'dull', 11, 0.018); }));
       F.disc(k, on.hit('front', 0.55, 0.655), 0.034, COL.amber, 0.02);
       F.roundLamp(k, on.hit('rear', 0.56, 0.5), 0.052, { lens: COL.tail, depth: 0.024 });
-      F.disc(k, on.hit('rear', 0.57, 0.63), 0.034, COL.amber, 0.02); F.disc(k, on.hit('rear', 0.42, 0.46), 0.026, COL.white, 0.016);
+      F.disc(k, on.hit('rear', 0.57, 0.63), 0.034, COL.amber, 0.02); F.chip(k, on.hit('rear', 0.42, 0.46), 0.05, 0.04, COL.white, { depth: 0.014 });
       k.with({ part: door }, () => { F.handle(k, on.hit('left', 0.03, 0.7), { w: 0.1 }); stage(k, sx > 0 ? '0123' : '123', () => F.mirror(k, [0.597, 0.9, 0.44], { col: COL.chrome, size: 0.82 })); });
       // air slots of the engine behind the rear windows
       for (let i = 0; i < 3; i++) on.ribbon(k, 'left', [[-0.88 - i * 0.065, 0.69], [-0.88 - i * 0.065, 0.765]], 0.032, { col: COL.dark, surf: 'matte', off: 0.005, filter: up });
