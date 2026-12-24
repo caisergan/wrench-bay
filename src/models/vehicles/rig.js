@@ -14,6 +14,7 @@ import { Sampler } from '../cars/kit-skin.js';
 import { carMat } from '../cars/kit-mat.js';
 import { wheelGeo } from '../cars/kit-wheel.js';
 import { bust } from '../cars/kit-inside.js';
+import { turnTo, turning } from '../cars/kit-door.js';
 import { Motion } from '../cars/kit-motion.js';
 
 const OUTER = new Set(['body', 'hood', 'doorL', 'doorR']);
@@ -62,7 +63,7 @@ export function createRig(spec, { pal = {} } = {}) {
   const doors = {};
   if (s.door) for (const [n, q] of [['doorL', 1], ['doorR', -1]]) {
     const pivot = new THREE.Group(); pivot.position.set(q * s.door.hinge[0], 0, s.door.hinge[1]); chassis.add(pivot);
-    doors[n] = { pivot, q, open: 0, goal: 0, moving: false, mesh: null };
+    doors[n] = { pivot, q, open: 0, goal: 0, from: 0, k: 1, moving: false, mesh: null };
   }
   const lit = {}, running = { brake: false, reverse: false };
   let driver = !!s.alwaysDriven;
@@ -82,7 +83,7 @@ export function createRig(spec, { pal = {} } = {}) {
   /** Switch groups of spec.lit or spec.poses, all in one go: { name: on, ... }. */
   function lamps(o) { let changed = false; for (const n in o) { const on = !!o[n]; if ((lit[n] ?? false) !== on) { lit[n] = on; changed = true; } } if (changed) compose(); }
 
-  function setDoor(side, open = true) { const d = doors[side === 'R' ? 'doorR' : 'doorL']; if (d) d.goal = open ? 1 : 0; }
+  function setDoor(side, open = true) { const d = doors[side === 'R' ? 'doorR' : 'doorL']; if (d) turnTo(d, open); }      // open: true | false | a share 0..1 of the full angle
   function doorSpot(side = 'L', out = new THREE.Vector3()) {
     group.updateWorldMatrix(true, false);
     out.set((side === 'R' ? -1 : 1) * s.door.stand[0], 0, s.door.stand[1]).applyMatrix4(group.matrixWorld);
@@ -125,9 +126,8 @@ export function createRig(spec, { pal = {} } = {}) {
       let changed = false;
       for (const n in doors) {
         const d = doors[n];
-        if (d.open === d.goal) continue;
-        d.open += Math.sign(d.goal - d.open) * Math.min(Math.abs(d.goal - d.open), dt / DOOR_TIME);
-        const e = d.open * d.open * (3 - 2 * d.open), moving = e > 0.002;
+        if (!turning(d, dt / DOOR_TIME)) continue;
+        const e = d.open, moving = e > 0.002;
         d.pivot.rotation.y = -d.q * s.door.open * (moving ? e : 0);
         if (moving !== d.moving) { d.moving = moving; changed = true; }
       }

@@ -15,6 +15,7 @@ import { openBust } from './kit-open.js';
 import { paintDamage } from './kit-damage.js';
 import { Motion } from './kit-motion.js';
 import { Smoke, zap, sparkle, WARN } from './kit-fx.js';
+import { turnTo, turning, doorPlan } from './kit-door.js';
 import { KIND, Town, townMat, dress, warm } from './kit-town.js';
 import { townStates } from './kit-states.js';
 import { beaconLit } from './kit-parts.js';
@@ -99,8 +100,8 @@ export function createCar(spec, look) {
   const hingeY = T.shape.lid(0, s.hood.z0) - 0.01, [dx, dz] = s.door.hinge;
   const panels = {
     hood: { pivot: pivotOf(0, hingeY, s.hood.z0), at: [0, hingeY, s.hood.z0], extra: 'hoodX', open: 0, moving: false },
-    doorL: { pivot: pivotOf(dx, 0, dz), at: [dx, 0, dz], extra: 'doorLX', open: 0, goal: 0, moving: false },
-    doorR: { pivot: pivotOf(-dx, 0, dz), at: [-dx, 0, dz], extra: 'doorRX', open: 0, goal: 0, moving: false },
+    doorL: { pivot: pivotOf(dx, 0, dz), at: [dx, 0, dz], extra: 'doorLX', open: 0, goal: 0, from: 0, k: 1, moving: false },
+    doorR: { pivot: pivotOf(-dx, 0, dz), at: [-dx, 0, dz], extra: 'doorRX', open: 0, goal: 0, from: 0, k: 1, moving: false },
   };
   const { hood, doorL, doorR } = panels;
   let rodUp = false, topK = 0, topG = null, bagged = false;      // topK: the soft top of an open car, 0 folded .. 1 up
@@ -252,7 +253,8 @@ export function createCar(spec, look) {
   function setHazard(on) { hazard = !!on; hazT = 0; lamp('hazard', false); }
 
   // ---- doors, seats, driver. Left and right are the car's own: it faces local +z, its left (driver) side is local +x
-  function setDoor(side, open = true) { const p = side === 'R' ? doorR : doorL; p.goal = open ? 1 : 0; }
+  /** open: true | false, or a share 0..1 of the full angle (no room beside the car). It takes DOOR_TIME to any of them. */
+  function setDoor(side, open = true) { turnTo(side === 'R' ? doorR : doorL, open); }
   function doorSpot(side = 'L', out = new THREE.Vector3()) {
     group.updateWorldMatrix(true, false);
     out.set((side === 'R' ? -1 : 1) * s.door.stand[0], 0, s.door.stand[1]).applyMatrix4(group.matrixWorld);
@@ -388,10 +390,8 @@ export function createCar(spec, look) {
     }
     for (const n of ['doorL', 'doorR']) {
       const p = panels[n];
-      if (p.open === p.goal) continue;
-      p.open += Math.sign(p.goal - p.open) * Math.min(Math.abs(p.goal - p.open), dt / DOOR_TIME);
-      const e = p.open * p.open * (3 - 2 * p.open);
-      changed = movePanel(p, n, e, (a) => { p.pivot.rotation.y = (n === 'doorL' ? -1 : 1) * s.door.open * a; }) || changed;
+      if (!turning(p, dt / DOOR_TIME)) continue;
+      changed = movePanel(p, n, p.open, (a) => { p.pivot.rotation.y = (n === 'doorL' ? -1 : 1) * s.door.open * a; }) || changed;
     }
     if (s.open) {      // water, foam and paint must not get in: the top closes by itself and folds again when all is dry
       const goal = town.foam.x > 0 || town.water.x > 0 || town.mask ? 1 : 0;
@@ -483,6 +483,8 @@ export function createCar(spec, look) {
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */
     dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT,
       /** Height of the body's underside above the pads of a lift (x 0.5, z +/-0.4) on sound tyres, whatever state the car is in; null: nothing there. */
-      get padY() { return T.get('padY', () => underside(T.skin.tris, 0.5, 0.4)); } },
+      get padY() { return T.get('padY', () => underside(T.skin.tris, 0.5, 0.4)); },
+      /** The front door from above: hinge, full angle and outline (kit-door.js), for doorShare(). */
+      get door() { return T.get('door', () => doorPlan(s, T.skin.tris)); } },
   };
 }

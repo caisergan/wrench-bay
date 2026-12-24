@@ -1,6 +1,9 @@
 // Where each vehicle's front door hangs and where its handle is, for getting in and out (boarding.js). In the vehicle's own
 // frame at rest, its left side (mirror x for the right one). The numbers repeat those of the types (`door.hinge`, `door.open`,
 // seam 'b', F.handle); `people-test/moves.mjs doors` measures them on the models and fails when a type has changed.
+import * as THREE from 'three';
+import { hull, doorShare } from '../cars/kit-door.js';
+
 //          hinge x, z     opens   handle x, y, z       rear edge z   seat y
 const T = {
   bubble:   [0.635, 0.367, 1.12, 0.672, 0.575, -0.3, -0.39, 0.45],
@@ -35,4 +38,42 @@ export function doorOf(car) {
   const t = car.look?.type;
   if (t) return DOORS[t] ?? null;
   return car.setBoom ? DOORS[car.level >= 2 ? 'tow2' : 'tow1'] : null;
+}
+
+// ---- a lift's posts beside the doors
+const posts = new WeakMap(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
+const BAND = [0.35, 1.6];            // between these heights a door can meet something (below it: foot plates and arms)
+/**
+ * The two posts of a lift, measured on its model once: { group, sides: [{ x, z, block }, ...] }, on its local -x and +x.
+ * x = the inner face's distance from the middle, z = half its depth there, block = the outline from above, points [x, z].
+ */
+export function postsOf(lift) {
+  let r = posts.get(lift);
+  if (r) return r;
+  const g = lift.group, at = [[], []];
+  g.updateWorldMatrix(true, true);
+  const inv = _m.copy(g.matrixWorld).invert();
+  g.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position) return;
+    for (let up = o; up; up = up.parent) if (up === lift.platform) return;       // what rides on the lift
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      _v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+      if (_v.y > BAND[0] && _v.y < BAND[1] && Math.abs(_v.x) > 0.7) at[_v.x > 0 ? 1 : 0].push([_v.x, _v.z]);
+    }
+  });
+  if (!at[0].length || !at[1].length) return null;
+  const sides = at.map((pts) => {
+    const x = Math.min(...pts.map((p) => Math.abs(p[0]))), face = pts.filter((p) => Math.abs(p[0]) < x + 0.02);
+    return { x, z: Math.max(...face.map((p) => Math.abs(p[1]))), block: hull(pts) };
+  });
+  posts.set(lift, r = { group: g, sides });
+  return r;
+}
+/** For a car that stands on this lift, or rolls its last bit onto it: { post, open } for boarding(). */
+export function besidePost(car, side, lift) {
+  const q = side === 'R' ? -1 : 1, D = car.dims?.door, c = car.group, turn = Math.cos(c.rotation.y - lift.group.rotation.y) < 0 ? -1 : 1;
+  const P = lift.sides[q * turn > 0 ? 1 : 0];
+  // the post in the car's frame, on the left side
+  return { post: P, open: D ? doorShare(D, hull(P.block.map(([x, z]) => [Math.abs(x), z * turn]))) : 1 };
 }

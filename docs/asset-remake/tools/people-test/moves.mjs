@@ -3,12 +3,14 @@
 //   feet     every action and one-shot from standing and back: feet on the floor may not glide
 //   doors    src/models/people/doors.js against the models: hinge, handle, edge, seat of every vehicle
 //   car      getting in and out of every car type and tow truck, both sides, sound and as a wreck: hand on the handle, door and body, roof, feet
-//            (type=sedan: only that one; LIST=1: every line; the parts can run side by side)
+//            (type=sedan,van: only those; shard=1/3: every third type, for running it side by side; LIST=1: every line; the parts can run side by side)
+//   lift     the same on the garage lift, all types, both sides, both ways round: door and body against the real post, the body through the gap that is left
+//   game     the running garage for three minutes: no open door may touch a post, also while the car still rolls
 //   walk     planted feet while walking in every mood and with a heavy load
 //   work     hands and tools at the wheel, below, over the bonnet of real cars, on the floor and lifted
 //   seat     sitting down and getting up while the root is moved as the game does it: feet stay on their spot
 import { loadModels, REPO } from '../../../../tools/asset-check/lib/load.mjs';
-const M = await loadModels(REPO), { THREE, H, C } = M, V = THREE.Vector3, args = process.argv.slice(2), parts = args.filter((a) => !a.startsWith('type=')), ONLY = args.find((a) => a.startsWith('type='))?.slice(5), want = (n) => !parts.length || parts.includes(n);
+const M = await loadModels(REPO), { THREE, H, C } = M, V = THREE.Vector3, args = process.argv.slice(2), parts = args.filter((a) => !/^(type|shard)=/.test(a)), ONLY = args.find((a) => a.startsWith('type='))?.slice(5).split(','), SHARD = args.find((a) => a.startsWith('shard='))?.slice(6).split('/').map(Number), want = (n) => !parts.length || parts.includes(n);
 let bad = 0; const fail = (s) => { bad++; console.log('FAIL ' + s); }, cm = (v) => (v * 100).toFixed(1) + ' cm';
 let seed = +(process.env.SEED || 7); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; Math.random = rnd;
 const CORE = ['hips', 'spine', 'chest', 'neck', 'head', 'headTop'], LIMB = ['foreArmL', 'handL', 'foreArmR', 'handR', 'shinL', 'footL', 'shinR', 'footR'];
@@ -113,7 +115,8 @@ const { DOORS, doorOf } = await import('../../../../src/models/people/doors.js')
 const spec = {}; for (const t of Object.keys(DOORS)) if (!t.startsWith('tow')) spec[t] = (await import(`../../../../src/models/cars/types/${t}.js`)).default;
 for (const l of [1, 2, 3]) spec['tow' + l] = truckSpec(l);
 const make = (t) => (t.startsWith('tow') ? M.V.createTowTruck(+t[3]) : C.createCar({ type: t, color: 0x3366aa })), rearOf = (s) => (s.seams ? s.seams.find((e) => e.name === 'b').z : s.S.door[1]);
-const TYPES = Object.keys(spec).filter((t) => !ONLY || ONLY === t);
+const area = (l) => l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+const TYPES = Object.keys(spec).filter((t, i) => (!ONLY || ONLY.includes(t)) && (!SHARD || i % SHARD[1] === SHARD[0] - 1));
 
 if (want('doors')) {
   const { readFileSync, readdirSync } = await import('node:fs'), dir = new URL('../../../../src/models/cars/types/', import.meta.url);
@@ -171,5 +174,47 @@ if (want('car')) {
     if (held > 0.06) fail(`${name}: the hand is ${cm(held)} from the handle while the door starts to move`); if (doorHit > 0.02) fail(`${name}: body ${cm(doorHit)} in the door`); if (roof > 0.02) fail(`${name}: head ${cm(roof)} through the roof`); if (slide > (who === 'player' ? 0.12 : 0.08)) fail(`${name}: feet glide ${cm(slide)}`); if (jump > (who === 'player' ? 11 : 8)) fail(`${name}: trunk too fast, ${jump.toFixed(1)} m/s`);
   }
   console.log(`car: ${n} times in or out of ${TYPES.length} vehicles, worst: ` + Object.entries(worst).map(([k, [v, w]]) => `${k} ${cm(v)} (${w})`).join(', '));
+}
+if (want('lift')) {
+  const { createLift } = await import('../../../../src/models/world/lift.js'), { getIn, getOut, postOf, DOOR } = await import('../../../../src/game/getin.js'), { postsOf } = await import('../../../../src/models/people/doors.js');
+  const { between, doorAt, doorShare } = await import('../../../../src/models/cars/kit-door.js');
+  const dt = 1 / 120, worst = {}, shares = {}, note = (k, v, who) => { if (!(worst[k]?.[0] >= v)) worst[k] = [v, who]; }; let n = 0;
+  const bay = { model: createLift(), L: { bayPostOffsetX: 1.15 } }, lift = bay.model.group; lift.position.set(4, 0, -3); lift.updateMatrixWorld(true);
+  const sides = postsOf(bay.model).sides, gapTo = (block, x, z) => { let d = -9; for (let i = 0; i < block.length; i++) { const p = block[i], q = block[(i + 1) % block.length], nx = q[1] - p[1], nz = p[0] - q[0]; d = Math.max(d, ((x - p[0]) * nx + (z - p[1]) * nz) / Math.hypot(nx, nz)); } return d; };
+  for (const type of TYPES.filter((t) => !t.startsWith('tow'))) for (const yaw of [Math.PI, 0]) for (const side of ['L', 'R']) for (const out of [false, true]) for (const who of ['player', 'staff', 'leave']) {
+    if (who === 'leave' && out) continue;
+    n++; seed = 7; const car = make(type), p = H.createCharacter(who === 'player' ? H.playerLook() : H.valetLook()), q = side === 'L' ? 1 : -1, name = `lift: ${type} ${yaw ? 'nose in' : 'nose out'} ${side} ${out ? 'out' : 'in'} ${who}`, D = car.dims.door, K = DOORS[type];
+    car.group.position.copy(lift.position); car.group.rotation.y = yaw; car.group.updateMatrixWorld(true); car.update(0, 0);
+    const toCar = (v) => car.group.worldToLocal(v), post = sides[q * (yaw ? -1 : 1) > 0 ? 1 : 0], block = post.block.map(([x, z]) => [Math.abs(x), z * (yaw ? -1 : 1)]); if (area(block) < 0) block.reverse(); const full = D.open * doorShare(D, block);
+    p.group.position.copy(car.group.localToWorld(new V(q * 1.12, 0, -0.75))); p.group.rotation.y = yaw - q * Math.PI / 2; p.update(dt, 0);
+    if (out) { car.setDriver(0xff0000); car.update(dt, 0); p.group.visible = false; }
+    let done = false; const o = { side, time: who === 'leave' ? DOOR.leave : who === 'player' ? (out ? DOOR.playerOut : DOOR.player) : out ? DOOR.staffOut : DOOR.staff, post: postOf(bay), hide: false, onDone: () => { done = true; } };
+    if (who === 'player' && out) o.to = car.group.localToWorld(new V(q * 1.74, 0, -0.3));
+    (out ? getOut : getIn)({ ch: p }, car, o);
+    let wide = 0, metal = 9, held = 0, inDoor = 0, inPost = 0, pillar = 0, T = 0;
+    for (; T < 2 && !done; T += dt) {
+      p.update(dt, 0); car.update(dt, 0); p.group.updateMatrixWorld(true); car.group.updateMatrixWorld(true);
+      let a = 0; car.group.traverse((e) => { if (Math.abs(e.position.x - q * D.x) < 1e-4 && Math.abs(e.position.z - D.z) < 1e-3 && Math.abs(e.rotation.y) > 1e-4) a = Math.abs(e.rotation.y); });
+      const opening = a > wide; wide = Math.max(wide, a); if (a) metal = Math.min(metal, between(doorAt(D, a), block));
+      const palm = toCar(p.sockets[q > 0 ? 'handL' : 'handR'].getWorldPosition(new V())), sc = p.group.scale.x, b = pos(p), R = D.z - K.rear;
+      if (!out && opening && a < 0.32 * full) { const r = D.z - K.z, off = K.x - D.x; held = Math.max(held, Math.hypot(Math.max(0, Math.abs(q * palm.x - D.x - Math.sin(a) * r - Math.cos(a) * off) - 0.03), Math.max(0, Math.abs(palm.z - D.z + Math.cos(a) * r - Math.sin(a) * off) - 0.06), Math.max(0, Math.abs(palm.y - K.y) - 0.05))); }
+      for (const [bone, r0] of [['hips', 0.13], ['chest', 0.13]]) {
+        const c = toCar(b[bone].clone()), x = q * c.x;
+        if (a > 0.02) { let d = 9; for (let k = 0; k <= 1; k += 0.05) d = Math.min(d, Math.hypot(x - D.x - Math.sin(a) * R * k, c.z - D.z + Math.cos(a) * R * k)); inDoor = Math.max(inDoor, r0 * sc - d); }
+        inPost = Math.max(inPost, r0 * sc - gapTo(block, x, c.z));
+        if (process.env.PATH_OF && bone === 'hips' && Math.round(T * 120) % 3 === 0) console.log(`  ${T.toFixed(3)} a ${a.toFixed(2)} hips ${x.toFixed(3)} ${c.z.toFixed(3)} r ${(r0 * sc).toFixed(3)}`);
+        if (x > D.x - 0.1) pillar = Math.max(pillar, r0 * sc - Math.hypot(x - D.x, Math.max(0, c.z - K.rear)));       // the body behind the opening (its flank is a wall from the pillar back)
+      }
+    }
+    (shares[type] ??= [9, 0]); shares[type][0] = Math.min(shares[type][0], wide / D.open); shares[type][1] = Math.max(shares[type][1], wide / D.open);
+    if (process.env.LIST) console.log(`${name}: ${T.toFixed(2)} s, door ${(wide / D.open).toFixed(2)}, ${cm(metal)} from the post, hand off ${cm(held)}, body in the door ${cm(inDoor)}, in the post ${cm(inPost)}, in the pillar ${cm(pillar)}`);
+    note('door to post (minus = clear)', -metal, name); note('hand from the handle', held, name); note('body in the door', inDoor, name); note('body in the post', inPost, name); note('body in the pillar', pillar, name);
+    if (![wide, metal, held, inDoor, inPost, pillar].every(Number.isFinite)) fail(name + ': broken numbers');
+    if (!done) fail(name + ' never ends'); if (metal < 0.015) fail(`${name}: the door comes within ${cm(metal)} of the post`); if (wide < 0.2) fail(name + ': the door hardly opens');
+    if (pillar > 0.05) fail(`${name}: body ${cm(pillar)} in the frame behind the door`);
+    if (held > 0.06) fail(`${name}: hand ${cm(held)} from the handle`); if (inDoor > 0.02) fail(`${name}: body ${cm(inDoor)} in the door`); if (inPost > 0.02) fail(`${name}: body ${cm(inPost)} in the post`);
+  }
+  console.log(`lift: ${n} times in or out beside the posts; share of the full angle: ` + Object.entries(shares).map(([k, [a, b]]) => `${k} ${a.toFixed(2)}${b - a > 0.005 ? '-' + b.toFixed(2) : ''}`).join(', '));
+  console.log('lift: worst: ' + Object.entries(worst).map(([k, [v, w]]) => `${k} ${cm(v)} (${w.slice(6)})`).join(', '));
 }
 console.log(bad ? `${bad} failures` : 'all fine'); process.exit(bad ? 1 : 0);
