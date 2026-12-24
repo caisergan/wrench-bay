@@ -5,6 +5,7 @@
 //   cars/legacy.js       the old box cars, still used by every type that has no new spec yet
 import * as legacy from './cars/legacy.js';
 import * as build from './cars/build.js';
+import { tarp } from './cars/kit-tarp.js';
 import bubble from './cars/types/bubble.js';
 import camper from './cars/types/camper.js';
 import compact from './cars/types/compact.js';
@@ -34,6 +35,11 @@ export { CAR_COLORS, VIP_COLORS, TOW_LIFT, CAR_TYPE_IDS, randomCarLook, lookOf }
 
 /** The service cars of the express job, ids for look.service: ambulance, chief, police, race. */
 export const SERVICE_IDS = Object.keys(SERVICE);
+
+/** A cloth lying over a car of this type: { geometry, width, length, height }. Same place and direction as the car (it faces
+ *  local +z, floor at y = 0); it covers a car at restore stage 0. The colour attribute only shades, so the colour is the
+ *  material's (vertexColors: true, side: DoubleSide). Shared: do not change or dispose it. A type without a new model gets the sedan's. */
+export const tarpShape = (type) => tarp(NEW_TYPES[type] ?? NEW_TYPES.sedan);
 
 /** One car. look.service (one of SERVICE_IDS) decides type and livery; its colour is the livery's. Which build a type gets depends on whether it has a new spec (NEW_TYPES). */
 export function createCar(look = legacy.randomCarLook()) {
