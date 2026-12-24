@@ -6,8 +6,7 @@
   Played in the game (level 2): called, hooked, towed with turns to 72 degrees (0 mm off in 4,685 frames), unloaded, parked. The driver steps on the real step.
 - **Taxi, police** (`town-cars.js`), clean. Police = the service car's spec.
 
-## Next
-delivery, bus, icecream, garbage, scooter, ferry; then delete `legacy.js`, pictures, report.
+- Delivery, bus, ice cream, garbage, scooter, ferry; `legacy.js` removed; pictures and report written. Nothing left to do in this role.
 
 ## Found, not mine to change
 - `src/models/people/boarding.js:39`: `step` has no `yaw`, one leg becomes NaN in every high cab (in and out, both sides).
