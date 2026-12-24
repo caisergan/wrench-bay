@@ -43,6 +43,7 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `tow-shed.js` | tow shed, three levels: curved glass on two hoops, hoist, dispatch desk, mast |
 | `turntable.js` | round deck (one painted disc) with a ring of lamps |
 | `depot.js` `academy.js` | Main Street: parts depot, school; big idea on the roof, an open room on the street side |
+| `showroom.js` | Bay Classics: a giant car's face as the sign, collection wall (one canvas, redrawn by `setCollection`), painted floor with carpet and sunbursts, desk made of a car's front |
 | `junkyard.js` | salvage yard: gantry crane that moves one car body between two stacks, `hulk` (old car body), `bale` (pressed car), fence of car doors, caravan office; the stands are paint |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
 
