@@ -22,6 +22,7 @@ export const MOVES = {
   sand: loop(4.2, 'sanding block, a feel with the hand at 3.3 s', { height: [0.35, 0.8, 1.25] }),
   touchUp: loop(3.4, 'small brush, dips at 2.7 s', { height: [0.35, 0.8, 1.25] }),
   polish: loop(1.16, 'cloth on a panel', { height: [0.35, 0.94, 1.25] }),
+  push: loop(1.15, 'both hands against a car that has to roll: stands 0.44 m from it, heaves while still, steps when it moves', { height: [0.5, 0.72, 1.0], walk: true }),
   shakeCan: loop(2.6, 'painter shakes the spray can, first 2 s', { walk: true }),
   // ---- staff
   attention: loop(6, 'valet on duty, hands behind the back'),

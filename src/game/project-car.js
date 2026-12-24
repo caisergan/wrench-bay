@@ -16,7 +16,7 @@ const PUSH_ACT = M.createCharacter?.ACTIVITIES?.includes('push') ? 'push' : null
 
 /** Arms against a car: the people's own push movement when they have one, else the carrying arms and a lean. */
 export function pushPose(ch, on) {
-  if (PUSH_ACT) ch.setActivity(on ? PUSH_ACT : null); else ch.setCarrying(on);
+  if (PUSH_ACT) ch.setActivity(on ? PUSH_ACT : null, on ? { height: 0.7 } : undefined); else ch.setCarrying(on);
   ch.group.rotation.x = 0;
 }
 
@@ -161,8 +161,10 @@ export function gateWay(from) {
   const K = PROJECT.kerb, lat = from.x - K.gateX;
   const steps = [], z1 = K.z - K.turnR, R = 2.6;
   let along = 0;
+  const first = Math.abs(lat) > 0.05 ? Math.max(0, Math.min(0.9, z1 - from.z - 2 * R)) : 0;          // straight first: past the boards of the next stand
+  if (first) steps.push(['line', first]);
   if (Math.abs(lat) > 0.05) { const r = Math.max(R, Math.abs(lat) / 2 + 0.05); steps.push(['s', lat, r]); along = Math.sqrt(Math.max(0, r * r - (r - Math.abs(lat) / 2) ** 2)) * 2; }
-  steps.push(['line', Math.max(0, z1 - from.z - along)], ['arc', K.turnR, Math.PI / 2]);
+  steps.push(['line', Math.max(0, z1 - from.z - along - first)], ['arc', K.turnR, Math.PI / 2]);
   let m = manoeuvre({ x: from.x, z: from.z, h: Math.PI }, steps, { back: true });
   steps.push(['line', Math.max(0, K.x - m.end.x)]);
   return manoeuvre({ x: from.x, z: from.z, h: Math.PI }, steps, { back: true });

@@ -1,7 +1,7 @@
 // The jobs of the garage and the paint shop, one movement each. Same form as in acts.js. c.h: the height the hands work at.
 import { CH } from './rig.js';
 import { lerp, ramp } from './util.js';
-import { add, handsZ, low, mix, posture } from './pose.js';
+import { add, handsZ, low, mix, posture, stance } from './pose.js';
 
 const TAU = Math.PI * 2, Q = Math.PI / 4;
 /** 0..1..0: in between a and b, out between c and d. */
@@ -9,6 +9,7 @@ const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
 /** A tool that stands in the work itself (not in a hand): centre x, y, z, turned about z. */
 function place(r, x, y, z, turn = 0) { r.place.x = x; r.place.y = y; r.place.z = z; r.place.turn = turn; }
 
+export const PUSH_Z = 0.44;                               // pushing: this far ahead of the group are the palms
 export const CROSS_R = 0.135;                             // hands on the arms of the wheel wrench
 export const WORK = {
   /** Wheel nuts with a four-way wheel wrench: both hands pull it a quarter round, let go, take the next two arms. */
@@ -87,5 +88,17 @@ export const WORK = {
     r.tip.set(-0.05, h, z + 0.12);
     posture(h);
     add(CH.spRx, 0.09 * (1 - dip)); add(CH.headRz, -0.12 * (1 - dip)); add(CH.headRy, 0.22 * dip); add(CH.headRx, 0.05); add(CH.spRy, 0.04);
+  },
+  /** Pushing a car: both palms on the panel, the whole body leaning into it, one leg far back. Standing still it heaves; when the thing rolls the legs walk on. */
+  push(r, T, c) {
+    const h = c.h ?? 0.72, z = PUSH_Z, go = 1 - c.legs, u = (T / 1.15) % 1, k = pulse(u, 0.04, 0.34, 0.6, 0.96) * c.legs, w = Math.sin(T * 9) * 0.012 * k;
+    r.reachR.to(1, -0.17, h, z, 1, 0.15, 0, 0, -0.2, 1, -0.9, -0.55, -0.35);
+    r.reachL.to(c.free, 0.17, h, z, -1, 0.15, 0, 0, -0.2, 1, 0.9, -0.55, -0.35);
+    r.tip.set(0, h, z);
+    stance(0.34, -0.03, 0.075 - 0.02 * k, 0.03);
+    low(CH.fRpitch, 0.55); low(CH.fLpitch, 0); low(CH.hipZ, -0.06 + 0.055 * k); low(CH.hipX, w); low(CH.hipRx, 0.34); low(CH.hipRy, 0); low(CH.hipRz, 0);
+    // rolling: the steps stay the gait's, but behind the body, which hangs forward between the hands and the feet
+    add(CH.fLz, -0.17 * go); add(CH.fRz, -0.17 * go); add(CH.hipZ, -0.05 * go); add(CH.hipY, -0.045 * go); add(CH.hipRx, 0.3 * go);
+    mix(CH.spRx, 0.36 + 0.07 * k); mix(CH.spRy, 0); add(CH.spRz, w); mix(CH.headRx, -0.42 + 0.3 * k); mix(CH.headRy, 0); mix(CH.headRz, w * 2);
   },
 };

@@ -71,9 +71,10 @@ function createProject(ctx) {
       keep();
       const body = { pos: m.group.position, yaw: m.group.rotation.y, speed: 0, wheelSpeed: 0 };
       const man = ctx.yard?.man || null;
-      roll = { body, wait: 1.5, man, step: trackStep(gateWay({ x, z }), { dir: -1, axle: 0, vmax: KERB.speed, accel: 1.1, blocked: someone }) };
+      roll = { body, wait: 0.2, man, step: trackStep(gateWay({ x, z }), { dir: -1, axle: 0, vmax: KERB.speed, accel: 1.1, blocked: someone }) };
       roll.cap = { ax: x, az: z, bx: x, bz: z, r: m.dims.width / 2, owner: roll };
-      if (man) { man.busy = true; man.path = [{ x: x + (man.pos.x > x ? 1.5 : -1.5), z: z + 1 }, { x, z: z - m.dims.length / 2 - 0.45 }]; }
+      rollCap();
+      if (man) man.busy = true;
       return T().project;
     },
     /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one),
@@ -92,6 +93,28 @@ function createProject(ctx) {
   };
   const steps = new ProjectSteps(sys);
 
+  // ------------------------------------------------------------ the big moments, a little closer
+  let close = null;                          // { p, t }: the camera is on p; walking away ends it at once
+  sys.closeUp = (p, sec = 3, zoom = 0.72) => {
+    const pl = ctx.player;
+    if (!pl.onFoot || Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) > 5) return;
+    close = { x: p.x, z: p.z, t: sec }; ctx.cam?.lead?.(0, 0, zoom); ctx.cam?.focus?.(p);
+  };
+  sys.wide = () => { if (close) { close = null; ctx.cam?.reset?.(); } };
+  /** The player is glad about it too, when they stand there with nothing in their hands. */
+  sys.react = (name, p) => {
+    const pl = ctx.player;
+    if (pl.onFoot && !pl.stack.count && input.vector.mag < 0.05 && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 6) { pl.ch.play?.(name); shown = true; }
+  };
+  let shown = false;
+  function updateClose(dt) {
+    const pl = ctx.player, moves = input.vector.mag > 0.05;
+    if (shown && moves) { shown = false; pl.ch.play?.(null); }
+    if (!close) return;
+    close.t -= dt;
+    if (close.t <= 0 || !pl.onFoot || Math.hypot(pl.pos.x - close.x, pl.pos.z - close.z) > (moves ? 4.4 : 6)) sys.wide();
+  }
+
   function keep() {
     const r = T().project;
     if (r && car) {
@@ -105,7 +128,7 @@ function createProject(ctx) {
   /** Somebody stands behind the wreck the yard man rolls out. */
   function someone(x, z) {
     const pl = ctx.player;
-    if (pl.onFoot && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.0) return true;
+    if (pl.onFoot && !(roll?.nudge > 0) && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.0) { roll.near = true; return true; }
     for (const o of ctx.vehicles.list) if (Math.hypot(o.pos.x - x, o.pos.z - z) < 1.9) return true;
     for (const m of ctx.movers) if (!m.hidden && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.0 + (m.radius ?? 1)) return true;
     return false;
@@ -334,17 +357,26 @@ function createProject(ctx) {
       if (start) updateStart(dt);
       steps.update(dt);
     }
-    updateUI(dt);
+    updateClose(dt); updateUI(dt);
     if (dirty) { saveT += dt; if (saveT > 1) keep(); }
+  }
+  function rollCap() {
+    const g = model.group, h = model.dims.length / 2, f0 = Math.sin(g.rotation.y), f1 = Math.cos(g.rotation.y), c = roll.cap;
+    c.ax = g.position.x - f0 * (h - c.r); c.az = g.position.z - f1 * (h - c.r); c.bx = g.position.x + f0 * (h - c.r); c.bz = g.position.z + f1 * (h - c.r);
   }
   function updateRoll(dt) {
     const g = model.group, man = roll.man;
+    if (ctx.yard?.unveiling) { model.update(dt, 0); return; }
+    if (man && !roll.sent) { roll.sent = true; const n = model.dims.length / 2 + 0.44, s = man.pos.x > g.position.x ? 1 : -1; man.path = [{ x: g.position.x + s * (model.dims.width / 2 + 0.5), z: g.position.z - n * 0.8 }, { x: g.position.x + s * 0.3, z: g.position.z - n - 0.12 }, { x: g.position.x, z: g.position.z - n }]; }
     if (roll.wait > 0) { roll.wait -= dt; model.update(dt, 0); return; }
     if (man && !man.push) { if (!man.arrived && (roll.late = (roll.late || 0) + dt) < 5) { model.update(dt, 0); return; } man.push = true; man.path.length = 0; pushPose(man.ch, true); }
+    // somebody stands in the way: a call, a moment to step aside, then the slow car moves them along (its capsule does)
+    roll.near = false; roll.nudge = (roll.nudge || 0) - dt;
     const done = roll.step.fn(dt, roll.body);
+    if (roll.near) { if (!roll.held) ui.floatText(_v.set(man ? man.pos.x : g.position.x, 2.2, man ? man.pos.z : g.position.z), 'Mind your back!'); if ((roll.held = (roll.held || 0) + dt) > 1.3) { roll.nudge = 2.5; roll.held = 0.01; } }
     g.rotation.y = roll.body.yaw; model.update(dt, roll.body.wheelSpeed);
-    const h = model.dims.length / 2, f0 = Math.sin(g.rotation.y), f1 = Math.cos(g.rotation.y), c = roll.cap;
-    c.ax = g.position.x - f0 * (h - c.r); c.az = g.position.z - f1 * (h - c.r); c.bx = g.position.x + f0 * (h - c.r); c.bz = g.position.z + f1 * (h - c.r);
+    rollCap();
+    const h = model.dims.length / 2, f0 = Math.sin(g.rotation.y), f1 = Math.cos(g.rotation.y);
     if (man) { man.pos.set(g.position.x + f0 * (h + 0.44), 0, g.position.z + f1 * (h + 0.44)); man.yaw = man.targetYaw = g.rotation.y + Math.PI; man.group.rotation.y = man.yaw; man.ch.update(dt, Math.min(1, Math.abs(roll.body.speed) / 2.4)); }
     if (done) { if (man) { man.push = man.busy = false; pushPose(man.ch, false); } roll = null; atKerb(); keep(); uiT = 0; }
   }
