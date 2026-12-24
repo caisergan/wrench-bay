@@ -16,7 +16,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | **done**, integrated (584230c). Report `reports/cars-town.md` (**open cars**), pictures `img/town-*.jpg` |
 | `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5211 |
 | `cars-classics`: 6 classics with restore stages and tarps | Opus 5.6, xhigh | **done**, integrated (7577866). Report `reports/cars-classics.md`, pictures `img/classics-*.jpg` |
-| `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | running (2026-12-24), brief `vehicles.md`, port 5219 |
+| `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | **done**, integrated (91d438d). Report `reports/vehicles.md`, pictures `img/vehicles-*.jpg` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: car wash, Spray Bay, lounge **integrated** (aa2bbb4); left: tow shed, turntable | Opus 5.6, xhigh | second session running, `progress/world-home.md`, port 5214 |
@@ -24,7 +24,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
-| `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 after gameplay G5a, port 5213 |
+| `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 running (2026-12-24), brief `briefs/sound-2.md`, port 5213 |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | after gameplay G2 (same files) |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
@@ -43,6 +43,8 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 - 40 people cost about 0.6 ms more CPU per frame than before on the Mac (`reports/people.md`): measure on the iPhone.
 
 - The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
+- `wiring`: `docs/asset-remake/tools/people-test/moves.mjs` has 16 failures since compact, pickup and van are in (hand not on the handle, body in the door of the compact): fix `boarding.js` for all 22 car types and the truck before `enterCar` is used in the game.
+- Bench: the scooter fails two `motion` checks written for cars (it must lean inwards): exempt two-wheelers.
 - `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
 ## Decisions

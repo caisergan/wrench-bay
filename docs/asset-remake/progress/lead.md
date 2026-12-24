@@ -12,8 +12,8 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | `mc-agent-world-2971029662677688` | `world-home`, second session | 5214 | `world-main`, `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | `cars-club` | 5211 | - |
-| `mc-agent-sound-2792774610211050` | free | 5213 | sound S2 (after G2: brief to write; wishes for new sounds are in `reports/gameplay-5a.md` and G2's report) |
-| `mc-agent-people-2184531450597340` | `vehicles` | 5219 | - |
+| `mc-agent-sound-2792774610211050` | `sound` S2 | 5213 | - |
+| `mc-agent-people-2184531450597340` | free | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
 

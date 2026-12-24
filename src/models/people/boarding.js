@@ -36,7 +36,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   const H = { x: q * (hull + 0.015), y: S.y + (high ? 0.1 : 0.135), z: S.z - 0.03 }, hinge = { x: q * (hull - 0.05), z: H.z + DOOR_R };
   const A = { x: q * (hull + 0.33), z: Math.min(H.z, D.z) - 0.24 }, B = { x: q * Math.min(Math.abs(D.x), hull + 0.29), z: D.z + 0.02 };
   const seatRoot = { x: S.x, y: S.y - 0.44 * FIT, z: S.z - SIT.feet * FIT }, foot = S.y - 0.17, wheel = { x: S.x, y: S.y + 0.27, z: S.z + 0.2 };
-  const step = { x: q * (hull + 0.05), y: floor + (S.y - floor) * 0.42, z: D.z + 0.04 };
+  const step = { x: q * (hull + 0.05), y: floor + (S.y - floor) * 0.42, z: D.z + 0.04, yaw: 0 };
   const yawA = Math.atan2(-q, 0.42), yawOut = Number.isFinite(o.yaw) ? Math.atan2(Math.sin(o.yaw - cYaw), Math.cos(o.yaw - cYaw)) : q * 1.35;
   const dur = (o.time ?? (out ? (isPlayer ? TIME.playerOut : TIME.otherOut) : isPlayer ? TIME.player : TIME.other)) * (high && !o.time ? TIME.truck : 1);
 
