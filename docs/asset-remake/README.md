@@ -9,7 +9,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars` 1: kit, sedan, sports, gold VIP | Opus 5.6, xhigh | **done**, integrated (53c04e1). Report `reports/cars.md`. **User approved the style 2026-12-24** |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | **done**, integrated (64f21f0). 187 looks, 0 failures. Report `reports/people.md`. **User approved the style 2026-12-24** |
 | `world` 1: kit, garage hall, lot, lift, two stations | Opus 5.6, xhigh | **done**, integrated (03bd571, plus the call of `fitTo` in `lifts.js`). Report `reports/world.md`, picture `img/world-garage-before-after.jpg`. Style accepted 2026-12-24 (the user: go on automatically with your recommendations) |
-| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | system, HUD, Missions **integrated** (b2a9b10); second session running: title screen, job bubble (`progress/ui.md`, port 5225). **User approved the style** |
+| `ui` 1: visual system, HUD, Missions, title screen, logo, job bubble | Opus 5.6, xhigh | **done**, integrated (89373ca). Report `reports/ui.md`, pictures `img/ui-*.jpg` |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
 | `cars3`: compact, pickup, van (makes the kit ready for the rest), four service cars | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5216 |
@@ -17,12 +17,12 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
 | `cars-classics`: 6 classics with restore stages | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |
-| `people2`: the full set of movements | Opus 5.6, xhigh | brief `people-2.md`; **first free slot** |
+| `people2`: the full set of movements | Opus 5.6, xhigh | running (2026-12-24), brief `people-2.md`, port 5212 |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, high | brief `world-next.md`; next free slot after `people2` |
 | `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | brief `world-next.md`; after `world2` |
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
-| `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
+| `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | order and traps in `progress/ui.md`; after `world2` |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1 **integrated**, G5a running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; step S1 running (2026-12-24), port 5213 |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
