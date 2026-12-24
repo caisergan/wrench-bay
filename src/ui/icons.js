@@ -1,6 +1,7 @@
 // Inline SVG icons (24x24 viewBox). The remade family is in icons-toy.js and mixed in below; what is still written here is the
 // old line style and goes with the panels that use it.
 import { TOY } from './icons-toy.js';
+import { JOB_ICONS } from './icons-job.js';
 
 const S = (body, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const N = '#2f4858';
@@ -9,7 +10,7 @@ const N = '#2f4858';
 const worker = (shirt, cap) => S(`<path d="M4.5 21.5c0-4.6 3.3-7.8 7.5-7.8s7.5 3.2 7.5 7.8z" fill="${shirt}" stroke="${N}" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="8.6" r="4.4" fill="#f2c9a0" stroke="${N}" stroke-width="1.7"/><path d="M7.4 7.8a4.6 4.6 0 0 1 9.2 0c-1.4.3-2.9.4-4.6.4s-3.2-.1-4.6-.4z" fill="${cap}" stroke="${N}" stroke-width="1.5" stroke-linejoin="round"/>`);
 
 export const ICON = {
-  ...TOY,
+  ...TOY, ...JOB_ICONS,
   // view picker (title screen, pause menu): phone frame / full browser window
   gear: S(`<circle cx="12" cy="12" r="7.4" fill="none" stroke="${N}" stroke-width="3.6" stroke-dasharray="3.4 2.9"/><circle cx="12" cy="12" r="6.2" fill="${N}"/><circle cx="12" cy="12" r="2.5" fill="#fff6e6"/>`),
   sound: S(`<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="${N}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round"/>`),

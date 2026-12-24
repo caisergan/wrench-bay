@@ -1,0 +1,90 @@
+/* The job bubble: a repair-shop work tag that hangs over the car (label-job.js). Up to 10 on screen, so: no filters, no blur,
+   nothing that changes the layout while it runs; only transform and opacity move.
+   Strip: face + patience. Tiles: need = empty slot, ready = gold ring, working = fills up, done = teal + tick. */
+.wl-job { padding-bottom: 10px; }
+.wl-job .bubble {
+  position: relative; min-width: 64px; border-radius: 13px; background: var(--k-paper-hi);
+  box-shadow: 0 3px 0 var(--k-paper-edge), 0 4px 0 1px rgba(31,51,64,.3), 0 7px 12px rgba(31,51,64,.3);
+}
+/* the tip: the corner of a card, with the eyelet the string goes through */
+.wl-job .bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 3px 0 5px; transform: rotate(45deg);
+  background: radial-gradient(circle at 63% 63%, var(--k-shell-d) 2px, transparent 2.6px) var(--k-paper-edge); box-shadow: 2px 2px 0 rgba(31,51,64,.22);
+}
+.wl-job .jobs { position: relative; z-index: 1; display: flex; gap: 4px; justify-content: center; padding: 5px; border-radius: 13px; background: var(--k-paper-hi); }
+.wl-job .mood:not([hidden]) ~ .jobs { border-radius: 0 0 13px 13px; }
+
+/* ---- head strip ---- */
+.wl-job .mood { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px 0 5px; border-radius: 13px 13px 0 0; background: var(--k-shell); }
+.wl-job .face { display: contents; }
+#ui .wl-job .face svg.ico { flex: none; width: 19px; height: 19px; margin: -3px 0 -1px -1px; }
+.wl-job .pat { flex: 1; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(12,24,32,.45); }
+.wl-job .pat i { display: block; height: 100%; transform-origin: left; border-radius: 4px; background: #62d17c; box-shadow: inset 0 2px 0 rgba(255,255,255,.35); transition: transform .25s linear, background-color .3s; }
+.wl-job .mood[data-b='mid'] .pat i { background: var(--k-gold); }
+.wl-job .mood[data-b='low'] .pat i { background: var(--k-hot-hi); }
+.wl-job .mood[data-b='zero'] .pat { background: var(--k-hot-d); }
+#ui .wl-job .mood[data-b='low'] .face svg.ico { animation: facePulse .6s ease-in-out infinite; }
+.wl-job .bubble.urgent { animation: urgent .6s ease-in-out infinite; }
+
+/* ---- tiles ---- */
+.jb { position: relative; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--k-paper-well); box-shadow: inset 0 2px 0 rgba(31,51,64,.09); transition: background-color .2s, transform .25s var(--k-pop); }
+.jb .jb-i { display: contents; }
+#ui .jb .jb-i svg.ico { position: relative; width: 25px; height: 25px; }
+.jb-w { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.jb-w i { display: block; position: absolute; inset: 0; transform: scaleY(0); transform-origin: bottom; background: #86ddd0; box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
+.jb[data-s='ready'] { background: #fff; box-shadow: 0 0 0 2.5px var(--k-gold); transform: scale(1.03); animation: jbIn .35s var(--k-pop); }
+.jb.working { box-shadow: 0 0 0 2.5px var(--k-go); transform: scale(1.03); }
+#ui .jb.working .jb-i svg.ico { animation: jbWork .22s ease-in-out infinite alternate; }
+.jb[data-s='done'] { background: #bfe8e0; box-shadow: none; }
+#ui .jb[data-s='done'] .jb-i svg.ico { opacity: .5; }
+.jb u { position: absolute; z-index: 2; right: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; background: var(--k-go); border: 2px solid var(--k-paper-hi); display: none; place-items: center; }
+#ui .jb u svg.ico { width: 11px; height: 11px; --ico: #fffaf0; }
+.jb u svg path { stroke-width: 4.4; }
+.jb u svg path:first-child { display: none; }                 /* the tick's own foot: too fine at this size */
+.jb[data-s='done'] u { display: grid; animation: checkPop .4s var(--k-pop); }
+.jb.gold { background: var(--k-gold-hi); box-shadow: inset 0 0 0 1.5px #d9a53a; }
+.jb.gold[data-s='ready'] { background: #fff6cf; box-shadow: 0 0 0 2.5px var(--k-gold-d); }
+.jb.gold.working { box-shadow: 0 0 0 2.5px var(--k-go); }
+@keyframes jbIn { from { transform: scale(.7); } }
+@keyframes jbWork { from { transform: rotate(-8deg); } to { transform: rotate(8deg) translateY(-1px); } }
+@keyframes checkPop { from { transform: scale(0); } }
+
+/* ---- VIP: the whole card is gold, a star on the corner ---- */
+.wl-job .vstar { display: none; position: absolute; z-index: 2; left: -11px; top: -11px; width: 25px; height: 25px; transform: rotate(-14deg); }
+#ui .wl-job .vstar svg.ico { width: 25px; height: 25px; }
+.wl-job .bubble.vip, .wl-job .bubble.vip .jobs { background: var(--k-gold); }
+.wl-job .bubble.vip { box-shadow: 0 3px 0 var(--k-gold-d), 0 4px 0 1px rgba(31,51,64,.3), 0 7px 12px rgba(31,51,64,.3); }
+.wl-job .bubble.vip::after { background-color: var(--k-gold-d); }
+.wl-job .bubble.vip .vstar { display: block; }
+.wl-job .bubble.vip .mood { padding-left: 14px; }
+.wl-job .bubble.vip .jb { background: #fff3cf; }
+.wl-job .bubble.vip .jb[data-s='ready'] { background: #fff; box-shadow: 0 0 0 2.5px var(--k-gold-d); }
+.wl-job .bubble.vip .jb.working { box-shadow: 0 0 0 2.5px var(--k-go); }
+.wl-job .bubble.vip .jb[data-s='done'] { background: #bfe8e0; }
+.wl-job .bubble.vip .jb u { border-color: var(--k-gold); }
+
+/* ---- bonus ribbon ---- */
+.wl-job .ribbon {
+  position: absolute; left: 50%; bottom: 100%; z-index: 3; margin-bottom: -4px; transform: translateX(-50%) rotate(-2deg); padding: 2px 9px 3px; border-radius: 9px; border: 2px solid var(--k-paper);
+  background: var(--k-hot); color: #fffaf0; font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; box-shadow: var(--k-low); animation: ribbonIn .45s var(--k-pop);
+}
+@keyframes ribbonIn { from { transform: translateX(-50%) rotate(-2deg) scale(.4); opacity: 0; } }
+
+/* ---- express job: the strip is the beacon, the bar the time left ---- */
+.wl-job .bubble.express { --beacon: #e0442f; min-width: 84px; }
+.wl-job .bubble.express .mood { height: 23px; background: var(--beacon); }
+.wl-job .bubble.express .mood::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255,255,255,.34); animation: beacon 1s ease-in-out infinite; }
+#ui .wl-job .bubble.express .face svg.ico { width: 23px; height: 23px; }
+.wl-job .bubble.express .pat { position: relative; height: 9px; border-radius: 5px; background: rgba(12,24,32,.5); }
+.wl-job .bubble.express .pat i { border-radius: 5px; background: #fffaf0; box-shadow: none; }
+.wl-job .bubble.express .mood[data-b='low'] .pat i { background: var(--k-gold); }
+@keyframes beacon { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* ---- mystery fault: "?" for the part, beside it what was seen so far ---- */
+.jb[data-k='mystery'] { background: #e2dcf6; box-shadow: inset 0 2px 0 rgba(98,87,163,.16); }
+#ui .jb[data-k='mystery'] .jb-i svg.ico { width: 26px; height: 26px; }
+.jsigns { display: flex; align-items: center; gap: 3px; margin-left: 1px; }
+.jsigns i { display: grid; place-items: center; width: 24px; height: 24px; animation: checkPop .4s var(--k-pop); }
+#ui .jsigns svg.ico { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) { .wl-job .bubble.express .mood::before { animation: none; } }

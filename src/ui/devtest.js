@@ -1,5 +1,5 @@
 // Dev-only: ?uitest spawns samples of every label kind in every state, toasts, float texts, streak, driving hint and sfx
-// once PLAY is pressed. Use with ?nogame&uitest. Console: window.__ui = { ui, events, state, addCash, addGems }.
+// once PLAY is pressed. Use with ?nogame&uitest; ?nogame&uitest=job shows only the job bubbles, with the special jobs. Console: window.__ui = { ui, events, state, addCash, addGems }.
 import * as THREE from 'three';
 import { events } from '../core/events.js';
 import { addCash, addGems, state } from '../core/state.js';
@@ -9,6 +9,7 @@ import { runTown } from './devtest-town.js';
 export function run(ui) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   window.__ui = { ui, events, state, addCash, addGems };
+  const only = new URLSearchParams(location.search).get('uitest') === 'job';
   events.on('ui:play', () => {
     // ---- job bubbles: 1..4 jobs, mixed states, VIP, patience bands ----
     const J = (type, s) => ({ type, state: s });
@@ -22,20 +23,41 @@ export function run(ui) {
       { pos: V(1.6, 2.4, 0), jobs: [J('oil', 'need'), J('oil', 'need')], pat: 0 },
       { pos: V(4.4, 2.4, 0), jobs: [J('tire', 'done'), J('battery', 'done')], pat: 1, noPat: true },
     ];
+    // the special jobs: mystery (none, one, four signs seen, solved) and express (time left, nearly over)
+    const q = (state) => [J('oil', state)];
+    if (only) jobs.push(
+      { pos: V(-4.3, 2.4, 6), jobs: q('need'), pat: 0.8, seen: [] },
+      { pos: V(-1.4, 2.4, 6), jobs: q('need'), pat: 0.8, seen: ['tick'] },
+      { pos: V(3, 2.4, 6), jobs: q('need'), pat: 0.6, seen: ['tick', 'fine', 'blueSmoke', 'drips'] },
+      { pos: V(-3.6, 2.4, 9), jobs: q('need'), pat: 0.5, seen: ['click', 'wobble', 'flicker', 'sag'] },
+      { pos: V(3.6, 2.4, 9), jobs: q('ready'), pat: 0.5, prog: 0.5, seen: ['knock', 'blackSmoke'] },
+      { pos: V(-3.6, 2.4, 12), jobs: [J('tire', 'done'), J('oil', 'ready'), J('engine', 'need')], prog: 0.4, exp: 0.7 },
+      { pos: V(0, 2.4, 12), jobs: [J('tire', 'need'), J('battery', 'need')], exp: 0.5, col: '#2f7fc4' },
+      { pos: V(3.6, 2.4, 12), jobs: [J('tire', 'done'), J('oil', 'need')], exp: 0.18 });
     const live = [];
     for (const j of jobs) {
       const l = ui.label({ kind: 'job', worldPos: j.pos });
       l.setJobs(j.jobs).setVip(!!j.vip);
       if (!j.noPat) l.setPatience(j.pat);
+      if (j.seen) l.setMystery(j.seen);
+      if (j.exp) l.setExpress(j.exp, j.col);
       if (j.prog) l.setProgress(j.prog);
       if (j.live) live.push({ l, j });
     }
     // a pooled-label reset check: this one is removed and reused by the next
     const tmp = ui.label({ kind: 'job', worldPos: V(0, 2.4, 6) });
-    tmp.setJobs([{ type: 'paint', state: 'ready' }]).setVip(true).setPatience(0.1).setProgress(0.5);
+    tmp.setJobs([{ type: 'paint', state: 'ready' }]).setMystery(['tick']).setExpress(0.1, '#00f').setBonus('x2').setVip(true).setPatience(0.1).setProgress(0.5);
     tmp.remove();
     const reused = ui.label({ kind: 'job', worldPos: V(-4.3, 2.4, 3) });
-    reused.setJobs([J('engine', 'need'), J('battery', 'need')]);   // must look plain: no vip, no bars
+    reused.setJobs([J('engine', 'need'), J('battery', 'need')]);   // must look plain: no vip, no bars, no strip
+
+    if (only) {
+      const lift = ui.label({ kind: 'job', worldPos: V(1.6, 2.4, 3) });
+      lift.setJobs([J('spray', 'need'), { gold: true, state: 'ready' }, { type: 'tire', gold: true, state: 'done' }]).setPatience(0.5).setBonus('Rescue x2.5');
+      let s = 0;
+      onUpdate((dt) => { s += dt; for (const { l, j } of live) if (!j.exp) { l.setProgress((s * 0.4) % 1); l.setPatience(Math.max(0, j.pat - (s % 20) * 0.03)); } });
+      return;
+    }
 
     // ---- other kinds ----
     const price = ui.label({ kind: 'price', text: '$1.3K', worldPos: V(-1.5, 0.3, 3) });
