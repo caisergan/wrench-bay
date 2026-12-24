@@ -51,6 +51,7 @@ function placeInfo(id) {
   }
   if (level > 0) {
     const up = next && !next.locked;
+    if (p.kind === 'goal') return { ...info, s: 'owned', reason: 'You have the ticket: step on the pad to sail', short: '' };
     return { ...info, s: 'owned', up, reason: next ? (next.locked ? lockReason(next) : `Level ${next.level} for ${money(next.price)}`) : 'Fully upgraded', short: '' };
   }
   if (next && next.locked) return { ...info, s: 'locked', reason: lockReason(next), short: next.reason === 'all' ? 'Last' : 'Fame ' + next.fame };

@@ -26,7 +26,7 @@ import {
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn } from './tween.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
-import { detach } from './util.js';
+import { Tag, detach } from './util.js';
 import { propertySystems, facilityDefs } from './registry.js';
 import { createSoonSign } from './soon-sign.js';
 
@@ -338,6 +338,7 @@ export function createTown(ctx) {
     refreshGate(false);
     refreshProps(false);
     refreshServices(false);
+    refreshBoarding();
     if (animate) {
       ui.sfx('gate');
       ui.toast('The town is open!');
@@ -460,10 +461,7 @@ export function createTown(ctx) {
       rec.level = level;
       let handled = false;
       for (const s of rec.systems) if (s.onLevel) { s.onLevel(level, true); handled = true; }
-      if (!handled) {
-        if (ui.showFerry) ui.showFerry(() => nextShop());
-        else nextShop();
-      }
+      if (!handled) { refreshBoarding(); sail(); }
       return;
     }
     if (level === 1) startSite(rec);
@@ -472,6 +470,27 @@ export function createTown(ctx) {
       ui.toast(p.levels[level - 1]?.label || `${p.name} upgraded!`);
       refreshProps(true);
     }
+  }
+
+  // ---- the ticket is bought: a teal pad at the pier asks again whenever the player steps on it, so "Not yet" (or a
+  // reload before sailing) never costs the ticket
+  let boarding = null;
+  function sail() { if (ui.showFerry) ui.showFerry(() => nextShop()); else nextShop(); }
+  function refreshBoarding() {
+    if (boarding || !townOpen() || !owns('ferry') || recs.ferry.systems.some((s) => s.onLevel)) return;
+    const at = PROPERTIES.ferry.pad, model = makeModel('createUpgradePad');
+    if (model) { model.group.position.set(at.x, 0, at.z); root.add(model.group); }
+    const tag = new Tag({ text: 'Set sail', kind: 'station', icon: 'ferry' }, 1.2);
+    tag.place(at.x, 0, at.z);
+    boarding = { at, model, tag, armed: false, dwell: 0 };      // armed once the player has stepped off it
+  }
+  function updateBoarding(dt) {
+    const b = boarding, p = ctx.player.pos;
+    if (ctx.near(b.at, 4)) b.model?.update?.(dt);
+    if (!ctx.player.onFoot || Math.abs(p.x - b.at.x) > 0.7 || Math.abs(p.z - b.at.z) > 0.7) { b.armed = true; b.dwell = 0; return; }
+    if (!b.armed || (b.dwell += dt) < 0.4) return;
+    b.armed = false;
+    sail();
   }
 
   /** Building site on the plot for BUILD_TIME, then the building pops in. */
@@ -779,6 +798,7 @@ export function createTown(ctx) {
     if (gate) gate.pad.update(dt);               // paying it opens the district (gate -> null)
     if (gate && ctx.near(gate.pad.pos, 6)) for (const m of gate.panels) m.update?.(dt);
     if (townMode) updateServices(dt);
+    if (boarding) updateBoarding(dt);
     // pad tags / signs follow fame and cash
     labelT -= dt;
     if (labelT <= 0) {
@@ -809,6 +829,7 @@ export function createTown(ctx) {
     }
     for (const id in services) if (services[id].on) events.emit('townpad:exit', { kind: services[id].kind });
     if (gate?.label) gate.label.remove();
+    boarding?.tag.remove();
     ui.payDock.hide();
     salePtr?.remove(); guidePtr?.remove();
     // the world root (and our root inside it) is disposed by world.js; camera back to the legacy clamp

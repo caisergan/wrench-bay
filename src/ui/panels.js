@@ -26,7 +26,7 @@ export function buildPanels(root, hud) {
   const MISSION = {
     repair: [pic('sedan') || ICON.car, (n) => `Repair ${n} cars`],
     earn: [ICON.cash, (n) => `Earn $${fmt(n)}`],
-    unlock: [pic('lift') || ICON.lock, (n) => `Buy ${n} unlocks or upgrades`],
+    unlock: [pic('lift') || ICON.lock, (n) => `Buy ${n} new things`],
     vip: [pic('vip') || ICON.crown, (n) => `Repair ${n} VIP cars`],
     streak: [ICON.flame, (n) => `Reach a streak of ${n}`],
     jobs: [ICON.wrench, (n) => `Finish ${n} repair jobs`],

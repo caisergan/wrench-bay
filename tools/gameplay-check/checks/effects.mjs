@@ -187,10 +187,23 @@ export async function paintAndFerry(t) {
   ctx = await load(G, 'town', lv('paint', 1));
   G.step(40);
   t.row('PROPERTIES.paint.1', 'a paint shop with its own customers', `customers in 40 s: ${none ? 0 : '?'} -> ${ctx.facilities.paint?.cars.list.length}`, none && ctx.facilities.paint?.cars.list.length > 0);
-  const a = S.repairPayout(['tire'], {}).total / S.fameMult() / S.upgradeValue('price') / (1 + S.proValue('tips')) / S.collectionMult();
-  S.nextShop(); G.step(0.5);
-  const b = S.repairPayout(['tire'], {}).total;
-  t.row('PROPERTIES.ferry.1', 'everything pays 3x in the next town', `a tyre job pays ${usd(a)} -> ${usd(b)} (without fame and upgrades)`, Math.abs(b / a - 3) < 0.05 && !state.town.open);
+  // the ticket: "Not yet" and a reload must not cost it
+  const { ui } = await import('../lib/stub-ui.mjs');
+  let asked = 0, sail = null; ui.showFerry = (go) => { asked++; sail = go; };
+  ctx = await load(G, 'max');
+  const at = G.C.PROPERTIES.ferry.pad, c0 = state.cash;
+  ctx.player.teleport(at.x, at.z + 3); G.step(0.3); ctx.player.teleport(at.x, at.z); G.step(4);
+  t.ok('ferry: paying asks to sail', asked === 1 && state.town.props.ferry === 1 && state.cash <= c0 - 2e6 + 1e5, `asked ${asked}, paid ${c0 - state.cash}`);
+  const again = () => { G.ctx.player.teleport(at.x, at.z + 3); G.step(0.3); G.ctx.player.teleport(at.x, at.z); G.step(1); };
+  again();
+  t.ok('ferry: after "Not yet" the pad asks again, for free', asked === 2 && !!sail, `asked ${asked}`);
+  S.save(); S.load(); G.game.rebuild(); again();
+  t.ok('ferry: and after a reload', asked === 3, `asked ${asked}`);
+  const level = state.shopLevel;
+  sail(); G.step(0.5);
+  t.ok('ferry: sailing goes to the next town', state.shopLevel === level + 1 && !state.town.open);
+  const b = S.repairPayout(['tire'], {}).total / S.collectionMult(), a = G.C.PROBLEMS.tire.price;
+  t.row('PROPERTIES.ferry.1', 'everything pays 3x in the next town', `a tyre job pays ${usd(a)} -> ${usd(b)} (without fame, upgrades and collection)`, Math.abs(b / a - 3) < 0.05);
 }
 
 /** Tow truck: calls come in, level 2 is faster and pays more, level 3 answers calls alone. */
