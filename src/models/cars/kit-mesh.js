@@ -37,8 +37,10 @@ export const SURF = {
 };
 const surfNames = Object.keys(SURF);
 /** aSurf.w, read by the town material (kit-town.js): how much of the car's paint a vertex shows. 0 = none (glass, chrome,
- *  rubber), 18 = a factory stripe, 255 = plain paint, less = a darker shade of it (seams, arch lips). */
-const paintByte = (r) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : 0);
+ *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 255 = plain paint, less = a darker
+ *  shade of it (seams, arch lips). */
+const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR']);
+const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : INSIDE.has(part) ? 8 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -273,11 +275,11 @@ export class Skin {
       if (!ix) this.index.set(t.part, ix = []);
       const s = SURF[t.surf], sk = surfNames.indexOf(t.surf);
       for (let i = 0; i < 3; i++) {
-        const n = t.n[i], k = `${pkey(t.p[i])}|${Math.round(n[0] * 100)},${Math.round(n[1] * 100)},${Math.round(n[2] * 100)}|${t.r[i]}|${sk}`;
+        const n = t.n[i], w = paintByte(roles[t.r[i]], t.part), k = `${pkey(t.p[i])}|${Math.round(n[0] * 100)},${Math.round(n[1] * 100)},${Math.round(n[2] * 100)}|${t.r[i]}|${sk}|${w}`;
         let v = seen.get(k);
         if (v === undefined) {
           v = pos.length / 3; seen.set(k, v);
-          pos.push(...t.p[i]); nor.push(...n); rol.push(t.r[i]); srf.push(s[0], s[1], s[2], paintByte(roles[t.r[i]]));
+          pos.push(...t.p[i]); nor.push(...n); rol.push(t.r[i]); srf.push(s[0], s[1], s[2], w);
         }
         ix.push(v);
       }

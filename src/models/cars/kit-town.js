@@ -121,7 +121,7 @@ const FRAG_COLOR = /* glsl */`
 	bool wheel = uKind > 0.5 && uKind < 1.5, damage = uKind > 1.5 && uKind < 2.5, paper = uKind > 2.5 && uKind < 3.5, foam = uKind > 3.5;
 	float up = smoothstep(0.45, 0.9, N.y);
 	bool painted = !wheel && S.w > 0.2;
-	bool glass = S.x > 0.88 && S.w < 0.01;
+	bool inside = S.w > 0.02 && S.w < 0.045, glass = S.x > 0.88 && S.w < 0.01;
 
 	if (!foam && uWear > 0.0) {             // a wreck (1) or a half-restored car (0.5): sun-bleached, primer patches, rust
 		float big = noise(vCar * 3.1 + 3.0), mid = noise(vCar * 9.0), fine = noise(vCar * 21.0);
@@ -155,7 +155,7 @@ const FRAG_COLOR = /* glsl */`
 		else if (S.w > 0.05) diffuseColor.rgb = uStripe;
 	}
 	// masking: whatever is not painted is wrapped, chrome in blue tape, the rest in paper (the big sheets are real geometry)
-	bool wrapped = paper || (uMask > 0.5 && uKind < 0.5 && !painted && S.w < 0.05);
+	bool wrapped = paper || (uMask > 0.5 && uKind < 0.5 && !painted && !inside && S.w < 0.05);
 	if (wrapped) {
 		if (!paper) diffuseColor.rgb = S.y > 0.2 ? ${lin(TAPE)} : ${lin(PAPER)};
 		float a = noise(vCar * 11.0), b = noise(vCar * 11.0 + 23.0);
@@ -199,7 +199,7 @@ const FRAG_COLOR = /* glsl */`
 			float line = 0.74 - 0.05 * D - 0.1 * thrown;
 			float splash = smoothstep(line, line + 0.05, noise(vCar * 15.0 + 7.0) * 0.8 + r2 * 0.2) * (1.0 - smoothstep(0.02, 0.26, over));
 			mud = max(mud, splash * 0.85 * (1.0 - up)) * (1.0 - 0.75 * up);
-			dust = up * smoothstep(0.3, 1.0, D) * (0.42 + 0.42 * smoothstep(0.2, 0.8, n));
+			dust = up * smoothstep(0.05, 0.95, D) * (0.42 + 0.42 * smoothstep(0.2, 0.8, n));
 			if (glass) {                         // the wipers kept two fans of the windshield clear
 				dust = max(dust * 1.1, 0.42 * smoothstep(0.3, 1.0, D) * n);
 				float arm = uLines.w * 0.98;
@@ -209,13 +209,14 @@ const FRAG_COLOR = /* glsl */`
 				dust *= 1.0 - 0.95 * clear; film *= 1.0 - clear;
 			}
 		}
+		if (inside) { mud = 0.0; dust = 0.0; film *= 0.5; }
 		diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0xbda27a)}, max(dust, film));
 		diffuseColor.rgb = mix(diffuseColor.rgb, mix(${lin(0x5d4530)}, ${lin(0x94764f)}, r2 * 0.7 + 0.3 * r1), mud);
 		float keep = 1.0 - clamp(mud * 1.05 + dust + film, 0.0, 1.0);
 		S.xyz *= keep; shine *= keep;
 	}
 
-	if (uWater.x > 0.0 && !foam) {          // a film of water, beads on the tops, drops running down the sides
+	if (uWater.x > 0.0 && !foam && !inside) {          // a film of water, beads on the tops, drops running down the sides
 		float W = uWater.x, drop = 0.0;
 		if (!wheel) {
 			vec2 c = vCar.xz / 0.12, id = floor(c);
