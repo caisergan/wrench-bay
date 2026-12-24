@@ -42,7 +42,7 @@ export function standAt(bay, name, side, near, out = {}) {
   return out;
 }
 
-const _t = {};
+const _t = {}, STEP = 0.18;
 /**
  * A mechanic at a job (Mechanic, state 'work'): walks to the wheel or the panel when there is time for the way there and back (the work
  * goes on meanwhile, so it costs none) and is back at the spot when the job is done. Returns the movement, null while walking.
@@ -61,13 +61,15 @@ export function mechanicAt(m, bay, job, left) {
   return m.path.length ? null : name;
 }
 
-/** The player works from the mat: a small step up to the car while the stick rests, looking at the part. */
+/** The player works from where they stopped on the mat: half a step up to the car while the stick rests, looking at the part. */
 export function playerAt(pl, bay, job) {
   const name = moveFor(job), T = pl.task ||= { name, height: 1, yaw: 0, on: false }, car = bay.car, lx = (pl.pos.x - car.pos.x) * Math.cos(car.yaw) - (pl.pos.z - car.pos.z) * Math.sin(car.yaw);
-  if (T.name !== name || !T.on) { T.name = name; T.side = lx >= 0 ? 1 : -1; T.on = true; }
+  if (!T.on) { T.on = true; T.side = lx >= 0 ? 1 : -1; T.x = pl.pos.x; T.z = pl.pos.z; }
+  T.name = name;
   standAt(bay, name, T.side, true, _t);
   T.height = handsAt(name, car); T.yaw = _t.yaw;
-  // slower than PLAYER.stillSpeed: this step does not count as walking
-  const dx = _t.x - pl.pos.x, dz = _t.z - pl.pos.z, d = Math.hypot(dx, dz), v = Math.min(0.42, d * 5);
+  // at most STEP from where they stopped, so leaving takes as long as ever; slower than PLAYER.stillSpeed: it does not count as walking
+  const far = Math.hypot(_t.x - T.x, _t.z - T.z), k = far > STEP ? STEP / far : 1;
+  const dx = T.x + (_t.x - T.x) * k - pl.pos.x, dz = T.z + (_t.z - T.z) * k - pl.pos.z, d = Math.hypot(dx, dz), v = Math.min(0.42, d * 5);
   if (d > 0.04) pl.drift = { x: dx / d * v, z: dz / d * v };
 }
