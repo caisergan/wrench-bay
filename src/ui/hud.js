@@ -1,6 +1,6 @@
 // HUD: pause + cash pill, gems pill, garage / town card, fame badge + map button (once the town is open), streak chip,
 // hint + status chips, boost buttons, mission/shop buttons.
-import { state, activateBoost, progress, shopName } from '../core/state.js';
+import { state, activateBoost, progress, shopName, streakMult } from '../core/state.js';
 import { events } from '../core/events.js';
 import { BOOSTS } from '../config.js';
 import { ICON } from './icons.js';
@@ -154,7 +154,7 @@ export function buildHud(root, api) {
     lastStreak = n; lastMult = mult;
   }
   events.on('streak:changed', onStreak);
-  if (state.streak > 0) onStreak({ streak: state.streak, mult: 1 + state.streak * 0.05 });
+  if (state.streak > 0) onStreak({ streak: state.streak, mult: streakMult() });
 
   // ---- driving hint: the default text of the hint pill while a customer's car is driven (ui.hint() overrides it) ----
   events.on('drive:start', (e) => setDefaultHint(e?.facility === 'paint' ? 'Drive into a free spray booth!' : 'Drive to a free lift!'));
