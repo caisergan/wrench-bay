@@ -247,7 +247,7 @@ const FRAG_ENV = /* glsl */`
 		float nv = clamp(dot(normal, V), 0.0, 1.0);
 		vec3 sky = carSky(inverseTransformDirection(reflect(-V, normal), viewMatrix));
 		float f = 1.0 - nv; f = f * f * f;
-		float gain = S.x * (0.038 + 0.42 * f) + shine * S.x * (0.07 + 0.35 * f);
+		float gain = S.x * (0.038 + 0.42 * f) + shine * S.x * (0.13 + 0.50 * f);
 		outgoingLight = outgoingLight * (1.0 - 0.10 * S.x) + sky * gain;
 		outgoingLight = mix(outgoingLight, min(sky, vec3(1.7)) * (diffuseColor.rgb * 0.85 + 0.12), min(1.0, S.y * (1.0 + 0.2 * shine)));
 		outgoingLight = mix(outgoingLight, diffuseColor.rgb, S.z);
