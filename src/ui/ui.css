@@ -219,8 +219,8 @@ button:disabled { cursor: default; }
 
 /* ---------- modal panels ---------- */
 .backdrop {
-  position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
-  background: rgba(20,35,44,.55); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
+  position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+  padding: calc(var(--safe-t) + 20px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 20px) calc(var(--safe-l) + 20px); background: rgba(20,35,44,.55); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
 }
 .backdrop.open { opacity: 1; visibility: visible; transition-delay: 0s; }
 .panel {
@@ -232,7 +232,7 @@ button:disabled { cursor: default; }
 .backdrop.open .panel { transform: none; }
 .panel-head, .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .panel-head h2, .sheet-head h2 { margin: 0; flex: 1; font-size: 25px; font-weight: 700; }
-.ph-icon { width: 36px; height: 36px; border-radius: 12px; background: var(--mustard); display: grid; place-items: center; font-size: 22px; border: 2.5px solid var(--navy); }
+.ph-icon { width: 36px; height: 36px; border-radius: 12px; background: #fff; display: grid; place-items: center; font-size: 22px; border: 2.5px solid var(--navy); }
 .x-btn { width: 38px; height: 38px; border-radius: 13px; background: var(--coral); display: grid; place-items: center; font-size: 20px; box-shadow: 0 3px 0 var(--coral-d); }
 .x-btn { --ico: var(--cream); }
 .panel-body { display: flex; flex-direction: column; gap: 10px; }

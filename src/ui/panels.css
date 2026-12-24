@@ -1,7 +1,7 @@
 /* Panels in the new material (theme.css: .kit-panel). modal.js builds the shell, each panel its content. */
 
 /* ---------- the shell inside the dimmed backdrop: hangs from its tab, swings in like a pack on a peg */
-.backdrop > .kit-panel { display: flex; flex-direction: column; max-height: calc(100% - 12px); transform-origin: 50% 0; transform: translateY(-26px) rotate(-5deg) scale(.93); transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); }
+.backdrop > .kit-panel { display: flex; flex-direction: column; max-height: 100%; transform-origin: 50% 0; transform: translateY(-26px) rotate(-5deg) scale(.93); transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); }
 .backdrop.open > .kit-panel { transform: none; }
 .kit-panel > .kit-tab, .kit-panel > .kit-head { flex: none; }
 .kit-panel > .kit-body { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
@@ -40,6 +40,6 @@
 
 @media (max-height: 740px) {
   .mi { min-height: 55px; padding-top: 5px; padding-bottom: 5px; } .mi-t { font-size: 15px; } .mi-p { margin-top: 3px; } .mi-pic { height: 38px; }
-  .kit-head { min-height: 60px; padding-top: 6px; } .kit-tab { height: 27px; }
+  .kit-head { min-height: 60px; padding-top: 6px; padding-left: 84px; } .kit-tab { height: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { .backdrop > .kit-panel { transition-duration: .01s; } .mi.stamped .mi-s { animation: none; } }

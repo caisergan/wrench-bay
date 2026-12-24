@@ -13,9 +13,9 @@
   /* shell: what lies over the world; dark, so it reads on concrete, paving and road alike */
   --k-shell: #2f4858; --k-shell-d: #1f3340; --k-shell-hi: #466577; --k-shell-ink: #fff6e6; --k-shell-ink-2: #b9cbd4;
   /* tones: face, wall (its side), light, and the pale print on paper. One meaning each:
-     go = do it, take it, progress · hot = needs you, spend, close · gold = reward, fame, VIP, can afford · off = not now */
+     go = do it, take it, progress · hot = needs you, spend, close (deeper than the world's coral, so cream text reads on it) · gold = reward, fame, VIP, can afford · off = not now */
   --k-go: #248c80; --k-go-d: #155c54; --k-go-hi: #4cc0b0; --k-go-pale: #d3f0ea;
-  --k-hot: #e85d4c; --k-hot-d: #a93727; --k-hot-hi: #ff9484; --k-hot-pale: #ffe1da;
+  --k-hot: #de5443; --k-hot-d: #a03324; --k-hot-hi: #ff8d7c; --k-hot-pale: #ffe1da;
   --k-gold: #f6c453; --k-gold-d: #b97e1b; --k-gold-hi: #ffe29a; --k-gold-pale: #ffedbd;
   --k-off: #a3b0b6; --k-off-d: #74858e; --k-off-hi: #c3cdd1; --k-off-pale: #e4e6e2;
   /* type: Fredoka only. 11 is the floor. Numbers that change are tabular. */
@@ -61,7 +61,7 @@ button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
 .kit-key[data-tone='gold'] { --f: var(--k-gold); --w: var(--k-gold-d); --h: var(--k-gold-hi); --i: var(--k-ink); }
 .kit-key[data-tone='paper'] { --f: var(--k-paper-hi); --w: var(--k-paper-edge); --h: #fff; --i: var(--k-ink); }
 .kit-key[data-tone='shell'] { --f: var(--k-shell); --w: var(--k-shell-d); --h: var(--k-shell-hi); }
-.kit-key:disabled { --f: var(--k-off); --w: var(--k-off-d); --h: var(--k-off-hi); cursor: default; }
+.kit-key:disabled { --f: var(--k-off); --w: var(--k-off-d); --h: var(--k-off-hi); --i: #33464f; cursor: default; }
 .kit-key:disabled > span { transform: translateY(2px); }
 .kit-key[data-size='l'] { width: 100%; font-size: var(--k-t6); }
 .kit-key[data-size='l'] > span { min-height: 56px; border-radius: var(--k-r3); gap: 10px; }
@@ -75,7 +75,7 @@ button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
 .kit-hold > span { flex-direction: column; gap: 3px; min-height: 46px; }
 .kit-hold .fill { position: absolute; inset: 0; transform: translateX(calc((var(--h2, 0) - 1) * 100%)); background: rgba(255,255,255,.34); }
 .kit-hold .p { position: relative; font-size: var(--k-t5); font-variant-numeric: tabular-nums; }
-.kit-hold .l { position: relative; font-size: var(--k-t1); letter-spacing: .06em; opacity: .94; }
+.kit-hold .l { position: relative; font-size: 11.5px; letter-spacing: .05em; }
 .kit-hold { --f: var(--k-hot); --w: var(--k-hot-d); --h: var(--k-hot-hi); }
 .kit-hold[data-s='cant'] { --f: #b9c3c7; --w: #8a999f; --h: #d2d9dc; --i: var(--k-ink); }
 .kit-hold[data-s='cant'] .fill { background: var(--k-gold); }

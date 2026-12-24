@@ -21,7 +21,7 @@ import { T } from './townstate.js';
 
 export function buildPanels(root, hud) {
   // ================= MISSIONS =================
-  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard, cls: 'missions', tone: 'gold', sub: 'Resets every day. Rewards: gems.' });
+  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard, cls: 'missions', tone: 'gold', sub: 'New every day. Rewards: gems.' });
   const MDEFS = [
     { id: 'repair', stat: 'repaired', icon: pic('sedan') || ICON.car, target: () => 15, text: () => 'Repair 15 cars' },
     { id: 'earn', stat: 'cashEarned', icon: ICON.cash, target: () => 500 * shopMult(), text: () => `Earn $${fmt(500 * shopMult())}` },

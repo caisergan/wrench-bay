@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Interface parts</title>
+<link rel="stylesheet" href="/src/ui/theme.css">
+<style>
+  * { box-sizing: border-box; } body { margin: 0; padding: 18px; width: 760px; background: #d9d2c2; color: #1f3340; font: 500 14px Fredoka, system-ui; }
+  button { font-family: inherit; } svg.ico { display: block; width: 1.3em; height: 1.3em; }
+  h2 { margin: 18px 0 8px; font-size: 16px; } h2:first-child { margin-top: 0; } .r { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; } .f { display: grid; justify-items: center; gap: 6px; font-size: 12px; }
+  .box { width: 330px; } .paper { padding: 14px; border-radius: 18px; background: #fff6e6; } .stage { position: relative; width: 340px; height: 210px; border-radius: 20px; overflow: hidden; background: #8fa1aa; }
+</style>
+<div id="out"></div>
+<script type="module">
+  import '/node_modules/@fontsource/fredoka/latin-500.css'; import '/node_modules/@fontsource/fredoka/latin-600.css'; import '/node_modules/@fontsource/fredoka/latin-700.css';
+  import { TOY as I } from '/src/ui/icons-toy.js'; import { TAB, keyHtml, barHtml, counter, setBar } from '/src/ui/kit.js'; import { pic } from '/src/ui/pics/index.js';
+  const f = (h, t) => `<div class="f">${h}${t}</div>`;
+  const hold = (s, h, l, down = '') => `<button class="kit-key kit-hold ${down}" data-s="${s}" style="--h2:${h}; width:150px"><span><i class="fill"></i><b class="p">$1,600</b><b class="l">${l}</b></span></button>`;
+  document.getElementById('out').innerHTML = `
+  <h2>Key</h2><div class="r paper">${['go', 'hot', 'gold', 'paper', 'shell'].map((t) => f(keyHtml('Collect', { tone: t }), t)).join('')}${f(keyHtml('Collect', { attr: 'disabled' }), 'disabled')}${f(keyHtml('Collect', { cls: 'down' }), 'pressed')}${f(keyHtml(I.x, { tone: 'hot', size: 'i', attr: 'style="--ico:#fffaf0"' }), 'icon')}</div>
+  <h2>Hold key</h2><div class="r paper">${f(hold('can', 0, 'HOLD TO BUY'), 'can')}${f(hold('can', .55, 'HOLD TO BUY', 'down'), 'holding')}${f(hold('cant', .74, '$420 TO GO'), 'can not yet')}${f(hold('max', 0, 'BOUGHT'), 'done')}</div>
+  <h2>Sticker, chip, badge, counter</h2><div class="r"><span class="kit-sticker" style="padding:9px 15px;font-size:19px;position:relative"><b class="kit-count" id="n">0</b><u class="kit-badge on" style="text-decoration:none">3</u></span><span class="kit-sticker kit-chip">${I.phone}Rescue call</span><span class="kit-sticker kit-chip" style="background:var(--k-hot)">${I.clock}0:09</span><span class="kit-sticker kit-chip" style="background:var(--k-gold);color:var(--k-ink)">${I.star}Fame 8</span></div>
+  <h2>Bar: 0, 4 %, 50 %, 100 %, and on a sticker</h2><div class="r"><div class="paper" style="width:340px;display:grid;gap:9px">${[0, .04, .5, 1].map((p) => barHtml(p)).join('')}</div><div class="kit-sticker on-shell" style="width:200px;padding:12px">${barHtml(.4, 'live')}</div></div>
+  <h2>Card, blister, panel, sheet</h2><div class="r" style="align-items:flex-start"><div class="kit-panel box" data-tone="shell">${TAB}<div class="kit-head"><span class="art">${I.car.replace('<svg', '<svg style="width:58px;height:58px"')}</span><h2 style="margin:0">Panel<small>data-tone: go, gold, hot, shell</small></h2>${keyHtml(I.x, { tone: 'hot', size: 'i', attr: 'style="--ico:#fffaf0"' })}</div>
+    <div class="kit-body" style="display:grid;gap:12px">${['data-can', ''].map((c, i) => `<div class="kit-card" ${c} style="display:flex;gap:12px;align-items:center;padding:9px"><div class="kit-blister" style="width:104px;height:80px;--print:${i ? '#f9d8c9' : '#bfe3da'}">${pic(i ? 'sports' : 'lift')}</div><div><b style="font-size:18px">${i ? 'Not yet' : 'You can pay'}</b><br>${i ? 'plain board' : 'warm board'}</div></div>`).join('')}</div></div>
+    <div class="stage"><div class="kit-sheet open kit-panel" style="max-width:none" data-tone="go">${TAB}<div class="kit-head"><span class="art">${I.bolt.replace('<svg', '<svg style="width:54px;height:54px"')}</span><h2 style="margin:0">Sheet</h2></div><div class="kit-body">Slides in from below.</div></div></div></div>`;
+  const set = counter(document.getElementById('n'), (v) => '$' + Math.round(v).toLocaleString('en-US')); set(1250); setInterval(() => set(Math.random() * 9000), 1600);
+  setInterval(() => setBar(document.querySelector('.live'), Math.random()), 1600);
+</script>
