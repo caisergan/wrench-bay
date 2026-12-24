@@ -51,7 +51,7 @@ export class SignSheet {
       m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = order; parent.add(m);
       for (const g of list) g.dispose();
     };
-    add(this.up, {}, 0); add(this.low, { transparent: true, depthWrite: false }, 1);
+    add(this.up, { alphaTest: 0.5 }, 0);                       // cells left transparent are cut out: round signs add(this.low, { transparent: true, depthWrite: false }, 1);
     this.up = []; this.low = [];
     return tex;
   }

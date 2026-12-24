@@ -6,15 +6,14 @@ import { rectPts, ringPts } from './outline.js';
 /** Enamel dome lamp on a swan neck. Pair it with shade.js `lamp({ x, y: y - 0.15, z: out })` on the wall and floor behind. */
 export function domeLamp(k, g, { x, y, out = 0.6, r = 0.26, c = TONE.mustard, arm = TONE.steelDark }) {
   k.cyl(0.075, 0.075, 0.075, arm, x, y + 0.18, 0, { seg: 8, rx: Math.PI / 2 });
-  k.tube([[x, y + 0.18, 0.03], [x, y + 0.18, out * 0.35], [x, y + 0.42, out * 0.7], [x, y + 0.42, out], [x, y + 0.2, out]], 0.028, arm, 0, 0, 0, { sides: 6, bend: 0.16, bendN: 3, caps: false });
-  k.lathe([[r, 0], [r + 0.02, 0.03, 0.015], [r * 0.82, r * 0.42, 0.12, 2], [0.07, r * 0.72, 0.03], [0.06, r * 0.98, 0.02], [0, r]], [darker(c, 0.08), lighter(c, 0.12)], x, y, out, { seg: 14, fade: 0 });
+  k.tube([[x, y + 0.18, 0.03], [x, y + 0.18, out * 0.35], [x, y + 0.42, out * 0.7], [x, y + 0.42, out], [x, y + 0.2, out]], 0.028, arm, 0, 0, 0, { sides: 5, bend: 0.16, bendN: 2, caps: false });
+  k.lathe([[r, 0], [r * 0.84, r * 0.4, 0.14, 2], [0.07, r * 0.72, 0.03], [0.06, r * 0.98, 0.02], [0, r]], [darker(c, 0.08), lighter(c, 0.12)], x, y, out, { seg: 12, fade: 0 });
   g.lathe([[0, -0.05], [r * 0.6, -0.035], [r * 0.93, 0]], TONE.warm, x, y, out, { seg: 12, fade: 0 });    // the light, seen from below
 }
 /** Ball lamp on a short collar, standing at x, y, z (free frame). */
 export function globeLamp(k, g, { x, y, z, r = 0.2, c = TONE.steelDark }) {
   k.lathe([[r * 0.75, 0], [r * 0.75, 0.05, 0.02], [r * 0.5, 0.1, 0.02], [0, 0.1]], c, x, y, z, { seg: 12 });
-  g.ball(r, r, r, [0xffdc8a, 0xfff6da], x, y + 0.08 + r * 0.9, z, { detail: 1, fade: 0 });
-  k.lathe([[r * 0.42, 0], [r * 0.3, 0.05, 0.02], [0, 0.07]], c, x, y + 0.06 + r * 1.86, z, { seg: 10 });
+  g.ball(r, r, r, [0xffc95a, 0xffeaa4], x, y + 0.08 + r * 0.9, z, { detail: 1, fade: 0 });
 }
 /** Bulkhead lamp: an oval lens in a guard, flat on the wall. */
 export function bulkheadLamp(k, g, { x, y, w = 0.34, h = 0.2, c = TONE.steelDark }) {
@@ -33,7 +32,7 @@ export function downpipe(k, { x, y0 = 0, y1, r = 0.055, c = TONE.steelMid, out =
 /** Pipes or cable runs in the wall frame: pts [x, y] at distance out, with clamps every metre or so. */
 export function pipeRun(k, pts, { r = 0.04, c = TONE.coral, out = 0.09, clamps = [] } = {}) {
   k.tube(pts.map(([x, y]) => [x, y, out]), r, c, 0, 0, 0, { sides: 7, bend: r * 3.5, bendN: 2 });
-  for (const [x, y] of clamps) k.box(0.07, r * 3.1, out + r * 1.4, TONE.iron, x, y - r * 1.55, (out + r * 1.4) / 2, { r: 0.012, open: 'z' });
+  for (const [x, y] of clamps) k.box(r * 2.8, r * 2.8, out + r * 1.7, TONE.iron, x, y - r * 1.4, (out + r * 1.7) / 2, { r: 0.012, open: 'z' });
 }
 /**
  * Sign board standing on y = 0, centred on x = 0: a thick rounded panel with a raised rim. The drawn face goes at
@@ -65,6 +64,6 @@ export function wrenchPts(l = 1, w = 0.15) {
   arc(0, -up, 118 * D, 248 * D); pts.push([-w * 0.42, -up + r * 0.02], [w * 0.42, -up + r * 0.02]); arc(0, -up, 292 * D, 422 * D);
   return pts;
 }
-export const wrench = (k, l, depth, c, x, y, z, o = {}) => k.extrude(wrenchPts(l, o.w ?? l * 0.14), depth, c, x, y, z, { bevel: 0.02, back: true, ...o });
+export const wrench = (k, l, depth, c, x, y, z, o = {}) => k.extrude(wrenchPts(l, o.w ?? l * 0.14), depth, c, x, y, z, { bevel: (o.w ?? l * 0.14) * 0.08, back: true, ...o });
 export const gearPts = (r, teeth = 9, deep = 0.22) => { const p = []; for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2, s = Math.PI / teeth, i2 = r * (1 - deep); for (const [d, q] of [[-0.62, i2], [-0.36, r], [0.36, r], [0.62, i2]]) p.push([Math.cos(a + d * s) * q, Math.sin(a + d * s) * q]); } return p; };
 export { ringPts };

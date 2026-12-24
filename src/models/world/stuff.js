@@ -5,18 +5,22 @@ import { mix, darker, lighter, pick, TONE } from './color.js';
 import { rectPts } from './outline.js';
 import { wrench } from './fittings.js';
 
+/** Cheap stand-ins for the casting layer: draw the real thing without shadows and hide one of these inside it. */
+export const castRound = (k, x, z, r, h, y = 0) => k.cyl(r * 0.93, r * 0.93, h * 0.95, 0x2b3037, x, y, z, { seg: 8, r: 0 });
+export const castBox = (k, x, z, w, h, d, y = 0) => k.box(w - 0.06, h - 0.04, d - 0.06, 0x2b3037, x, y, z, { r: 0, open: 'y' });
+
 const RUB = [0x2b3037, 0x474e59];
 /**
  * Tyre, centre at x, y, z. axis 'y' = lying, 'x' / 'z' = standing. rim = a colour, or null for a bare tyre with its hole.
- * About 150 triangles with a rim; seg 12 and one = true (only the +axis side is ever seen) bring it to 90.
+ * one = true: only the +axis side is ever seen (a third fewer triangles).
  */
 export function tyre(k, x, y, z, { r = 0.3, w = 0.2, axis = 'y', rim = null, seg = 14, one = false, hub = TONE.steelDark, tone = RUB } = {}) {
   const h = w / 2, rx = axis === 'z' ? Math.PI / 2 : 0, rz = axis === 'x' ? -Math.PI / 2 : 0;
   k.at(x, y, z, 0, () => {
-    const out = [[r * 0.88, -h, 0.02], [r, -h * 0.62, 0.02], [r, h * 0.62, 0.02], [r * 0.88, h, 0.03], [r * 0.6, h, 0.015], [r * 0.56, h * 0.55]], low = [[r * 0.56, -h * 0.55], [r * 0.6, -h, 0.015]];
-    k.lathe(one ? out : [...low, ...out], tone[1], 0, 0, 0, { seg, fade: 0, colors: (py, q) => (q > r * 0.97 ? tone[0] : q < r * 0.57 ? 0x1b1f25 : tone[1]) });
-    if (rim === null) { k.cyl(r * 0.57, r * 0.57, 0.004, 0x1b1f25, 0, -h * 0.5, 0, { seg: 10, fade: 0 }); return; }
-    for (const s of one ? [1] : [1, -1]) k.at(0, 0, 0, 0, () => k.lathe([[r * 0.57, h * 0.5], [r * 0.57, h * 0.86, 0.012], [r * 0.47, h * 0.86, 0.02], [r * 0.4, h * 0.5, 0.03], [r * 0.2, h * 0.55, 0.02], [r * 0.17, h * 0.9, 0.015], [0, h * 0.9]], rim, 0, 0, 0, { seg: Math.max(10, seg - 2), fade: 0, colors: (py, q) => (q < r * 0.19 ? hub : q > r * 0.45 ? lighter(rim, 0.25) : darker(rim, 0.12)) }), 1, s < 0 ? Math.PI : 0);
+    const out = [[r, -h, h * 0.5], [r, h, h * 0.5], [r * 0.6, h], [r * 0.56, h * 0.5]], low = [[r * 0.56, -h * 0.5], [r * 0.6, -h]];
+    k.lathe(one ? out : [...low, ...out], tone[1], 0, 0, 0, { seg, fade: 0, colors: (py, q) => (q > r * 0.985 ? tone[0] : q < r * 0.57 ? 0x1b1f25 : tone[1]) });
+    if (rim === null) { k.cyl(r * 0.57, r * 0.57, 0.004, 0x1b1f25, 0, -h * 0.4, 0, { seg: 9, fade: 0, r: 0 }); return; }
+    for (const s of one ? [1] : [1, -1]) k.at(0, 0, 0, 0, () => k.lathe([[r * 0.57, h * 0.5], [r * 0.52, h * 0.88, 0.02], [r * 0.4, h * 0.5], [r * 0.18, h * 0.6], [r * 0.15, h * 0.92], [0, h * 0.92]], rim, 0, 0, 0, { seg: Math.max(9, seg - 3), fade: 0, colors: (py, q) => (q < r * 0.17 ? hub : q > r * 0.45 ? lighter(rim, 0.25) : darker(rim, 0.12)) }), 1, s < 0 ? Math.PI : 0);
   }, 1, rx, rz);
 }
 /** Pile of lying tyres, slightly askew. */
@@ -26,8 +30,8 @@ export function tyreStack(k, x, z, n, { r = 0.33, w = 0.2, y = 0, seed = 1, rims
 }
 /** 200 litre steel drum: rolling hoops, recessed lid, two bungs. */
 export function oilDrum(k, x, z, { c = TONE.teal, r = 0.29, h = 0.88, y = 0, band = null, seg = 14 } = {}) {
-  const e = 0.018, m = (t) => [[r, h * t - 0.03], [r + e, h * t - 0.012, 0.012], [r + e, h * t + 0.012, 0.012], [r, h * t + 0.03]];
-  k.lathe([[r, 0], [r + e * 0.6, 0.02, 0.01], [r, 0.05], ...m(0.35), ...m(0.66), [r, h - 0.05], [r + e, h - 0.03, 0.012], [r + e, h, 0.012], [r - 0.02, h, 0.008], [r - 0.03, h - 0.035], [0, h - 0.035]], [darker(c, 0.2), c], x, y, z,
+  const e = 0.018, m = (t) => [[r, h * t - 0.035], [r + e, h * t, 0.03], [r, h * t + 0.035]];
+  k.lathe([[r, 0], ...m(0.35), ...m(0.66), [r, h - 0.04], [r + e, h, 0.02], [r - 0.03, h], [r - 0.035, h - 0.035], [0, h - 0.035]], [darker(c, 0.2), c], x, y, z,
     { seg, fade: 0, colors: band === null ? null : (py) => (py > h * 0.4 && py < h * 0.6 ? band : py < h * 0.3 ? darker(c, 0.12) : c) });
   k.cyl(0.045, 0.045, 0.035, TONE.steel, x + r * 0.5, y + h - 0.04, z - r * 0.35, { seg: 7 });
   k.cyl(0.03, 0.03, 0.03, TONE.steel, x - r * 0.45, y + h - 0.04, z + r * 0.4, { seg: 6 });
@@ -69,13 +73,13 @@ export function shelfUnit(k, x, z, { w = 1.3, h = 1.65, d = 0.42, levels = 4, y 
 }
 /** Rolling tool cabinet: drawers with pull rails, a mat on top. Back at z = 0. */
 export function toolChest(k, x, z, { w = 1.3, h = 0.98, d = 0.55, c = 0xd8584a, drawers = 4, y = 0, tools = true } = {}) {
-  for (const a of [-1, 1]) for (const b of [0.12, d - 0.12]) k.drum(0.07, 0.06, TONE.rubber, x + a * (w / 2 - 0.14), y + 0.07, z + b, { seg: 9, axis: 'x' });
+  for (const a of [-1, 1]) k.box(0.1, 0.15, d - 0.1, TONE.rubber, x + a * (w / 2 - 0.14), y, z + d / 2, { r: 0.03, open: 'yY' });
   k.box(w, h - 0.13, d, c, x, y + 0.13, z + d / 2, { r: 0.035, fade: 0.3 });
   const dh = (h - 0.27) / drawers;
-  for (const s of [-1, 1]) for (let i = 0; i < drawers; i++) {
-    const dx = x + s * (w / 4 - 0.01), dy = y + 0.19 + i * dh;
-    k.box(w / 2 - 0.09, dh - 0.045, 0.03, lighter(c, 0.1), dx, dy, z + d + 0.008, { r: 0.012, open: 'z', fade: 0 });
-    k.box(w / 2 - 0.2, 0.035, 0.035, TONE.steel, dx, dy + dh - 0.1, z + d + 0.03, { r: 0.012, open: 'z', fade: 0 });
+  for (let i = 0; i < drawers; i++) {
+    const dy = y + 0.19 + i * dh;
+    k.box(w - 0.14, dh - 0.05, 0.03, lighter(c, 0.1), x, dy, z + d + 0.008, { r: 0.012, open: 'z', fade: 0 });
+    k.box(w - 0.5, 0.04, 0.035, TONE.steel, x, dy + dh - 0.105, z + d + 0.03, { r: 0.012, open: 'z', fade: 0 });
   }
   k.box(w + 0.04, 0.05, d + 0.03, TONE.iron, x, y + h, z + d / 2, { r: 0.02 });
   if (!tools) return;

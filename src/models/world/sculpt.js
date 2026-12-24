@@ -234,9 +234,10 @@ export class Sculpt {
    * Upright curtain: a line [[x, z, radius?], ...] on the floor, raised through the heights `ys`. Travelling towards +x it
    * faces +z; a closed line runs counter-clockwise seen from above. The base of ribbed and plain walls: a few heights
    * are enough to carry the baked gradients. o.tone(x, z, y) = factor on the colour (dark valleys between ribs).
+   * o.raw: `line` is already an outline, [{ x, y: -z, nx, ny: -nz }].
    */
   curtain(line, ys, c, x = 0, y = 0, z = 0, o = {}) {
-    const pts = outline(line.map((p) => [p[0], -p[1], ...p.slice(2)]), { closed: !!o.closed, r: o.r ?? 0, n: o.n ?? 1 });
+    const pts = o.raw ? line : outline(line.map((p) => [p[0], -p[1], ...p.slice(2)]), { closed: !!o.closed, r: o.r ?? 0, n: o.n ?? 1 });
     this.begin(x, y, z, o, c, ys[ys.length - 1], 0);
     let prev = null;
     for (const h of ys) {

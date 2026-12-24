@@ -11,19 +11,21 @@ export const heights = (y0, y1, extra = []) => {
 };
 const cuts = (x0, x1, step) => { const n = Math.max(1, Math.round((x1 - x0) / step)); return Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n); };
 
-/** The solid behind a wall face (2 cm back, so the two never fight): a plain box, for the shadow-casting layer. */
-export const core = (k, { x0, x1, y0 = 0, y1, t = 0.3, c }) => k.box(x1 - x0, y1 - y0, t - 0.02, c, (x0 + x1) / 2, y0, -0.02 - (t - 0.02) / 2, { r: 0, open: 'y' });
+/** The solid behind a wall face (2 cm inside both faces, so nothing fights): a plain box, for the shadow-casting layer. */
+export const core = (k, { x0, x1, y0 = 0, y1, t = 0.3, c }) => k.box(x1 - x0, y1 - y0, t - 0.04, c, (x0 + x1) / 2, y0, -t / 2, { r: 0, open: 'y' });
 
 /** Smooth render. */
 export function plasterWall(k, { x0, x1, y0 = 0, y1, c = TONE.plaster, step = 1.2, ys }) {
   k.curtain(cuts(x0, x1, step).map((x) => [x, 0]), ys ?? heights(y0, y1), c);
 }
-/** Corrugated or ribbed metal: wide trapezoid ribs, dark in the valleys. */
-export function ribbedWall(k, { x0, x1, y0 = 0, y1, c = TONE.navy, pitch = 0.42, depth = 0.05, valley = 0.2, ys }) {
-  const n = Math.max(1, Math.round((x1 - x0) / pitch)), w = (x1 - x0) / n, line = [[x0, 0]];
-  for (let i = 0; i < n; i++) { const a = x0 + i * w; line.push([a + w * 0.2, 0, 0.03], [a + w * 0.32, depth, 0.03], [a + w * 0.68, depth, 0.03], [a + w * 0.8, 0, 0.03]); }
-  line.push([x1, 0]);
-  k.curtain(line, ys ?? heights(y0, y1), c, 0, 0, 0, { tone: (x, z) => 1 - valley * (1 - z / depth) });
+/** Corrugated or ribbed metal: wide soft ribs, dark in the valleys. 8 triangles per rib and row: the edges share one normal. */
+export function ribbedWall(k, { x0, x1, y0 = 0, y1, c = TONE.navy, pitch = 0.5, depth = 0.05, valley = 0.2, ys }) {
+  const n = Math.max(1, Math.round((x1 - x0) / pitch)), w = (x1 - x0) / n, a = Math.atan2(depth, w * 0.13) * 0.55, s = Math.sin(a), u = Math.cos(a), line = [];
+  const put = (x, z, side) => line.push({ x, y: -z, nx: side * s, ny: -u });
+  put(x0, 0, 0);
+  for (let i = 0; i < n; i++) { const q = x0 + i * w; put(q + w * 0.19, 0, -1); put(q + w * 0.32, depth, -1); put(q + w * 0.68, depth, 1); put(q + w * 0.81, 0, 1); }
+  put(x1, 0, 0);
+  k.curtain(line, ys ?? heights(y0, y1), c, 0, 0, 0, { raw: true, tone: (x, z) => 1 - valley * (1 - z / depth) });
 }
 /** Horizontal boards, each lapping over the one below. */
 export function boardWall(k, { x0, x1, y0 = 0, y1, c = TONE.wood, board = 0.3, lap = 0.035, step = 1.4, seed = 1 }) {
@@ -64,8 +66,9 @@ export const tileWall = (k, o) => brickWall(k, { c: TONE.cream, bw: 0.4, bh: 0.3
 // ------------------------------------------------------------------ trims (all along x, or along a floor path with corners)
 /** Skirting / plinth at the foot of a wall. */
 export const plinth = (k, path, c = TONE.steelDark, { h = 0.3, out = 0.07, y = 0, ...o } = {}) => k.mould(path, [[out, y], [out, y + h, 0.03], [0, y + h]], c, 0, 0, 0, { fade: 0.2, ...o });
-/** A half-round band across a wall. */
-export const band = (k, path, c = TONE.coral, { y = 1, h = 0.12, out = 0.06, ...o } = {}) => k.mould(path, [[0, y], [out, y, h * 0.4], [out, y + h, h * 0.4], [0, y + h]], c, 0, 0, 0, o);
+/** A rail across a wall. On ribbed walls pass `back` (just more than the rib depth): a straight upstand hides their feet. */
+export const band = (k, path, c = TONE.coral, { y = 1, h = 0.12, out = 0.06, back = 0, ...o } = {}) =>
+  k.mould(path, back ? [[0, y], [out, y, 0.02], [out, y + h * 0.65, 0.025], [back, y + h * 0.65], [back, y + h, 0.012], [0, y + h]] : [[0, y], [out, y, 0.02], [out, y + h, 0.025], [0, y + h]], c, 0, 0, 0, o);
 /** Cap that lies on top of a wall or parapet of thickness t (the path is its outer face). */
 export const coping = (k, path, c = TONE.coral, { y, t = 0.3, h = 0.14, over = 0.07, r = 0.05, n = 1, ...o }) =>
   k.mould(path, [[-t - over, y], [over, y, 0.015], [over, y + h, r, n], [-t - over, y + h, r, n]], c, 0, 0, 0, { shut: true, ...o });

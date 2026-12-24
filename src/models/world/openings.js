@@ -93,7 +93,7 @@ export function awning(k, { x, y, w = 3, out = 0.9, drop = 0.42, c1 = TONE.coral
   for (const s of [-1, 1]) { // closed cheeks
     k.begin(0, y, 0, null, mix(c1, 0x000000, 0.18), 1, 0);
     const v = [[x + (s * w) / 2, 0, 0.02], [x + (s * w) / 2, -drop, 0.02 + out], [x + (s * w) / 2, -drop, 0.02]].map((p) => k.vert(...p, s, 0, 0));
-    if (s > 0) k.tri(v[0], v[2], v[1]); else k.tri(v[0], v[1], v[2]);
+    if (s > 0) k.tri(v[0], v[1], v[2]); else k.tri(v[0], v[2], v[1]);
   }
   for (let i = 0; i < ribs; i++) k.tube([[x - w / 2 + 0.15 + (i * (w - 0.3)) / Math.max(1, ribs - 1), y - drop - 0.32, 0.02], [x - w / 2 + 0.15 + (i * (w - 0.3)) / Math.max(1, ribs - 1), y - drop - 0.03, out]], 0.022, TONE.iron, 0, 0, 0, { sides: 5 });
 }

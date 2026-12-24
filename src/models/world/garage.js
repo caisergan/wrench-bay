@@ -1,0 +1,21 @@
+// The garage lot built with the world kit: one group of its own, so it costs a fixed handful of draw calls (solid,
+// detail, glow, painted floor, drawn faces) however much is on it. environment.js adds it to the static world.
+import * as THREE from 'three';
+import { glowMat } from '../voxel.js';
+import { Sculpt } from './sculpt.js';
+import { undersides } from './shade.js';
+import { SignSheet } from './signs.js';
+import { buildHall } from './garage-hall.js';
+import { hallFloor } from './garage-floor.js';
+import { wallClock } from './clock.js';
+
+export function buildGarage() {
+  const group = new THREE.Group();
+  const k = new Sculpt({ shades: [undersides()] }), n = new Sculpt({ shades: [undersides()] }), g = new Sculpt(), sheet = new SignSheet(1024, 1024);
+  buildHall({ k, n, g, sheet });
+  group.add(hallFloor());
+  k.build(group); n.build(group, undefined, { cast: false }); g.build(group, glowMat, { cast: false, receive: false });
+  sheet.build(group);
+  const clock = wallClock(group);
+  return { group, update: clock.update };
+}

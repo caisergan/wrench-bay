@@ -11,6 +11,7 @@ import * as F from './fittings.js';
 import * as P from './plants.js';
 import * as S from './stuff.js';
 import { groundMat, GROUND_KINDS } from './ground.js';
+import { buildGarage } from './garage.js';
 
 const board = (fn) => () => {
   const group = new THREE.Group(), k = new Sculpt({ shades: [ground(), undersides()] }), g = new Sculpt();
@@ -18,7 +19,9 @@ const board = (fn) => () => {
   k.build(group, softMat, { still: false }); g.build(group, glowMat, { cast: false, receive: false, still: false });
   return group;
 };
+/** Finished pieces of the world, built exactly as the game builds them. */
 export const BOARDS = {
+  garage: () => buildGarage().group,
   'kit-walls': board((k) => {
     const H = 2.6, all = [(o) => W.plasterWall(k, { ...o, c: TONE.plaster }), (o) => W.brickWall(k, o), (o) => W.ribbedWall(k, o), (o) => W.boardWall(k, { ...o, c: 0x6fa8a0 }), (o) => W.battenWall(k, o), (o) => W.tileWall(k, o)];
     all.forEach((f, i) => k.at((i % 3) * 3.3 - 3.3, 0, i < 3 ? -1.8 : 1.8, 0, () => {
