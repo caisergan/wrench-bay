@@ -25,7 +25,7 @@ export class Town {
     this.water = new THREE.Vector2(0, 0);                    // how wet, seconds since it got wet
     this.paint = new THREE.Color(); this.sweep = NOWHERE;     // new paint in front of this z
     this.stripe = new THREE.Color(); this.striped = 0;
-    this.deep = s.restore ? 1 : 0;                           // polished paint of a classic is deeper
+    this.deep = s.deep ?? (s.restore ? 1 : 0);               // polished paint of a classic or a club car is deeper
     this.gloss = new THREE.Vector4(0.5, 0.5, 0.5, 0.5);
     this.foam = new THREE.Vector4(0, 0, 0, 0);               // amount, rinsing 0/1, tri-colour 0/1, slide
   }
@@ -181,7 +181,8 @@ const FRAG_COLOR = /* glsl */`
 			S.x *= 1.0 - 0.95 * d; S.y *= 1.0 - 0.65 * d;
 		} else if (g > 0.01) {
 			shine += 2.0 * g;
-			diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 1.3, (0.3 + 0.55 * uDeep) * g * S.w);     // deeper colour; a classic's many coats (uDeep) keep theirs under the reflections
+			if (uDeep > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 1.3)) * 1.05, 2.0 * g * S.w);      // a club car: richer, never darker
+			else diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 1.3, (0.3 + 0.55 * uDeep) * g * S.w);     // deeper colour; a classic's many coats (uDeep) keep theirs under the reflections
 		}
 	}
 
@@ -265,10 +266,15 @@ const FRAG_ENV = /* glsl */`
 	{
 		vec3 V = normalize(vViewPosition);
 		float nv = clamp(dot(normal, V), 0.0, 1.0);
-		vec3 sky = carSky(inverseTransformDirection(reflect(-V, normal), viewMatrix));
+		vec3 R = inverseTransformDirection(reflect(-V, normal), viewMatrix), sky = carSky(R);
 		float f = 1.0 - nv; f = f * f * f;
 		float gain = S.x * (0.038 + 0.42 * f) + shine * S.x * (0.13 + 0.50 * f);
-		outgoingLight = outgoingLight * (1.0 - 0.10 * S.x) + sky * gain;
+		vec3 coat = sky * gain;
+		if (uDeep > 1.5) {      // club lacquer: no veil over dark paint, but crisp light boxes and a bright line where the horizon runs along the body
+			float line = smoothstep(-0.03, 0.02, R.y) * (1.0 - smoothstep(0.05, 0.20, R.y));
+			coat = sky * S.x * (0.038 + 0.42 * f + shine * (0.022 + 0.38 * f)) + shine * S.x * (0.42 * max(sky - vec3(1.0), vec3(0.0)) + vec3(0.20, 0.19, 0.17) * line);
+		}
+		outgoingLight = outgoingLight * (1.0 - 0.10 * S.x) + coat;
 		outgoingLight = mix(outgoingLight, min(sky, vec3(1.7)) * (diffuseColor.rgb * 0.85 + 0.12), min(1.0, S.y * (1.0 + 0.2 * shine)));
 		outgoingLight = mix(outgoingLight, diffuseColor.rgb, S.z);
 	}

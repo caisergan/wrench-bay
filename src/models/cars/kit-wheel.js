@@ -102,6 +102,36 @@ const RIMS = {
     cap(k, r, h, 0.14, 1.08, 0xd9dee2, 'chrome');
   },
 };
+// the club's wheels
+/** A spoke that leans: from (radius r0, angle a0, half width w0) to (r1, a1, w1), all in parts of r. */
+function arm(k, r, h, a0, r0, w0, a1, r1, w1, { x0 = 0.7, x1 = 0.9, back = 0.2, col = HUB, side = HUB_D } = {}) {
+  const at = (a, rr, ww, x) => { const c = Math.cos(a), s = Math.sin(a); return [h * x, c * r * rr - s * r * ww, s * r * rr + c * r * ww]; };
+  const A = at(a0, r0, -w0, x0), B = at(a0, r0, w0, x0), C = at(a1, r1, w1, x1), D = at(a1, r1, -w1, x1);
+  k.quad(D, C, B, A, col);
+  k.quad(at(a0, r0, -w0, back), at(a1, r1, -w1, back), D, A, side); k.quad(at(a1, r1, w1, back), at(a0, r0, w0, back), B, C, side);
+}
+const turns = (n, fn) => { for (let i = 0; i < n; i++) fn(i / n * Math.PI * 2, i); };
+Object.assign(RIMS, {
+  // five forged spokes that split into a Y, a coloured brake behind them
+  forged(k, r, h) {
+    dish(k, r, h, 0x14171b, 0.1);
+    turns(5, (a) => { arm(k, r, h, a, 0.1, 0.075, a, 0.36, 0.07, { x0: 0.62, x1: 0.78 }); for (const d of [-1, 1]) arm(k, r, h, a + d * 0.06, 0.33, 0.04, a + d * 0.3, 0.63, 0.036, { x0: 0.76, x1: 0.93 }); });
+    cap(k, r, h, 0.13, 0.74, HUB_DD, 'satin');
+  },
+  // a polished disc with a ring of slots round a big cap
+  turbine(k, r, h) {
+    dish(k, r, h, 0x1d2126, 0.3);
+    k.with({ surf: 'chrome' }, () => { turns(14, (a) => arm(k, r, h, a, 0.36, 0.055, a + 0.1, 0.62, 0.085, { x0: 0.8, x1: 0.9, back: 0.35 })); k.lathe([[r * 0.38, h * 0.76], [r * 0.3, h * 0.92]], HUB, 0, 0, 0, 'x', SEG); });
+    cap(k, r, h, 0.3, 0.98, 0xe6eaee, 'chrome'); cap(k, r, h, 0.13, 1.03, HUB_D, 'satin');
+  },
+  // seven broad polished spokes with dark flanks
+  grand(k, r, h) {
+    dish(k, r, h, 0x14171b, 0.1);
+    k.with({ surf: 'chrome' }, () => turns(7, (a) => arm(k, r, h, a, 0.12, 0.05, a, 0.635, 0.105, { x0: 0.8, x1: 0.94, side: 0x2a2e34 })));
+    cap(k, r, h, 0.2, 0.92, 0xe6eaee, 'chrome');
+  },
+});
+const DEEP = new Set(['twin', 'five', 'wire', 'forged', 'turbine', 'grand']);      // rims with a barrel to look into
 function dish(k, r, h, col, x) {   // the dark bottom of the rim with the brake disc in it
   k.lathe([[r * 0.6, h * x], [r * 0.46, h * x]], col, 0, 0, 0, 'x', SEG);
   k.with({ surf: 'satin' }, () => k.lathe([[r * 0.46, h * (x + 0.05)], [0, h * (x + 0.05)]], 0x8b929a, 0, 0, 0, 'x', 10));
@@ -110,7 +140,7 @@ function cap(k, r, h, rr, x, col, surf) {
   k.with({ surf }, () => k.lathe([[r * rr, h * (x - 0.3)], [r * rr * 0.85, h * x], [0, h * x]], col, 0, 0, 0, 'x', 8));
 }
 function rim(k, r, w, style) {
-  const h = w / 2, x = style === 'twin' || style === 'five' || style === 'wire' ? 0.12 : 0.86;
+  const h = w / 2, x = DEEP.has(style) ? 0.12 : 0.86;
   // the lip and the barrel behind it
   k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.665, h * 0.95], [r * 0.6, h * 0.99]], HUB, 0, 0, 0, 'x', SEG));
   if (x < 0.5) k.with({ surf: 'satin' }, () => k.lathe([[r * 0.6, h * 0.99], [r * 0.6, h * x]], HUB_D, 0, 0, 0, 'x', SEG));

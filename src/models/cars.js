@@ -18,6 +18,7 @@ import pickup from './cars/types/pickup.js';
 import rally from './cars/types/rally.js';
 import roadster from './cars/types/roadster.js';
 import sedan from './cars/types/sedan.js';
+import supercar from './cars/types/supercar.js';
 import surfvan from './cars/types/surfvan.js';
 import suv from './cars/types/suv.js';
 import van from './cars/types/van.js';
@@ -27,7 +28,8 @@ import { SERVICE } from './cars/types/service.js';
 
 /** The types that have a new model. */
 const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch, suv, muscle, rally, camper, roadster,
-  bubble, surfvan, woody, finback, gt, hotrod };
+  bubble, surfvan, woody, finback, gt, hotrod,
+  supercar };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 
