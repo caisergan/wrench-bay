@@ -20,7 +20,7 @@
 .tt-car img { display: block; width: 100%; height: auto; }
 .tagline { margin: 0 0 16px; max-width: 300px; font-size: 18px; line-height: 1.22; text-wrap: balance; }
 .title .play { max-width: 300px; }
-.title .play > span { min-height: 62px; font-size: 30px; letter-spacing: .04em; }
+.title .play > span { padding-bottom: 1px; min-height: 62px; font-size: 30px; letter-spacing: .04em; }
 #ui .title .play svg.ico { width: 30px; height: 30px; }
 .title .play { animation: ttAsk 1.8s 1.2s ease-in-out infinite; }
 .how { margin: 14px 0 0; max-width: 330px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--k-ink-2); text-wrap: balance; }
