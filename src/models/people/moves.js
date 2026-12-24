@@ -63,7 +63,7 @@ export const MOVES = {
   pointWay: once('pointWay', 'this way please; opts.yaw (to the left) or opts.at'),
   pointAt: once('pointAt', 'look there: opts.at = world point, or opts.yaw and pitch', { walk: true }),
   lookCloser: once('lookCloser', 'a thoughtful look at opts.height; opts.up: from below', { height: [0.25, 0.4, 1.0] }),
-  highFive: once('highFive', 'two people 0.68 m apart, face to face, same moment'),
+  highFive: once('highFive', 'two people at the same moment, face to face, each 0.62 m ahead and 0.4 m to the right of the other'),
   tired: once('tired', 'end of a long shift'),
   cast: once('cast', 'throws the line out, over fishWait'),
   cheer: once('cheer', 'jump with both arms up'),

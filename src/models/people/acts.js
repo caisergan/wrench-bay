@@ -90,7 +90,9 @@ export const SIT = { down: 0.6, up: 0.55, hips: 0.505, feet: 0.13, stand: 0.38 }
  * ahead of the root the person stood or will stand (the feet stay there on the floor while the root goes back to the seat).
  */
 export function sitPose(r, k, t, idle) {
-  const p = r.p, P = r.pose, m = (c, v, w) => { P[c] += (v - P[c]) * w; };
+  const p = r.p, P = r.pose;
+  if (k >= 1) { seated(r, P, p, t, idle); return; }
+  const m = (c, v, w) => { P[c] += (v - P[c]) * w; };
   const drop = SIT.hips - 0.02 - p.shin * 0.97 - p.ankle, full = ramp(k, 0.72, 1), sw = Math.sin(t * 1.7) * 0.03 * full, sw2 = Math.sin(t * 1.7 + 2.4) * 0.03 * full;
   const go = ramp(k, 0, 0.86), fall = ramp(k, 0.08, 0.94), bow = ramp(k, 0.04, 0.5) * (1 - ramp(k, 0.6, 1)), all = ramp(k, 0, 0.42);
   const z0 = P[CH.rootZ];
@@ -107,6 +109,18 @@ export function sitPose(r, k, t, idle) {
     const lap = ramp(k, 0.7, 1), on = ramp(k, 0.12, 0.4) * idle, ky = lerp(P[CH.hipY] + p.hipY + 0.09, p.t(0.62), lap), kz = lerp(P[CH.hipZ] + 0.2, 0.27 - z0, lap);
     r.reachR.to(on, lerp(-0.13, -0.1, lap), ky, kz, 1, 0, -0.25, 0.25, -0.1, 1, -0.8, -0.3, -0.5);
     r.reachL.to(on, lerp(0.13, 0.1, lap), ky, kz, -1, 0, -0.25, -0.25, -0.1, 1, 0.8, -0.3, -0.5);
+  }
+}
+/** Settled on the seat (the end of sitPose, without its way there): this is where people are nearly all the time. */
+function seated(r, P, p, t, idle) {
+  const sw = Math.sin(t * 1.7) * 0.03, sw2 = Math.sin(t * 1.7 + 2.4) * 0.03, fz = SIT.feet + p.thigh + 0.035, y = Math.max(0, SIT.hips - 0.02 - p.shin * 0.97 - p.ankle);
+  P[CH.hipY] = SIT.hips - p.hipY; P[CH.hipZ] = SIT.feet; P[CH.hipX] = 0; P[CH.hipRx] = -0.12; P[CH.hipRy] = 0; P[CH.hipRz] = 0;
+  P[CH.spRx] = 0.1; P[CH.spRy] = 0.05 * Math.sin(t * 0.6); P[CH.spRz] = 0; P[CH.headRx] = -0.03;
+  P[CH.fLz] = fz + sw; P[CH.fRz] = fz + sw2; P[CH.fLy] = y + Math.abs(sw) * 0.3; P[CH.fRy] = y + Math.abs(sw2) * 0.3; P[CH.fLpitch] = 0.12 - sw * 3; P[CH.fRpitch] = 0.12 - sw2 * 3;
+  P[CH.fLx] = P[CH.fRx] = 0.012; P[CH.fLyaw] = P[CH.fRyaw] = 0.14;
+  if (idle > 0.01) {
+    r.reachR.to(idle, -0.1, p.t(0.62), 0.27, 1, 0, -0.25, 0.25, -0.1, 1, -0.8, -0.3, -0.5);
+    r.reachL.to(idle, 0.1, p.t(0.62), 0.27, -1, 0, -0.25, -0.25, -0.1, 1, 0.8, -0.3, -0.5);
   }
 }
 /** Impatient: fists on the hips. */

@@ -130,7 +130,7 @@ export const SOCIAL = {
   fishShow(r, T, c) {
     const p = r.p, b = Math.abs(Math.sin(T * 4.2)), s = Math.sin(T * 2.1);
     r.reachR.to(1, -0.27, p.t(0.7), 0.17, -0.08, 1, 0.12, 0.6, 0, 0.8, -1, -0.5, -0.3);
-    r.reachL.to(1, 0.42, p.t(1.21) + 0.02 * b, 0.17, -0.3, 0.6, -0.4, 0.2, 1, 0.2, 1, -0.3, -0.1);
+    r.reachL.to(1, 0.47, p.t(1.13) + 0.02 * b, 0.22, -0.3, 0.6, -0.4, 0.2, 1, 0.2, 1, -0.3, -0.1);
     level(0.02); low(CH.hipY, -0.02 + 0.018 * b); low(CH.hipX, 0.02 * s); low(CH.hipRz, 0.03 * s);
     mix(CH.spRx, -0.09); mix(CH.spRy, 0.1); mix(CH.spRz, -0.05 - 0.02 * s); mix(CH.headRx, -0.12); mix(CH.headRy, 0.38 * pulse((T / 3) % 1, 0.1, 0.2, 0.5, 0.65)); mix(CH.headRz, -0.08);
     r.feel = 1;

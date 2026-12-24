@@ -67,6 +67,7 @@ export function gait(P, w, ph, v, leg, turn, carry, heavy = 0, happy = 0, angry 
   mix(CH.aLbend, be - be2 * c); mix(CH.aRbend, be + be2 * c);
   mix(CH.aLout, lerp(0.12, 0.2, run)); mix(CH.aRout, lerp(0.12, 0.2, run));
   mix(CH.aLtwist, lerp(0.25, 0.32, run)); mix(CH.aRtwist, lerp(0.25, 0.32, run));
+  if (heavy < 0.01 && happy < 0.01 && angry < 0.01) return;
   const up = w * walk, add = (ch, val) => { P[ch] += val * up; };
   if (heavy > 0.01) {                       // leaning back against the load, wide short steps, the body rolls from leg to leg
     add(CH.hipRx, -0.1 * heavy); add(CH.spRx, -0.1 * heavy); add(CH.headRx, 0.1 * heavy); add(CH.fLx, 0.03 * heavy); add(CH.fRx, 0.03 * heavy); add(CH.fLyaw, 0.16 * heavy); add(CH.fRyaw, 0.16 * heavy);

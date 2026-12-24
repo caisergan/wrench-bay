@@ -82,8 +82,8 @@ export function createCharacter(look = {}, opts = {}) {
   let sprayHex = 0xcccccc, golden = 0;
   const hexOf = (kind, hex) => (kind === 'gun' ? sprayHex : kind === 'wrench' ? hex || golden : hex);
   function tool(side, kind, hex = 0) {
-    for (const t of tools) if (t.kind === kind && t.side === side) { if (t.hex !== hex) { t.hex = hex; t.mesh.geometry = toolGeometry(kind, hexOf(kind, hex)); } return t; }
-    const mesh = toolMesh(kind, hexOf(kind, hex)), t = { side, kind, hex, mesh, show: 0, now: 0 };
+    for (let i = 0; i < tools.length; i++) { const t = tools[i]; if (t.kind !== kind || t.side !== side) continue; if (t.hex !== hex) { t.hex = hex; t.mesh.geometry = toolGeometry(kind, hexOf(kind, hex)); } return t; }
+    const mesh = toolMesh(kind, hexOf(kind, hex)), t = { side, kind, hex, mesh, show: 0, now: 0, size: -1 };
     if (kind === 'food') { mesh.quaternion.copy(FOOD_Q); mesh.position.copy(FOOD_P); }
     mesh.visible = false;
     (side === 'W' ? root : side === 'L' ? sockets.handL : sockets.handR).add(mesh);
@@ -166,15 +166,17 @@ export function createCharacter(look = {}, opts = {}) {
     if (top && top.name === name) { top.on = true; top.o = o; return; }
     if (layers.length > 3) { rig.bridge(0.2); while (layers.length > 1) spare.push(layers.shift()); }        // somebody plays the piano on it
     let T = 0; for (const l of layers) if (l.name === name) T = l.T;
-    const l = spare.pop() || { name: '', w: 0, T: 0, o: NO, on: true, h: null, eff: 0, feel: 0, props: NONE, place: { x: 0, y: 0, z: 0, turn: 0 } };
-    l.name = name; l.w = 0; l.T = T; l.o = o; l.on = true; l.h = null; l.props = PROPS[name] || NONE;
+    const l = spare.pop() || { name: '', w: 0, T: 0, o: NO, on: true, h: null, eff: 0, feel: 0, props: NONE, fn: null, slow: 0, placed: false, place: { x: 0, y: 0, z: 0, turn: 0 } };
+    l.name = name; l.w = 0; l.T = T; l.o = o; l.on = true; l.h = null; l.props = PROPS[name] || NONE; l.fn = ACTS[name]; l.slow = SLOW[name] || 0; l.placed = l.props.length > 0 && l.props[0][0] === 'W';
     layers.push(l);
   }
   function stepLayers(dt) {
     let busy = 0;
+    if (!layers.length) return 0;
+    if (layers.length === 1 && layers[0].on && layers[0].w >= 1 && layers[0].h === null && !Number.isFinite(layers[0].o.height)) { layers[0].T += dt; return 1; }      // the usual case
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i], top = i === layers.length - 1;
-      if (l.on && top) l.w = Math.min(1, l.w + dt / (SLOW[l.name] || 0.26)); else if (!l.on) l.w = Math.max(0, l.w - dt / (SLOW[l.name] ? 0.42 : 0.24));
+      if (l.on && top) { if (l.w < 1) l.w = Math.min(1, l.w + dt / (l.slow || 0.26)); } else if (!l.on) l.w = Math.max(0, l.w - dt / (l.slow ? 0.42 : 0.24));
       l.T += dt;
       const h = Number.isFinite(l.o.height) ? l.o.height : null;
       l.h = h === null ? null : l.h === null ? h : l.h + (h - l.h) * damp(9, dt);
@@ -189,8 +191,9 @@ export function createCharacter(look = {}, opts = {}) {
   function act(l, q) {
     rig.pose = q; rig.feel = 0; ctx.h = l.h; ctx.o = l.o;
     begin(q, ctx.legs, p);
-    ACTS[l.name](rig, l.T, ctx);
-    l.feel = rig.feel; Object.assign(l.place, rig.place);
+    l.fn(rig, l.T, ctx);
+    l.feel = rig.feel;
+    if (l.placed) { const a = l.place, b = rig.place; a.x = b.x; a.y = b.y; a.z = b.z; a.turn = b.turn; }
   }
   /** All visible actions into P, each over the ones before it. */
   function actions() {
@@ -234,18 +237,24 @@ export function createCharacter(look = {}, opts = {}) {
   }
   /** Tools grow into the hand and out of it with their action. */
   function props() {
-    for (const t of tools) t.show = 0;
-    for (const l of layers) {
-      if (l.o.prop === false) continue;
-      for (const [sd, kind, hex] of l.o.prop === 'goldWrench' ? GOLD_WRENCH : l.props) {
-        if (l.eff < 0.02) continue;
-        const t = tool(sd, kind, hex);
+    const nt = tools.length;
+    for (let i = 0; i < nt; i++) tools[i].show = 0;
+    for (let i = 0; i < layers.length; i++) {
+      const l = layers[i];
+      if (l.o.prop === false || l.eff < 0.02) continue;
+      const list = l.o.prop === 'goldWrench' ? GOLD_WRENCH : l.props;
+      for (let j = 0; j < list.length; j++) {
+        const kind = list[j][1], t = tool(list[j][0], kind, list[j][2] || 0);
         t.show += l.eff;
-        if (sd === 'W') { t.mesh.position.set(l.place.x, l.place.y, l.place.z); t.mesh.rotation.z = l.place.turn; }
+        if (l.placed) { t.mesh.position.set(l.place.x, l.place.y, l.place.z); t.mesh.rotation.z = l.place.turn; }
         if (kind === 'food') t.now = 1 - 0.1 * (Math.floor(l.T / 2.3 + 0.62) % 6);
       }
     }
-    for (const t of tools) { const k = ramp(t.show, 0.3, 0.62); t.mesh.visible = k > 0.02; if (t.mesh.visible) t.mesh.scale.setScalar(k * (t.now || 1)); }
+    for (let i = 0; i < tools.length; i++) {
+      const t = tools[i], k = ramp(t.show, 0.3, 0.62) * (t.now || 1);
+      if (k === t.size) continue;
+      t.size = k; t.mesh.visible = k > 0.02; if (k > 0.02) t.mesh.scale.setScalar(k);
+    }
   }
 
   // ---- one frame
@@ -259,7 +268,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (Number.isFinite(mps)) want01 = Math.max(0, mps);
     else if (s >= 0.98 && dt > 0 && px === px) { const m = Math.hypot(gx - px, gz - pz) / dt; if (m > want01 && m < want01 * 2.4) want01 = m; }
     // sitting down and getting up: how far the root went meanwhile, along where we look
-    const ahead = px === px ? (gx - px) * Math.sin(yawNow) + (gz - pz) * Math.cos(yawNow) : 0;
+    const ahead = (sitOn && sit < 1 || away > 0 || sit > 0) && px === px ? (gx - px) * Math.sin(yawNow) + (gz - pz) * Math.cos(yawNow) : 0;
     if (Math.abs(ahead) > 0.6) away = 0;                                                     // put somewhere else
     else if (sitOn && sit < 1) away = clamp(away - ahead, 0, 0.6);
     else if (!sitOn && away > 0) { const go = Math.max(0, ahead) * (sit > 0 ? 1 : 0.5); away = Math.max(0, away - go); if (sit === 0) want01 *= 0.5; }
@@ -287,7 +296,7 @@ export function createCharacter(look = {}, opts = {}) {
 
     // which action is on (one at a time; the others fade)
     if (armProxy.rotation.x !== 0) { poke = clamp(armProxy.rotation.x / -1.15, 0, 1); armProxy.rotation.set(0, 0, 0); } else if (dt > 0) poke = 0;
-    want(named ?? (sprayOn ? 'spray' : polishOn ? 'polish' : workOn ? 'wrench' : waveOn ? 'wave' : eatOn ? 'eat' : null), named ? namedO : NO);
+    if (named || layers.length || sprayOn || polishOn || workOn || waveOn || eatOn) want(named ?? (sprayOn ? 'spray' : polishOn ? 'polish' : workOn ? 'wrench' : waveOn ? 'wave' : eatOn ? 'eat' : null), named ? namedO : NO);
     let busy = stepLayers(dt);
     const pw = smooth(poke); if (pw > busy) busy = pw;
 
@@ -305,7 +314,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (heavy > 0.001) { const k = heavy * still; P[CH.hipRx] -= 0.09 * k; P[CH.spRx] -= 0.09 * k; P[CH.hipZ] += 0.03 * k; P[CH.hipY] -= 0.022 * k; P[CH.headRx] += 0.1 * k; P[CH.fLx] += 0.03 * k; P[CH.fRx] += 0.03 * k; }
     ctx.legs = still * (1 - turn); ctx.free = 1 - carry; ctx.sit = sit > 0.5;
     actions();
-    for (const l of layers) feelGoal += l.feel * l.eff;
+    for (let i = 0; i < layers.length; i++) feelGoal += layers[i].feel * layers[i].eff;
     if (pw > 0.001) { Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.pose = Q; ctx.h = null; ctx.o = NO; begin(Q, ctx.legs, p); ACTS[pokeAct](rig, t, ctx); blend(P, rl, rr, Q, rig.reachL, rig.reachR, pw, ctx.legs); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     if (shot) oneShot(dt);
     dress(dt, ctx.legs);
@@ -315,7 +324,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (happy > 0.01) P[CH.headRx] -= 0.06 * happy;
 
     // the stack rides on the body: a little bounce and sway, hands always under it; one-shots take it along
-    if (dt > 0) { _w.copy(rig.load).sub(load); const far = _w.length(), most = 6 * dt; load.addScaledVector(_w, far > most ? most / far : 1); }
+    if (dt > 0 && (shot || load.x || load.y || load.z)) { _w.copy(rig.load).sub(load); const far = _w.length(), most = 6 * dt; load.addScaledVector(_w, far > most ? most / far : 1); }
     if (carry > 0.001) {
       const by = P[CH.hipY] * 0.75 * wG;
       carryAnchor.position.set(P[CH.hipX] * 0.6 * carry + load.x, ANCHOR_Y + (by + P[CH.hop]) * carry + load.y, ANCHOR_Z + load.z);

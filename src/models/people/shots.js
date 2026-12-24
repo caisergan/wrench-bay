@@ -114,11 +114,11 @@ export const CONTACT = {
     const cz = lerp(0.36 * d + 0.16, 0.24, up), cy = p.headC - lerp(0.26 * d, 0.03, up) - 0.2 * k;
     r.reachR.to(1, lerp(-0.12, -0.03, chin), lerp(0.34 + (1 - d) * 0.12, cy, chin), lerp(0.06, cz, chin), lerp(1, 0.6, chin), lerp(0.1, 0.8, chin), 0.2, 0.1, lerp(-0.5, 0.7, chin), lerp(1, 0.1, chin), -1, -0.6, -0.3);
   } },
-  /** Hands together in the air. Two people facing each other, 0.68 m apart, both play it at the same moment. */
+  /** Hands together in the air, beside the faces. The other one stands 0.62 m ahead and 0.4 m to the right, looks this way and plays it at the same moment. */
   highFive: { dur: 1.0, in: 0.17, out: 0.24, touch: 0.34, fn(r, t, c) {
-    const p = r.p, k = ramp(t, 0.2, 0.34), wind = ramp(t, 0, 0.2), b = pulse(t, 0.34, 0.42, 0.55, 0.8), y = lerp(p.t(1.12), 1.2, wind);
-    r.reachR.to(1, lerp(-0.2, -0.01, k) - 0.03 * b, y, lerp(0.14, 0.34, k) - 0.06 * b, 1, 0.1, 0, 0, 1, 0.12, -1, -0.5, -0.1);
-    low(CH.hipY, 0.012 * k); low(CH.fRpitch, 0.4 * k * (1 - b)); low(CH.hipZ, 0.04 * k); mix(CH.spRx, 0.04 + 0.06 * k); mix(CH.spRy, 0.24 * k - 0.12 * (1 - k)); mix(CH.headRx, -0.14); mix(CH.headRy, 0);
+    const p = r.p, k = ramp(t, 0.2, 0.34), wind = ramp(t, 0, 0.2), b = pulse(t, 0.34, 0.42, 0.55, 0.8), y = lerp(p.t(1.08), 1.24, wind);
+    r.reachR.to(1, lerp(-0.3, -0.2, k) - 0.03 * b, y, lerp(0.1, 0.31, k) - 0.06 * b, 1, 0.1, 0, 0, 1, 0.12, -1, -0.5, -0.1);
+    low(CH.hipY, 0.012 * k); low(CH.fRpitch, 0.4 * k * (1 - b)); low(CH.hipZ, 0.04 * k); mix(CH.spRx, 0.04 + 0.06 * k); mix(CH.spRy, 0.1 * k - 0.16 * (1 - k)); mix(CH.headRx, -0.14); mix(CH.headRy, -0.3);
     r.feel = 1;
   } },
   /** Goodbye: a big wave, a nod with it. */
