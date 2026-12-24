@@ -104,3 +104,15 @@ export function onlyWorld() {
 }
 /** Same views of one place at several levels: jump() first, then this in the background; the results land in window.__o. */
 export async function views(prefix, keys, pause = true) { if (pause) freeze(); const o = {}; for (const k of keys) o[k] = (await shot(prefix + '-' + k, HOME[k])).main; return (window.__o = o); }
+/** Sends one car of this type through the wash and takes a picture each time its middle passes one of xs. */
+export async function washRide(type, xs, view = HOME.washc) {
+  const w = window.__game, F = w.world.cars, L = w.world.L ?? w.world.garage?.L, real = F.spawn, out = [];
+  F.spawn = function (o, ...r) { return real.call(this, { ...o, type }, ...r); };
+  const id = w.wash.send({ x: 9 }); F.spawn = real;
+  for (const x of xs) {
+    const t0 = performance.now(); let c;
+    while (!((c = w.wash.list.find((q) => q.id === id)) && c.pos.x >= x)) { if (performance.now() - t0 > 40000) return (window.__o = [...out, 'timeout at ' + x + ' ' + JSON.stringify(w.wash.state())]); await new Promise((ok) => setTimeout(ok, 16)); }
+    await shot(`wash-${type}-${x}`, view, 640, 480, 1.5); out.push([x, +c.pos.x.toFixed(2)]);
+  }
+  return (window.__o = out);
+}
