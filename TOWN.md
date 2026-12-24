@@ -64,6 +64,9 @@ town (the old 3x reset, now earned).
 ## 2. Progression
 Fame levels (section 4.2) and cash gate things together. Prices are base prices (x `shopMult()` like the rest).
 
+**Opening soon (2026-12-24)**: `vip`, `junkyard`, `diner`, `showroom`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
+their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, garage complete, fame 20.
+
 | When | New goal | What changes for the player |
 |---|---|---|
 | Garage unlock 7 (valet) + a mechanic | **Town opens** (free) | Barriers lift, camera follows you out, map button, fame badge. Arrow points at the tow shed. |
@@ -139,6 +142,12 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
   pads, next `VISIBLE_PADS` shown, exactly like the garage.
 - The HUD top card: garage progress until 13/13, then town progress (`townProgress()`: owned levels / all levels,
   plus the cheapest next goal).
+
+- **Opening soon** (`PROPERTIES[id].soon: true`, `isSoon(id)`): a place without gameplay is not sold. Its plot has no pad and no tag, only an "OPENING SOON"
+  sign (`game/soon-sign.js`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
+  manager, missions and Fame-panel rows stay away. A save that owns one keeps it ("Yours, opening soon"). **To open a place**: register its system or
+  facility and delete the flag; everything comes back by itself. Dev builds warn in the console when flag and code disagree (`registry.js auditPlaces`),
+  `tools/gameplay-check` fails. Ask `placeWorks(id)`, never `owns(id)`, before you offer something that needs a place (missions, managers, town events).
 
 ### 4.4 Player vehicles and parking
 - A vehicle the player owns (tow truck; later a project car that runs) has an enter ring at its door when parked.
@@ -287,6 +296,8 @@ at the tow shed so your dispatcher can use it").
 - Effects (`LOUNGE.tiers`): patience multiplier (stacks with the coffee cart), a **tip** (share of the bill) that
   lands on the tip tray at reception when the customer leaves happy, and vending coins after `vendingAfter` s of
   sitting. Both are piles the player collects by walking past.
+  Built: patience and tips. A customer whose car was done in time leaves the tip on the tray (`LOUNGE.tipTray`) as they walk out past it; somebody who never
+  got into the room before the car was done leaves none. Not built: vending coins, the barista, the arcade, the +1 fame of tier 2 (`FAME.xp.loungeT3`).
 - Tier 2 "Grand Lounge": espresso bar with a barista, aquarium, arcade cabinet (a waiting owner sometimes plays),
   rug, bigger TV. Higher patience, tips, vending, +1 fame per happy customer.
 
@@ -396,7 +407,14 @@ No fail: a slow or scratched job simply pays less.
 - **Wrench Academy**: pads hire **floor managers** (`MANAGERS`): a manager walks their facility, carries every
   cash pile to one safe (one collection point for the player) and makes that facility count for offline income.
 
+  Built (`game/manager.js`): the manager carries the cash of every **bay** to the safe; tips and wash coins stay the player's to collect. What the safe
+  holds is saved (`state.town.safes`). Offline: the Spray Bay counts half without its manager; the garage counts in full with or without one (as before).
+- Pro Gear as built: Deep shelves = +1 on every shelf and paint tank (`stationMax` hooks; more than 5 parts stand in two columns), Crew training = +10% work and
+  walking for mechanics, painters, valet, prep tech, tow driver and managers (`crewMult()`), Service charm = +3% on every payout, Truck tuning = +6% speed when
+  the player drives, Word of mouth = +15% fame.
+
 ### 4.14 Town events
+(Not built.) An event with `needs` must ask `placeWorks(needs)`.
 Once Main Street is open, every `TOWN_EVENTS.every` s one event the player qualifies for starts: banner, sfx,
 timer chip. Rush hour (garage arrivals x2), VIP convoy, storm (three rescue calls in a row, rain), depot sale.
 
@@ -404,6 +422,8 @@ timer chip. Rush hour (garage arrivals x2), VIP convoy, storm (three rescue call
 Terminal on the east quay with a docked ferry. Needs every property owned, the garage complete, fame 20 and the
 price. Paying: confirm modal (what you keep: gems, collection bonus; what resets), then the player drives or
 walks aboard, the ferry sails, fade, `nextShop()`: new town name, everything x3, town state reset.
+
+As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays at the pier (also after a reload) and asks again, for free.
 
 ### 4.16 Guidance
 - **Pointers** at the screen edge for off-screen targets: active rescue, your parked vehicle when a call waits,
@@ -423,8 +443,10 @@ walks aboard, the ferry sails, fade, `nextShop()`: new town name, everything x3,
 - **Guide arrow** after the town opens: tow shed -> truck -> first call -> drop zone -> "explore" (then only
   when the player sets a map target).
 - First-time hint toasts per system (saved in `state.town.hints`).
-- Daily missions get a town pool once the town is open (3 rescues, 5 resprays, 2 perfect VIPs, collect $X from
-  tills, sell a classic).
+- Daily missions (`core/missions.js`, numbers in `MISSIONS`): five garage ones, and up to three town ones once the town is open (rescues, resprays, washes; perfect
+  VIPs, tills and classics once those places work). Only missions that can be finished are given; one that became impossible is swapped, the others keep
+  their progress. "Buy 2 new things" counts every purchase made with cash (`stats.purchases`). "Earn $X" = 7 minutes of the income measured while playing
+  (`state.income`), at least $500 x shopMult, fixed for the day; offline earnings and gem packs do not count (`addCash(..., { gift: true })`).
 
 ### 4.17 Offline income
 `offlineRate()` adds: wash fee per garage car; paint shop if a painter and the prep tech are hired; VIP club if
@@ -875,7 +897,9 @@ rebuild). Keep one handle and toggle it; do not create one per frame.
 Section 5 names exist with these extras: `ownsAllProperties()`, `fameNeed(L)`, `fameUnlocksAt(level)`,
 `carTier(type)`, `tillCap(id)`, `proLevel(key)`, `classicIds()`, `hasManager(id)`, `buyManager(id)` (fame + cash,
 emits `manager:hired`), `addOfflineSource(fn)` (+ `refreshOffline(true)`) for offline income of a facility.
-`nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`.
+`nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`; null when maxed or opening soon.
+`isSoon(id)`, `placeWorks(id)` (owned and open for business), `ferryPlaces()`, `managerAvailable(id)`, `crewMult()`; `stats.purchases`, `stats.cashWorked`,
+`state.income`, `state.town.safes`. Daily missions: `core/missions.js` (`missions()`, `claimMission(id)`, `purchasesLeft()`, `trackIncome(dt)`).
 `state.town` also has `vehicles {}` and `garageDone`. `repairPayout(types, { tier, vip, speedy, mult })`.
 
 ### 6a.10 Debug helpers (`window.__game`)
