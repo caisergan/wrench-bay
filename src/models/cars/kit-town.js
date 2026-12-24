@@ -8,6 +8,7 @@
 // it (warm), so the program is compiled while the game loads and not when the first dirty car drives in.
 import * as THREE from 'three';
 import { SKY } from './kit-mat.js';
+import { mulberry32 } from '../voxel.js';
 
 /** What a mesh is: the skin, a wheel, the paint damage lying on the skin, masking paper, foam. */
 export const KIND = { skin: 0, wheel: 1, damage: 2, paper: 3, foam: 4 };
@@ -33,6 +34,18 @@ export class Town {
   get wheels() { return this.dirt > 0 || this.water.x > 0 || this.wear > 0; }
 }
 Town.NOWHERE = NOWHERE;
+
+/** 128 x 128 random numbers for noise(): x = a layer, y = the layer above it (the same numbers, shifted), z and w spare. */
+function noiseMap() {
+  const N = 128, rnd = mulberry32(5), a = Float32Array.from({ length: N * N * 3 }, rnd), d = new Uint16Array(N * N * 4), half = THREE.DataUtils.toHalfFloat;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, up = ((y + 17) % N) * N + (x + 37) % N;
+    d.set([half(a[i]), half(a[up]), half(a[N * N + i]), half(a[N * N * 2 + i])], i * 4);
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 
 const lin = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
 export const PAPER = 0xe9dcb8, TAPE = 0x3f86cf;
@@ -73,20 +86,23 @@ uniform vec4 uDims, uBody, uLines, uGloss, uFoam;
 varying vec3 vCar;
 varying vec3 vCarN;
 ${SKY}
+uniform sampler2D uNoise;   // see noiseMap()
 float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float hash1(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);      // so no blot follows the car's axes
+// smooth noise 0..1 in space with one texture read: the texture filter blends x and y, its second channel is the next layer
 float noise(vec3 p) {
-	p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p + 40.0;      // turned, so no blot follows the car's axes
-	vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
-	return mix(mix(mix(hash3(i), hash3(i + e.yxx), f.x), mix(hash3(i + e.xyx), hash3(i + e.yyx), f.x), f.y),
-		mix(mix(hash3(i + e.xxy), hash3(i + e.yxy), f.x), mix(hash3(i + e.xyy), hash3(i + e.yyy), f.x), f.y), f.z);
+	p = TURN * p + 40.0; vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+	vec2 n = texture2D(uNoise, (i.xy + vec2(37.0, 17.0) * i.z + f.xy + 0.5) / 128.0).xy;
+	return mix(n.x, n.y, f.z);
 }
 // 0 in the crease between two bubbles .. 1 on top of one
 float bubbles(vec3 p) {
-	p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p + 40.0;
+	p = TURN * p + 40.0;
 	vec3 i = floor(p - 0.5); float near = 9.0;
 	for (int k = 0; k < 8; k++) {
-		vec3 c = i + vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1), d = c + 0.5 + (vec3(hash3(c), hash3(c + 17.0), hash3(c + 39.0)) - 0.5) * 0.6 - p;
+		vec3 c = i + vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+		vec3 d = c + 0.2 + texture2D(uNoise, (c.xy + vec2(37.0, 17.0) * c.z + 0.5) / 128.0).xzw * 0.6 - p;
 		near = min(near, dot(d, d));
 	}
 	return clamp(1.0 - near * 1.5, 0.0, 1.0);
@@ -183,7 +199,7 @@ const FRAG_COLOR = /* glsl */`
 			float line = 0.74 - 0.05 * D - 0.1 * thrown;
 			float splash = smoothstep(line, line + 0.05, noise(vCar * 15.0 + 7.0) * 0.8 + r2 * 0.2) * (1.0 - smoothstep(0.02, 0.26, over));
 			mud = max(mud, splash * 0.85 * (1.0 - up)) * (1.0 - 0.75 * up);
-			dust = up * smoothstep(0.3, 1.0, D) * (0.25 + 0.75 * smoothstep(0.25, 0.75, n));
+			dust = up * smoothstep(0.3, 1.0, D) * (0.42 + 0.42 * smoothstep(0.2, 0.8, n));
 			if (glass) {                         // the wipers kept two fans of the windshield clear
 				dust = max(dust * 1.1, 0.42 * smoothstep(0.3, 1.0, D) * n);
 				float arm = uLines.w * 0.98;
@@ -233,6 +249,7 @@ const FRAG_COLOR = /* glsl */`
 `;
 const FRAG_NORMAL = /* glsl */`
 #include <normal_fragment_maps>
+	relief *= 1.0 - 0.75 * smoothstep(0.012, 0.035, length(fwidth(vCar)));      // from afar bubbles and creases are smaller than a pixel: no shimmer
 	{	// bend the normal along the slope of the relief
 		vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
 		float det = dot(px, r1) * faceDirection;
@@ -258,7 +275,7 @@ const lambert = THREE.ShaderLib.lambert;
 const U = { uKind: 0, uDirt: 0, uMask: 0, uWear: 0, uSweep: NOWHERE, uStriped: 0, uWater: null, uPaint: null, uStripe: null, uDims: null, uBody: null, uLines: null, uGloss: null, uFoam: null };
 export const townMat = new THREE.ShaderMaterial({
   name: 'car-town',
-  uniforms: { ...THREE.UniformsUtils.clone(lambert.uniforms), ...Object.fromEntries(Object.entries(U).map(([k, value]) => [k, { value }])) },
+  uniforms: { ...THREE.UniformsUtils.clone(lambert.uniforms), ...Object.fromEntries(Object.entries(U).map(([k, value]) => [k, { value }])), uNoise: { value: noiseMap() } },
   vertexShader: lambert.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_FOAM),
   fragmentShader: lambert.fragmentShader
     .replace('#include <common>', FRAG_HEAD)
