@@ -10,7 +10,7 @@ nowhere, `hasManager('garage')` changes nothing, lounge tips are not built. The 
 | G2 | Rust & Gold Salvage and Bay Classics: buy a wreck, restore it by hand, sell or show it (TOWN.md 4.11) | 1, 2, 3 | the whole way works, **integrated** (4690f28), report `reports/gameplay-2.md`; second session **done**: look, feel, film |
 | G3 | Platinum Club (TOWN.md 4.9), with new models | 1, 3 | **user said yes**; after G2 |
 | G4 | The Greasy Spoon, Pump & Go, Quick-Fit and the lunch run (TOWN.md 4.12) | 1, 3 | **user said yes**; after G3 |
-| G5 | "Only you": special jobs, skill and pastimes for the player, design in `ONLY-YOU.md`, in parts G5a, G5b, G5c | 2, 4, 5 | **user said yes 2026-12-24** ("keyifli bir şekilde"); **G5a done**, integrated (7b760cf). Report `reports/gameplay-5a.md`, TOWN.md 4.18 |
+| G5 | "Only you": special jobs, skill and pastimes for the player, design in `ONLY-YOU.md`, in parts G5a, G5b, G5c | 2, 4, 5 | **user said yes 2026-12-24** ("keyifli bir şekilde"); **G5a done**, integrated (7b760cf). **G5b running** (2026-12-25, brief `briefs/gameplay-5b.md`). Report `reports/gameplay-5a.md`, TOWN.md 4.18 |
 
 Order of the work on `src/game`, one at a time: G1, G5a, G2, `wiring` (asset remake, needs `people2`), G5b, G3, G4, G5c.
 

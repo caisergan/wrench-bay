@@ -1,4 +1,4 @@
-# Lead: how to go on (kept current; last change 2026-12-24)
+# Lead: how to go on (kept current; last change 2026-12-25)
 
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
@@ -8,10 +8,10 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | free | 5217 | G5b, G3, G4, G5c |
-| `mc-agent-world-2971029662677688` | free | 5214 | `world-streets` |
-| `mc-agent-ui-5916746169524296` | free | 5225 | - |
-| `mc-agent-cars2-6750244530198184` | free | 5211 | - |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-5b`** running (brief `gameplay-5b.md`) | 5217 | G3, G4, G4b, G5c |
+| `mc-agent-world-2971029662677688` | **`world-streets`** running (brief `world-streets.md`) | 5214 | - |
+| `mc-agent-ui-5916746169524296` | free, reset to `asset-remake` | 5225 | `world-club` (brief `world-club.md` written): start when `cars-rest` is done |
+| `mc-agent-cars2-6750244530198184` | **`cars-rest`** running (brief `cars-rest.md`) | 5211 | - |
 | `mc-agent-sound-2792774610211050` | free | 5213 | - |
 | `mc-agent-people-2184531450597340` | free | 5219 | - |
 
@@ -26,4 +26,6 @@ Gulls at the quay: `createSeagull` (`src/models/critters.js`) has no caller; bel
 For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/town.js`, else the player walks through both; a car on a quick-fit lift stands at `LIFT_DECK + liftHeight(i)` (`reports/world-main.md`).
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
 
-**2026-12-24: all agents are done and closed, every branch is integrated, nothing is running.** The lead stopped at 58 % of its context (the user's limit is 60). Next to start, all at once in four worktrees: G5b (brief to write from `ONLY-YOU.md` B and A3, A4), `world-streets` (brief to write: streets, terrain, harbour, plants, street life, back row of houses), the club's models (`createVipHall` and friends in `buildings-home.js`, TOWN.md 4.9), small rest of the cars (`setDoor` part open) with a new bake of the menu pictures.
+**2026-12-25: next round started.** At most **3** agents at once now: 6.9 GB of disk free (99 % full), memory tight. After `cars-rest`: `world-club`. After `gameplay-5b`: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps, then `finish`.
+The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).
+The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days.
