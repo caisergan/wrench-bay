@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | `gameplay` G2, second session | 5217 | `wiring`, G5b, G3, G4, G5c |
+| `mc-agent-gameplay-1564524633482209` | `wiring` | 5217 | G5b, G3, G4, G5c |
 | `mc-agent-world-2971029662677688` | `world-home`, second session | 5214 | `world-main`, `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free | 5211 | - |
@@ -21,3 +21,4 @@ Bake the menu pictures (`src/ui/pics/README.md`) after: `cars-classics`, `vehicl
 A usage limit stopped all agents once (07:50 they went on by themselves, nothing was lost): after such a message look at `agents.list` before you act.
 Menu pictures: `cars-classics` is in, not baked yet (do it together with `vehicles`, `cars-club` and `world-home`).
 Next free slot: `world-main` if `world-home` did not start it, then `wiring` as soon as `gameplay` G2 is done (brief to write: movements into the game, boarding for all cars, wash roller line, soon-sign, G5a gestures).
+For `world-main` (from G2's report): keep the gaps between the yard's stands free, the scrap pile out of the spot where the yard man pushes, the red rope out of the cars' way into the showroom.
