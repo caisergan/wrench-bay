@@ -121,7 +121,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
     },
     /** The whole body at this moment, into pose array P (it starts as standing at rest). */
     pose(r, P) {
-      begin(P, 1);
+      begin(P, 1, p);
       const sitK = out ? 1 - ramp(u, 0.08, 0.6) : ramp(u, 0.52, 0.95), duck = out ? pulse(u, 0.0, 0.16, 0.24, 0.62) : pulse(u, 0.3, 0.6, 0.72, 0.98);
       P[CH.headRx] = -0.05; P[CH.hipY] = -0.015;
       if (!out && u < 0.64) {                                               // beside the handle: bent as far as it asks

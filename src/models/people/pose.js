@@ -3,9 +3,9 @@
 import { CH, NCH } from './rig.js';
 import { clamp, lerp, ramp } from './util.js';
 
-let P = null, L = 1;
-/** Start writing into pose array p; legs 0..1: how much of the lower body belongs to the action (0 while walking). */
-export const begin = (p, legs = 1) => { P = p; L = legs; };
+let P = null, L = 1, LEG = 1, TALL = 1, ARM = 1;
+/** Start writing into pose array p; legs 0..1: how much of the lower body belongs to the action (0 while walking); b: proportions of the person (children bend less deep). */
+export const begin = (p, legs = 1, b = null) => { P = p; L = legs; LEG = b ? b.leg : 1; TALL = b ? b.shY / 0.925 : 1; ARM = b ? b.arm : 1; };
 /** Set a channel of the trunk, head or arms. */
 export const mix = (c, v) => { P[c] = v; };
 /** Add to a channel (small life on top of what is there). */
@@ -43,13 +43,14 @@ function at(row, h) {
   return lerp(row[i - 1], row[i], ramp(h, AT[i - 1], AT[i]));
 }
 /** How far ahead of the feet's middle the hands work at height h (metres). */
-export const handsZ = (h) => at(POSTURE.z, h);
+export const handsZ = (h) => at(POSTURE.z, h / TALL) * ARM;
 /** Whole-body posture for work at height h (already in standard-adult metres). */
 export function posture(h, wide = 0.03) {
+  h /= TALL;
   const k = at(POSTURE.kneel, h), t = at(POSTURE.toes, h);
-  low(CH.fRz, -(0.1 + 0.17 * k)); low(CH.fLz, 0.07 + 0.11 * k); low(CH.fRx, wide + 0.02 * k); low(CH.fLx, wide + 0.03 * k); low(CH.fRyaw, lerp(0.4, 0.1, k)); low(CH.fLyaw, 0.12);
+  low(CH.fRz, -(0.1 + 0.17 * k) * LEG); low(CH.fLz, (0.07 + 0.11 * k) * LEG); low(CH.fRx, wide + 0.02 * k); low(CH.fLx, wide + 0.03 * k); low(CH.fRyaw, lerp(0.4, 0.1, k)); low(CH.fLyaw, 0.12);
   low(CH.fRy, 0.014 * k); low(CH.fLy, 0); low(CH.fRpitch, Math.max(1.12 * k, t)); low(CH.fLpitch, t); low(CH.kneeOut, 0.12 * k);
-  low(CH.hipY, at(POSTURE.hipY, h)); low(CH.hipZ, at(POSTURE.hipZ, h)); low(CH.hipRx, at(POSTURE.hipRx, h)); low(CH.hipX, 0); low(CH.hipRy, 0); low(CH.hipRz, 0);
+  low(CH.hipY, at(POSTURE.hipY, h) * LEG); low(CH.hipZ, at(POSTURE.hipZ, h)); low(CH.hipRx, at(POSTURE.hipRx, h)); low(CH.hipX, 0); low(CH.hipRy, 0); low(CH.hipRz, 0);
   mix(CH.spRx, at(POSTURE.spRx, h)); mix(CH.spRy, 0); mix(CH.spRz, 0); mix(CH.headRx, at(POSTURE.headRx, h)); mix(CH.headRy, 0); mix(CH.headRz, 0);
 }
 

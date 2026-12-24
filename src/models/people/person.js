@@ -185,10 +185,10 @@ export function createCharacter(look = {}, opts = {}) {
     for (let i = layers.length - 1; i >= 0; i--) if (!layers[i].on && layers[i].w <= 0) { spare.push(layers[i]); layers.splice(i, 1); }
     return smooth(busy);
   }
-  /** Write action l into pose array p; its hands go into the rig's own pulls. */
-  function act(l, p) {
-    rig.pose = p; rig.feel = 0; ctx.h = l.h; ctx.o = l.o;
-    begin(p, ctx.legs);
+  /** Write action l into pose array q; its hands go into the rig's own pulls. */
+  function act(l, q) {
+    rig.pose = q; rig.feel = 0; ctx.h = l.h; ctx.o = l.o;
+    begin(q, ctx.legs, p);
     ACTS[l.name](rig, l.T, ctx);
     l.feel = rig.feel; Object.assign(l.place, rig.place);
   }
@@ -225,7 +225,7 @@ export function createCharacter(look = {}, opts = {}) {
       const dx = shotO.at.x - group.position.x, dz = shotO.at.z - group.position.z;
       dirBuf.yaw = angDiff(group.rotation.y, Math.atan2(dx, dz)); dirBuf.pitch = Math.atan2(shotO.at.y - group.position.y - p.shY, Math.hypot(dx, dz)); ctx.dir = dirBuf;
     }
-    begin(Q, ctx.legs);
+    begin(Q, ctx.legs, p);
     shot.fn(rig, shotT, ctx);
     blend(P, rl, rr, Q, rig.reachL, rig.reachR, e, ctx.legs);
     rig.reachL.copy(rl); rig.reachR.copy(rr);
@@ -306,7 +306,7 @@ export function createCharacter(look = {}, opts = {}) {
     ctx.legs = still * (1 - turn); ctx.free = 1 - carry; ctx.sit = sit > 0.5;
     actions();
     for (const l of layers) feelGoal += l.feel * l.eff;
-    if (pw > 0.001) { Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.pose = Q; ctx.h = null; ctx.o = NO; begin(Q, ctx.legs); ACTS[pokeAct](rig, t, ctx); blend(P, rl, rr, Q, rig.reachL, rig.reachR, pw, ctx.legs); rig.reachL.copy(rl); rig.reachR.copy(rr); }
+    if (pw > 0.001) { Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.pose = Q; ctx.h = null; ctx.o = NO; begin(Q, ctx.legs, p); ACTS[pokeAct](rig, t, ctx); blend(P, rl, rr, Q, rig.reachL, rig.reachR, pw, ctx.legs); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     if (shot) oneShot(dt);
     dress(dt, ctx.legs);
     P[CH.spRx] += lean[0] * (1 - seated) * (1 - 0.6 * carry); P[CH.hipRx] += lean[0] * 0.4 * (1 - seated); P[CH.spRz] += roll[0]; P[CH.hipRz] += roll[0] * 0.5; P[CH.headRz] -= roll[0] * 0.8;
