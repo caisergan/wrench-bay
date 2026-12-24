@@ -68,6 +68,7 @@ export function createPlayer(ctx) {
   const sway = { x: 0, z: 0, vx: 0, vz: 0 };
   let yaw = Math.PI, carrying = false, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
+  let workingTask = false;
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
@@ -269,9 +270,14 @@ export function createPlayer(ctx) {
   }
 
   function setWorking(on) {
+    // at a car it is the movement of that job (repair.js sets task every frame), else the wrench
+    const T = on && player.task?.on ? player.task : null;
+    if (T) ch.setActivity(T.name, T); else if (workingTask) ch.setActivity(null);
+    if (!on && player.task) player.task.on = false;
+    workingTask = !!T;
     if (on === workingShown) return;
     workingShown = on;
-    ch.setWorking(on);
+    ch.setWorking(on && !T);
   }
 
   function updateFoot(dt) {
@@ -297,6 +303,7 @@ export function createPlayer(ctx) {
     const wl = player.workLift;
     if (run && speed > 0.5) yaw = lerpAngle(yaw, Math.atan2(vel.x, vel.z), damp(16, dt));
     else if (inp.mag > 0) yaw = lerpAngle(yaw, Math.atan2(inp.x, inp.z), damp(16, dt));
+    else if (workingTask) yaw = lerpAngle(yaw, player.task.yaw, damp(10, dt));
     else if (wl && wl.car) yaw = lerpAngle(yaw, Math.atan2(wl.car.pos.x - group.position.x, wl.car.pos.z - group.position.z), damp(8, dt));
     else if (player.face) yaw = lerpAngle(yaw, Math.atan2(player.face.x - group.position.x, player.face.z - group.position.z), damp(9, dt));
     player.face = null;

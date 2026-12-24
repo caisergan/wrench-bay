@@ -8,6 +8,7 @@ import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
 import { popIn } from './tween.js';
 import { getIn, getOut, postOf, DOOR } from './getin.js';
+import { mechanicAt } from './repair.js';
 import { damp, lerpAngle } from './util.js';
 
 /** Is this bay's car something a mechanic can work on right now? */
@@ -178,8 +179,13 @@ export class Mechanic extends Walker {
     this.ch.play('clap');
   }
 
-  /** Work pose on / off (a painter overrides this with setSpraying). */
-  setWorkAnim(on) { if (on !== this.workShown) { this.workShown = on; this.ch.setWorking(on); } }
+  /** Work pose on / off (a painter overrides this with setSpraying). The movement is the one of the job in hand (repair.js). */
+  setWorkAnim(on) {
+    const name = on ? mechanicAt(this, this.workingAt, this.workingAt.car.firstReady(), this.workingAt.timeLeft()) : null;
+    if (!on && this.job) { if (this.job.job && this.state === 'work') this.idleYaw = 0; this.job.job = null; }
+    if (name) this.ch.setActivity(name, this.job.opts); else if (this.workShown) this.ch.setActivity(null);
+    this.workShown = !!name;
+  }
 
   update(dt) {
     if (this.clapT > 0) {

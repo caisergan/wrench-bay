@@ -108,6 +108,7 @@ class PaintCar extends Car {
 // ---------------------------------------------------------------- spray booth (bay)
 // Phases: empty -> snap -> up (masked; deliver + spray) -> cure -> lower (done: doors folding open) -> done -> empty
 class SprayBooth extends Bay {
+  get repairs() { return false; }
   constructor(sys, index, animate) {
     super(sys, index, animate);
     this.lamp = 'idle';
