@@ -116,3 +116,37 @@ export async function washRide(type, xs, view = HOME.washc) {
   }
   return (window.__o = out);
 }
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+export async function until(f, ms = 40000) { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) return false; await wait(40); } return true; }
+/** Walks (or drives) the player to x, z with the arrow keys, like a hand on the stick. */
+export async function go(x, z, tol = 0.3, ms = 15000) {
+  const pl = window.__game.player, K = { ArrowUp: (a, b) => b < -0.35, ArrowDown: (a, b) => b > 0.35, ArrowLeft: (a) => a < -0.35, ArrowRight: (a) => a > 0.35 }, down = {}, t0 = performance.now();
+  const key = (k, on) => { if (!!down[k] !== on) { down[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, code: k, bubbles: true })); } };
+  let ok = false;
+  while (performance.now() - t0 < ms) { const p = (pl.mode === 'foot' ? pl : pl.car ?? pl.vehicle ?? pl).pos, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < tol) { ok = true; break; } for (const k in K) key(k, K[k](dx / l, dz / l)); await wait(25); }
+  for (const k in K) key(k, false);
+  return ok;
+}
+/** A respray from the lane to the finished car by the player's own hands. Writes pictures, returns a log. */
+export async function handPaint(type, color, view, bay = 0) {
+  const g = window.__game, f = g.paint.fac, B = f.bays.active[bay], L = f.L, log = [], t0 = performance.now(), note = (s) => { log.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + s); window.__o = log; }, bx = B.pos?.x ?? -34.6, bz = B.pos?.z ?? -3.4;
+  const id = g.spawnPaintCar({ type, color }); note('car ' + id); let car;
+  if (!(await until(() => (car = f.cars.list.find((c) => c.id === id)) && /wait|queue/i.test(car.mode)))) { note('stuck: ' + car?.mode); return log; }
+  note(car.mode + ' at ' + car.pos.x.toFixed(1)); g.teleport(car.pos.x, car.pos.z + (L.queuePickupOffsetZ ?? -1.55) - 0.6); await go(car.pos.x, car.pos.z - 1.5);
+  note('in car: ' + (await until(() => g.player.mode === 'driving', 12000)));
+  await go(bx + 1.2, 4.2, 0.7); await go(bx, 2.6, 0.5); await go(bx, bz + 1.6, 0.6); note('booth: ' + (await until(() => B.phase === 'up' && g.player.mode === 'foot', 12000)) + ' ' + B.phase);
+  await shot(`hand-${type}-1`, view, 640, 720, 1.5);
+  const T = L.stations[color], cans = car.jobs.length; g.teleport(T.x, T.z + 1.9); await go(T.x, T.z + 1.2, 0.25); note('carrying: ' + (await until(() => (g.player.stack.items ?? g.player.stack.list ?? []).length >= cans || g.player.stack.count >= cans, 12000)));
+  await go(bx - 2.87, bz - 3.4, 0.4); await go(bx - 2.87, bz - 1.95, 0.25); note('loaded: ' + (await until(() => B.cans.filter(Boolean).length >= cans, 12000)));
+  await shot(`hand-${type}-2`, view, 640, 720, 1.5);
+  return handSpray(type, view, bay, log);
+}
+/** Second half of handPaint: round the open door leaf into the booth, spray, cure. */
+export async function handSpray(type, view, bay = 0, log = []) {
+  const g = window.__game, B = g.paint.fac.bays.active[bay], t0 = performance.now(), note = (s) => { log.push('+' + ((performance.now() - t0) / 1000).toFixed(1) + ' ' + s); window.__o = log; }, bx = B.pos?.x ?? -34.6, bz = B.pos?.z ?? -3.4;
+  await go(bx - 3.4, -6.6, 0.3); await go(bx - 3.4, -7.8, 0.3); await go(bx, -7.7, 0.3); await go(bx, bz - 2.25, 0.25); note('spraying: ' + (await until(() => B.lamp === 'spray', 9000)));
+  await wait(1200); await shot(`hand-${type}-3`, view, 640, 720, 1.5);
+  note('cure: ' + (await until(() => B.phase === 'cure', 40000))); await wait(900); await shot(`hand-${type}-4`, view, 640, 720, 1.5);
+  note('done: ' + (await until(() => B.phase !== 'cure', 30000)) + ' ' + B.phase); await wait(1500); await shot(`hand-${type}-5`, view, 640, 720, 1.5);
+  return log;
+}

@@ -226,6 +226,17 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   sprites in one mesh (`world/sprites.js`, `world/effects.js`): one draw call for everything flying, two triangles per bit.
 - `createForSaleSign() -> { group, setState('sale' | 'locked' | 'soon', fame), update(dt) }`: `soon` shows "OPENING SOON" and
   hides the hanging plate.
+- **Home-block buildings** (`src/models/world/`; `buildings-home.js` only passes them on). Buildings stand in WORLD coordinates: `userData.world`,
+  `userData.centre`, `userData.solids` (world boxes); add them at 0, 0, 0. Equipment is built at the origin, front facing +z.
+  - `createTowShed(level 1..3) -> Group` (also `.group`, `.update(dt)`): the bay is `RESCUE.truck.home`; the west side is open, nothing over
+    the bay hangs lower than 2.45 m (the heavy truck is 2.33 m tall). Level 2 hoist, reel, beacons; level 3 dispatch desk and mast.
+  - `createWashArches(tier 1..3) -> { group, setRunning(on), setCars(list), setCarZ(x), setSignal(go), update(dt) }`. An entry of `list` is a
+    number (x), `{ x, h }` (h = roof height) or a car itself (`{ pos: { x }, model }`). With a car the top roller (tier 2 up) follows its outline
+    over hood, windshield and roof, with `h` a flat roof; with a number it stays at 1.86 m. Cars drive towards +x. Nothing is allocated per frame.
+  - `createWashKiosk(tier) -> Group`, `createLoungeAnnex(level 1..2)` (seats: `LOUNGE.seats`, cushion top 0.44 m), `createPaintHall()`.
+  - `createSprayBooth(i)`, `createPaintTank(color)`, `createPaintFeed()`: the way the booth's doors move is approved, leave it alone.
+  - `createTurntable() -> { group, platform, setAngle(a), setGlow(on), update(dt) }`: deck at 0.06 m, a car on it can be a child of `platform`.
+- `SignSheet.floor(name, w, h, x, y, z, ry)` (`world/signs.js`) draws a cell flat on the ground (it drew nothing until 2026-12-24).
 - `buildEnvironment(scene) -> { update(dt, t) }` (environment agent): everything static, from `LAYOUT`.
   Hall floor with bay markings for all 4 lift positions and a painted parts-wall strip; back + side walls (front
   fully open: nothing taller than 0.3 between x = -9 and 9 at the hall front except the two corner pillars) with
