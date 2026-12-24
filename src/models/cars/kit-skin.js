@@ -12,6 +12,7 @@ const DIR = {
   front: { a: 0, b: 1, n: 2, s: 1 }, rear: { a: 0, b: 1, n: 2, s: -1 },
 };
 
+const CELL = 0.06;
 /** A decal cut on the left side inside kit.mirror also makes its twin on the right: there it belongs to the right door. */
 const partOf = (kit, t) => (!kit.flip ? t.part : t.part === 'doorL' ? 'doorR' : t.part === 'doorR' ? 'doorL' : t.part);
 
@@ -25,11 +26,26 @@ export class Sampler {
       for (const p of t.p) for (let i = 0; i < 3; i++) { if (p[i] < b[i]) b[i] = p[i]; if (p[i] > b[i + 3]) b[i + 3] = p[i]; }
     }
   }
+  /** The triangles whose outline seen along axis n covers the 6 cm square of (u, v), in their original order. */
+  _near(a, b, n, u, v) {
+    const g = this.grid ??= [];
+    if (!g[n]) {
+      g[n] = new Map();
+      for (const t of this.tris) {
+        const x = t.box;
+        for (let i = Math.floor((x[a] - 1e-6) / CELL); i <= Math.floor((x[a + 3] + 1e-6) / CELL); i++) for (let j = Math.floor((x[b] - 1e-6) / CELL); j <= Math.floor((x[b + 3] + 1e-6) / CELL); j++) {
+          const k = i * 1000 + j, l = g[n].get(k);
+          if (l) l.push(t); else g[n].set(k, [t]);
+        }
+      }
+    }
+    return g[n].get(Math.floor(u / CELL) * 1000 + Math.floor(v / CELL)) ?? [];
+  }
   /** The outermost point of the skin at (u, v) seen from `dir`: { p, n, part, surf } or null. */
   hit(dir, u, v, filter = null) {
     const { a, b, n, s } = DIR[dir];
     let best = null, bd = -Infinity;
-    for (const t of this.tris) {
+    for (const t of this._near(a, b, n, u, v)) {
       const x = t.box;
       if (u < x[a] - 1e-6 || u > x[a + 3] + 1e-6 || v < x[b] - 1e-6 || v > x[b + 3] + 1e-6 || t.fn[n] * s < 0.02 || (filter && !filter(t))) continue;
       const [A, B, C] = t.p, d = (B[b] - C[b]) * (A[a] - C[a]) + (C[a] - B[a]) * (A[b] - C[b]);
