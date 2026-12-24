@@ -6,6 +6,7 @@
 import * as legacy from './cars/legacy.js';
 import * as build from './cars/build.js';
 import compact from './cars/types/compact.js';
+import hatch from './cars/types/hatch.js';
 import pickup from './cars/types/pickup.js';
 import sedan from './cars/types/sedan.js';
 import van from './cars/types/van.js';
@@ -13,7 +14,7 @@ import { sports, sportsVip } from './cars/types/sports.js';
 import { SERVICE } from './cars/types/service.js';
 
 /** The types that have a new model. */
-const NEW_TYPES = { compact, pickup, van, sedan, sports };
+const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 
