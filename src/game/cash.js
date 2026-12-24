@@ -1,4 +1,5 @@
 // Cash piles: bundles on the floor next to a lift, collected when the player walks close (on foot).
+import { hands } from './moods.js';
 import * as THREE from 'three';
 import { createCashStack, CASH_H } from '../models/index.js';
 import { addCash } from '../core/state.js';
@@ -78,7 +79,8 @@ export class CashPile {
     if (total <= 0) return;
     this.amount = 0;
     const list = this.bundles; this.bundles = [];
-    const root = this.ctx.root;
+    const root = this.ctx.root, pl = this.ctx.player;
+    if (pl && target === pl.group && !pl.stack.count && !pl.working) hands(pl.ch, 'grabCash', 0.35);
     const payout = () => {
       _p.copy(target.position); _p.y += 1.8;
       addCash(total, _p.clone());

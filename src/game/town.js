@@ -28,7 +28,6 @@ import { tween, ease, popIn } from './tween.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { Tag, detach } from './util.js';
 import { propertySystems, facilityDefs } from './registry.js';
-import { createSoonSign } from './soon-sign.js';
 
 const _v = new THREE.Vector3();
 
@@ -395,7 +394,7 @@ export function createTown(ctx) {
       else if (rec.building && rec.level !== lvl && lvl > 0) levelBuilding(rec, lvl, animate);
       rec.level = lvl;
       // opens soon: no pad, only the sign (also in front of one that an older save already owns)
-      if (isSoon(id)) { if (!rec.sign) placeSign(rec, createSoonSign(), animate); continue; }
+      if (isSoon(id)) { if (!rec.sign) { const sign = makeModel('createForSaleSign'); sign.setState?.('soon'); placeSign(rec, sign, animate); } continue; }
       // the pad for the next level (not while the site is up)
       const n = nextPropLevel(id);
       const wantPad = !!n && !rec.site;

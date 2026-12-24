@@ -9,6 +9,7 @@ import { ECONOMY, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn, hop } from './tween.js';
 import { dipFor, moveFor, playerAt } from './repair.js';
+import { hands, offerHighFive } from './moods.js';
 import { angleDiff, clamp, detach, fmt, makeArrow, onMat } from './util.js';
 import { CashPile } from './cash.js';
 
@@ -175,6 +176,7 @@ export class Bay {
       if (!job) continue;
       const part = pl.stack.takeAt(i);
       this.deliverPart(part, job, null, true);
+      if (pl.speed < 1) hands(pl.ch, 'handOver', 0.95);
       pl.dropTimer = ECONOMY.deliverInterval;
       break;
     }
@@ -312,6 +314,7 @@ export class Bay {
     if (car.vip) ui.floatText(_w.set(car.pos.x + 0.9, car.pos.y + 2.2, car.pos.z), '+' + ECONOMY.vipGems, 'gem');
 
     if (car.owner) car.owner.carReady(speedy, car.vip);
+    if (speedy && this.repairs) offerHighFive(this);
     this.fac.h('onFinished', car, pay);
     this.lowerAndRelease(car);
   }

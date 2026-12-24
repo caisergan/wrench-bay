@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { createCharacter } from '../models/index.js';
 import { ECONOMY } from '../config.js';
-import { crewMult } from '../core/state.js';
+import { crewMult, isUnlocked } from '../core/state.js';
 import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
 import { popIn } from './tween.js';
 import { getIn, getOut, postOf, DOOR } from './getin.js';
 import { mechanicAt } from './repair.js';
+import { act, hands, highFive, idleCrew, load } from './moods.js';
 import { damp, lerpAngle } from './util.js';
 
 /** Is this bay's car something a mechanic can work on right now? */
@@ -176,7 +177,7 @@ export class Mechanic extends Walker {
   applaud(seconds, at) {
     if (this.stack.count) return;
     this.clapT = seconds; this.clapYaw = Math.atan2(at.x - this.pos.x, at.z - this.pos.z);
-    this.ch.play('clap');
+    this.setWorkAnim(false); act(this, 'applaud');
   }
 
   /** Work pose on / off (a painter overrides this with setSpraying). The movement is the one of the job in hand (repair.js). */
@@ -184,7 +185,7 @@ export class Mechanic extends Walker {
     const name = on ? mechanicAt(this, this.workingAt, this.workingAt.car.firstReady(), this.workingAt.timeLeft()) : null;
     if (!on && this.job) { if (this.job.job && this.state === 'work') this.idleYaw = 0; this.job.job = null; }
     if (name) this.ch.setActivity(name, this.job.opts); else if (this.workShown) this.ch.setActivity(null);
-    this.workShown = !!name;
+    this.workShown = !!name; this.actName = null;
   }
 
   update(dt) {
@@ -192,20 +193,24 @@ export class Mechanic extends Walker {
       this.clapT -= dt; this.workingAt = null; this.setWorkAnim(false);
       this.yaw = lerpAngle(this.yaw, this.clapYaw, damp(9, dt)); this.group.rotation.y = this.yaw;
       this.ch.update(dt, 0);
+      if (this.clapT <= 0) act(this, null);
       return;
     }
     this.speed = ECONOMY.mechanicSpeed * crewMult();
+    if (this.five && highFive(this, dt, this.ctx.player, () => this.step(dt))) return;
     const arrived = this.step(dt);
     this.stack.settle(dt);
     const c = this.stack.count > 0;
-    if (c !== this.carrying) { this.carrying = c; this.ch.setCarrying(c); }
+    if (c !== this.carrying) { this.carrying = c; }
+    if (this.stack.count !== this.heavyN) { this.heavyN = this.stack.count; this.ch.setCarrying(c, load(this.heavyN)); }
     this.timer -= dt;
     this.workingAt = null;
+    if (this.actName && this.state !== 'home' && this.state !== 'watch') act(this, null);
     let anim = false;
     switch (this.state) {
       case 'idle': case 'home': case 'watch':
-        if (this.state === 'watch' && arrived) { this.foldT -= dt; if (this.foldT <= 0) this.foldT = (this.ch.play('foldArms') || 4) + 0.6; }
         if (this.timer <= 0) { this.timer = 0.35; this.plan(); }
+        if (this.path.length || this.stack.count) act(this, null); else if (this.state === 'watch') act(this, 'armsFolded'); else if (this.state === 'home' && arrived) idleCrew(this, dt, isUnlocked('coffee'));
         break;
       case 'fetch': {
         if (!workable(this.lift)) { this.state = 'idle'; this.timer = 0; break; }
@@ -219,7 +224,7 @@ export class Mechanic extends Walker {
         if (!arrived) break;
         const st = this.station;
         if (this.timer <= 0 && st.stack.ready > 0 && this.stack.count < ECONOMY.mechanicCarry) {
-          st.stack.transferTo(this.stack);
+          st.stack.transferTo(this.stack); hands(this.ch, 'pick', 0.85);
           this.timer = ECONOMY.pickupInterval; this.waitT = 0;
         } else {
           this.waitT += dt;
@@ -246,7 +251,7 @@ export class Mechanic extends Walker {
           if (!job) continue;
           const part = this.stack.takeAt(i);
           const k = this.claims.indexOf(job); if (k >= 0) this.claims.splice(k, 1);
-          lift.deliverPart(part, job);
+          lift.deliverPart(part, job); hands(this.ch, 'handOver', 0.95);
           this.timer = ECONOMY.deliverInterval;
           sent = true;
           break;
@@ -274,6 +279,7 @@ export class Mechanic extends Walker {
       }
       case 'toScrap':
         if (arrived) {
+          this.ch.play('throwBin');
           this.ctx.extras.dumpFrom(this.stack, this.group.position, this.fac.scrap);
           this.state = 'idle'; this.timer = 0.6;
         }
@@ -299,7 +305,7 @@ export class Valet extends Walker {
   }
 
   /** Clap for the player, only while waiting at the stand. */
-  applaud() { if (this.state === 'idle') this.ch.play('clap'); }
+  applaud(seconds = 2.4) { if (this.state === 'idle') this.clapT = seconds; }
 
   door(car, out) { out.x = car.pos.x - 0.35; out.z = car.pos.z + this.L.queuePickupOffsetZ + 0.35; return out; }
 
@@ -334,7 +340,10 @@ export class Valet extends Walker {
       return;
     }
     this.speed = VALET_SPEED * crewMult();
+    if (this.state === 'return' && this.giveWay(dt, this.ctx.allCars)) { this.cur = 0; this.ch.update(dt, 0); return; }
     const arrived = this.step(dt);
+    if (this.clapT > 0) this.clapT -= dt;
+    act(this, this.state === 'idle' && arrived ? (this.clapT > 0 ? 'applaud' : 'attention') : null);
     switch (this.state) {
       case 'idle': case 'return': {
         if (this.state === 'return' && arrived) { this.state = 'idle'; this.idleYaw = 0; }

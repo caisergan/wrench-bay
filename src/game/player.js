@@ -12,6 +12,7 @@ import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
 import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
+import { load } from './moods.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
 
 /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
@@ -66,7 +67,7 @@ export function createPlayer(ctx) {
   const vel = new THREE.Vector3();       // intended velocity (smoothed input)
   const prev = new THREE.Vector3();
   const sway = { x: 0, z: 0, vx: 0, vz: 0 };
-  let yaw = Math.PI, carrying = false, maxShown = false, workingShown = false;
+  let yaw = Math.PI, held = 0, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
   let workingTask = false;
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
@@ -212,7 +213,7 @@ export function createPlayer(ctx) {
       else ch.update(dt, 0);
 
       const c = stack.count > 0;
-      if (c !== carrying) { carrying = c; ch.setCarrying(c); }
+      if (stack.count !== held) { held = stack.count; ch.setCarrying(c, load(held)); }
       // spring-based sway of the carried stack, lagging behind movement (carry anchor's local frame)
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       const lx = realX * cos - realZ * sin, lz = realX * sin + realZ * cos;

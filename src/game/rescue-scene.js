@@ -8,6 +8,7 @@ import * as M from '../models/index.js';
 import { RESCUE, TOWN } from '../config.js';
 import { state, unlockedPartTypes } from '../core/state.js';
 import { Walker } from './walker.js';
+import { act } from './moods.js';
 import { getIn, getOut, DOOR } from './getin.js';
 import { Tag, clamp, angleDiff, detach } from './util.js';
 import { circleHitsBoxes } from './collision.js';
@@ -158,29 +159,16 @@ export function roadBack(spot) {
 // ------------------------------------------------------------------ the stranded owner
 // States: inCar (hidden, rolling in) | placeTri (carries the triangle back) | toStand | stand (phone / waves) |
 // getTri (hook-up: fetches the triangle) | toTruck | atDoor | boarding | riding (hidden in the cab)
-const PHONE_X = -1.15, PHONE_Z = -0.32;
 export function makeOwner(ctx, call, look) {
   const ch = M.createCharacter(look);
   const w = new Walker(ch, 2.3, call.yaw + Math.PI);
-  const arm = ch.sprayTip?.parent || null;     // the right arm (sprayTip is a child of it)
-  let phone = null;
-  if (arm && M.createPhone) {
-    phone = M.createPhone();
-    phone.position.set(0, -0.47, 0.06);
-    phone.visible = false;
-    arm.add(phone);
-  }
   ctx.root.add(ch.group);
-  return { ch, w, arm, phone, phoneK: 0, waving: false, state: 'stand', boardT: 0, look };
+  return { ch, w, waving: false, state: 'stand', boardT: 0, look };
 }
 
-/** Phone pose on top of the character's own animation (right arm up in front of the chest, screen to the face). */
+/** On the phone, or not any more. */
 export function phonePose(o, dt, on) {
-  o.phoneK += ((on ? 1 : 0) - o.phoneK) * Math.min(1, dt * 7);
-  if (o.phone) o.phone.visible = o.phoneK > 0.45;
-  if (!o.arm || o.phoneK < 0.01) return;
-  o.arm.rotation.x += (PHONE_X - o.arm.rotation.x) * o.phoneK;
-  o.arm.rotation.z += (PHONE_Z - o.arm.rotation.z) * o.phoneK;
+  act(o, on ? 'phone' : null);
 }
 
 

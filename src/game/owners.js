@@ -8,6 +8,8 @@ import { LAYOUT } from '../config.js';
 import { Walker } from './walker.js';
 import { getIn, getOut, nearDoor, beside, postOf, shirtOf, DOOR } from './getin.js';
 import { Emote, rand, detach } from './util.js';
+import { act, passTime } from './moods.js';
+import { isUnlocked } from '../core/state.js';
 
 const _d = { x: 0, z: 0 };
 export const rollOwnerLook = (fac, car) => (fac.hooks.ownerLook ? fac.h('ownerLook', car) : randomCustomerLook());
@@ -58,6 +60,7 @@ export class Owner extends Walker {
   /** The car is repaired: walk to the curb (also fine while still walking to the lounge). */
   carReady(speedy, vip) {
     this.emote(speedy ? (vip ? 'star' : 'happy') : 'angry', 2.4);
+    this.ch.setMood(speedy ? 'happy' : 'angry'); this.glad = speedy;
     if (this.state === 'hopOut') { this.pendingReady = true; return; }
     if (this.state === 'toLounge' || this.state === 'lounge') this.goCurb();
   }
@@ -66,6 +69,9 @@ export class Owner extends Walker {
     this.sys.freeSpot(this.spot); this.spot = null;
     this.state = 'toCurb';
     this.sys.curb.push(this);
+    act(this, null);
+    // time for a little joy while the car comes down (board() ends it)
+    this.joyT = this.sitting || !this.glad || this.sys.curb.length > 1 ? 0 : (this.ch.play('delighted') || 0) * 0.8;
     this.curbIdx = -2;
     this.idleYaw = Math.PI;
   }
@@ -75,6 +81,7 @@ export class Owner extends Walker {
     if (this.state === 'boarding' || this.state === 'leaving' || this.state === 'gone') return;
     if (this.spot) { this.sys.freeSpot(this.spot); this.spot = null; }
     this.sys.leaveCurb(this);
+    this.joyT = 0; act(this, null);
     if (this.state === 'hopOut') { this.pendingReady = true; }
     this.state = 'toCar';
     this.path = [this.doorOf(car)];
@@ -98,7 +105,7 @@ export class Owner extends Walker {
     if (this.state === 'boarding' || this.state === 'gone' || this.state === 'leaving') return;
     if (this.spot) { this.sys.freeSpot(this.spot); this.spot = null; }
     this.sys.leaveCurb(this);
-    this.state = 'leaving';
+    this.state = 'leaving'; act(this, null);
     this.car = null;
     this.idleYaw = null;
     this.path = this.leavePath();
@@ -106,15 +113,18 @@ export class Owner extends Walker {
 
   update(dt) {
     if (this.state === 'hopOut' || this.state === 'boarding') { this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
+    if (this.joyT > 0) { this.joyT -= dt; this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
+    if (this.state !== 'lounge' && this.state !== 'toCar' && this.giveWay(dt, this.sys.ctx.allCars)) { this.cur = 0; this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
     const idle = this.step(dt);
     switch (this.state) {
       case 'toLounge': if (idle) this.state = 'lounge'; break;
+      case 'lounge': if (idle) passTime(this, dt, this.spot?.lounge || (this.fac.id === 'garage' && isUnlocked('coffee'))); break;
       case 'toCurb': {
         const i = this.sys.curb.indexOf(this);
         if (i !== this.curbIdx) {
           this.curbIdx = i;
           this.path = this.curbPath(i);
-        }
+        } else if (idle && this.glad) { this.glad = false; this.ch.play('goodbye'); }
         break;
       }
       case 'toCar': {
