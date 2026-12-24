@@ -90,6 +90,7 @@ export function createPlayer(ctx) {
 
     teleport(x, z) {
       if (player.mode !== 'foot') return;
+      run = null;
       group.position.set(x, 0, z); vel.set(0, 0, 0);
       resolveCircle(group.position, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
     },

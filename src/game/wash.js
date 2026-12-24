@@ -191,7 +191,7 @@ registerPropertySystem('wash', (ctx, prop) => {
     const b = prop.building;
     if (b) {
       xs.length = 0;
-      for (let i = 0; i < list.length; i++) if (list[i].wash.phase === 'tunnel' || list[i].wash.phase === 'pay') xs.push(list[i].pos.x);
+      for (let i = 0; i < list.length; i++) if (list[i].wash.phase === 'tunnel' || list[i].wash.phase === 'pay') xs.push(list[i]);
       b.setCars?.(xs);
       b.setSignal?.(!held);
     }

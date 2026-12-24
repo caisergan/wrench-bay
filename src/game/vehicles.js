@@ -14,6 +14,7 @@ import * as M from '../models/index.js';
 import { TOWN, RESCUE, PLAYER, PROPERTIES } from '../config.js';
 import { state, save, propLevel, proValue, districtOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
+import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
 import { joystickDrive } from './player.js';
 import { resolveCircle, circleHitsBoxes } from './collision.js';
@@ -188,7 +189,7 @@ export class PlayerVehicle {
   /** Straighten into bay b, let the player out; at the home bay the vehicle then backs into its shed. */
   park(b) {
     this.parkT = 0;
-    this.mode = 'parking';
+    this.mode = 'parking'; this.gotOut = true;
     this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0;
     this.ctx.cam?.lead(0, 0, 1);
     const sx = this.pos.x, sz = this.pos.z, sy = this.yaw;
@@ -346,7 +347,9 @@ export class PlayerVehicle {
     const d = this.doorSpot(_w);
     this.ring.position.set(d.x, 0.02, d.z);
     const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75 && !(this.enterStill && pl.speed > 0.6);
-    if (inside) {
+    // just got out and still beside it: not straight back in, unless the stick says so
+    if (!inside || (input.vector.mag > 0.3 && pl.enterDelay(this.pos) < PLAYER.enterCarDelay)) this.gotOut = false;
+    if (inside && !this.gotOut) {
       this.enterT += dt;
       if (this.enterT >= pl.enterDelay(this.pos)) { this.enterT = 0; pl.enterVehicle(this); }
     } else this.enterT = Math.max(0, this.enterT - dt * 2);

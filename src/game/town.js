@@ -557,7 +557,7 @@ export function createTown(ctx) {
     }
     rec.group = rec.building.group;
     placeBuilding(rec.building, rec.def.plot);
-    if (animate) popIn(rec.group, 1, 0.5);
+    if (animate) popIn(rec.group, 1, 0.5, 0, centre(rec.def.plot));
     rec.solids = addSolidsFor(id, rec.building);
     if (level < 1) return;              // ferry terminal before the ticket is bought: scenery only
     rec.level = level;
@@ -582,7 +582,7 @@ export function createTown(ctx) {
       rec.group = rec.building.group;
       placeBuilding(rec.building, rec.def.plot);
       rec.solids = addSolidsFor(rec.id, rec.building);
-      if (animate) { popIn(rec.group, 1, 0.45); ctx.fx.dust(centre(rec.def.plot)); }
+      if (animate) { popIn(rec.group, 1, 0.45, 0, centre(rec.def.plot)); ctx.fx.dust(centre(rec.def.plot)); }
     }
     if (animate) ctx.fx.confetti(centre(rec.def.plot));
     for (const s of rec.systems) { try { s.onLevel?.(level, animate); } catch (err) { console.error('[wrench-bay] onLevel', rec.id, err); } }
@@ -676,7 +676,7 @@ export function createTown(ctx) {
       if (!want || services[id]) continue;
       const building = buildingModel(id, 1);
       placeBuilding(building, S.plot);
-      if (animate) popIn(building.group, 1, 0.5);
+      if (animate) popIn(building.group, 1, 0.5, 0, centre(S.plot));
       const solids = addSolidsFor(id, building);
       // teal pad in front: townpad:enter { kind } opens the Pro Gear / Academy sheet (after a short pause on it)
       const kind = id === 'depot' ? 'pro' : 'academy';
