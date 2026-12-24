@@ -6,6 +6,8 @@ CONTRACTS.md on the UI, `docs/central-upgrades/`, `docs/pad-redesign/`, `docs/aw
 **Why**: the user wants the interface remade to match the new toy world. Today every surface is the same cream card with a navy
 outline, and the icons are small line drawings. This pilot sets the system; the user judges it before all panels follow.
 
+**Session plan**: two sessions of work. Hand off after the two directions, the visual system and the HUD.
+
 **You own**: `src/ui/*`. Read-only: everything else.
 
 ## Deliverables
@@ -17,7 +19,8 @@ outline, and the icons are small line drawings. This pilot sets the system; the 
 3. **Pilot in the real game**: the HUD (cash, gems, goal card, fame, side buttons, status pills, streak), the Missions panel, the
    title screen with a new logo drawing, and the job bubble over cars. Everything else keeps working in the old style.
 4. **Icons**: redraw the icons those pieces use as one family (same grid, weight, light). Propose how pictures of cars, parts,
-   staff and buildings are rendered from the 3D models (offline into small images, or once at start) and prove it with one example.
+   staff and buildings are rendered from the 3D models (offline into small images, or once at start) and prove it with one
+   example (the new `sedan` and `sports` in `src/models/cars/types/` are finished, new people are on the way).
 
 ## Rules
 Same information, same controls, same events and exported functions as today. Keep every decision listed in DESIGN.md section 6.

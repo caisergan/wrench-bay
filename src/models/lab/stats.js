@@ -51,7 +51,11 @@ export function modelStats(root) {
       s.tris += t;
       // see-through double-sided surfaces are drawn twice (back faces, then front faces)
       s.calls += r.material.transparent && r.material.side === DOUBLE && r.material.forceSinglePass === false ? 2 : 1;
-      if (m.castShadow) { s.shadow += t; s.shadowCalls++; }
+      if (m.castShadow) {
+        // a stand-in index list swapped in for the shadow pass only (cars/kit-mesh.js): count the list that is drawn
+        const low = Object.hasOwn(m, 'onBeforeShadow') ? m.geometry.userData.shadowIndex : null;
+        s.shadow += low ? low.count / 3 * n : t; s.shadowCalls++;
+      }
     }
     if (drawn) s.meshes++;
   });

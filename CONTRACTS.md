@@ -192,6 +192,10 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   black puff from the exhaust); while driving an occasional zap from the hood seam. engine -> animated smoke puffs
   from the hood; paint -> primer-grey patches and scratches on the body. Empty list = pristine. `setShine(true)` =
   just repaired: clean glints / sparkles for a few seconds.
+  New cars (`src/models/cars/types/*`, see `docs/asset-remake/DESIGN.md` section 4) also have `setDoor('L' | 'R', open)`,
+  `doorSpot(side, out)` (world position to stand at), `seatSpot(out)` and `setDriver(colorHex | null)`; steering, pitch, roll and
+  lamps come from `update(dt, speed)` and the yaw by themselves. Left is the car's own left, local +x. Legacy types lack these
+  methods until they are remade: call them with `?.`.
 - `createLift() -> { group, platform, setHeight(0..1), setLight('idle'|'busy'|'done'), update(dt) }`: two-post
   lift, posts at local x = +/-`LAYOUT.liftPostOffsetX` (0.3 square, ~2.2 tall), carriage arms that slide up with
   `setHeight` (car floor rises by `h * LIFT_RISE`), a beacon lamp on a post (grey / amber blinking / green),
