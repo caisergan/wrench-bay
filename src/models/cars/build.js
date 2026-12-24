@@ -129,7 +129,14 @@ export function createCar(spec, look) {
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down
   function applyLook(w) {
     const white = s.white, { rim, hub } = style;
-    if (w.flatOn && !w.flat) { w.flat = ownFlat(w.r, w.wr, w.sx, white); w.flat.m = addDressed(w.hold, w.flat.g, w.spin.material, KIND.wheel); }
+    if (w.flatOn && (!w.flat || w.flat.whole !== allFlat)) {
+      const m = w.flat?.m, old = w.flat?.g;
+      w.flat = ownFlat(w.r, w.wr, w.sx, white, allFlat ? style : null);
+      w.flat.whole = allFlat;                  // a wreck's rim is part of its flat tyre
+      w.flat.m = m ?? addDressed(w.hold, w.flat.g, w.spin.material, KIND.wheel);
+      w.flat.m.geometry = w.flat.g;
+      old?.dispose();
+    }
     w.spin.geometry = w.flatOn ? rimGeo(w.r, w.wr, rim, hub, w.sx) : wheelGeo(w.r, w.wr, rim, hub, w.sx, { worn: w.worn, white });
     showWheel(w);
   }
@@ -143,7 +150,7 @@ export function createCar(spec, look) {
     const bag = !!(town.mask && w.bag);
     if (w.bag) w.bag.visible = bag;
     if (w.spare) w.spare.visible = !bag && w.spareOn;
-    w.spin.visible = !bag && !w.spareOn;
+    w.spin.visible = !bag && !w.spareOn && !(w.flatOn && w.flat?.whole);
     if (w.flat) w.flat.m.visible = !bag && !w.spareOn && w.flatOn;
   }
   function setWheels(look2, flat) { style = look2 ?? s; allFlat = flat; for (const w of wheels) applyLook(w); applyTyres(); }

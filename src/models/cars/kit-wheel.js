@@ -119,12 +119,13 @@ export function rimGeo(r, w, style, hub, side) {
   return skin(`rim|${r}|${w}|${style}`, side, (k) => rim(k, r, w, style)).geometry({ hub }, ['body']);
 }
 /** The rubber of a flat wheel, finer than a round one; clone it per wheel, squashTyre rewrites its vertices. */
-export function flatTyreGeo(r, w, side, white) {
-  return skin(`flat|${r}|${w}|${white}`, side, (k) => {
+export function flatTyreGeo(r, w, side, white, own = null) {
+  return skin(`flat|${r}|${w}|${white}|${own?.rim}`, side, (k) => {
+    if (own) rim(k, r, w, own.rim);
     const h = w / 2, rb = r * 0.6, seg = 26;
     const prof = [[rb, -h], [r * 0.76, -h], [r * 0.9, -h], [r, -h * 0.7], [r, 0], [r, h * 0.7], [r * 0.95, h * 0.95], [r * 0.86, h], [r * 0.73, h], [rb, h * 0.94]];
     k.with({ surf: 'rubber' }, () => k.lathe(prof, RUBBER, 0, 0, 0, 'x', seg, { colAt: (i, j) => (j === 3 || j === 4 ? (i % 2 ? TREAD_L : RUBBER) : j === 7 && white ? 0xf1ece0 : j > 5 ? WALL : RUBBER) }));
-  }).geometry({ hub: 0 }, ['body']);
+  }).geometry({ hub: own?.hub ?? 0 }, ['body']);
 }
 
 /** Squash a flat tyre against the floor: along every spoke that would reach below the floor the rubber between the bead
@@ -152,9 +153,10 @@ export function squashTyre(w, d, tilt = 0) {
   }
   g.attributes.position.needsUpdate = true;
 }
-/** A flat tyre mesh's own geometry + the rest shape squashTyre starts from. */
-export function ownFlat(r, w, side, white) {
-  const g = flatTyreGeo(r, w, side, white).clone();
+/** A flat tyre mesh's own geometry + the rest shape squashTyre starts from. own { rim, hub }: with its rim in it, one draw
+ *  call instead of two (a wreck has four; its plain steel rims look the same all round, so their light may stay put). */
+export function ownFlat(r, w, side, white, own = null) {
+  const g = flatTyreGeo(r, w, side, white, own).clone();
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r * 1.4);
   return { g, rest: g.attributes.position.array.slice(), d: -1, a: 0 };
 }
