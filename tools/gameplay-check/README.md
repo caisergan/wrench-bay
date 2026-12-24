@@ -13,6 +13,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | offersCrew, offersGarage, offersTown (2), offersLate (2) | 200 special jobs, 50 at each of four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
 | specialJobs | the clues never lie and always solve the fault, every check spot can be reached between full lifts, the express time against a real way, honours |
+| peopleDoors | the player drives off 0.6 s after stepping up to a car, is on the work mat a second after leaving the wheel, never hangs in a door |
+| peopleWork | every job has its own movement, the lift comes down for the bonnet, nobody walks through a car, the driver is who gets out, customers and crew pass the time |
 | projectBubble, Woody, Surfvan, Hotrod, Finback, Gt | each classic from the pad to the money with the stick, with and without truck, Spray Bay, crew and showroom; no lift or booth stays blocked |
 | projectReload | the save is loaded into a new world at 14 moments of the way: nothing lost, there is a next step, it can be finished |
 | projectRules, projectShare | offers, no loss, crew and customers first, a booth without a colour, the ferry, three cars in the showroom, a buyer, one truck for everything |

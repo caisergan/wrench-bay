@@ -17,7 +17,7 @@ function workable(lift) {
   return !!lift && lift.isWorkable();
 }
 
-const VALET_SPEED = 3.6;
+const VALET_SPEED = 3.85;       // (he gets out beside the lift now, further from his next car than before: this makes up for it)
 
 export class Mechanic extends Walker {
   constructor(ctx, fac, index, from) {

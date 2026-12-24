@@ -4,7 +4,7 @@
 
 export const shirtOf = (look) => look?.outfitColor ?? look?.shirt ?? 0x4a7fb5;
 /** Seconds at the door. staff: they do it all day; customer: in the lane; leave: the car behind waits. */
-export const DOOR = { player: 0.45, playerOut: 0.42, staff: 0.45, staffOut: 0.5, customer: 0.75, leave: 0.42, truck: 0.5, truckCrew: 0.7 };
+export const DOOR = { player: 0.45, playerOut: 0.42, staff: 0.42, staffOut: 0.45, customer: 0.75, leave: 0.38, truck: 0.5, truckCrew: 0.7 };
 /** A lift's posts stand right beside the front doors: this much room there is (car's frame, models/world/lift.js). */
 export const POST = { x: 1.0, z: 0.15 };
 export const postOf = (bay) => (bay && bay.L.bayPostOffsetX < 1.4 ? POST : null);
