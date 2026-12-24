@@ -13,9 +13,9 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
 | `cars3`: compact, pickup, van, four service cars | Opus 5.6, high | **done**, integrated (58ce120). Report `reports/cars3.md` (**how to make a new type**), pictures `img/cars3-*.jpg` |
-| `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5216 |
-| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
-| `cars-classics`: 6 classics with restore stages | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
+| `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | **done**, integrated (584230c). Report `reports/cars-town.md` (**open cars**), pictures `img/town-*.jpg` |
+| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | brief `cars-types.md`; after `cars-classics` (needed for the Platinum Club, G3) |
+| `cars-classics`: 6 classics with restore stages | Opus 5.6, xhigh | running (2026-12-24), brief `cars-types.md`, port 5216 |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, high | running (2026-12-24), brief `world-next.md`, port 5214 |

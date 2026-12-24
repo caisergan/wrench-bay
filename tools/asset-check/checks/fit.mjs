@@ -5,7 +5,8 @@ import { parts, boxOf, effectParts, keyOf, worldVerts } from '../lib/mesh.mjs';
 import { findWheels, ofWheel } from '../lib/wheels.mjs';
 
 const EPS = 0.003, FLOOR = 0.005, TREAD = 0.02;   // a tyre may press its tread up to 2 cm into the floor (invisible)
-const TOW_REAR = 0.15;   // a tall car leans back with its nose in the cradle: the old van reached 14.1 cm behind the box
+// a tall car leans back with its nose in the cradle: the old van reached 14.1 cm behind the box, the old camper 23.7
+const TOW_REAR = { camper: 0.25 }, TOW_REAR_MAX = 0.15;
 const cm = (m) => (m * 100).toFixed(1) + ' cm';
 
 export default {
@@ -26,7 +27,7 @@ export default {
       const b = boxOf(solid);
       if (size && ctx.kind === 'car') {
         const over = [['right (-x)', -b.min[0] - size[0] / 2], ['left (+x)', b.max[0] - size[0] / 2], ['rear', -b.min[2] - size[1] / 2], ['front', b.max[2] - size[1] / 2]];
-        for (const [side, d] of over) if (d > (side === 'rear' && /towed/i.test(state) ? TOW_REAR : EPS)) say('fail', state, d, `sticks out of the 1.5 x 2.8 m box at the ${side}`);
+        for (const [side, d] of over) if (d > (side === 'rear' && /towed/i.test(state) ? TOW_REAR[ctx.id] ?? TOW_REAR_MAX : EPS)) say('fail', state, d, `sticks out of the 1.5 x 2.8 m box at the ${side}`);
       } else if (size && ctx.base) {
         // traffic boxes were never exact: not bigger than before the remake, or than the config size
         const was = ctx.base.box;
