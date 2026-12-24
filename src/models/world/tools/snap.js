@@ -102,3 +102,5 @@ export function onlyWorld() {
   for (const o of hide) o.visible = false;
   return hide.size;
 }
+/** Same views of one place at several levels: jump() first, then this in the background; the results land in window.__o. */
+export async function views(prefix, keys, pause = true) { if (pause) freeze(); const o = {}; for (const k of keys) o[k] = (await shot(prefix + '-' + k, HOME[k])).main; return (window.__o = o); }
