@@ -39,6 +39,7 @@ export const BOARDS = {
   'pad-unlock': () => { const p = createUnlockPad(); p.setProgress(0.45); return p; }, 'pad-upgrade': createUpgradePad, 'zone-ring': () => { const g = new THREE.Group(); g.add(createZoneRing(0.9)); return g; },
   'scrap-bin': X.createScrapBin, 'coffee-cart': X.createCoffeeCart, billboard: X.createBillboard, 'valet-stand': X.createValetStand, toolbox: X.createToolbox,
   ...Object.fromEntries(['sale', 'locked', 'soon'].map((st) => ['sign-' + st, () => { const o = PT.createForSaleSign(); o.setState(st, 12); return o; }])),
+  ...Object.fromEntries([[6, 6], [10, 9], [14, 12]].map(([w, d]) => [`site-${w}x${d}`, () => { const o = PT.createConstructionSite(w, d); o.setProgress(0.7); return o; }])),
   hoarding: PT.createHoardingPanel, 'boom-gate': PT.createBoomGate, 'chain-barrier': () => PT.createChainBarrier(4), 'parking-bay': PT.createParkingBay, 'drop-ring': PT.createDropRing, 'golden-wrench': PT.createGoldenWrench,
   'tip-tray': PT.createTipTray, coins: PT.createCoinStack, safe: PT.createSafe, 'crew-table': PT.createCrewTable, 'bus-stop': PT.createBusStop,
   // needs a browser: the icons are pictures
