@@ -223,6 +223,8 @@ button:disabled { cursor: default; }
   padding: calc(var(--safe-t) + 20px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 20px) calc(var(--safe-l) + 20px); background: rgba(20,35,44,.55); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
 }
 .backdrop.open { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* a panel that is fading out no longer swallows the next tap */
+#ui .backdrop:not(.open), #ui .backdrop:not(.open) [data-ui] { pointer-events: none; }
 .panel {
   width: 100%; max-width: 360px; background: var(--cream); border-radius: 26px; border: 4px solid var(--navy);
   box-shadow: 0 8px 0 var(--navy-d), 0 24px 50px rgba(0,0,0,.45); padding: 14px 16px 18px;

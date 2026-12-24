@@ -1,7 +1,7 @@
 /* Only for the direction page. B uses src/ui/theme.css and adds just the layout; A is all here. */
 * { box-sizing: border-box; }
 body { margin: 0; padding: 32px; background: #ece4d6; color: #1f3340; font-family: Fredoka, system-ui, sans-serif; font-weight: 500; }
-header { max-width: 900px; margin: 0 auto 26px; } h1 { margin: 0 0 6px; font-size: 32px; } header p { margin: 0; font-size: 16px; line-height: 1.45; max-width: 66ch; }
+header { max-width: 900px; margin: 0 auto 26px; } h1 { margin: 0 0 6px; font-size: 32px; } header p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; max-width: 66ch; }
 main { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; } section { width: 430px; }
 section > h2 { margin: 0 0 4px; font-size: 22px; } section > h2 span { margin-left: 6px; padding: 2px 10px 3px; border-radius: 10px; background: #248c80; color: #fff; font-size: 13px; vertical-align: 3px; }
 section > p { min-height: 44px; margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; }
