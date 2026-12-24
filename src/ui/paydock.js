@@ -6,10 +6,11 @@
 //
 // info = { kind: 'buy' | 'up' | 'lock', icon (ICON key), name, rib, title?, what, levels, owned, price, fame, fameOk,
 //          lockText?, lockLeft?, lockP? (0..1), doneText?,
-//          pic? (the icon is a picture of the thing: cream tile), iconColor? (var(--c) of the icon),
+//          pic? (the icon is a picture of the thing; every card shows it in the same blister), iconColor? (var(--c) of the icon),
 //          change?: [{ icon?, color?, label, from?, to }] (chips: "Colours 3 -> 4", "Stripe jobs pay x1.5") }
 import { ICON } from './icons.js';
 import { html, fmt } from './format.js';
+import { pic } from './pics/index.js';
 
 let el = null, R = null, owner = null, info = null, hideTimer = 0, last = '';
 
@@ -17,12 +18,12 @@ function ensure() {
   if (el) return;
   el = html(`<div class="paydock out" aria-hidden="true">
     <span class="dk-rib"></span><span class="dk-hint"></span>
-    <div class="dk-top"><div class="dk-ic"><span class="dk-icon"></span><span class="dk-lockb">${ICON.lock}</span></div>
+    <div class="dk-top"><div class="dk-ic"><span class="dk-icon kit-blister"></span><span class="dk-lockb">${ICON.lock}</span></div>
       <div class="dk-txt"><div class="dk-name"><b></b><span class="dk-pips"></span></div><div class="dk-what"></div></div></div>
     <div class="dk-chg"></div>
-    <div class="dk-pay"><div class="dk-bar"><i></i><span><span class="dk-bi"></span><b class="dk-amt"></b><em class="dk-em"></em></span></div>
+    <div class="dk-pay"><div class="dk-line"><span class="dk-bi"></span><b class="dk-amt"></b><em class="dk-em"></em>
       <span class="dk-req"><span class="dk-star">${ICON.star}<em></em></span><b>${ICON.check}</b></span>
-      <span class="dk-price">${ICON.cash}<b></b></span></div>
+      <span class="dk-price">${ICON.cash}<b></b></span></div><div class="dk-bar"><i></i></div></div>
     <div class="dk-note"></div></div>`);
   document.getElementById('ui').appendChild(el);
   const q = (s) => el.querySelector(s);
@@ -56,13 +57,12 @@ function chip(c) {
 }
 
 const text = (node, s) => { s = s == null ? '' : String(s); if (node.textContent !== s) node.textContent = s; };
-const fill = (p) => { R.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, p || 0))})`; };
+const fill = (p) => { R.fill.style.transform = `translateX(${((Math.max(0, Math.min(1, p || 0)) - 1) * 100).toFixed(2)}%)`; };
 
 function paint(i) {
   el.dataset.k = i.kind;
-  el.classList.toggle('pic', !!i.pic);
   text(R.rib, i.rib);
-  R.icon.innerHTML = ICON[i.icon] || ICON.tag;
+  R.icon.innerHTML = pic(i.icon) || ICON[i.icon] || ICON.tag;
   if (i.iconColor) R.icon.style.setProperty('--c', i.iconColor); else R.icon.style.removeProperty('--c');
   R.chg.replaceChildren(...(i.change || []).map(chip));
   R.chg.hidden = !i.change?.length;
@@ -80,7 +80,7 @@ function paint(i) {
   R.price.hidden = !locked;
   text(R.priceN, '$' + fmt(i.price || 0));
   if (locked) { text(R.amt, i.lockText || ''); text(R.em, i.lockLeft || ''); fill(i.lockP); }
-  text(R.note, ''); R.note.hidden = true;
+  text(R.hint, ''); text(R.note, ''); R.note.hidden = true;
 }
 
 export const payDock = {
@@ -114,7 +114,7 @@ export const payDock = {
     if (!el || id !== owner) return;
     el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge');
   },
-  /** Paid: green "Bought!" for a moment, then away. */
+  /** Paid: the card is stamped "Bought!" for a moment, then away. */
   done(id, doneText) {
     if (!el || id !== owner) return;
     el.dataset.k = 'done';

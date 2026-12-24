@@ -41,7 +41,7 @@ const EMOTES = { happy: ICON.happy, angry: ICON.angry, wait: ICON.wait, star: IC
 function build(kind) {
   switch (kind) {
     case 'price':
-      return html(`<div class="wl wl-price"><div class="pill">${ICON.cash}<b></b></div><div class="bar"><i></i></div></div>`);
+      return html(`<div class="wl wl-price"><div class="wl-cash">${ICON.cash}<b></b><div class="bar"><i></i></div></div></div>`);
     case 'job':
       return html(jobHtml());
     case 'max':
@@ -57,14 +57,14 @@ function build(kind) {
         '<span class="gt-name"><b></b><span class="gt-lv"></span></span><span class="gt-sep"></span><span class="gt-p"><em></em></span><span class="gt-n"></span>' +
         `<span class="gt-fame">${ICON.star}<em></em></span><span class="bar"><i></i></span></div></div>`);
     case 'till':
-      return html(`<div class="wl wl-till"><div class="pill"><s class="tl-i">${ICON.coins}</s><b></b></div><div class="bar"><i></i></div></div>`);
+      return html(`<div class="wl wl-till"><div class="wl-cash"><s class="tl-i">${ICON.coins}</s><b></b><div class="bar"><i></i></div></div></div>`);
     case 'timer':
       return html('<div class="wl wl-timer"><div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="tr-bg" cx="20" cy="20" r="16"/>' +
         '<circle class="tr-fg" cx="20" cy="20" r="16" pathLength="100"/></svg><s class="tr-i"></s><b></b><s class="tr-m" hidden></s></div></div>');
     case 'stars':
       return html('<div class="wl wl-stars"><div class="bubble"><i></i><i></i><i></i></div></div>');
     case 'call':
-      return html(`<div class="wl wl-call"><div class="bubble"><s class="ci">${ICON.phone}</s><div class="cm"><b>Rescue call</b><div class="bar"><i></i></div></div></div></div>`);
+      return html(`<div class="wl wl-call"><div class="bubble"><span class="cc"><s class="ci">${ICON.phone}</s></span><div class="cm"><b>Rescue call</b><div class="bar"><i></i></div></div></div></div>`);
     default:
       return html('<div class="wl wl-info"><b></b></div>');
   }
@@ -229,13 +229,13 @@ function coversPlayer(L, x, y) {
 
 // ---- pad tag: icon + price on the pad; close by (setNear) also the name and the level ----
 // info = { name, icon (ICON key), price, fame, locked, level, reason, up?, pic?, color? }. level > 1 = an upgrade
-// (teal, arrow badge, "Lv n"); up = an upgrade without levels (unlock-chain pads). pic: the icon is a picture of what
-// you buy (unlock-chain pads), drawn on cream with a mustard / teal ring; color = var(--c) for icons that use it (the
-// paint canister). locked: grey with a padlock badge; for reason 'fame' it shows the fame level it needs in a gold star
-// (like the HUD badge) instead of the price. The bar under the price shows a part payment (setProgress), kept while you
-// are away. setCan(true | false | null): the icon hops now and then (you can pay the rest now) / the price is dimmed
-// (you can't yet) / neither. board: an upgrade board's tag (game/board.js): no price; a coral bubble with `count` (how
-// many things you can afford there) when > 0; the name only close by, as on every tag.
+// (arrow badge, "Lv n"); up = an upgrade without levels (unlock-chain pads). pic: the icon is a picture of what you buy;
+// color = var(--c) for icons that use it (the paint canister). locked: grey with a padlock badge; for reason 'fame' it
+// shows the fame level it needs in a gold star (like the HUD badge) instead of the price. The gold line at the foot shows a
+// part payment (setProgress), kept while you are away. setCan(true | false | null): gold rim and cell, and it hops now and
+// then (you can pay the rest now) / the price is dimmed (you can't yet) / neither. board: an upgrade board's tag
+// (game/board.js): no price; a coral count (how many things you can afford there) when > 0; the name only close by, as on
+// every tag. Look: labels.css.
 function addTagApi(L, el) {
   const ic = el.querySelector('.gt-ic'), badge = el.querySelector('.gt-badge'), name = el.querySelector('.gt-name b');
   const lv = el.querySelector('.gt-lv'), price = el.querySelector('.gt-p em'), fame = el.querySelector('.gt-fame em');

@@ -1,0 +1,70 @@
+/* Pay dock (paydock.js): the cardback of what the pad under your feet sells. Display only; you pay by standing there. */
+.paydock {
+  position: absolute; left: 50%; bottom: calc(var(--safe-b) + 18px); z-index: 3; width: min(436px, calc(100% - 24px)); padding: 18px 14px 13px; border-radius: 22px; color: var(--k-ink);
+  background: var(--k-paper); box-shadow: 0 5px 0 var(--k-paper-edge), 0 5px 0 1px rgba(31,51,64,.14), 0 14px 30px rgba(12,24,32,.36); pointer-events: none;
+  transform: translateX(-50%); transition: transform .42s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;
+}
+.paydock.out { transform: translate(-50%, calc(100% + var(--safe-b) + 44px)); opacity: 0; visibility: hidden; transition: transform .28s ease-in, opacity .28s ease, visibility 0s .28s; }
+.paydock.nudge { animation: dockNudge .4s ease-in-out; }
+@keyframes dockNudge { 20% { margin-left: -8px; } 40% { margin-left: 7px; } 60% { margin-left: -5px; } 80% { margin-left: 3px; } }
+/* the ribbon: a sticker over the upper edge. Gold = for sale, teal = upgrade, grey = locked */
+.dk-rib { position: absolute; left: 14px; top: -14px; height: 27px; padding: 0 11px; border: 2.5px solid var(--k-paper); border-radius: 9px; background: var(--k-gold); color: var(--k-ink); font-size: 13px; font-weight: 700; line-height: 22px; letter-spacing: .05em; box-shadow: var(--k-low); }
+.dk-hint { position: absolute; right: 15px; top: 9px; font-size: 13px; font-weight: 600; line-height: 1; color: var(--k-ink-2); }
+.dk-top { display: flex; gap: 13px; align-items: center; }
+.dk-ic { flex: none; position: relative; width: 62px; height: 62px; }
+.dk-icon { width: 100%; height: 100%; --print: #bfe3da; }
+#ui .dk-icon svg.ico { width: 40px; height: 40px; }
+.dk-lockb { display: none; position: absolute; right: -7px; top: -7px; width: 25px; height: 25px; border-radius: 50%; background: #dfe5e8; border: 2.5px solid var(--k-paper); place-items: center; }
+#ui .dk-lockb svg.ico { width: 15px; height: 15px; }
+.dk-txt { min-width: 0; flex: 1; padding-top: 6px; }
+.dk-name { display: flex; align-items: center; gap: 9px; font-size: 20px; line-height: 1.1; }
+.dk-name b { font-weight: 700; }
+.dk-pips { display: flex; gap: 4px; }
+.dk-pips i { width: 12px; height: 12px; border-radius: 4px; background: #e6d4b2; }
+.dk-pips i.on { background: var(--k-go); box-shadow: inset 0 2px 0 var(--k-go-hi); }
+.dk-pips i.next { background: var(--k-gold); animation: dkPip 1.1s ease-in-out infinite; }
+@keyframes dkPip { 50% { transform: scale(1.3); } }
+.dk-what { margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 1.26; color: var(--k-ink-2); }
+.dk-what b { color: var(--k-ink); font-weight: 600; }
+.dk-chg { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0 75px; }
+.dk-chg .chg-i { display: grid; place-items: center; }
+
+/* what is left to pay, in words, over a bar that fills while the cash drains in */
+.dk-pay { position: relative; margin-top: 10px; }
+.dk-line { display: flex; align-items: center; gap: 7px; height: 30px; }
+.dk-bi { display: grid; place-items: center; }
+#ui .dk-bi svg.ico { width: 28px; height: 28px; }
+.dk-amt { font-size: 23px; font-weight: 700; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--k-ink-2); white-space: nowrap; }
+.dk-bar { position: relative; height: 16px; margin-top: 5px; border-radius: 8px; background: var(--k-paper-well); overflow: hidden; box-shadow: inset 0 2px 0 rgba(31,51,64,.13); }
+.dk-bar > i { position: absolute; inset: 0; border-radius: inherit; background: var(--k-gold); box-shadow: inset 0 3px 0 var(--k-gold-hi); transform: translateX(-100%); transition: transform .12s linear; }
+.dk-req { flex: none; display: flex; align-items: center; gap: 3px; height: 30px; margin-left: auto; padding: 0 9px 0 4px; border-radius: 10px; background: var(--k-go-pale); --ico: var(--k-go-d); }
+.dk-star { position: relative; display: grid; place-items: center; width: 27px; height: 27px; }
+#ui .dk-star svg.ico { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dk-star em { position: relative; margin-top: 2px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: -.3px; }
+.dk-req b { display: grid; }
+#ui .dk-req b svg.ico { width: 17px; height: 17px; }
+.dk-req.no { background: var(--k-hot-pale); padding-right: 4px; }
+.dk-req.no b { display: none; }
+.dk-price { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; font-size: 16px; font-weight: 700; color: var(--k-ink-2); }
+#ui .dk-price svg.ico { width: 22px; height: 22px; opacity: .6; filter: grayscale(1); }
+.dk-note { margin-top: 8px; font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--k-ink-2); }
+
+.paydock[data-k='up'] .dk-rib { background: var(--k-go); color: #fffaf0; }
+.paydock[data-k='lock'] .dk-rib { background: #7f9099; color: #fffaf0; }
+.paydock[data-k='lock'] .dk-icon { --print: #dfe3e1; }
+#ui .paydock[data-k='lock'] .dk-icon svg.ico { filter: grayscale(1); opacity: .5; }
+.paydock[data-k='lock'] .dk-lockb { display: grid; }
+
+/* paid: the card is stamped */
+.paydock[data-k='done'] { background: #dff3e6; box-shadow: 0 5px 0 #8cc9a4, 0 14px 30px rgba(12,24,32,.36); }
+.paydock[data-k='done'] .dk-bar > i { background: var(--k-go); box-shadow: inset 0 3px 0 var(--k-go-hi); }
+.paydock[data-k='done'] .dk-rib { opacity: 0; }
+.paydock[data-k='done'] { --ico: var(--k-go-d); }
+.paydock[data-k='done']::after {
+  content: 'Bought!'; position: absolute; right: 16px; top: -32px; height: 58px; padding: 0 24px; border: 4px solid var(--k-paper-hi); border-radius: 17px; background: var(--k-go); color: #fffaf0;
+  font-size: 31px; font-weight: 700; line-height: 49px; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 3px 0 rgba(31,51,64,.3), 0 10px 22px rgba(31,51,64,.3);
+  transform: rotate(5deg); animation: dkStamp .5s var(--k-pop);
+}
+@keyframes dkStamp { 0% { transform: rotate(-12deg) scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dk-pips i.next, .paydock[data-k='done']::after { animation: none; } }
