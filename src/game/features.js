@@ -8,6 +8,7 @@ import './rescue.js';
 import './dispatcher.js';
 import './project.js';
 import './yard.js';
+import './showroom.js';
 import './manager.js';
 import './missions.js';
 import './away.js';

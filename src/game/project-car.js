@@ -73,6 +73,7 @@ export function projectCarClass(Base = Car) {
      * when it has to go straight back), then the car gets rolling slowly: it is heavy, turns only while it rolls and runs on a little.
      */
     pushStep(dt, inp, group) {
+      if (this.mode !== 'driven') return;
       const on = inp.mag > 0.05, want = on ? Math.atan2(inp.x, inp.z) : 0;
       if (on) {
         const off = Math.abs(angleDiff(this.yaw, want));

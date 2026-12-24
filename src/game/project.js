@@ -28,7 +28,6 @@ import { damp, detach, makeArrow } from './util.js';
 
 const _v = new THREE.Vector3();
 const LOT = PROJECT.lot, KERB = PROJECT.kerb;
-export const LOT_BAY = { id: 'lot', x: LOT.x, z: LOT.z, yaw: LOT.yaw, along: LOT.along, lat: LOT.side };
 export const classicOf = (id) => CLASSICS.find((c) => c.id === id);
 /** What the classic looks like at this point of its way. */
 export const stageOf = (r) => (r.done ? (r.paint ? 3 : 1) : r.paint ? 2 : r.runs ? 1 : 0);
@@ -77,8 +76,9 @@ function createProject(ctx) {
       if (man) { man.busy = true; man.path = [{ x: x + (man.pos.x > x ? 1.5 : -1.5), z: z + 1 }, { x, z: z - m.dims.length / 2 - 0.45 }]; }
       return T().project;
     },
-    /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one). */
-    holdBay: (fac) => fac === garage && !!car && !car.lift && car.mode === 'parked' && !!car.beside,
+    /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one),
+     *  or a booth while the player drives it over for its colour. */
+    holdBay: (fac) => (fac === garage ? !!car && !car.lift && car.mode === 'parked' && !!car.beside : steps.holdBooth(fac)),
     wantsBay: (bay) => steps.wantsBay(bay),
     /** The tow driver leaves the truck alone while your wreck waits for it, for the first minute. */
     wantsTruck: () => !!haul && haul.state === 'waiting' && wait < 60,
@@ -86,7 +86,7 @@ function createProject(ctx) {
     jobDone(c, j) { dirty = true; const i = c.jobs.indexOf(j); if (c === car && sys.rec) steps.jobDone(c, j, i); },
     onPush(c, on) { pushing = on; if (!on) keep(); uiT = 0; },
     vehicleId: (r) => 'classic' + r.uid,
-    toCar, letGo, toLot, putInBay,
+    toCar, letGo, toLot, putInBay, backOut,
     state: () => ({ rec: sys.rec && JSON.parse(JSON.stringify(sys.rec)), haul: haul?.state || null, car: car ? { mode: car.mode, x: +car.pos.x.toFixed(2), z: +car.pos.z.toFixed(2), yaw: +car.yaw.toFixed(2), lift: car.lift?.index ?? null, untouched: +car.untouched.toFixed(1) } : null, v: v ? { mode: v.mode, bay: v.bay, x: +v.pos.x.toFixed(2), z: +v.pos.z.toFixed(2) } : null, rolling: !!roll, start: start ? +start.t.toFixed(1) : null, truck: truck?.phase || null, next: next()?.text || null, ...steps.state?.() }),
     update, dispose,
   };
@@ -95,7 +95,7 @@ function createProject(ctx) {
   function keep() {
     const r = T().project;
     if (r && car) {
-      r.jobs = car.jobs.map((j) => ({ t: j.type, s: j.state === 'done' ? 2 : j.state === 'ready' ? 1 : 0 }));
+      r.jobs = r.runs && car.fac === garage ? [] : car.jobs.map((j) => ({ t: j.type, s: j.state === 'done' ? 2 : j.state === 'ready' ? 1 : 0 }));
       if (car.lift) { r.at = car.fac === garage ? 'lift' : 'booth'; r.lift = car.lift.index; }
     }
     dirty = false; saveT = 0;
@@ -209,29 +209,32 @@ function createProject(ctx) {
     // get in: standing at the car is enough; nobody does: the crew parks it
     const pl = ctx.player, near = pl.onFoot && Math.abs(pl.pos.x - car.pos.x) < 1.9 && Math.abs(pl.pos.z - car.pos.z) < 3.1;
     start.in = near && pl.speed < 1.6 ? start.in + dt : 0;
-    if (start.in >= PLAYER.enterCarDelay) backOut(true);
-    else if (start.t > 3.1 + PROJECT.hopIn) backOut(false);
+    const go = (mine) => { if (backOut(start.bay, mine, { z: 3.2, pts: [{ x: Math.max(-8.6, start.bay.x - 2.2), z: 4.7 }, { x: -9.4, z: 5.2 }, { x: -10.2, z: 7.8 }, { x: -8.2, z: 9.7 }, { x: LOT.x - 2, z: LOT.z }, { x: LOT.x, z: LOT.z }], yaw: LOT.yaw, bay: 'lot' })) { start = null; events.emit('project:runs', { id: sys.rec.id }); } };
+    if (start.in >= PLAYER.enterCarDelay) go(true);
+    else if (start.t > 3.1 + PROJECT.hopIn) go(false);
   }
-  /** Off the lift: backwards to the exit lane; with the player in it from there on yours, else the crew parks it on its place. */
-  function backOut(mine) {
-    const bay = start.bay, out = { x: bay.x, z: 3.2 };
-    for (const c of ctx.allCars) if (c !== car && c.mode !== 'gone' && c.mode !== 'lift' && Math.abs(c.pos.x - bay.x) < 1.9 && c.pos.z > bay.z + 1.8 && c.pos.z < 5) return;      // somebody passes behind it
+  /**
+   * Out of a bay: backwards to its exit lane; with the player in it from there on theirs, else the crew parks it: to = { z: the exit
+   * lane, pts: the way from there, yaw, bay: name of the place }. false = somebody passes behind it, try again.
+   */
+  function backOut(bay, mine, to) {
+    for (const c of ctx.allCars) if (c !== car && c.mode !== 'gone' && c.mode !== 'lift' && Math.abs(c.pos.x - bay.x) < 1.9 && c.pos.z > bay.z + 1.8 && c.pos.z < to.z + 1.8) return false;
     if (look) everybody(false);
     model.group.rotation.x = model.group.rotation.z = 0;
-    start = null;
-    toCar({ x: bay.x, z: bay.z, yaw: Math.PI });
-    v.mode = 'auto';
+    const veh = toCar({ x: bay.x, z: bay.z, yaw: Math.PI }), out = [{ x: bay.x, z: to.z }];
+    T().vehicles[sys.vehicleId(sys.rec)] = { bay: to.bay, x: to.pts[to.pts.length - 1].x, z: to.pts[to.pts.length - 1].z, yaw: to.yaw };       // a reload finds it there
+    veh.mode = 'auto';
     if (mine) {
-      const veh = v; v.driver = 'player';
-      ctx.player.seat(v); ui.sfx('pickup');
-      v.script = [cruiseStep(ctx, [out], { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') { veh.script = null; veh.mode = 'driven'; veh.onPlayerIn(); } } })];
+      veh.driver = 'player';
+      ctx.player.seat(veh); ui.sfx('pickup');
+      veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') veh.onPlayerIn(); } })];
     } else {
-      v.driver = { crew: true };
-      v.script = [cruiseStep(ctx, [out], { reverse: true, speed: 3.2 }), parkSteps(v, [{ x: Math.max(-8.6, bay.x - 2.2), z: 4.7 }, { x: -9.4, z: 5.2 }, { x: -10.2, z: 7.8 }, { x: -8.2, z: 9.7 }, { x: LOT.x - 2, z: LOT.z }])];
+      veh.driver = { crew: true };
+      veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2 }), cruiseStep(ctx, to.pts, { speed: 4.2, restYaw: to.yaw, onDone: () => { veh.driver = null; veh.bay = to.bay; veh.mode = 'parked'; veh.saveSpot(); } })];
     }
-    events.emit('project:runs', { id: sys.rec.id });
+    keep();
+    return true;
   }
-  const parkSteps = (veh, pts) => cruiseStep(ctx, [...pts, { x: LOT.x, z: LOT.z }], { speed: 4.2, restYaw: LOT.yaw, onDone: () => { veh.driver = null; veh.bay = 'lot'; veh.mode = 'parked'; veh.saveSpot(); } });
 
   // ------------------------------------------------------------ 4. it is a car now
   /** The model becomes a player vehicle at a place (default: where it was parked last, else on the lot). */
@@ -260,6 +263,11 @@ function createProject(ctx) {
     const m = model; model = null; T().project = null; keep(); uiT = 0;
     return m;
   };
+
+  /** The showroom has the car now, vehicle and all: only the record of the project ends. */
+  sys.moveOut = () => { v = null; model = null; T().project = null; keep(); uiT = 0; };
+  sys.busyKerb = () => !!roll;
+  sys.steps = steps;
 
   // ------------------------------------------------------------ what comes next
   /** The one next step: { text, x, z, up? } (no x: nothing to walk to). null = no project. */
@@ -315,6 +323,7 @@ function createProject(ctx) {
       glow += ((want ? 0.55 + 0.45 * Math.sin(t * 5) : 0) - glow) * damp(8, dt);
       place.set(glow);
     }
+    steps.always(dt);
     if (r && model) {
       if (roll) updateRoll(dt);
       else if (haul) { if (haul.state === 'waiting' && ctx.game.started) { wait += dt; if (!truck && !(propLevel('tow') > 0) && wait > Math.max(0, PROJECT.yardTruck - 14)) yardTruck(); } }
@@ -345,7 +354,7 @@ function createProject(ctx) {
     model = classicModel(r);
     ctx.root.add(model.group);
     if (r.at === 'kerb') return atKerb();
-    if (r.runs && r.at !== 'booth') return void toCar();
+    if (r.runs && (r.at !== 'booth' || r.paint)) return void toCar();
     if (r.at === 'booth') return steps.restoreBooth();
     const lift = r.at === 'lift' ? garage.bays.list[r.lift] : null;
     toLot();

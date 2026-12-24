@@ -128,3 +128,52 @@ export function createProjectPlace(w, d) {
     dispose() { group.removeFromParent(); for (const f of [base, glow]) { f.tex.dispose(); f.m.geometry.dispose(); f.m.material.dispose(); } },
   };
 }
+
+/** Four bars on the floor round a car that is polished by hand: [front, left (+x), back, right (-x)], each fills up with gold. */
+export function createPolishBars(width, length) {
+  const group = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+  const off = new THREE.MeshBasicMaterial({ color: 0x24384a, transparent: true, opacity: 0.32, depthWrite: false });
+  const bars = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => {
+    const long = (x ? length : width) * 0.86, g = new THREE.Group();
+    g.position.set(x * (width / 2 + 0.3), 0.034, z * (length / 2 + 0.3)); g.rotation.y = x ? Math.PI / 2 : 0;
+    const a = new THREE.Mesh(geo, off); a.scale.set(long + 0.1, 1, 0.26); a.renderOrder = 2;
+    const mat = new THREE.MeshBasicMaterial({ color: TONE.mustard, transparent: true, depthWrite: false }), b = new THREE.Mesh(geo, mat); b.position.y = 0.004; b.renderOrder = 3;
+    g.add(a, b); group.add(g);
+    return { b, mat, long };
+  });
+  return {
+    group,
+    /** k 0..1 done; on = the player works on this side now (it breathes). */
+    set(i, k, on, t) { const e = bars[i]; e.b.visible = k > 0.02; e.b.scale.set(Math.max(0.01, e.long * k), 1, 0.17 + (on ? 0.04 * Math.sin(t * 9) : 0)); e.mat.color.set(k >= 1 ? 0xffe08a : TONE.mustard); },
+    dispose() { group.removeFromParent(); geo.dispose(); off.dispose(); for (const e of bars) e.mat.dispose(); },
+  };
+}
+
+/** Sign in front of a turntable: it turns over between "MY CAR" and "FOR SALE $...". fill 0..1 = somebody stands at it. */
+export function createSaleSign() {
+  const group = new THREE.Group(), flip = new THREE.Group(), post = new THREE.MeshLambertMaterial({ color: TONE.steelDark ?? 0x4a555e });
+  const face = () => { const k = canvas(320, 176), m = new THREE.MeshLambertMaterial({ map: k.tex }); return { ...k, m }; };
+  const mine = face(), sale = face();
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.74, 0.05), [post, post, post, post, mine.m, sale.m]);
+  plate.castShadow = true; flip.add(plate); flip.position.set(0, 0.62, 0);
+  const tilt = new THREE.Group(); tilt.rotation.x = -0.5; tilt.position.y = 0.14; tilt.add(flip); group.add(tilt);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), post); p.position.set(s * 0.72, 0.35, -0.08); p.castShadow = true; group.add(p); }
+  const paint = (f, bg, a, b) => {
+    const { g, w, h } = f;
+    g.fillStyle = css(bg); g.fillRect(0, 0, w, h); g.lineWidth = 9; g.strokeStyle = css(TONE.cream); rr(g, 9, 9, w - 18, h - 18, 18); g.stroke();
+    g.fillStyle = css(TONE.cream); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${b ? 50 : 62}px ${FONT}`; g.fillText(a, w / 2, b ? 58 : h / 2 + 3);
+    if (b) { g.font = `700 64px ${FONT}`; g.fillStyle = css(TONE.mustard); g.fillText(b, w / 2, 122); }
+    f.tex.needsUpdate = true;
+  };
+  paint(mine, TONE.navy, 'MY CAR'); let price = null, want = 0, cur = 0;
+  return {
+    group,
+    set(on, text, dt) {
+      if (text !== price) { price = text; paint(sale, TONE.coral, 'FOR SALE', text); }
+      want = on ? Math.PI : 0; cur += (want - cur) * Math.min(1, dt * 7); flip.rotation.x = cur; flip.rotation.z = 0;
+      sale.tex.center?.set(0.5, 0.5); sale.tex.rotation = Math.PI;      // it turns over its long edge
+    },
+    dispose() { group.removeFromParent(); mine.tex.dispose(); sale.tex.dispose(); post.dispose(); },
+  };
+}

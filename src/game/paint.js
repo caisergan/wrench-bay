@@ -200,6 +200,7 @@ class SprayBooth extends Bay {
   /** Canisters go into the feed rack (cradle = the job's index), not into the car. They fly over, turning upright. */
   deliverPart(part, job, from, mine = false) {
     const car = this.car, i = car.jobs.indexOf(job), anchor = this.feed?.slotAnchor(i);
+    car.choose?.(part.userData.partType, this);       // a project car takes the colour of the first can
     if (!anchor || this.cans[i]) { super.deliverPart(part, job, from, mine); return; }
     job.incoming = true; job.claim = null;
     this.cans[i] = part;

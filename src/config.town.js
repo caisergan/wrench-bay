@@ -228,7 +228,7 @@ export const PROPERTIES = {
     ],
   },
   showroom: {
-    name: 'Bay Classics', kind: 'project', district: 'main', icon: 'showroom', soon: true,
+    name: 'Bay Classics', kind: 'project', district: 'main', icon: 'showroom',
     blurb: 'Showroom: restored classics sell for much more',
     plot: { minX: 23.5, maxX: 44.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: 34.0, z: -26.4 },
     levels: [{ price: 80000, fame: 10, label: 'Bay Classics showroom open!' }],
@@ -596,11 +596,13 @@ export const PROJECT = {
   // polished here. Between two flower beds on the south edge: the lane ends at z 8.35, the beds start at 10.25. x -2.5 .. 1.3 is the
   // only place on the lot no lane, no way to the lounge and no truck needs, and it can be left to the west when the lane is full.
   lot: { x: -0.6, z: 9.85, yaw: Math.PI / 2, w: 3.7, d: 1.95, along: 1.5, side: 1.1, angle: 0.7 },
+  visitors: 0.02,               // every different classic in the showroom: the garage's customers come this much more often (+6 % at most)
   yardTruck: 20,                // no truck of your own: seconds until the yard's truck comes for it
   push: { speed: 2.35, accel: 2.6, turn: 1.5, reach: 0.75 },            // m/s, rad/s at that speed; how close you stand to grab it
   crewAfter: 60,                // untouched on a lift or in a booth this long while customers wait: the crew takes over
   hopIn: 6,                     // it runs: seconds it waits on the lift for you to get in before the crew parks it
   speed: 9.4,                   // driving it (m/s)
+  polish: { dull: 0.25, time: 3.4, walk: 1.7, reach: 1.05 },            // gloss at the start, seconds a side standing still, x while walking, metres
   // showroom interior
   showroom: { walls: { minX: 25.0, maxX: 43.0, minZ: -37.0, maxZ: -27.6, height: 2.6 }, door: { minX: 31.0, maxX: 37.0 },
     turntables: [{ x: 28.5, z: -32.0 }, { x: 34.0, z: -32.0 }, { x: 39.5, z: -32.0 }], desk: { x: 41.5, z: -29.4 } },

@@ -104,7 +104,7 @@ export class PlayerVehicle {
   }
 
   syncTransform() {
-    this.group.position.y = 0;
+    this.group.position.y = this.baseY || 0;      // (a turntable is a step higher)
     this.group.rotation.y = this.yaw;
     const sx = Math.sin(this.yaw) * this.halfSeg, sz = Math.cos(this.yaw) * this.halfSeg;
     const c = this.capsule;
@@ -171,7 +171,8 @@ export class PlayerVehicle {
       const along = dx * fx + dz * fz, lat = dx * fz - dz * fx;
       if (Math.abs(along) > (b.along ?? PARK_ALONG) || Math.abs(lat) > (b.lat ?? PARK_LAT)) continue;
       const d = Math.abs(angleDiff(this.yaw, b.yaw));
-      if (d < PARK_ANGLE || Math.PI - d < PARK_ANGLE) return b;
+      const A = b.angle ?? PARK_ANGLE;
+      if (d < A || Math.PI - d < A) return b;
     }
     return null;
   }
@@ -333,12 +334,12 @@ export class PlayerVehicle {
   updateRing(dt) {
     if (!this.ring) return;
     const pl = this.ctx.player;
-    const show = this.mode === 'parked' && !this.driver && pl.onFoot;
+    const show = this.mode === 'parked' && !this.driver && pl.onFoot && !this.noRing;
     this.ring.visible = show;
     if (!show) { this.enterT = 0; return; }
     const d = this.doorSpot(_w);
     this.ring.position.set(d.x, 0.02, d.z);
-    const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75;
+    const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75 && !(this.enterStill && pl.speed > 0.6);
     if (inside) {
       this.enterT += dt;
       if (this.enterT >= PLAYER.enterCarDelay) { this.enterT = 0; pl.enterVehicle(this); }

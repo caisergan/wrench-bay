@@ -94,8 +94,71 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
       steer(c.pos.x, c.pos.z, 0.05); return true;
     }
     if (p.car && p.car.lift && !r.runs) return garage.serveBay ? garage.serveBay(p.car.lift) : false;
-    if (r.runs && p.car) { const c = p.car; if (me.car || me.vehicle) { halt(); return true; } foot('hop', W(c.pos.x, c.pos.z - 2.3), 0.35); return true; }
-    return bot.rest ? bot.rest(dt) : false;
+    if (r.runs && p.car && p.car.fac.id === 'garage') { const c = p.car; if (me.car || me.vehicle) { halt(); return true; } foot('hop', W(c.pos.x, c.pos.z - 2.3), 0.35); return true; }
+    return second(dt, p, r, me);
+  }
+  // ---- the second half: colour, polish, sell
+  const EXIT = [W(12.6, 4.4), W(13.5, 9), W(14.5, 13)];
+  /** Ways for a car: from the lot, the Spray Bay, Main Street to a place. */
+  function wheels(to) {
+    const q = pl().vehicle.pos, out = [];
+    const lot = q.x > -13 && q.x < 13 && q.z > -1 && q.z < 11.2, main = q.z < -12, paint = q.x < -16.5 && q.z > -12 && q.z < 11.2;
+    if (to.x < -17 && to.z > -12) { if (main) out.push(W(-46, -22.4), W(-48, -18), W(-48, 9)); if (lot) out.push(W(-1, 12.6), W(-14, 13.6)); if (!paint) out.push(W(-39, 12.4), W(-39, 6)); return out.concat(to); }
+    if (to.z > -12) { if (main) out.push(W(-46, -22.4), W(-48, -18), W(-48, 9), W(-44, 13)); if (paint) out.push(W(-21, 5), W(-19, 12.6)); return out.concat(W(-9, 12.6), W(-4.5, 10.6), to); }
+    if (lot) out.push(...(q.z < 6 ? [W(-9.4, 5), W(-14.8, 4)] : [W(2, 12.6), W(-13.5, 12), W(-14.6, 6)]), ALLEY_N); else if (paint) out.push(W(-20, 4.5), W(-19, 12.4), W(-14.5, 11), ALLEY_N); else if (!main) out.push(W(-14.5, 12.5), ALLEY_N);
+    return out.concat(to);
+  }
+  function second(dt, p, r, me) {
+    const st = p.steps, C = G.C, show = ctx().showroom;
+    if (p.car) {                                            // in a booth: fetch, load, spray
+      const b = p.car.lift, fac = ctx().facilities.paint; if (!b || b.phase === 'snap') { halt(); return true; }
+      if (st.ready) { foot('hop2', W(p.car.pos.x, p.car.pos.z - 2.4), 0.5); return true; }
+      if (b.phase === 'cure' || r.paint) { foot('dry', W(b.x, b.z - 3.6), 0.4); return true; }
+      const need = p.car.jobs.filter((j) => j.state === 'need' && !j.incoming).length, key = p.car.jobs[0].type === 'spray:any' ? bot.paint : p.car.jobs[0].type.slice(6);
+      const have = me.stack.items.filter((it) => it.userData.partType === 'spray:' + key).length;
+      if (need && (have >= need || (have && me.stack.count >= me.capacity()) || (have && bot.loading))) { bot.loading = true; foot('feed', W(b.feedPos.x, b.feedPos.z), 0.15); return true; }
+      bot.loading = false;
+      if (need) { const z = fac.stations.get(key).zonePos; go('tank', [...(me.pos.z > -5 ? [W(b.x - 3.4, -5.8)] : []), W(z.x, z.z)], { near: 0.15, pass: 0.7 }); return true; }
+      go('spray', [...(me.pos.z > -5.6 && Math.abs(me.pos.x - b.x) > 1.3 ? [W(b.x - 3.2, -6.4)] : []), W(b.x, -6.6), W(b.workPos.x, b.workPos.z)], { near: 0.12, pass: 0.5 });
+      return true;
+    }
+    const v = p.v; if (!v) { halt(); return true; }
+    if (me.vehicle && me.vehicle !== v) { halt(); return true; }
+    const inIt = me.vehicle === v;
+    if (st.moment || (v.mode !== 'parked' && v.mode !== 'driven')) { halt(); return true; }
+    const enter = () => { const d = v.doorSpot(new me.pos.constructor()); foot('door', W(d.x, d.z), 0.15); return true; };
+    if (st.needsColour()) {
+      if (!inIt) return enter();
+      const b = ctx().facilities.paint.bays.list.find((k) => k?.canCapture);
+      const q = b || { x: C.PAINT.bays[0].x, z: 8 };
+      go('booth' + (b ? b.index : 'w'), [...wheels(W(q.x, 4.6)), ...(b ? [W(q.x, 1), W(q.x, -3)] : [])], { near: 0.4, pass: 1.1 }); return true;
+    }
+    if (st.needsPolish()) {
+      if (st.polishing()) {
+        const D = p.model.dims, sides = r.gloss || [0, 0, 0, 0], i = [1, 0, 3, 2].find((k) => sides[k] < 1), s = Math.sin(v.yaw), c = Math.cos(v.yaw);
+        const lx = [0, 1, 0, -1][i] * (D.width / 2 + 0.6), lz = [1, 0, -1, 0][i] * (D.length / 2 + 0.6), dx = me.pos.x - v.pos.x, dz = me.pos.z - v.pos.z, ax = dx * c - dz * s, az = dx * s + dz * c;
+        const wv = (a, b2) => W(v.pos.x + a * c + b2 * s, v.pos.z - a * s + b2 * c), corner = wv((ax || lx) > 0 ? D.width / 2 + 0.7 : -D.width / 2 - 0.7, az > 0 ? D.length / 2 + 0.7 : -D.length / 2 - 0.7);
+        const far = i % 2 ? Math.sign(ax) !== Math.sign(lx) || Math.abs(ax) < D.width / 2 : Math.sign(az) !== Math.sign(lz) || Math.abs(az) < D.length / 2;
+        const goal = i % 2 ? wv(lx, Math.sin(bot.t * 1.6) * D.length * 0.35) : wv(Math.sin(bot.t * 2) * D.width * 0.3, lz);
+        const next = i % 2 ? wv(Math.sign(lx) * (D.width / 2 + 0.7), (az > 0 ? 1 : -1) * (D.length / 2 + 0.7)) : corner;
+        bot.key = ''; if (far && Math.hypot(next.x - me.pos.x, next.z - me.pos.z) > 0.3 && Math.max(Math.abs(ax) - D.width / 2, Math.abs(az) - D.length / 2) < 2.5) steer(next.x, next.z, 0.05); else steer(goal.x, goal.z, 0.12);
+        if (Math.hypot(me.pos.x - v.pos.x, me.pos.z - v.pos.z) > 4) { bot.key = ''; foot('pol', W(v.pos.x + 1.8, v.pos.z)); }
+        return true;
+      }
+      if (!inIt) return enter();
+      const b = st.polishBays()[0];
+      if (b.id === 'lot') { if (Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < 0.9) { halt(); return true; } go('home', wheels(W(b.x + 0.3, b.z)), { near: 0.3, slow: 2.5, pass: 1.6 }); return true; }
+      if (Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < 1.1) { halt(); return true; }
+      go('tt', wheels(W(26, -21)).concat(W(33.5, -23.4), W(34, -27), W(b.x, b.z)), { near: 0.3, slow: 2.5, pass: 1.5 }); return true;
+    }
+    if (r.done && bot.sell) {
+      if (!inIt) return enter();
+      const K = C.PROJECT.kerb;
+      if (Math.abs(v.pos.x - K.x) < 1.6 && Math.abs(v.pos.z - K.z) < 1.4) { halt(); return true; }
+      go('sale', wheels(W(-20, -21.4)).concat(W(K.x + 4, K.z + 0.9), W(K.x, K.z + 0.4)), { near: 0.3, slow: 2, pass: 1.6 }); return true;
+    }
+    void show; void EXIT; void dt;
+    return false;
   }
   function leaveVehicle() {
     const v = pl().vehicle; if (!v || v.mode !== 'driven') { halt(); return true; }
