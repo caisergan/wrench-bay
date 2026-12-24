@@ -6,6 +6,8 @@ import './lounge.js';
 import './paint.js';
 import './rescue.js';
 import './dispatcher.js';
+import './project.js';
+import './yard.js';
 import './manager.js';
 import './missions.js';
 import './away.js';

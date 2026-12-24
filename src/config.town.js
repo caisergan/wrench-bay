@@ -213,7 +213,7 @@ export const PROPERTIES = {
     levels: [{ price: 60000, fame: 8, label: 'Platinum Club open! VIPs have their own entrance' }],
   },
   junkyard: {
-    name: 'Rust & Gold Salvage', kind: 'project', district: 'main', icon: 'junk', soon: true,
+    name: 'Rust & Gold Salvage', kind: 'project', district: 'main', icon: 'junk',
     blurb: 'Buy wrecks, restore them, sell them for a fortune',
     plot: { minX: -44.5, maxX: -25.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: -35.0, z: -26.4 },
     levels: [{ price: 18000, fame: 6, label: 'Salvage yard is yours! Pick a wreck to restore' }],
@@ -580,13 +580,27 @@ export const CLASSICS = [
 export const PROJECT = {
   stands: [{ x: -41.0, z: -33.0 }, { x: -36.0, z: -33.0 }, { x: -31.0, z: -33.0 }],   // wrecks on offer (yaw PI: nose north)
   standPadOffsetZ: 3.0,         // pay pad in front of each stand
-  refresh: 300,                 // seconds until an unsold stand rolls a new wreck
+  refresh: 300,                 // seconds until a stand nobody bought from rolls a new wreck (never the only one missing in the collection)
+  reach: [0.35, 4],             // offers fit the purse: a price between these two times what the player has (cash) or earned lately
   mechJobs: ['tire', 'tire', 'oil', 'battery', 'engine', 'engine'],   // stage 1 on any garage lift (needs all 5 stations)
   paintCans: 3,                 // stage 2 in a spray booth: first colour you deliver decides the colour
   showroomMult: 1.6, polishBonus: 0.25,
+  noPaint: 0.75,                // sale price of a car that never got a colour (no Spray Bay)
   collectionBonus: 0.02,        // each different classic restored once: +2% on every payout, forever
   collectionGems: 50,           // all six
   sellTime: [30, 90],           // seconds on a showroom turntable until a buyer takes it
+  // Where a wreck waits for the truck: on the kerb in front of the yard's gate, like a car of a rescue call (yaw = heading of the
+  // street). gateX = the line the yard man backs it out along, turnR = the bend onto the kerb.
+  kerb: { x: -33.4, z: -24.6, yaw: -Math.PI / 2, gateX: -35.8, turnR: 2.2, speed: 1.7 },
+  // The marked place on the lot (game/project.js): the wreck is put down here, the running car stands here, without a showroom it is
+  // polished here. Between two flower beds on the south edge: the lane ends at z 8.35, the beds start at 10.25. x -2.5 .. 1.3 is the
+  // only place on the lot no lane, no way to the lounge and no truck needs, and it can be left to the west when the lane is full.
+  lot: { x: -0.6, z: 9.85, yaw: Math.PI / 2, w: 3.7, d: 1.95, along: 1.5, side: 1.1, angle: 0.7 },
+  yardTruck: 20,                // no truck of your own: seconds until the yard's truck comes for it
+  push: { speed: 2.35, accel: 2.6, turn: 1.5, reach: 0.75 },            // m/s, rad/s at that speed; how close you stand to grab it
+  crewAfter: 60,                // untouched on a lift or in a booth this long while customers wait: the crew takes over
+  hopIn: 6,                     // it runs: seconds it waits on the lift for you to get in before the crew parks it
+  speed: 9.4,                   // driving it (m/s)
   // showroom interior
   showroom: { walls: { minX: 25.0, maxX: 43.0, minZ: -37.0, maxZ: -27.6, height: 2.6 }, door: { minX: 31.0, maxX: 37.0 },
     turntables: [{ x: 28.5, z: -32.0 }, { x: 34.0, z: -32.0 }, { x: 39.5, z: -32.0 }], desk: { x: 41.5, z: -29.4 } },

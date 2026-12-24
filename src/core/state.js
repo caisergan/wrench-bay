@@ -24,7 +24,9 @@ function freshTown() {
     pro: {},
     managers: [],
     safes: {},                   // manager id -> cash waiting in that facility's safe
-    project: null,
+    project: null,               // the classic being restored (game/project.js), one at a time
+    yard: null,                  // what stands in the salvage yard: { stands: [{ id, hex } | null], t } (game/yard.js)
+    show: null,                  // finished classics of the showroom (game/showroom.js)
     vehicles: {},                // vehicle id -> { bay } where it was parked last ('home' = in its shed)
     garageDone: false,           // garage complete celebration shown
     stats: { rescues: 0, resprays: 0, vipServed: 0, vipPerfect: 0, washes: 0, restored: 0, tips: 0 },
@@ -280,7 +282,8 @@ export function nextShop() {
   state.unlocked = [];
   state.upgrades = fresh().upgrades;
   const keep = state.town;
-  state.town = { ...freshTown(), classics: keep.classics.slice(), hints: { ...keep.hints }, stats: { ...keep.stats } };
+  // a classic you own comes along: it waits until the next town has a yard (project) or a showroom (show)
+  state.town = { ...freshTown(), project: keep.project || null, show: keep.show || null, classics: keep.classics.slice(), hints: { ...keep.hints }, stats: { ...keep.stats } };
   state.cash = Math.round(ECONOMY.startCash * shopMult());
   state.income = fresh().income;           // a new town starts small again
   state.income.from = state.stats.cashWorked;

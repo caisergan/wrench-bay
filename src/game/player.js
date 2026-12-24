@@ -90,6 +90,7 @@ export function createPlayer(ctx) {
     /** Hop into a waiting customer car (cars.js decides when). */
     enterCar(car) {
       if (player.mode !== 'foot') return false;
+      if (car.pushStart) return grab(car);
       player.mode = 'entering';
       player.car = car;
       car.claim = 'player';
@@ -120,11 +121,11 @@ export function createPlayer(ctx) {
       const car = player.car;
       player.car = null;
       player.mode = 'exiting';
-      const from = new THREE.Vector3(car.pos.x, car.pos.y + 0.5, car.pos.z);
+      const pushed = !!car.pushStart, from = pushed ? group.position.clone() : new THREE.Vector3(car.pos.x, car.pos.y + 0.5, car.pos.z);
       const to = bay.exitSpot(new THREE.Vector3());
       resolveCircle(to, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
       stayTag.setVisible(false);
-      popOutTo(from, to, Math.PI, () => events.emit('drive:end', { facility: car.fac.id }));
+      popOutTo(from, to, Math.PI, () => events.emit('drive:end', { facility: car.fac.id }), pushed);
     },
 
     /** Hop into a player vehicle (vehicles.js decides when). */
@@ -165,6 +166,24 @@ export function createPlayer(ctx) {
     /** Joystick driving state of the current car / vehicle ({ dSpeed, vYaw }). */
     drive: drv,
 
+    /** Let go of the car you push (it stays where it is). */
+    letGo() {
+      const car = player.car;
+      if (!car?.pushStart || player.mode !== 'driving') return;
+      player.car = null; player.mode = 'foot'; vel.set(0, 0, 0);
+      follow(group);
+      events.emit('drive:end', { facility: car.fac.id });
+    },
+    /** From the seat of a vehicle into the same car as a facility's car (a booth or a lift takes it over). */
+    vehicleToCar(car) { player.vehicle = null; player.car = car; player.mode = 'driving'; car.claim = 'player'; car.mode = 'driven'; },
+    /** ... and back: the bay is done and the player gets in. */
+    seat(v) {
+      player.car = null; player.vehicle = v; player.mode = 'vehicle'; group.visible = false; group.scale.setScalar(1);
+      drv.dSpeed = 0; drv.vYaw = v.yaw; vel.set(0, 0, 0); setWorking(false);
+      follow(v.group);
+      events.emit('vehicle:enter', { id: v.id });
+    },
+
     update(dt) {
       if (!(dt > 0)) return;
       player.pickTimer -= dt; player.dropTimer -= dt;
@@ -197,15 +216,27 @@ export function createPlayer(ctx) {
     },
   };
 
-  function popOutTo(from, to, faceYaw, onStart) {
+  /** Hands on the car (a wreck does not drive): the player walks behind it and pushes, project-car.js moves both. */
+  function grab(car) {
+    player.mode = 'driving'; player.car = car;
+    car.claim = 'player'; car.mode = 'driven';
+    vel.set(0, 0, 0); setWorking(false);
+    drv.dSpeed = 0; drv.vYaw = car.yaw;
+    follow(car.group);
+    car.pushStart(ch);
+    events.emit('drive:start', { facility: car.fac.id });
+    return true;
+  }
+
+  function popOutTo(from, to, faceYaw, onStart, onFeet = false) {
     group.position.copy(from);
-    group.scale.setScalar(0.3);
+    group.scale.setScalar(onFeet ? 1 : 0.3);
     group.visible = true;
     yaw = faceYaw; group.rotation.y = yaw;
     follow(group);
     onStart?.();
     hop(group, from, to, {
-      duration: 0.36, height: 1.1, scaleFrom: 0.3, scaleTo: 1,
+      duration: 0.36, height: onFeet ? 0.5 : 1.1, scaleFrom: onFeet ? 1 : 0.3, scaleTo: 1,
       onComplete: () => {
         group.scale.setScalar(1);
         group.position.y = 0;
@@ -250,6 +281,13 @@ export function createPlayer(ctx) {
   function updateDriving(dt) {
     const car = player.car;
     const area = car.fac.L.driveArea;
+    if (car.pushStep) {
+      car.pushStep(dt, input.vector, group);
+      yaw = group.rotation.y; realX = realZ = 0;
+      ch.update(dt, Math.min(1, Math.abs(car.speed) / 2.4));
+      car.fac.bays.tryCapture(car);
+      return;
+    }
     const maxS = ECONOMY.driveSpeed * (1 + (upgradeValue('speed') - 1) * 0.5) * (speedBoostActive() ? 1.25 : 1);
     joystickDrive(dt, drv, maxS, car, (p) => resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car));
     car.wheelSpeed = drv.dSpeed;

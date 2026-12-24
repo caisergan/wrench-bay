@@ -390,6 +390,7 @@ class Dispatcher {
     const t = this.truck, pl = this.ctx.player;
     if (pl.vehicle === t || t.playerIn) return true;
     if (t.enterT > 0) return true;
+    if (this.ctx.project?.wantsTruck()) return true;      // a wreck of yours waits for it at the yard: yours first, for a while
     const d = t.doorSpot(_v);
     return pl.onFoot && Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 1.3;
   }

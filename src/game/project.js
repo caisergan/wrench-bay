@@ -1,0 +1,374 @@
+// The project car (TOWN.md 4.11): one classic you find in the salvage yard, tow home, repair, drive, paint, polish and sell or keep.
+// This file is its way: the record in the save, who has the model in his hands at each step, and the one sign that shows what comes next.
+//   state.town.project = { uid, id (CLASSICS), hex (its old colour), at, lift?, jobs: [{ t, s }], runs, paint: { key, hex } | null, cans,
+//                          gloss: [front, left, back, right] | null, done }
+//   at: 'kerb'  in front of the yard, waits for the tow truck (also while it rolls out of the yard or hangs on the hook)
+//       'lot'   a wreck on the marked place of the lot (also while it is pushed)     'lift' / 'booth'  in a bay (rec.lift = its index)
+//       'car'   it runs: a player vehicle (vehicles.js), it stands where state.town.vehicles['classic<uid>'] says
+// Every change of `at` is saved, so a reload finds it at the last of these places. No step has a clock.
+// Hands: haul (rescue.js, the hook) -> car (ProjectCar: pushed, on a lift, in a booth) -> v (PlayerVehicle). The model is always the same.
+// ctx.project: rec, take(offer) (yard.js), can (a new one may be bought), next() -> { text, at }, holdBay(fac), wantsBay(bay), wantsTruck(), state().
+import * as THREE from 'three';
+import * as M from '../models/index.js';
+import { PROJECT, CLASSICS, RESCUE, PLAYER } from '../config.js';
+import { state, save, propLevel, placeWorks, isUnlocked } from '../core/state.js';
+import { events } from '../core/events.js';
+import { camera } from '../core/engine.js';
+import { input } from '../core/input.js';
+import { ui } from '../ui/index.js';
+import { createProjectPlace } from '../models/special/yard.js';
+import { registerSystem } from './registry.js';
+import { ProjectSteps } from './project-steps.js';
+import { projectCarClass, gateWay, cruiseStep, pushPose } from './project-car.js';
+import { trackStep } from './roads.js';
+import { hitchLocal } from './towing.js';
+import { TOW_BOOM } from './rescue-scene.js';
+import { tween } from './tween.js';
+import { damp, detach, makeArrow } from './util.js';
+
+const _v = new THREE.Vector3();
+const LOT = PROJECT.lot, KERB = PROJECT.kerb;
+export const LOT_BAY = { id: 'lot', x: LOT.x, z: LOT.z, yaw: LOT.yaw, along: LOT.along, lat: LOT.side };
+export const classicOf = (id) => CLASSICS.find((c) => c.id === id);
+/** What the classic looks like at this point of its way. */
+export const stageOf = (r) => (r.done ? (r.paint ? 3 : 1) : r.paint ? 2 : r.runs ? 1 : 0);
+export function classicModel(r) {
+  const model = M.createCar({ type: r.id, color: r.paint?.hex ?? r.hex });
+  model.setRestore(stageOf(r));
+  if (r.gloss || r.done) model.setGloss(r.done ? [1, 1, 1, 1] : r.gloss);
+  model.update(0, 0);
+  return model;
+}
+/** The parts it needs: only kinds the garage has a shelf for. */
+function mechJobs() {
+  const has = (t) => t === 'tire' || isUnlocked('station_' + t), ok = PROJECT.mechJobs.filter(has);
+  return PROJECT.mechJobs.map((t) => (has(t) ? t : ok[0] || 'tire'));
+}
+
+registerSystem('project', (ctx) => createProject(ctx));
+
+function createProject(ctx) {
+  const T = () => state.town, garage = ctx.facilities.garage;
+  const Car = projectCarClass(garage.classes.Car);
+  let model = null, haul = null, car = null, v = null, roll = null, start = null, truck = null, wait = 0, dirty = false, saveT = 0, uiT = 0, t = 0, glow = 0;
+  let ptr = null, chipKey = '', place = null, pushing = false, look = null;
+  const arrow = makeArrow(); arrow.visible = false; ctx.root.add(arrow);
+  const at = new THREE.Vector3();
+
+  const sys = {
+    get rec() { return T().project; },
+    get model() { return model; }, get car() { return car; }, get v() { return v; }, get haul() { return haul; },
+    /** May a new wreck be bought? One project at a time; a finished car has to be sold or stand in the showroom first. */
+    get can() { return !T().project; },
+    stick: () => input.vector,
+    ctx, save: keep,
+
+    /** Bought at the yard: offer = { id, hex, model, x, z } (yard.js, the tarp is off). The yard man rolls it to the gate. */
+    take({ id, hex, model: m, x, z }) {
+      const Y = T().yard ||= { stands: [], t: 0 };
+      Y.uid = (Y.uid | 0) + 1;
+      T().project = { uid: Y.uid, id, hex, at: 'kerb', jobs: mechJobs().map((k) => ({ t: k, s: 0 })), runs: false, paint: null, cans: 0, gloss: null, done: false };
+      model = m;
+      keep();
+      const body = { pos: m.group.position, yaw: m.group.rotation.y, speed: 0, wheelSpeed: 0 };
+      const man = ctx.yard?.man || null;
+      roll = { body, wait: 1.5, man, step: trackStep(gateWay({ x, z }), { dir: -1, axle: 0, vmax: KERB.speed, accel: 1.1, blocked: someone }) };
+      roll.cap = { ax: x, az: z, bx: x, bz: z, r: m.dims.width / 2, owner: roll };
+      if (man) { man.busy = true; man.path = [{ x: x + (man.pos.x > x ? 1.5 : -1.5), z: z + 1 }, { x, z: z - m.dims.length / 2 - 0.45 }]; }
+      return T().project;
+    },
+    /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one). */
+    holdBay: (fac) => fac === garage && !!car && !car.lift && car.mode === 'parked' && !!car.beside,
+    wantsBay: (bay) => steps.wantsBay(bay),
+    /** The tow driver leaves the truck alone while your wreck waits for it, for the first minute. */
+    wantsTruck: () => !!haul && haul.state === 'waiting' && wait < 60,
+    next,
+    jobDone(c, j) { dirty = true; const i = c.jobs.indexOf(j); if (c === car && sys.rec) steps.jobDone(c, j, i); },
+    onPush(c, on) { pushing = on; if (!on) keep(); uiT = 0; },
+    vehicleId: (r) => 'classic' + r.uid,
+    toCar, letGo, toLot, putInBay,
+    state: () => ({ rec: sys.rec && JSON.parse(JSON.stringify(sys.rec)), haul: haul?.state || null, car: car ? { mode: car.mode, x: +car.pos.x.toFixed(2), z: +car.pos.z.toFixed(2), yaw: +car.yaw.toFixed(2), lift: car.lift?.index ?? null, untouched: +car.untouched.toFixed(1) } : null, v: v ? { mode: v.mode, bay: v.bay, x: +v.pos.x.toFixed(2), z: +v.pos.z.toFixed(2) } : null, rolling: !!roll, start: start ? +start.t.toFixed(1) : null, truck: truck?.phase || null, next: next()?.text || null, ...steps.state?.() }),
+    update, dispose,
+  };
+  const steps = new ProjectSteps(sys);
+
+  function keep() {
+    const r = T().project;
+    if (r && car) {
+      r.jobs = car.jobs.map((j) => ({ t: j.type, s: j.state === 'done' ? 2 : j.state === 'ready' ? 1 : 0 }));
+      if (car.lift) { r.at = car.fac === garage ? 'lift' : 'booth'; r.lift = car.lift.index; }
+    }
+    dirty = false; saveT = 0;
+    save();
+    events.emit('project:changed', { rec: r });
+  }
+  /** Somebody stands behind the wreck the yard man rolls out. */
+  function someone(x, z) {
+    const pl = ctx.player;
+    if (pl.onFoot && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.0) return true;
+    for (const o of ctx.vehicles.list) if (Math.hypot(o.pos.x - x, o.pos.z - z) < 1.9) return true;
+    for (const m of ctx.movers) if (!m.hidden && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.0 + (m.radius ?? 1)) return true;
+    return false;
+  }
+
+  // ------------------------------------------------------------ 2. the hook
+  function atKerb() {
+    model.group.position.set(KERB.x, 0, KERB.z); model.group.rotation.y = KERB.yaw;
+    wait = 0;
+    haul = ctx.rescue.addHaul({
+      model, ...KERB,
+      dropOk: (T, tow) => { const h = Math.abs(((tow.h - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); return Math.abs(tow.pos.x - LOT.x) < LOT.along && Math.abs(tow.pos.z - LOT.z) < LOT.side && h < LOT.angle; },
+      onHooked: () => { uiT = 0; },
+      onDropped: (p) => { haul = null; toLot(p); ctx.fx.dust?.(_v.set(p.x, 0.1, p.z)); },
+    });
+  }
+  /** No truck of your own: the yard's comes along Main Street, hooks it, and brings it the way every car comes. */
+  function yardTruck() {
+    let x = KERB.x + 24; while (x < 64 && ctx.near({ x, z: -22.8 }, 5)) x += 6;
+    const W = RESCUE.truck, tv = ctx.vehicles.add({ id: 'yardtruck', model: M.createTowTruck(1), width: W.width, length: W.length, at: { x, z: -22.8, yaw: -Math.PI / 2 }, bay: null, bays: () => [] });
+    tv.driver = { yard: true };
+    truck = { v: tv, phase: 'come' };
+    const go = (pts, o) => { tv.mode = 'auto'; tv.script = [cruiseStep(ctx, pts, o)]; };
+    const S = ctx.rescue.hookPose(haul);
+    const leave = () => { truck.phase = 'leave'; tv.model.setBeacon?.(false); go([{ x: tv.pos.x + 4, z: 10.4 }, { x: tv.pos.x + 9, z: 12.8 }, { x: 68, z: 12.8 }], { speed: 8, onDone: () => { ctx.vehicles.remove(tv); truck = null; } }); };
+    const bring = () => {
+      truck.phase = 'bring';
+      const tow = haul.tow, hz = hitchLocal(tv.model, TOW_BOOM).z;
+      tv.pos.set(-68, 0, 12.8); tv.yaw = Math.PI / 2;
+      tow.place(-68 + hz - tow.ax, 12.8, Math.PI / 2); tow.update(0);
+      const sx = LOT.x + tow.ax - hz;
+      go([{ x: -13, z: 12.8 }, { x: -6.2, z: 11.2 }, { x: -2.6, z: LOT.z }, { x: sx, z: LOT.z }], { speed: 8, restYaw: Math.PI / 2, onDone: () => { if (!ctx.rescue.drop(tv, { onDone: leave })) leave(); } });
+    };
+    go([{ x: KERB.x + 8, z: -22.8 }, { x: S.x + 2.2, z: -23.6 }, { x: S.x, z: S.z }], {
+      speed: 8, restYaw: S.yaw,
+      onDone: () => { truck.phase = 'hook'; ctx.rescue.hook(tv, haul, { onDone: () => { truck.phase = 'go'; go([{ x: tv.pos.x - 5, z: -22.8 }, { x: -68, z: -22.8 }], { speed: 8, onDone: () => queueMicrotask(bring) }); } }); },
+    });
+  }
+
+  // ------------------------------------------------------------ 3. on the lot and on a lift
+  /** The wreck stands on the marked place (put down there: it is eased straight into the frame). */
+  function toLot(from = null) {
+    const r = sys.rec;
+    car = new Car(garage.cars, { model, project: sys, types: r.jobs.map((j) => j.t), states: r.jobs.map((j) => ['need', 'ready', 'done'][j.s]) });
+    hookUp(car);
+    const p = from || LOT, dy = from ? ((from.yaw - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : 0, c = car;
+    c.pos.set(p.x, 0, p.z); c.yaw = LOT.yaw + dy;
+    garage.cars.add(c);
+    r.at = 'lot';
+    if (from) tween({ duration: 0.45, onUpdate: (e) => { if (c.mode !== 'parked') return; c.pos.x = p.x + (LOT.x - p.x) * e; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + dy * (1 - e); } });
+    keep();
+  }
+  function hookUp(c) {
+    c.onLift = () => { pushing = false; keep(); uiT = 0; };
+    c.onBayDone = (bay) => { if (c.fac === garage) mechDone(bay); else steps.sprayed(bay); bay.lowerAndRelease(c); };
+  }
+  /** Straight into a bay without anybody driving it there (after a reload). */
+  function putInBay(c, bay) {
+    c.pos.set(bay.x, 0, bay.z); c.yaw = Math.PI; c.group.rotation.y = Math.PI;
+    bay.capture(c, 'crew');
+  }
+
+  /** Every part is in: down it comes, and then the moment it starts. */
+  function mechDone(bay) {
+    const r = sys.rec;
+    r.runs = true; r.jobs = [];
+    car.tag.setVisible(false);
+    start = { bay, t: 0, i: 0, down: false, in: 0 };
+    car.onReady = () => { start.down = true; };
+    ctx.sfxAt('done', car.pos, bay.playerInZone());
+    keep();
+  }
+  const tail = (k = 0.2) => { const h = model.dims.length / 2; return _v.set(model.group.position.x - Math.sin(model.group.rotation.y) * h, k, model.group.position.z - Math.cos(model.group.rotation.y) * h); };
+  // cough ... cough ... a bang and a puff, and it runs. [time, what]
+  const BEATS = [
+    [0.5, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.5; }],
+    [1.35, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.6; ctx.fx.dust?.(tail()); }],
+    [2.3, () => { ctx.sfxAt('classic-bang', car.pos, true); ctx.fx.poof(tail(0.35), 0x4a4f55); start.shake = 1; }],
+    [2.45, () => { model.setRestore(1); ctx.sfxAt('classic-runs', car.pos, true); ctx.sfxAt('engine', car.pos); ctx.fx.poof(_v.set(car.pos.x, 0.5, car.pos.z), 0xf6c453); everybody(true); ui.toast('It runs!'); ui.floatText(_v.set(car.pos.x, 2.4, car.pos.z), 'It runs!', 'good'); }],
+    [5.4, () => everybody(false)],
+  ];
+  /** Everybody near turns to look. */
+  function everybody(on) {
+    if (!on) { for (const p of look || []) p.ch.lookAt?.(null); look = null; return; }
+    look = [];
+    const near = (p) => p && Math.hypot(p.pos.x - car.pos.x, p.pos.z - car.pos.z) < 12;
+    for (const m of [...garage.staff.mechanics, garage.staff.valet]) if (near(m) && m.ch) { m.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(m); if (!m.path?.length && !m.stack?.count) m.applaud?.(2.2, car.pos); }
+    for (const o of garage.owners.list) if (near(o) && o.ch) { o.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(o); o.emote?.('star', 2); }
+  }
+  function updateStart(dt) {
+    if (!start.down || !car) return;
+    start.t += dt;
+    while (start.i < BEATS.length && start.t >= BEATS[start.i][0]) BEATS[start.i++][1]();
+    start.shake = Math.max(0, (start.shake || 0) - dt * 1.3);
+    const run = start.t > 2.45, k = start.shake * 0.045 + (run ? 0.006 : 0);
+    model.group.rotation.z = Math.sin(start.t * 52) * k; model.group.rotation.x = Math.cos(start.t * 41) * k * 0.5;
+    if (start.t < 3.1) return;
+    // get in: standing at the car is enough; nobody does: the crew parks it
+    const pl = ctx.player, near = pl.onFoot && Math.abs(pl.pos.x - car.pos.x) < 1.9 && Math.abs(pl.pos.z - car.pos.z) < 3.1;
+    start.in = near && pl.speed < 1.6 ? start.in + dt : 0;
+    if (start.in >= PLAYER.enterCarDelay) backOut(true);
+    else if (start.t > 3.1 + PROJECT.hopIn) backOut(false);
+  }
+  /** Off the lift: backwards to the exit lane; with the player in it from there on yours, else the crew parks it on its place. */
+  function backOut(mine) {
+    const bay = start.bay, out = { x: bay.x, z: 3.2 };
+    for (const c of ctx.allCars) if (c !== car && c.mode !== 'gone' && c.mode !== 'lift' && Math.abs(c.pos.x - bay.x) < 1.9 && c.pos.z > bay.z + 1.8 && c.pos.z < 5) return;      // somebody passes behind it
+    if (look) everybody(false);
+    model.group.rotation.x = model.group.rotation.z = 0;
+    start = null;
+    toCar({ x: bay.x, z: bay.z, yaw: Math.PI });
+    v.mode = 'auto';
+    if (mine) {
+      const veh = v; v.driver = 'player';
+      ctx.player.seat(v); ui.sfx('pickup');
+      v.script = [cruiseStep(ctx, [out], { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') { veh.script = null; veh.mode = 'driven'; veh.onPlayerIn(); } } })];
+    } else {
+      v.driver = { crew: true };
+      v.script = [cruiseStep(ctx, [out], { reverse: true, speed: 3.2 }), parkSteps(v, [{ x: Math.max(-8.6, bay.x - 2.2), z: 4.7 }, { x: -9.4, z: 5.2 }, { x: -10.2, z: 7.8 }, { x: -8.2, z: 9.7 }, { x: LOT.x - 2, z: LOT.z }])];
+    }
+    events.emit('project:runs', { id: sys.rec.id });
+  }
+  const parkSteps = (veh, pts) => cruiseStep(ctx, [...pts, { x: LOT.x, z: LOT.z }], { speed: 4.2, restYaw: LOT.yaw, onDone: () => { veh.driver = null; veh.bay = 'lot'; veh.mode = 'parked'; veh.saveSpot(); } });
+
+  // ------------------------------------------------------------ 4. it is a car now
+  /** The model becomes a player vehicle at a place (default: where it was parked last, else on the lot). */
+  function toCar(p = null, bay = null) {
+    const r = sys.rec, id = sys.vehicleId(r), s = T().vehicles[id];
+    if (car) { car.hand(); car = null; }
+    if (!p) { p = s && Number.isFinite(s.x) ? s : LOT; bay = s?.bay || 'lot'; }
+    v = ctx.vehicles.add({ id, model, width: Math.max(1.1, model.dims.width), length: model.dims.length, speed: () => PROJECT.speed, at: { x: p.x, z: p.z, yaw: p.yaw }, bay, bays: () => steps.bays(), hint: null, ownPointer: true });
+    if (!s) T().vehicles[id] = { bay: 'lot', x: LOT.x, z: LOT.z, yaw: LOT.yaw };       // a reload finds it on the lot
+    for (const e of ['parked', 'enter', 'exit']) v.on(e, () => { uiT = 0; dirty = true; });
+    r.at = 'car';
+    keep();
+    return v;
+  }
+  /** Take the model out of everybody's hands (it stays where it is): a booth, a turntable or a buyer gets it. */
+  function letGo() {
+    if (car) { car.hand(); car = null; }
+    if (v) { const g = v.group; ctx.vehicles.remove(v); v = null; ctx.root.add(g); }
+    return model;
+  }
+  sys.setCar = (c) => { car = c; if (c) hookUp(c); };
+  /** The project is over (sold, or it stands in the showroom): its place is free for the next one. */
+  sys.end = (gone = true) => {
+    letGo();
+    if (gone) { detach(model?.group); delete T().vehicles[sys.vehicleId(sys.rec)]; }
+    const m = model; model = null; T().project = null; keep(); uiT = 0;
+    return m;
+  };
+
+  // ------------------------------------------------------------ what comes next
+  /** The one next step: { text, x, z, up? } (no x: nothing to walk to). null = no project. */
+  function next() {
+    const r = sys.rec, pl = ctx.player;
+    if (!r || !model) return null;
+    if (roll) return { text: 'The yard rolls it out' };
+    if (haul) {
+      const own = propLevel('tow') > 0 && ctx.vehicles.get('tow');
+      if (truck || !own) return { text: 'The yard brings it to you', x: LOT.x, z: LOT.z, quiet: true };
+      if (haul.state !== 'waiting') return { text: 'Tow it home', x: LOT.x, z: LOT.z };
+      if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z };
+      return { text: 'Fetch it with the truck', x: own.pos.x, z: own.pos.z, quiet: own.mode !== 'parked' };
+    }
+    if (start) return start.t > 2.9 ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z } : { text: 'Will it start?' };
+    if (car && car.fac === garage) {
+      if (car.lift) { const n = car.jobs.filter((j) => j.state !== 'done').length; return { text: n === 1 ? 'Repair it: last part' : `Repair it: ${n} parts to go`, x: car.lift.workPos.x, z: car.lift.workPos.z, quiet: car.lift.playerHere }; }
+      if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 1.2, quiet: car.beside };
+      let best = null, bd = 1e9;
+      for (const l of garage.bays.list) if (l?.canCapture) { const d = Math.hypot(l.x - car.pos.x, l.z - car.pos.z); if (d < bd) { bd = d; best = l; } }
+      return best ? { text: 'Onto a free lift', x: best.x, z: best.z, quiet: true } : { text: 'Wait for a free lift', x: garage.bays.list[0].x, z: garage.bays.list[0].z, quiet: true };
+    }
+    return steps.next();
+  }
+  function updateUI(dt) {
+    uiT -= dt;
+    if (uiT <= 0) {
+      uiT = 0.25;
+      let n = sys.rec ? next() : null;
+      for (const c of ctx.rescue.calls) if (c.claimedBy === 'player' && (c.state === 'hooking' || c.state === 'towing' || c.state === 'dropping')) n = null;       // one thing at a time
+      sys.shown = n;
+      const key = n ? n.text : '';
+      if (key !== chipKey) { chipKey = key; ui.chip?.('project', n ? { icon: 'junk', text: n.text } : null); }
+      if (n && n.x !== undefined) {
+        at.set(n.x, 0, n.z);
+        ptr ||= ctx.pointers.add({ kind: 'goal', icon: 'junk', worldPos: at });
+        ptr.setPos(at).setVisible(true);
+      } else ptr?.setVisible(false);
+    }
+    const n = sys.shown, show = !!n && n.x !== undefined && !n.quiet && ctx.near(at, 1);
+    arrow.visible = show;
+    if (show) { arrow.position.set(at.x, 1.5 + (n.up || 0) + Math.sin(t * 5) * 0.16, at.z); arrow.quaternion.copy(camera.quaternion); }
+  }
+
+  // ------------------------------------------------------------ per frame
+  function update(dt) {
+    t += dt;
+    const r = sys.rec;
+    if (!place && placeWorks('junkyard')) { place = createProjectPlace(LOT.w, LOT.d); place.group.position.set(LOT.x, 0, LOT.z); ctx.root.add(place.group); }
+    if (r && !model && placeWorks('junkyard')) restore();
+    if (place) {
+      const want = haul && haul.state === 'towing' || steps.wantsPlace();
+      glow += ((want ? 0.55 + 0.45 * Math.sin(t * 5) : 0) - glow) * damp(8, dt);
+      place.set(glow);
+    }
+    if (r && model) {
+      if (roll) updateRoll(dt);
+      else if (haul) { if (haul.state === 'waiting' && ctx.game.started) { wait += dt; if (!truck && !(propLevel('tow') > 0) && wait > Math.max(0, PROJECT.yardTruck - 14)) yardTruck(); } }
+      if (car && car.mode === 'parked' && !car.lift && car.wantsGrab(dt)) ctx.player.enterCar(car);
+      if (start) updateStart(dt);
+      steps.update(dt);
+    }
+    updateUI(dt);
+    if (dirty) { saveT += dt; if (saveT > 1) keep(); }
+  }
+  function updateRoll(dt) {
+    const g = model.group, man = roll.man;
+    if (roll.wait > 0) { roll.wait -= dt; model.update(dt, 0); return; }
+    if (man && !man.push) { if (!man.arrived && (roll.late = (roll.late || 0) + dt) < 5) { model.update(dt, 0); return; } man.push = true; man.path.length = 0; pushPose(man.ch, true); }
+    const done = roll.step.fn(dt, roll.body);
+    g.rotation.y = roll.body.yaw; model.update(dt, roll.body.wheelSpeed);
+    const h = model.dims.length / 2, f0 = Math.sin(g.rotation.y), f1 = Math.cos(g.rotation.y), c = roll.cap;
+    c.ax = g.position.x - f0 * (h - c.r); c.az = g.position.z - f1 * (h - c.r); c.bx = g.position.x + f0 * (h - c.r); c.bz = g.position.z + f1 * (h - c.r);
+    if (man) { man.pos.set(g.position.x + f0 * (h + 0.44), 0, g.position.z + f1 * (h + 0.44)); man.yaw = man.targetYaw = g.rotation.y + Math.PI; man.group.rotation.y = man.yaw; man.ch.update(dt, Math.min(1, Math.abs(roll.body.speed) / 2.4)); }
+    if (done) { if (man) { man.push = man.busy = false; pushPose(man.ch, false); } roll = null; atKerb(); keep(); uiT = 0; }
+  }
+
+  /** After loading (or in a new town once the yard is yours): it stands where the save says. */
+  function restore() {
+    const r = sys.rec;
+    if (!classicOf(r.id)) { T().project = null; return; }
+    if (!ctx.rescue) return;
+    model = classicModel(r);
+    ctx.root.add(model.group);
+    if (r.at === 'kerb') return atKerb();
+    if (r.runs && r.at !== 'booth') return void toCar();
+    if (r.at === 'booth') return steps.restoreBooth();
+    const lift = r.at === 'lift' ? garage.bays.list[r.lift] : null;
+    toLot();
+    if (lift?.canCapture) putInBay(car, lift);
+  }
+  const pushCaps = (out) => { if (roll) out.push(roll.cap); };
+  ctx.capsuleSources.push(pushCaps);
+
+  function dispose() {
+    const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1);
+    if (sys.rec && car) keep();
+    ptr?.remove(); place?.dispose(); steps.dispose?.();
+    ui.chip?.('project', null);
+    detach(arrow); detach(model?.group);
+    if (live === sys) live = null;
+  }
+  live = sys;
+  queueMicrotask(debug);
+  return sys;
+}
+
+let live = null;
+/** Dev: __game.project() -> how it goes; __game.projectSys the system itself. */
+function debug() {
+  const g = typeof window !== 'undefined' && window.__game;
+  if (!g) return;
+  g.project = () => live?.state() ?? null;
+  Object.defineProperty(g, 'projectSys', { get: () => live, configurable: true });
+}

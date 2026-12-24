@@ -100,7 +100,8 @@ export class Mechanic extends Walker {
       let others = 0;
       for (const m of this.fac.staff.mechanics) if (m !== this && m.lift === l) others++;
       if (!open && !carriedMatch && !(ready && others === 0)) continue;
-      const score = (l === this.lift ? 40 : 0) - others * 30 + open * 3 + ready * 2 + carriedMatch * 8 - Math.abs(l.x - this.pos.x) * 0.3;
+      const wait = car.crewLast?.(this) || 0;               // a project car: only when no customer needs them, until it has waited too long
+      const score = (l === this.lift ? 40 : 0) - others * 30 + open * 3 + ready * 2 + carriedMatch * 8 - Math.abs(l.x - this.pos.x) * 0.3 - wait;
       if (score > bestScore) { bestScore = score; best = l; }
     }
     if (!best) {
@@ -308,7 +309,7 @@ export class Valet extends Walker {
     const lifts = this.fac.bays;
     const pl = this.ctx.player;
     // leave one free bay for the player while they are driving one of this facility's cars
-    const need = pl.driving && pl.car && pl.car.fac === this.fac ? 2 : 1;
+    const need = (pl.driving && pl.car && pl.car.fac === this.fac) || this.ctx.project?.holdBay(this.fac) ? 2 : 1;
     if (lifts.capturableCount() < need) return null;
     let best = null, bd = 1e9;
     for (const l of lifts.list) {

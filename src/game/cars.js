@@ -42,14 +42,14 @@ export class Car {
     this.vip = !!look.vip;
     this.tier = fac.h('tier', look);
     this.payMult = opts.payMult || 1;       // e.g. rescue x2.5 (repairPayout { mult })
-    this.model = createCar(look);
+    this.model = opts.model || createCar(look);     // (a project car brings its own along: project-car.js)
     this.group = this.model.group;
     this.pos = this.group.position;
     const types = (opts.problems && opts.problems.length ? opts.problems : fac.h('rollJobs', opts, look)).slice(0, opts.maxJobs || 4);
     this.types = types;
     this.jobs = types.map((type) => ({ type, state: 'need', progress: 0, claim: null, incoming: false }));
     this.remaining = types.slice();
-    this.model.setProblems(this.remaining);
+    if (!opts.model) this.model.setProblems(this.remaining);
 
     this.mode = 'arriving';
     this.yaw = Math.PI / 2;
@@ -434,7 +434,7 @@ export function createCars(ctx, fac) {
     },
 
     /** Lift says: repaired + lowered. The car leaves when its exitGap slot comes up. */
-    setReady(car) { car.mode = 'ready'; car.readyT = 0; },
+    setReady(car) { if (car.onReady) { car.onReady(); return; } car.mode = 'ready'; car.readyT = 0; },
 
     depart(car) {
       lastDepart = clock;

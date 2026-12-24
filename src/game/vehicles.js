@@ -133,7 +133,7 @@ export class PlayerVehicle {
     this.mode = 'driven'; this.driver = 'player'; this.bay = null;
     this.parkT = 0; this.script = null;
     if (this.ring) this.ring.visible = false;
-    ui.hint?.('Park in a P bay to get out');
+    if (this.opts.hint !== null) ui.hint?.(this.opts.hint || 'Park in a P bay to get out');
     this.pointer?.setVisible(false);
     this.emit('enter', { who: 'player' });
   }
@@ -161,13 +161,15 @@ export class PlayerVehicle {
     if (this.wasMoving && this.stillT > 0.15) { this.wasMoving = false; this.emit('stopped', { pos: this.pos, speed: this.speed }); }
   }
 
+  /** Where this vehicle can be left: the P bays of the town plus its own places (opts.bays). */
+  bays() { const own = this.opts.bays?.(); return own?.length ? [...own, ...this.sys.bays()] : this.sys.bays(); }
   /** Parking bay the vehicle stands in (aligned either way), or null. */
   bayAt() {
-    for (const b of this.sys.bays()) {
+    for (const b of this.bays()) {
       const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
       const dx = this.pos.x - b.x, dz = this.pos.z - b.z;
       const along = dx * fx + dz * fz, lat = dx * fz - dz * fx;
-      if (Math.abs(along) > PARK_ALONG || Math.abs(lat) > PARK_LAT) continue;
+      if (Math.abs(along) > (b.along ?? PARK_ALONG) || Math.abs(lat) > (b.lat ?? PARK_LAT)) continue;
       const d = Math.abs(angleDiff(this.yaw, b.yaw));
       if (d < PARK_ANGLE || Math.PI - d < PARK_ANGLE) return b;
     }
@@ -257,7 +259,7 @@ export class PlayerVehicle {
   }
 
   runScript(dt) {
-    const s = this.script?.[0];
+    const script = this.script, s = script?.[0];
     if (!s) { if (this.mode === 'auto') this.mode = 'parked'; return; }
     let done = false;
     if (s.kind === 'arc') {
@@ -306,7 +308,7 @@ export class PlayerVehicle {
         this.emit('arrived', {});
       }
     }
-    if (done) {
+    if (done && this.script === script) {        // (the end of a step may have started something else)
       this.script.shift();
       if (!this.script.length) { this.script = null; this.wheelSpeed = 0; if (this.mode === 'auto') this.mode = 'parked'; }
     }
@@ -458,7 +460,7 @@ export function createVehicles(ctx) {
       if (ptrT <= 0) {
         ptrT = 0.3;
         const v = ctx.player.vehicle;
-        const b = v && ctx.player.mode === 'vehicle' && v.canLeave() ? sys.nearestBay(v.pos) : null;   // towing: no P pointer
+        const b = v && ctx.player.mode === 'vehicle' && v.canLeave() && !v.opts.ownPointer ? sys.nearestBay(v.pos) : null;   // towing: no P pointer
         if (b) {
           parkPtr ||= ctx.pointers?.add({ kind: 'goal', icon: 'mapPin', text: 'P', worldPos: _w.set(b.x, 0, b.z) });
           parkPtr?.setPos(_w.set(b.x, 0, b.z)).setVisible(true);
