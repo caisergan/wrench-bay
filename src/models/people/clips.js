@@ -33,8 +33,8 @@ export const ONE_SHOTS = {
   // crouch, jump with both arms thrown up, land soft, settle
   cheer: clip(0.95, [
     [0, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.4, 'f*y': 0, 'f*z': 0, 'f*pitch': 0 }) }],
-    [0.13, { hop: 0, hipY: -0.085, spRx: 0.26, headRx: 0.05, ...both({ 'a*lift': -0.55, 'a*out': 0.3, 'a*bend': 0.55, 'f*pitch': 0, 'f*y': 0 }) }],
-    [0.34, { hop: 0.27, hipY: 0.0, spRx: -0.16, headRx: -0.28, ...both({ 'a*lift': 2.85, 'a*out': 0.42, 'a*bend': 0.12, 'f*pitch': 0.5, 'f*y': 0.02 }), fLz: -0.09, fRz: 0.04 }],
+    [0.13, { hop: 0, hipY: -0.085, spRx: 0.26, headRx: 0.05, ...both({ 'a*lift': -0.3, 'a*out': 0.3, 'a*bend': 0.55, 'f*pitch': 0, 'f*y': 0 }) }],
+    [0.34, { hop: 0.27, hipY: 0.0, spRx: -0.16, headRx: -0.28, ...both({ 'a*lift': 2.7, 'a*out': 0.42, 'a*bend': 0.12, 'f*pitch': 0.5, 'f*y': 0.02 }), fLz: -0.09, fRz: 0.04 }],
     [0.52, { hop: 0, hipY: -0.02, spRx: 0.0, headRx: -0.15, ...both({ 'a*lift': 2.7, 'a*out': 0.5, 'a*bend': 0.3, 'f*pitch': 0.1, 'f*y': 0, 'f*z': 0 }) }],
     [0.62, { hop: 0, hipY: -0.07, spRx: 0.1, ...both({ 'a*lift': 2.5, 'a*out': 0.5, 'a*bend': 0.6, 'f*pitch': 0 }) }],
     [0.95, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3, 'f*z': 0, 'f*y': 0 }) }],

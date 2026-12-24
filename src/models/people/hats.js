@@ -125,7 +125,7 @@ export function addFaceWear(H, l) {
     const seg = 14, ring = (rx, ry, o) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return H.face(se(Math.cos(t), 3.2) * rx, -0.004 + se(Math.sin(t), 3) * ry, o * k); });
     m.grid([ring(0.192, 0.08, 0.004), ring(0.19, 0.078, 0.034), ring(0.166, 0.056, 0.036), ring(0.16, 0.052, 0.026), Array.from({ length: seg }, () => H.face(0, -0.004, 0.03 * k))],
       { wrap: true, col: (i) => (i < 3 ? 0x3d454c : 0xa8dcef), skin: bone, inside: [0, H.cy, 0], hard: [1, 2, 3], shadow: false });
-    for (const s of [1, -1]) { const c = H.face(s * 0.085, -0.008, 0.041 * k); m.blob(c, 0.024 * k, 0.034 * k, 0.005 * k, EYE, bone, { seg: 7, rings: 2 }); }
+    for (const s of [1, -1]) { const c = H.face(s * 0.085, -0.008, 0.041 * k); m.blob(c, 0.024 * k, 0.005 * k, 0.034 * k, EYE, bone, { seg: 8, rings: 2, rot: [Math.PI / 2, 0, 0] }); }
   }
   if (l.mask === 'respirator') {
     const y = -0.105;

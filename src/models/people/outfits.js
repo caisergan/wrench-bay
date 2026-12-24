@@ -101,7 +101,7 @@ export function buildBody(m, p, l) {
     top = 0.008;
     b.buildTrunk(shell(0.6, top, c));
     skirt(b, [[0.665, 0.202, 0.152], [0.53, 0.24, 0.186], [0.365, 0.272, 0.228], [0.325, 0.279, 0.234]], c, { hem: l.trim ?? cD });
-    m.grid([b.ring(0.624, 0.031), b.ring(0.672, 0.026), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: B.hips, hard: [1], shadow: false });
+    m.grid([b.ring(0.624, 0.037), b.ring(0.672, 0.03), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: B.hips, hard: [1], shadow: false });
     collar(b, shirt, { h: 0.022, o: 0.01 });
   } else {
     // shirt tucked into, or hanging over, the trousers

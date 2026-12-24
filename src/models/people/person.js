@@ -127,7 +127,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (capMesh) {
       body.geometry = cap > 0 ? bald : bareGeo;
       capMesh.visible = cap > 0 && cap < 1;
-      if (capMesh.visible) { const e = smooth(cap); capMesh.position.y = 0.3 * Math.sin(e * Math.PI / 2); capMesh.scale.setScalar(Math.max(0.001, 1 - e * e)); capMesh.rotation.y = e * 1.4; }
+      if (capMesh.visible) { const e = smooth(cap); const k = Math.max(0.001, 1 - e * e); capMesh.scale.setScalar(k); capMesh.position.y = 0.3 * Math.sin(e * Math.PI / 2) + (1 - k) * p.headH * 2; capMesh.rotation.y = e * 1.4; }
     }
     if (suitK === suitShown && (suitK === 0 || suitK === 1)) return;
     suitShown = suitK;
