@@ -158,12 +158,14 @@ export default {
       k.with({ part: door }, () => { F.handle(k, on.hit('left', -0.32, 0.655), { w: 0.08 }); stage(k, sx > 0 ? '0123' : '123', () => F.mirror(k, [0.375, 0.79, -0.075], { col: CH, size: 0.75 })); });
       // headers: three pipes out of the side of the hood into one along the sill
       const PC = 'pipe', x = (z) => shape.half(z), P = (col, surf) => k.with({ surf }, () => {
-        for (let i = 0; i < 3; i++) { const z = 0.63 - i * 0.13; k.tube([[x(z) - 0.02, 0.64, z], [x(z) + 0.075, 0.6, z - 0.03], [0.465, 0.385, z - 0.13]], 0.027, col, 5); }
+        for (let i = 0; i < 3; i++) { const z = 0.63 - i * 0.13; k.tube([[x(z) - 0.02, 0.64, z], [x(z) + 0.075, 0.6, z - 0.03], [0.465, 0.385, z - 0.13]], 0.027, col, 4); }
         k.tube([[0.455, 0.37, 0.56], [0.468, 0.36, 0.2], [0.468, 0.35, -0.32]], 0.036, col, 6);
       });
       stage(k, '3', () => P(CH, 'chrome')); stage(k, '12', () => P(0x8b929a, 'satin')); stage(k, '0', () => P(0x7a4a30, 'matte'));
       if (sx > 0) k.with({ surf: 'matte' }, () => k.lathe([[0, -0.012], [0.027, -0.012]], 0x0f1114, 0.468, 0.35, -0.318, 'z', 6));
     });
+    // side steps on the frame, under the pipes: the pads of a lift press here
+    k.mirror(() => k.with({ surf: 'plastic' }, () => { k.box(0.17, 0.024, 0.9, COL.trim, 0.485, 0.293, 0.02); }));
     F.plate(k, on.hit('rear', -0.05, 0.47), { w: 0.2, ht: 0.07, code: [0.03, 0.03, 0.045] }); F.chip(k, on.hit('rear', 0.1, 0.42), 0.055, 0.03, COL.white, { depth: 0.012 });
     this.engine(k, shape, on);
     this.flames(k, on, skin);

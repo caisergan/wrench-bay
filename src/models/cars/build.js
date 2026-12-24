@@ -52,6 +52,17 @@ export function typeKit(spec) {
   built.set(spec.id, t);
   return t;
 }
+/** Lowest point of the drawn body straight above (x, +/-z). */
+function underside(tris, x, z) {
+  let y = Infinity;
+  for (const t of tris) {
+    if (!OUTER.has(t.part.split('@')[0]) || t.lay) continue;
+    const [A, B, C] = t.p, d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]);
+    if (Math.abs(d) < 1e-9) continue;
+    for (const v of [z, -z]) { const i = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (v - C[2])) / d, j = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (v - C[2])) / d; if (i >= 0 && j >= 0 && i + j <= 1) y = Math.min(y, A[1] * i + B[1] * j + C[1] * (1 - i - j)); }
+  }
+  return Number.isFinite(y) ? y : null;
+}
 const lampSkin = (list) => (on, s, shape) => { const k = new Kit(); k.surf = 'glow'; list(k, on, shape); return k.finish(); };
 
 const _v = new THREE.Vector3(), _roll = new THREE.Vector3();
@@ -271,7 +282,7 @@ export function createCar(spec, look) {
   }
 
   // ---- towing: the front tyres sit in the cradle TOW_LIFT * k up, the front axle keeps its place (local z = ax)
-  let towK = 0;
+  let towK = 0, hangK = 0;        // hangK: a wreck's wheels hang free on a lift, its flat tyres are round again and its body is at its full height
   const span = s.ax - s.axR, towC = rf - s.r, towA = Math.hypot(towC, span), towPhi = Math.atan2(span, towC);
   function setTowed(k = 0) {
     k = Math.max(0, Math.min(1, k));
@@ -317,6 +328,8 @@ export function createCar(spec, look) {
     if (cold && warm.done) { cold = false; if (opener) wear(); }
     M.update(dt, sp, group.position, group.rotation.y, towed || raised);
 
+    if (allFlat && s.restore) { const goal = raised && !towed ? 1 : 0; hangK += Math.sign(goal - hangK) * Math.min(Math.abs(goal - hangK), dt * 4); } else hangK = 0;
+
     // tyres: a flat one squashes against the floor and its rim sinks, the spare sits lower. The body settles onto the low
     // corners as a rigid lid (least-squares plane through the corner drops, lifted until none sinks past its own wheel).
     let thump = 0, Sx = 0, Sz = 0, Sxx = 0, Sxz = 0, Szz = 0, Sh = 0, Shx = 0, Shz = 0;
@@ -332,7 +345,7 @@ export function createCar(spec, look) {
       } else {
         w.def += (w.target - w.def) * Math.min(1, dt * (w.target ? 6 : 10));
         if (w.def < 0.002) w.def = 0;
-        const d = hung ? w.def * (1 - towK) : allFlat ? w.def * (1 - 0.5 * towK) : w.def;      // off the ground a flat tyre rounds out; a wreck's tail must clear the road
+        const d = hung ? w.def * (1 - towK) : allFlat ? w.def * (1 - 0.5 * towK) * (1 - hangK) : w.def;      // off the ground a flat tyre rounds out; a wreck's tail must clear the road
         if ((d > 0) !== w.flatOn) { w.flatOn = d > 0; applyLook(w); }
         w.pivot.position.y = w.r * (1 - FLAT_DROP * d); w.spin.rotation.x += roll;
         if (w.flatOn && (d !== w.flat.d || w.spin.rotation.x !== w.flat.a || towK !== w.flat.k)) { squashTyre(w, d, tow.rotation.x); w.flat.d = d; w.flat.a = w.spin.rotation.x; w.flat.k = towK; }
@@ -468,6 +481,8 @@ export function createCar(spec, look) {
     setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
     setDoor, doorSpot, seatSpot, setDriver, setBeacon,
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */
-    dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT },
+    dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT,
+      /** Height of the body's underside above the pads of a lift (x 0.5, z +/-0.4) on sound tyres, whatever state the car is in; null: nothing there. */
+      get padY() { return T.get('padY', () => underside(T.skin.tris, 0.5, 0.4)); } },
   };
 }

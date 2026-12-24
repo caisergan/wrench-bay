@@ -1,5 +1,6 @@
 // Did a kit change touch finished cars? Prints one hash per type and state of every vertex, colour and index that is drawn.
 //   node docs/asset-remake/tools/cars-test/fingerprint.mjs "$PWD" compact sedan > before.txt    (change the kit, run again, diff)
+// Compare runs with the same list of types in the same order: what was built before in the process has a small influence.
 import { createHash } from 'node:crypto';
 let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const root = process.argv[2], C = await import(root + '/src/models/cars.js');

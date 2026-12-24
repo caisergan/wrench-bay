@@ -25,6 +25,7 @@ export class Town {
     this.water = new THREE.Vector2(0, 0);                    // how wet, seconds since it got wet
     this.paint = new THREE.Color(); this.sweep = NOWHERE;     // new paint in front of this z
     this.stripe = new THREE.Color(); this.striped = 0;
+    this.deep = s.restore ? 1 : 0;                           // polished paint of a classic is deeper
     this.gloss = new THREE.Vector4(0.5, 0.5, 0.5, 0.5);
     this.foam = new THREE.Vector4(0, 0, 0, 0);               // amount, rinsing 0/1, tri-colour 0/1, slide
   }
@@ -79,7 +80,7 @@ const VERT_FOAM = /* glsl */`
 
 const FRAG_HEAD = /* glsl */`
 #include <common>
-uniform float uKind, uDirt, uMask, uWear, uSweep, uStriped;
+uniform float uKind, uDirt, uMask, uWear, uSweep, uStriped, uDeep;
 uniform vec2 uWater;
 uniform vec3 uPaint, uStripe;
 uniform vec4 uDims, uBody, uLines, uGloss, uFoam;
@@ -180,7 +181,7 @@ const FRAG_COLOR = /* glsl */`
 			S.x *= 1.0 - 0.95 * d; S.y *= 1.0 - 0.65 * d;
 		} else if (g > 0.01) {
 			shine += 2.0 * g;
-			diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 1.3, 0.3 * g * S.w);     // deeper colour
+			diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 1.3, (0.3 + 0.55 * uDeep) * g * S.w);     // deeper colour; a classic's many coats (uDeep) keep theirs under the reflections
 		}
 	}
 
@@ -274,7 +275,7 @@ const FRAG_ENV = /* glsl */`
 `;
 
 const lambert = THREE.ShaderLib.lambert;
-const U = { uKind: 0, uDirt: 0, uMask: 0, uWear: 0, uSweep: NOWHERE, uStriped: 0, uWater: null, uPaint: null, uStripe: null, uDims: null, uBody: null, uLines: null, uGloss: null, uFoam: null };
+const U = { uKind: 0, uDirt: 0, uMask: 0, uWear: 0, uSweep: NOWHERE, uStriped: 0, uDeep: 0, uWater: null, uPaint: null, uStripe: null, uDims: null, uBody: null, uLines: null, uGloss: null, uFoam: null };
 export const townMat = new THREE.ShaderMaterial({
   name: 'car-town',
   uniforms: { ...THREE.UniformsUtils.clone(lambert.uniforms), ...Object.fromEntries(Object.entries(U).map(([k, value]) => [k, { value }])), uNoise: { value: noiseMap() } },
@@ -292,7 +293,7 @@ function feed(renderer, scene, camera, geometry, m) {
   if (m !== townMat) return;
   const u = m.uniforms, { town: t, kind } = this.userData;
   u.uKind.value = kind;
-  u.uDirt.value = t.dirt; u.uMask.value = t.mask; u.uWear.value = t.wear; u.uSweep.value = t.sweep; u.uStriped.value = t.striped;
+  u.uDirt.value = t.dirt; u.uMask.value = t.mask; u.uWear.value = t.wear; u.uSweep.value = t.sweep; u.uStriped.value = t.striped; u.uDeep.value = t.deep;
   u.uWater.value = t.water; u.uPaint.value = t.paint; u.uStripe.value = t.stripe;
   u.uDims.value = t.dims; u.uBody.value = t.body; u.uLines.value = t.lines; u.uGloss.value = t.gloss; u.uFoam.value = t.foam;
   m.uniformsNeedUpdate = true;
