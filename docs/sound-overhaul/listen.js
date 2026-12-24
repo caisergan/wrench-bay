@@ -1,5 +1,6 @@
 // The listening page (listen.html). Uses the game's own player and files; ignores the game's sound setting on purpose.
 import { createPlayer } from '/src/audio/player.js';
+import { kindOf } from '/src/audio/sounds.js';
 import { playOld } from './old.js';
 
 const TEST = new URLSearchParams(location.search).has('soundtest'), log = [], OLD_UP = 8;      // dB: the old sounds were made much quieter
@@ -40,7 +41,67 @@ const GROUPS = [
     ['Yolda yürümek', 'Asfalt', () => row(14, 0.174, 'step', () => ({ ground: 'asphalt' })), true],
     ['Garajın havası', 'Çok hafif, kulaklıkla daha belli', () => [[0, '~hall', { sec: 8 }]], true],
   ]],
+  // ---- second part: the rest of the town
+  ['Haberler ve ödüller', [
+    ['Bir dükkân seni çağırıyor', 'Dükkân zili, iki nota aşağı', () => [[0, 'call']]],
+    ['Ün seviyesi', '', () => [[0, 'fame']]],
+    ['Hızlı kurtarma', '', () => [[0, 'perfect']]],
+    ['Dönüşte toplanan ilk para', 'Bozuklar ve yazarkasa', () => [[0, 'homecoming']]],
+    ['Araba yıkama parası', '', () => [[0, 'coins']]],
+    ['Yolda kalan biri var', 'Telsiz', () => [[0, 'radio']]],
+    ['Vapur kalkıyor', '', () => [[0, 'ferry']]],
+  ]],
+  ['Eller, kapılar, makineler', [
+    ['Çöp kutusu', 'Fazla parçalar', () => row(2, 0.9, 'trash')],
+    ['İnşaat', 'Çekiç ve el testeresi', () => row(5, 0.9, 'build')],
+    ['Kasabanın kapısı', 'Zincir, sürgü, menteşe', () => [[0, 'gate']]],
+    ['Çekicinin vinci', 'İndirir, sonra kaldırır', () => [[0, 'winch', { up: false }], [1.4, 'winch', { up: true }]]],
+    ['Boya kabini kapıları', 'Kapanır, açılır, sonra küçük sürgülü kapı', () => [[0, 'boothShut'], [1.9, 'boothOpen'], [3.4, 'slideDoor']]],
+    ['Boya tulumu', 'Giyer, sonra çıkarır', () => [[0, 'suitUp'], [1.6, 'suitOff']]],
+    ['Boya tabancası', 'Boyadıkça sürer', () => [[0, '~work_spray', { sec: 3.2 }], ...row(9, 0.34, 'spray')]],
+    ['Kurutma lambaları', '', () => [[0, 'cure']]],
+    ['Bezle parlatma', 'Arada gıcırdar', () => row(9, 0.28, 'polish')],
+    ['Reflektör devrildi', '', () => [[0, 'thud']]],
+  ]],
+  ['Arıza ipuçları', [
+    ['Tıkırtı mı, vuruntu mu?', 'Önce ince tıkırtı, sonra tok vuruntu. Telefondan da ayrılıyor mu?', () => [...row(11, 0.192, 'fault-tick'), ...knock(2.6, 2)], true],
+    ['Tıkırtı', '', () => row(16, 0.192, 'fault-tick'), true], ['Vuruntu', '', () => knock(0, 3), true],
+    ['Marş basmıyor', 'Röle atar, motor susar', () => [[0, 'fault-click'], [0.5, 'fault-click'], [2.6, 'fault-click'], [3.1, 'fault-click']], true],
+    ['Yalpalayan teker', 'Gevşek lastik ve kaçan hava', () => row(27, 0.111, 'fault-wobble', (i) => ({ run: i })), true],
+    ['İnen lastik', '', () => row(14, 0.2, 'fault-sag'), true],
+    ['Mavi duman', '', () => row(18, 0.167, 'fault-blueSmoke'), true], ['Kara duman', '', () => row(5, 0.625, 'fault-blackSmoke'), true],
+    ['Titreyen stop lambası', '', () => row(27, 0.111, 'fault-flicker', (i) => ({ run: i })), true], ['Damlayan yağ', '', () => row(8, 0.385, 'fault-drips'), true],
+  ]],
+  ['Yalnız senin yapabildiğin işler', [
+    ['Biri seni bekliyor', 'Dostça çift korna', () => [[0, 'offer', { kind: 'sedan' }]], true], ['Vazgeçti', '', () => [[0, 'offer-bye']], true],
+    ['Siren', 'Üç kez', () => row(3, 1.6, 'siren'), true],
+    ['Acil iş başladı, süre azalıyor', '', () => [[0, 'express-go'], ...row(3, 1, 'express-beat').map(([t, n]) => [t + 1.8, n]), ...row(6, 0.5, 'express-beat').map(([t, n]) => [t + 4.8, n])], true],
+    ['Süre doldu', '', () => [[0, 'express-late']], true], ['Acil iş yetişti', 'Araba bitti sesinin üstüne', () => [[0, 'done', { streak: 3 }], [0, 'special-won']], true],
+    ['Bir şey buldun', '', () => [[0, 'check-found']], true], ['Burada sorun yok', '', () => [[0, 'check-fine']], true],
+    ['Doğru parça', '', () => [[0, 'mystery-right']], true], ['Yanlış parça', '', () => [[0, 'mystery-wrong']], true],
+    ['Kendi elinle: ödül', '', () => [[0, 'honour']], true], ['Ekip alkışlıyor', '', () => [[0, 'applause']], true],
+  ]],
+  ['Hurdadan klasiğe', [
+    ['Örtü uçuyor', '', () => [[0, 'tarp']], true],
+    ...[['bubble', 'Bubble 58'], ['woody', 'Woody Wagon'], ['surfvan', 'Surf Bus'], ['hotrod', 'Flame Rod'], ['finback', 'Finback Eight'], ['gt', 'Gran Corsa']].map(([type, n]) => [`${n}: ilk çalışma`, 'İki deneme, patlama, sonra kendi motoru', () => first(type), true]),
+    ['Bir yanı parladı', '', () => [[0, 'polish-side']], true], ['Klasik hazır', '', () => [[0, 'classic-done']], true], ['Klasik satıldı', 'Yazarkasa ve el sıkışma', () => [[0, 'classic-sold']], true], ['Satılık tabelası', '', () => [[0, 'sign-flip']], true],
+  ]],
+  ['Yerler', [
+    ['Araba yıkama', 'Su, fırçalar, kurutucu. Araba ilerledikçe sırayla', () => [[0, 'wash'], [0, '~wash_water', { sec: 3 }], [2, '~wash_brush', { sec: 3.2 }], [4.4, '~wash_blow', { sec: 3 }]], true],
+    ['Boya kabini', 'Kapılar kapalıyken çalışan fan', () => [[0, '~booth_fan', { sec: 6 }]], true],
+    ['Bekleme salonu', 'Uzak mırıltı, oturan kişi kadar', () => [[0, '~murmur', { sec: 8 }]], true], ['Kahve makinesi', '', () => [[0, 'espresso']], true],
+    ['Rıhtım', 'Taşa vuran küçük dalgalar', () => [[0, '~quay', { sec: 10 }]], true], ['Martılar', '', () => row(3, 1.7, 'gull')], ['Uzaktaki gemi', '', () => [[0, 'farHorn']], true],
+    ['Parktaki çeşme', '', () => [[0, '~fountain', { sec: 6 }]], true], ['Açık hava', 'Neredeyse yok, sadece biraz rüzgâr', () => [[0, '~outside', { sec: 8 }]], true],
+  ]],
+  ['Müşterilerin sesi', [
+    ...['Sakin adam', 'Kadın', 'İri adam', 'Genç', 'Yumuşak sesli', 'Konuşkan'].map((n, who) => [n, 'Hm, oh, yaşasın', () => [[0, 'voice', { mood: 'hm', who }], [0.9, 'voice', { mood: 'oh', who }], [1.8, 'voice', { mood: 'yay', who }]], true]),
+    ['Sabırsız müşteri', 'Cık cık', () => row(3, 0.9, 'voice', () => ({ mood: 'tsk', who: 0 })), true],
+  ]],
 ];
+/** The knock of an engine: two hits close together, then a pause (models/special/fx.js). */
+function knock(at, n) { return Array.from({ length: n }, (_, i) => [[at + i * 1.15, 'fault-knock'], [at + i * 1.15 + 0.42, 'fault-knock']]).flat(); }
+/** The first start of a wreck, with the times of the game (game/project.js BEATS). */
+function first(type) { const turn = Math.sqrt(kindOf(type).tune); return [[0, 'classic-crank', { turn, run: 0 }], [0.85, 'classic-crank', { turn, run: 1 }], [1.8, 'classic-bang', { turn }], [1.95, 'classic-runs', { turn }], [1.95, '~engine', { type, delay: 1.05, sec: 6 }]]; }
 /** A repair as the game plays it: the loop while it runs (old: six ticks a second), then "finished". */
 function work(type) { const d = { tire: 2.2, oil: 2.4, battery: 2.6, engine: 2.7, paint: 3 }[type]; return [[0, '~work_' + type, { sec: d }], ...row(Math.floor(d * 6), 1 / 6, 'wrench'), [d, 'fix', { job: 1 }]]; }
 
@@ -49,7 +110,7 @@ let ctx = null, player = null, oldOut = null, fileOut = null, loading = null, no
 const files = {};
 async function wake() {
   if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC();
+    const AC = window.AudioContext || window.webkitAudioContext; if (TEST) { try { ctx = new AC({ sinkId: { type: 'none' } }); } catch { /* Safari */ } } ctx ||= new AC();
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* ignore */ }        // for listening: also with the silent switch on
     const dest = TEST ? ctx.createMediaStreamDestination() : ctx.destination;
     player = createPlayer(ctx, { dest, log: TEST ? (e) => log.push(e) : null });
@@ -71,20 +132,28 @@ function begin(btn, sec, extra = {}) {
 }
 async function playList(btn, side, list) {
   if (now?.btn === btn) return stop();
-  await wake(); say(''); const real = list.filter(([, n]) => (side === 'old' ? n[0] !== '~' && n !== 'clickUp' : n !== 'wrench')), len = Math.max(...real.map(([t, , x]) => t + (x?.sec || 0))), run = begin(btn, len + 1.3);
+  await wake(); say(''); const real = list.filter(([, n]) => (side === 'old' ? n[0] !== '~' && n !== 'clickUp' : n !== 'wrench' && n !== 'spray')), len = Math.max(...real.map(([t, , x]) => t + (x?.sec || 0))), run = begin(btn, len + 1.3);
   if (side === 'old') { const bus = ctx.createGain(); bus.connect(oldOut); run.stops.push(() => bus.disconnect()); for (const [t, n] of real) run.timers.push(setTimeout(() => { playOld(ctx, bus, n); if (TEST) log.push({ t: ctx.currentTime, k: 'old', name: n }); }, t * 1000)); return; }
   for (const [t, n, x] of real) run.timers.push(setTimeout(() => {
+    if (n === '~engine') return motor(x, run);
     if (n[0] !== '~') return player.play(n, { x: { run: 0, ...x } });
-    const h = n === '~hall' ? [player.loop('hall', { bus: 'ambience', pan: -0.7, fade: 0.6 }), player.loop('hall', { bus: 'ambience', pan: 0.7, rate: 0.93, from: 0.45, fade: 0.6 })] : [player.loop(n.slice(1), { bus: 'player' })];
+    const h = n === '~hall' ? [player.loop('hall', { bus: 'ambience', pan: -0.7, fade: 0.6 }), player.loop('hall', { bus: 'ambience', pan: 0.7, rate: 0.93, from: 0.45, fade: 0.6 })] : [player.loop(n.slice(1), { bus: BUS[n.slice(1)] || 'player', fade: BUS[n.slice(1)] ? 0.4 : undefined })];
     const end = () => h.forEach((l) => l?.stop(0.05)); run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
   }, t * 1000));
+}
+const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
+const engineOf = (type, o) => { const k = kindOf(type); return player.engine(k.kind, { bus: 'player', tune: k.tune, tone: k.tone, valves: k.valves, ...o }); };
+/** An engine by itself for a while: idle, two pushes on the pedal, idle. */
+function motor(x, run) {
+  const e = engineOf(x.type, { delay: x.delay }), t0 = performance.now(), end = () => { clearInterval(id); e?.stop(0.3); }, id = setInterval(() => { const t = (performance.now() - t0) / 1000 - (x.delay || 0), p = (a, d) => Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / d)))), rpm = 0.45 * p(1.2, 0.9) + 0.75 * p(2.4, 1.4); e?.set({ rpm, load: 0.12 + rpm }); }, 40);
+  run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
 }
 async function playFile(btn) {
   const id = btn.dataset.file, was = now?.btn === btn; if (was) return stop();
   await wake(); say(files[id] ? '' : 'Kayıt yükleniyor…');
   try { files[id] ||= await ctx.decodeAudioData(await (await fetch(`./audio/${id}.m4a`)).arrayBuffer()); } catch { return say('Bu kayıt açılamadı. Sayfayı yenile.'); }
-  say(''); const buf = files[id], bar = document.querySelector(`[data-bar="${id.startsWith('garage') ? 'garage' : id}"]`), run = begin(btn, buf.duration, { bar }), s = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime;
-  s.buffer = buf; g.gain.value = 10 ** (({ 'garage-old': 4.5, 'radio-a': -5, 'radio-b': -5 }[id] || 0) / 20); s.connect(g); g.connect(fileOut); s.start(); run.stops.push(() => { try { s.stop(); } catch { /* ended */ } }); if (TEST) log.push({ t: t0, k: 'file', name: id, sec: buf.duration });
+  say(''); const buf = files[id], bar = document.querySelector(`[data-bar="${id.replace(/-(old|new)$/, '')}"]`), run = begin(btn, buf.duration, { bar }), s = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime;
+  s.buffer = buf; g.gain.value = 10 ** (({ 'garage-old': 4.5, 'wash-old': 4.5, 'booth-old': 4.5, 'harbour-old': 4.5, 'radio-a': -5, 'radio-b': -5 }[id] || 0) / 20); s.connect(g); g.connect(fileOut); s.start(); run.stops.push(() => { try { s.stop(); } catch { /* ended */ } }); if (TEST) log.push({ t: t0, k: 'file', name: id, sec: buf.duration });
   const draw = () => { if (now !== run) return; bar.style.width = Math.min(100, (ctx.currentTime - t0) / buf.duration * 100) + '%'; run.raf = requestAnimationFrame(draw); }; draw();
 }
 
@@ -105,13 +174,14 @@ for (const [title, rows] of GROUPS) {
     n.dataset.was = 'Yeni'; n.setAttribute('aria-label', `${name}, yeni`); n.onclick = () => playList(n, 'new', list()); r.append(t, o, n, flag(name)); box.append(r);
   }
 }
-for (const [kind, name] of [['compact', 'Küçük araba'], ['sedan', 'Sedan'], ['van', 'Minibüs'], ['sports', 'Spor araba']]) {
+for (const [type, name] of [['compact', 'Küçük araba'], ['sedan', 'Sedan'], ['van', 'Minibüs'], ['sports', 'Spor araba'], ['hatch', 'Hatchback'], ['pickup', 'Pikap'], ['suv', 'Arazi aracı'], ['camper', 'Karavan'], ['roadster', 'Roadster'], ['rally', 'Ralli arabası'], ['muscle', 'Amerikan kası'], ['limo', 'Limuzin'], ['supercar', 'Süper spor'], ['tow', 'Senin çekicin'],
+  ['bubble', 'Bubble 58'], ['woody', 'Woody Wagon'], ['surfvan', 'Surf Bus'], ['hotrod', 'Flame Rod'], ['finback', 'Finback Eight'], ['gt', 'Gran Corsa']]) {
   const m = make('div', 'motor'), b = make('button', '', 'Çalıştır'), s = make('input'); s.type = 'range'; s.min = 0; s.max = 100; s.value = 0; s.setAttribute('aria-label', name + ', gaz'); b.dataset.was = 'Çalıştır'; b.setAttribute('aria-label', name + ', motoru çalıştır');
   m.append(make('b', '', name), b, s); $('#motors').append(m);
   b.onclick = async () => {
     if (now?.btn === b) return stop();
-    await wake(); say(''); s.value = 0; const run = begin(b, 0); player.play('engine', { x: { kind } });
-    const e = player.engine(kind, { bus: 'player', delay: 0.45 }); let rpm = 0, load = 0.1, last = performance.now(); run.stops.push(() => { e?.stop(0.25); s.value = 0; });
+    await wake(); say(''); s.value = 0; const run = begin(b, 0), k = kindOf(type); player.play('engine', { x: { kind: k.kind, tune: k.tune } });
+    const e = engineOf(type, { delay: 0.45 }); let rpm = 0, load = 0.1, last = performance.now(); run.stops.push(() => { e?.stop(0.25); s.value = 0; });
     const step = (t) => { if (now !== run || !e) return; const dt = Math.min(0.1, (t - last) / 1000), want = s.value / 100; last = t; load += ((want > rpm + 0.02 ? 0.95 : 0.15 + 0.4 * want) - load) * Math.min(1, dt * 9); rpm += (want - rpm) * Math.min(1, dt * (want > rpm ? 5 : 3)); e.set({ rpm, load }); run.raf = requestAnimationFrame(step); }; run.raf = requestAnimationFrame(step);
   };
 }

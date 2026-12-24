@@ -169,7 +169,7 @@ registerSystem('soundscape', (ctx) => {
   // ---- the air of the hall, wider than one speaker: the same loop twice, apart in time and speed
   let indoors = 0;
   function air() {
-    const p = ctx.player.pos, w = L.walls, d = Math.hypot(Math.max(0, w.minX - p.x, p.x - w.maxX), Math.max(0, w.minZ - p.z, p.z - w.maxZ)), vol = clamp(1 - d / 11, 0, 1) ** 1.5; indoors = vol;
+    const p = ctx.player.pos, w = L.walls, d = Math.hypot(Math.max(0, w.minX - p.x, p.x - w.maxX), Math.max(0, w.minZ - p.z, p.z - w.maxZ)), vol = clamp(1 - d / 11, 0, 1) ** 1.5; indoors = clamp(1 - d / 3, 0, 1);
     if (vol > 0.02 && !halls) { const a = audio.player.loop('hall', { bus: 'ambience', vol: 0.02, pan: -0.7, fade: 1.2, key: 'hall' }), b = audio.player.loop('hall', { bus: 'ambience', vol: 0.02, pan: 0.7, rate: 0.93, from: 0.45, fade: 1.2, key: 'hall' }); if (a && b) halls = [a, b]; else { a?.stop(); b?.stop(); } }
     if (halls) { if (vol <= 0.02) { halls.forEach((h) => h.stop(0.5)); halls = null; } else halls.forEach((h) => h.set({ vol, tone: d > 0 ? 1400 : 0 }, undefined, 0.35)); }
   }
@@ -181,7 +181,11 @@ registerSystem('soundscape', (ctx) => {
   function places(dt) {
     if ((spotT -= dt) > 0) return; const step = 0.06 - spotT; spotT = 0.06;
     const list = [], S = WASH.stations, me = ctx.player.pos, heard = (x, z) => ctx.hearing({ x, z });
-    const add = (key, id, x, vol, weight, bus = 'ambience', fade = 0.5) => { if (vol > (bus === 'world' ? 0.04 : 0.12)) list.push({ key, id, pan: x === null ? 0 : pan({ x }), vol, weight: vol * weight * (spots.has(key) ? 1.25 : 1), bus, fade }); };
+    const add = (key, id, x, vol, weight, bus = 'ambience', fade = 0.5) => {
+      // between the walls of the hall the town outside is half as loud; what is playing already stays until it is clearly further away
+      const o = spots.get(key), least = bus === 'world' ? 0.1 : 0.16; vol *= 1 - 0.55 * indoors;
+      if (vol > (o ? least * 0.5 : least)) list.push({ key, id, pan: x === null ? 0 : pan({ x }), vol, weight: vol * weight * (!o ? 1 : clock - o.t < 2 ? 4 : 1.4), bus, fade });
+    };
     // car wash: arches, brushes and blower run while a car is under them
     let water = null, brush = false, blow = false;
     for (const c of ctx.allCars) { const ph = c.wash?.phase; if (ph !== 'tunnel' && ph !== 'pay') continue; if (near(c, S.soap, 1.45)) water = S.soap; else if (near(c, S.rinse, 1.45)) water = S.rinse; brush ||= near(c, S.brush, 1.6); blow ||= near(c, S.dryer, 1.6); }
@@ -200,13 +204,13 @@ registerSystem('soundscape', (ctx) => {
     const sea = TOWN.water[0], quay = heard(clamp(me.x, sea.minX, sea.maxX), sea.minZ);
     add('quay', 'quay', clamp(me.x, sea.minX, sea.maxX), quay, 0.8, 'ambience', 1.2);
     add('fountain', 'fountain', 19.9, heard(19.9, 7.15), 0.6, 'ambience', 0.6);
-    add('outside', 'outside', null, 1 - indoors, 0.35, 'ambience', 1.2);
+    if (indoors < 0.5) add('outside', 'outside', null, 1 - indoors, 0.35, 'ambience', 1.2);
     const busy = [...audio.player.loops].length - [...spots.values()].filter((o) => o.h?.on).length;
-    list.sort((a, b) => b.weight - a.weight); const keep = list.slice(0, clamp(LOOPS - busy, 1, PLACES)), keys = new Set(keep.map((w) => w.key));
+    list.sort((a, b) => b.weight - a.weight); const most = Math.max(clamp(LOOPS - busy, 0, indoors > 0.5 ? 1 : PLACES), [...spots.values()].filter((o) => clock - o.t < 2).length), keep = list.slice(0, most), keys = new Set(keep.map((w) => w.key));
     for (const [k, o] of spots) if (!keys.has(k) || !o.h?.on) { o.h?.stop(k === 'outside' || k === 'quay' ? 1 : 0.4); spots.delete(k); }
     for (const w of keep) {
       const o = spots.get(w.key); if (o) { o.h.set({ vol: w.vol, pan: w.pan }, undefined, 0.12); continue; }
-      const h = audio.player.loop(w.id, { bus: w.bus, vol: w.vol, pan: w.pan, fade: w.fade, from: w.bus === 'ambience' ? Math.random() : 0, key: w.key }); if (h) spots.set(w.key, { h });
+      const h = audio.player.loop(w.id, { bus: w.bus, vol: w.vol, pan: w.pan, fade: w.fade, from: w.bus === 'ambience' ? Math.random() : 0, key: w.key }); if (h) spots.set(w.key, { h, t: clock });
     }
     // now and then, single: a gull and a ship's horn from beyond the quay, the espresso machine for people who wait
     const once = (k, on, name, vol, x, [a, b], bus) => { if (!on || (next[k] -= step) > 0) return; next[k] = rand(a, b); audio.player.play(name, { bus, vol, pan: x === null ? rand(-0.7, 0.7) : pan({ x }), x: {} }); };

@@ -1,10 +1,10 @@
-# Progress: sound
+# Progress: sound, step S2
 
-S1 is done (see `../reports/sound.md`). Next is the user's listening session, then S2.
+Done, committed: all 25 old sounds made again (`old.js` moved to `docs/sound-overhaul/old.js`), special jobs, project cars, engines for every type,
+places, six owners' voices, soundscape, `names.mjs`, `scenes.js`. Running: long scenes, listening page test, recordings.
 
 For whoever continues:
-- Read `tools/sound/README.md`, then `src/audio/sounds.js` (what each name plays). `player.js` and `soundscape.js` only when loops change.
-- After editing files under `src`, restart Vite before a test that imports a module by hand: otherwise you get a second copy of it.
-- Tool calls on several tabs run one after the other. A tab nobody uses stops drawing after about a minute; the world then goes silent by itself.
-- A new save shows the title once: click PLAY, then load the page again.
+- `tools/sound/README.md` first, then `src/audio/sounds.js` (names, cars) and the places / voices part of `src/game/soundscape.js`.
+- Memory and size are nearly full (see `check.mjs`): a new sound needs an old one shortened, or a higher limit.
+- Do not edit `src` while a scene runs: Vite reloads the page. Restart Vite after editing before importing a module by hand.
 - Change how loud a kind of sound is in `lib/loud.mjs` (then bake), one sound in `sounds.js` (db), everything with MASTER in `player.js`.

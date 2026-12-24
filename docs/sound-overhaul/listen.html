@@ -42,7 +42,7 @@
 <body>
 <main>
   <h1>Sesleri dinle</h1>
-  <p>Solda eski, sağda yeni. Beğenmediğin sesin yanındaki bayrağa dokun, istersen en alta not yaz.</p>
+  <p>Solda eski, sağda yeni. “yoktu” yazan sesler tamamen yeni. Beğenmediğin sesin yanındaki bayrağa dokun, istersen en alta not yaz.</p>
   <p id="state" role="status">Telefonun sesini aç. Sen dokunmadan hiçbir şey çalmaz.</p>
   <div id="list"></div>
 
@@ -50,9 +50,13 @@
   <p>Bunlar eskiden yoktu. Çalıştır, sonra gaza bas: çubuğu sağa çek.</p>
   <div class="card" id="motors"></div>
 
-  <h2>Kalabalık garajda 1 dakika</h2>
-  <div class="card"><div class="wide"><span>Aynı bir dakika, oyundan kaydedildi. Motorlar, tamirler ve adımlar hep birlikte.</span>
-    <div class="two"><button class="old" data-file="garage-old" data-was="Eski">Eski</button><button data-file="garage-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="garage"></i></div></div></div>
+  <h2>Oyundan birer dakika</h2>
+  <div class="card">
+    <div class="wide"><b>Kalabalık garaj</b><br><span>Motorlar, tamirler, adımlar ve müşteriler hep birlikte.</span><div class="two"><button class="old" data-file="garage-old" data-was="Eski">Eski</button><button data-file="garage-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="garage"></i></div></div>
+    <div class="wide"><b>Araba yıkama</b><br><span>Parkta duruyorsun, arabalar yanından geçiyor.</span><div class="two"><button class="old" data-file="wash-old" data-was="Eski">Eski</button><button data-file="wash-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="wash"></i></div></div>
+    <div class="wide"><b>Boya dükkânı</b><br><span>Kabin kapanır, tabanca, kurutma.</span><div class="two"><button class="old" data-file="booth-old" data-was="Eski">Eski</button><button data-file="booth-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="booth"></i></div></div>
+    <div class="wide"><b>Rıhtım</b><br><span>Suyun kenarında yürüyüş.</span><div class="two"><button class="old" data-file="harbour-old" data-was="Eski">Eski</button><button data-file="harbour-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="harbour"></i></div></div>
+  </div>
 
   <h2>Müzik olsun mu?</h2>
   <p>Oyunda henüz yok. Garajda duran küçük bir radyodan geliyormuş gibi, uzaklaştıkça kısılır.</p>

@@ -8,7 +8,7 @@ import { record, clear } from './bot.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), url = (n) => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes(n)).pop();
 /** Title and panels away, a tap for the sound, all files loaded. */
 export async function ready() {
-  await clear(); window.__game.start?.(); window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.body.click(); const A = await import(url('/src/ui/audio.js')); A.unlockAudio();
+  await clear(); window.__game.start?.(); window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.body.click(); const A = await import(url('/src/ui/audio.js') || '/src/ui/audio.js'); A.unlockAudio();
   for (let i = 0; i < 200 && !window.__sound?.state().done; i++) { await wait(100); A.unlockAudio(); } await clear(); return window.__sound.state();
 }
 const walk = (keys) => { for (const [k, on] of Object.entries(keys)) window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, code: k, bubbles: true })); };
@@ -44,8 +44,8 @@ export async function run(scene, sec, name, opts = {}) {
       go(); timer = setInterval(() => { if (f.cars.list.length < 4) f.cars.spawn({}, true); go(); }, 2500);
     }
     if (scene === 'faults') {
-      const w0 = G.world, seq = opts.list || ['tick', 'knock', 'click', 'wobble', 'sag', 'blueSmoke', 'blackSmoke', 'flicker', 'drips'], { createSymptoms } = await import(url('/src/models/special/fx.js')); G.teleport(-2, 1.6);
-      const car = w0.cars.spawn({ type: 'sedan' }, true); let sy = null, i = -1, last2 = performance.now(), on2 = true, spare = 0; await wait(300); sy = createSymptoms(car.model); sy.beat = (n) => w0.sfxAt('fault-' + n, w0.player.pos);
+      const w0 = G.world, seq = opts.list || ['tick', 'knock', 'click', 'wobble', 'sag', 'blueSmoke', 'blackSmoke', 'flicker', 'drips'], { createSymptoms } = await import('/src/models/special/fx.js'); G.teleport(-2, 1.6);
+      const car = w0.cars.spawn({ type: 'sedan' }, true) || w0.allCars.find((c) => c.model); let sy = null, i = -1, last2 = performance.now(), on2 = true, spare = 0; await wait(300); sy = createSymptoms(car.model); sy.beat = (n) => w0.sfxAt('fault-' + n, w0.player.pos);
       const loop = (t) => { const dt = Math.min(0.05, (t - last2) / 1000); last2 = t; spare -= dt; if (spare < 0) { i = (i + 1) % seq.length; sy.show(seq[i], 'nose'); spare = 5; } sy.update(dt); if (on2) requestAnimationFrame(loop); }; requestAnimationFrame(loop); stop = () => { on2 = false; };
       let n = 0; const calls = ['offer', 'siren', 'express-go', 'express-beat', 'express-late', 'special-won', 'check-found', 'check-fine', 'mystery-right', 'mystery-wrong', 'honour', 'applause', 'offer-bye']; timer = setInterval(() => w0.sfxAt(calls[n++ % calls.length], w0.player.pos, true), 3100);
     }

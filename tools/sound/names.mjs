@@ -1,12 +1,21 @@
 // Measures every NAME the game plays, layers and all (src/audio/sounds.js), where check.mjs measures single files:
 //   loudness and peak of the whole, that every part is baked, that no name the game calls is missing, and that the clues of a mystery
-//   fault can be told apart on a phone speaker.   node tools/sound/names.mjs [--table]
+//   fault can be told apart on a phone speaker.   node tools/sound/names.mjs [--table] [--selftest]
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { MADE, MIN_GAP, kindOf } from '../../src/audio/sounds.js';
 import { readAudios } from './lib/file.mjs';
 import { loudness, highpass } from './lib/loud.mjs';
 import { hz } from './lib/dsp.mjs';
+
+// --selftest: breaks the table in five ways, each in its own run; every one must be found
+const BREAK = { 'a name is missing': [() => delete MADE.siren, /calls "siren"/], 'a part is not baked': [() => { MADE.tarp = () => ({ parts: [{ id: 'nothing' }] }); }, /nothing is not baked/], 'tick sounds like knock': [() => { MADE['fault-tick'] = MADE['fault-knock']; }, /octaves apart/], 'far too loud': [() => { MADE.gate = () => ({ parts: [{ id: 'gate', db: 9 }] }); }, /louder than/], 'a note far from any baked one': [() => { MADE.honour = () => ({ parts: [{ id: 'bell', note: 14 }] }); }, /away from the nearest/] };
+if (process.argv.includes('--selftest')) {
+  const res = await Promise.all(Object.keys(BREAK).map((k) => new Promise((done) => { let out = ''; const p = spawn('node', [fileURLToPath(import.meta.url)], { env: { ...process.env, WB_BREAK: k } }); p.stdout.on('data', (d) => { out += d; }); p.on('close', () => { const ok = BREAK[k][1].test(out); console.log(`${ok ? 'caught' : 'MISSED'}  ${k}`); done(ok); }); })));
+  console.log(`self-test: ${res.filter(Boolean).length} of ${res.length} caught`); process.exit(res.every(Boolean) ? 0 : 1);
+}
+if (process.env.WB_BREAK) BREAK[process.env.WB_BREAK][0]();
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), bank = JSON.parse(readFileSync(root + 'src/audio/bank.json', 'utf8')), ids = Object.keys(bank), RATE = 48000, dB = (x) => 10 ** (x / 20);
 const files = Object.fromEntries(readAudios(ids.map((id) => `${root}src/audio/files/${id}.flac`)).map((a, i) => [ids[i], a])), bad = [];
