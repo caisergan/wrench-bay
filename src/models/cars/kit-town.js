@@ -117,7 +117,7 @@ const FRAG_COLOR = /* glsl */`
 			diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey * 0.8 + 0.1), 0.42 * uWear);
 			float primer = smoothstep(0.60, 0.62, noise(vCar * vec3(3.4, 5.0, 2.8) + 9.0) + (fine - 0.5) * 0.08) * step(S.y, 0.2);
 			diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x9ba1a6)} * mix(1.0, S.w, 0.6), primer * 0.95);
-			float line = mix(0.70, 0.53, uWear), r = smoothstep(line, line + 0.05, eat);
+			float line = mix(0.84, 0.56, uWear), r = smoothstep(line, line + 0.09, eat);
 			diffuseColor.rgb = mix(diffuseColor.rgb, rust * mix(0.6, 1.0, S.w), r);
 			S.x *= 1.0 - max(r, max(primer * 0.8, 0.5 * uWear)); S.y *= 1.0 - max(r, 0.6 * uWear);
 		} else if (glass) { diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x8d8a7a)}, uWear * (0.25 + 0.4 * mid)); S.x *= 1.0 - 0.6 * uWear; }
@@ -202,10 +202,10 @@ const FRAG_COLOR = /* glsl */`
 	if (uWater.x > 0.0 && !foam) {          // a film of water, beads on the tops, drops running down the sides
 		float W = uWater.x, drop = 0.0;
 		if (!wheel) {
-			vec2 c = vCar.xz / 0.095, id = floor(c);
+			vec2 c = vCar.xz / 0.12, id = floor(c);
 			float h = hash3(vec3(id, 3.0)), h2 = hash3(vec3(id, 8.0));
 			vec2 d = c - id - 0.5 - (vec2(h, h2) - 0.5) * 0.5;
-			float bead = (1.0 - smoothstep(0.17, 0.3, length(d) / (0.6 + 0.5 * h2))) * step(0.35, h) * up;
+			float bead = (1.0 - smoothstep(0.17, 0.3, length(d) / (0.6 + 0.5 * h2))) * step(0.45, h) * up;
 			float u = (abs(N.x) > abs(N.z) ? vCar.z : vCar.x) / 0.085, k = floor(u), q = hash1(k + 11.0);
 			float run = fract(vCar.y * 1.25 + uWater.y * (0.35 + 0.5 * q) + q * 9.0), w = abs(u - k - 0.5 - (q - 0.5) * 0.4);
 			float tail = 1.0 - smoothstep(0.0, 0.4, run);
@@ -214,8 +214,8 @@ const FRAG_COLOR = /* glsl */`
 			relief += drop * 0.006;
 		}
 		diffuseColor.rgb *= 1.0 - 0.16 * W * (1.0 - S.y);
-		diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3(0.30, 0.36, 0.42), drop * 0.6);
-		S.x = mix(S.x, max(S.x, 0.8), W); shine += 0.55 * W + 0.8 * drop;
+		diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3(0.24, 0.29, 0.34), drop * 0.5);
+		S.x = mix(S.x, max(S.x, wheel ? 0.16 : 0.8), W); shine += (wheel ? 0.1 : 0.5) * W + 0.7 * drop;
 	}
 
 	if (foam) {

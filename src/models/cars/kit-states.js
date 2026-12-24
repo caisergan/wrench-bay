@@ -142,7 +142,7 @@ export function townStates(c) {
     stage = v; show = v === 3;
     town.wear = v === 0 ? 1 : v === 1 ? 0.5 : 0;
     if (town.sweep < Town.NOWHERE) { covered = false; town.sweep = Town.NOWHERE; }
-    c.setWheels(v === 0 ? { rim: 'steel', hub: 0x8a6a50 } : null, v === 0);
+    c.setWheels(v === 0 ? { rim: 'steel', hub: 0x75665a } : null, v === 0);
     setGloss([[0, 0, 0, 0], [0.25, 0.25, 0.25, 0.25], [0.5, 0.5, 0.5, 0.5], [1, 1, 1, 1]][v]);
   }
 

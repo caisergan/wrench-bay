@@ -23,7 +23,8 @@ export function maskSheets(on) {
     edges.get(id).push({ a, b, na: t.n[i], nb: t.n[(i + 1) % 3], n: t.fn, part: t.part, d: unit(sub(b, a)) });
   }
   const rim = [];
-  for (const l of edges.values()) if (l.length === 1 || dot(l[0].n, l[1].n) < 0.75 || l[0].part !== l[1].part) rim.push(...l);
+  const middle = (e) => Math.abs(e.a[0]) < 0.004 && Math.abs(e.b[0]) < 0.004;      // where the mirrored halves of one pane meet
+  for (const l of edges.values()) if (!middle(l[0]) && (l.length === 1 || dot(l[0].n, l[1].n) < 0.75 || l[0].part !== l[1].part)) rim.push(...l);
   const at = new Map();
   for (const e of rim) for (const p of [e.a, e.b]) { const q = key(p); if (!at.has(q)) at.set(q, []); at.get(q).push(e); }
   for (const e of rim) {
