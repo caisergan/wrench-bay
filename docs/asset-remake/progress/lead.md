@@ -11,7 +11,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | `mc-agent-gameplay-1564524633482209` | `gameplay` G2, second session | 5217 | `wiring`, G5b, G3, G4, G5c |
 | `mc-agent-world-2971029662677688` | `world-home`, second session | 5214 | `world-main`, `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
-| `mc-agent-cars2-6750244530198184` | `cars-club` | 5211 | - |
+| `mc-agent-cars2-6750244530198184` | free | 5211 | - |
 | `mc-agent-sound-2792774610211050` | `sound` S2 | 5213 | - |
 | `mc-agent-people-2184531450597340` | free | 5219 | - |
 
@@ -19,4 +19,5 @@ Waiting for the user, nothing stops for it: listening page of the sounds (style,
 
 Bake the menu pictures (`src/ui/pics/README.md`) after: `cars-classics`, `vehicles`, `world-home`, `world-main` (take `wait` out of their lines in `shots.js` first).
 A usage limit stopped all agents once (07:50 they went on by themselves, nothing was lost): after such a message look at `agents.list` before you act.
-Menu pictures: `cars-classics` is in, not baked yet (do it together with `vehicles` and `world-home`).
+Menu pictures: `cars-classics` is in, not baked yet (do it together with `vehicles`, `cars-club` and `world-home`).
+Next free slot: `world-main` if `world-home` did not start it, then `wiring` as soon as `gameplay` G2 is done (brief to write: movements into the game, boarding for all cars, wash roller line, soon-sign, G5a gestures).

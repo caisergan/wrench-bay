@@ -14,7 +14,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
 | `cars3`: compact, pickup, van, four service cars | Opus 5.6, high | **done**, integrated (58ce120). Report `reports/cars3.md` (**how to make a new type**), pictures `img/cars3-*.jpg` |
 | `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | **done**, integrated (584230c). Report `reports/cars-town.md` (**open cars**), pictures `img/town-*.jpg` |
-| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5211 |
+| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | **done**, integrated. Report `reports/cars-club.md`, pictures `img/club-*.jpg`. **All 22 car types are new now**; `legacy.js` can go in `finish` |
 | `cars-classics`: 6 classics with restore stages and tarps | Opus 5.6, xhigh | **done**, integrated (7577866). Report `reports/cars-classics.md`, pictures `img/classics-*.jpg` |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | **done**, integrated (91d438d). Report `reports/vehicles.md`, pictures `img/vehicles-*.jpg` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
