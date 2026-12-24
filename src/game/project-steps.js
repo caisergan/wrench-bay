@@ -12,7 +12,7 @@ import { ui } from '../ui/index.js';
 import { createPolishBars } from '../models/special/yard.js';
 import { projectCarClass, cruiseStep } from './project-car.js';
 import { ease } from './tween.js';
-import { Tag, fmt } from './util.js';
+import { Tag, clamp, fmt } from './util.js';
 
 const _v = new THREE.Vector3();
 const LOT = PROJECT.lot, KERB = PROJECT.kerb, PO = PROJECT.polish;
@@ -26,7 +26,7 @@ export const saleValue = (r) => { const c = CLASSICS.find((k) => k.id === r.id);
 export class ProjectSteps {
   constructor(sys) {
     this.sys = sys; this.ctx = sys.ctx;
-    this.ready = null; this.bars = null; this.t = 0; this.side = -1; this.sellT = 0; this.sellTag = null; this.sfxT = 0; this.moment = null; this.out = [];
+    this.ready = null; this.bars = null; this.t = 0; this.side = -1; this.sellT = 0; this.sellTag = null; this.sfxT = 0; this.moment = null; this.out = []; this.glints = []; this.cloth = false;
   }
   get paint() { return this.ctx.facilities.paint || null; }
   get show() { return this.ctx.showroom || null; }
@@ -113,8 +113,15 @@ export class ProjectSteps {
     let side = pl.onFoot && Math.max(ox, oz) < PO.reach ? (oz > ox ? (lz > 0 ? 0 : 2) : lx > 0 ? 1 : 3) : -1;
     if (side >= 0 && r.gloss[side] >= 1) side = -1;
     if (side !== this.side) { this.side = side; }
-    pl.ch.setPolishing?.(side >= 0 && !pl.stack.count);
-    this.cloth = true;
+    this.wipe(side >= 0 && !pl.stack.count);
+    // the stick rests: they step up to the panel and look at it, so the cloth is on the paint
+    if (side >= 0) {
+      const nx = side === 1 ? 1 : side === 3 ? -1 : 0, nz = side === 0 ? 1 : side === 2 ? -1 : 0, far = (side % 2 ? ox : oz) - PO.arm, q = clamp(-far * 5, -0.9, 0.9);
+      const ax = side % 2 ? 0 : clamp(lx, -D.width * 0.4, D.width * 0.4) - lx, az = side % 2 ? clamp(lz, -D.length * 0.44, D.length * 0.44) - lz : 0;      // not past the corner
+      const mx = nx * q + clamp(ax * 5, -0.9, 0.9), mz = nz * q + clamp(az * 5, -0.9, 0.9);
+      if (Math.abs(far) > 0.04 || ax || az) pl.drift = { x: mx * c + mz * s, z: -mx * s + mz * c };
+      pl.face = { x: pl.pos.x - (nx * c + nz * s), z: pl.pos.z - (-nx * s + nz * c) };
+    }
     for (let i = 0; i < 4; i++) this.bars.set(i, (r.gloss[i] - PO.dull) / (1 - PO.dull), i === side, this.t);
     if (side < 0) return;
     const k0 = r.gloss[side], rate = (1 - PO.dull) / PO.time * (pl.speed > 0.7 ? PO.walk : 1);
@@ -123,18 +130,28 @@ export class ProjectSteps {
     this.sfxT -= dt;
     if (this.sfxT <= 0) {
       this.sfxT = 0.28; ctx.sfxAt('polish', v.pos, true);
-      const a = side % 2 ? [(side === 1 ? 1 : -1) * D.width / 2, (lz / D.length) * D.length * 0.9] : [lx * 0.9, (side === 0 ? 1 : -1) * D.length / 2];
-      ctx.fx.sparkle(_v.set(v.pos.x + a[0] * c + a[1] * s, 0.75 + Math.random() * 0.3, v.pos.z - a[0] * s + a[1] * c));
+      pl.ch.workPoint?.(_v); ctx.fx.sparkle(_v.set(_v.x, _v.y + 0.1, _v.z));
     }
     if (r.gloss[side] < 1) return;
     ctx.sfxAt('polish-side', v.pos, true);
-    for (let i = 0; i < 3; i++) { const q = side % 2 ? [(side === 1 ? 1 : -1) * D.width / 2, (i - 1) * D.length * 0.35] : [(i - 1) * D.width * 0.35, (side === 0 ? 1 : -1) * D.length / 2]; ctx.fx.sparkle(_v.set(v.pos.x + q[0] * c + q[1] * s, 0.9, v.pos.z - q[0] * s + q[1] * c)); }
+    this.glint(v, side);
     ui.floatText(_v.set(v.pos.x, 2, v.pos.z), ['One side!', 'Two sides!', 'Three sides!', 'Mirror finish!'][r.gloss.filter((g) => g >= 1).length - 1], 'good');
     if (r.gloss.every((g) => g >= 1)) this.finish(); else sys.save();
   }
+  /** The cloth in the player's hand, at the height of the doors. */
+  wipe(on) { if (on === !!this.cloth) return; this.cloth = on; this.ctx.player.ch.setActivity(on ? 'polish' : null, on ? { height: 0.8 } : undefined); }
+  /** A side is done: the light runs along it from one end to the other. */
+  glint(v, side) {
+    const D = this.sys.model.dims, s = Math.sin(v.yaw), c = Math.cos(v.yaw), n = side % 2 ? 6 : 4;
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1) - 0.5) * 0.9, q = side % 2 ? [(side === 1 ? 1 : -1) * D.width * 0.5, -u * D.length] : [u * D.width, (side === 0 ? 1 : -1) * D.length * 0.5];
+      this.glints.push({ t: i * 0.055, x: v.pos.x + q[0] * c + q[1] * s, y: 0.85, z: v.pos.z - q[0] * s + q[1] * c });
+    }
+  }
+  updateGlints(dt) { for (let i = this.glints.length - 1; i >= 0; i--) { const g = this.glints[i]; if ((g.t -= dt) > 0) continue; this.glints.splice(i, 1); this.ctx.fx.sparkle(_v.set(g.x, g.y, g.z)); } }
   stopPolish() {
     this.side = -1;
-    if (this.cloth) { this.cloth = false; this.ctx.player.ch.setPolishing?.(false); }
+    this.wipe(false);
     if (this.bars) { this.bars.dispose(); this.bars = null; }
   }
 
@@ -155,6 +172,7 @@ export class ProjectSteps {
     v.driver = { moment: true };                       // nobody gets in while it turns
     sys.save();
     ctx.sfxAt('classic-done', v.pos, true);
+    sys.closeUp(v.pos, 4.6, 0.68);
     events.emit('classic:restored', { id: r.id, fresh, all });
     events.emit('progress:changed');
     ui.banner?.(fresh ? `${nameOf(r.id)}: +${Math.round(PROJECT.collectionBonus * 100)}% on every payout, for ever!` : `${nameOf(r.id)} is ready!`, 3.6);
@@ -162,13 +180,17 @@ export class ProjectSteps {
     this.show?.wall();
   }
   updateMoment(dt) {
-    const M = this.moment, { ctx } = this, v = M.v, p = v.pos;
+    const M = this.moment, { ctx } = this, v = M.v, p = v.pos, pl = ctx.player, T0 = 0.55, T1 = 3.4;
     M.t += dt;
-    const k = Math.min(1, M.t / 2.6);
+    // a step back, there is room for it to turn; then all eyes on it
+    const dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz) || 1, room = M.turn ? M.model.dims.length / 2 + 0.55 : M.model.dims.width / 2 + 1;
+    if (pl.onFoot && d < 5) { pl.face = { x: p.x, z: p.z }; if (d < room) pl.drift = { x: dx / d * 2.6, z: dz / d * 2.6 }; }
+    if (!M.cheer && M.t > 0.75) { M.cheer = true; this.sys.react('cheer', p); }
+    const k = clamp((M.t - T0) / (T1 - T0), 0, 1);
     if (M.turn) { const a = ease.inOutQuad(k) * Math.PI * 2; v.yaw = M.yaw + a; this.show?.turn(v.bay, a); }
-    else M.model.setHazard?.(M.t < 1.8);                // on the lot nothing turns it: it winks with its lights
-    while (M.i < 14 && M.t > M.i * 0.17) { const a = M.i * 0.9; ctx.fx.sparkle(_v.set(p.x + Math.sin(a) * 1.1, 0.7 + (M.i % 3) * 0.35, p.z + Math.cos(a) * 1.4)); if (M.i === 0 || M.i === 6) ctx.fx.confetti({ x: p.x + (M.i ? 0.8 : -0.8), y: 0.4, z: p.z }); M.i++; }
-    if (M.t < 2.7) return;
+    else M.model.setHazard?.(M.t < 2.2);                // on the lot nothing turns it: it winks with its lights
+    while (M.i < 18 && M.t > 0.2 + M.i * 0.17) { const a = M.i * 0.9 + v.yaw; ctx.fx.sparkle(_v.set(p.x + Math.sin(a) * 1.1, 0.7 + (M.i % 3) * 0.35, p.z + Math.cos(a) * 1.4)); if (M.i === 0 || M.i === 6 || M.i === 12) ctx.fx.confetti({ x: p.x + [-0.9, 0.9, 0][M.i / 6], y: 0.4, z: p.z }); M.i++; }
+    if (M.t < T1 + 0.2) return;
     v.yaw = M.yaw; M.model.setHazard?.(false); v.driver = null;
     this.moment = null;
     this.show?.take(this.sys);                          // it stands on a turntable: from now on it is one of the showroom's cars
@@ -271,7 +293,7 @@ export class ProjectSteps {
     if (r.done && !this.moment && v?.mode === 'parked' && String(v.bay).startsWith('tt')) this.show?.take(sys);
   }
   /** Also without a project: cars out of the showroom are sold here too, sold cars drive off. */
-  always(dt) { this.t += dt; this.updateSale(dt); this.updateOut(dt); }
+  always(dt) { this.t += dt; if (this.glints.length) this.updateGlints(dt); this.updateSale(dt); this.updateOut(dt); }
   dispose() {
     this.stopPolish(); this.sellTag?.remove();
     for (const o of this.out) o.model.group.removeFromParent();

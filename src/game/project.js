@@ -17,6 +17,7 @@ import { camera } from '../core/engine.js';
 import { input } from '../core/input.js';
 import { ui } from '../ui/index.js';
 import { createProjectPlace } from '../models/special/yard.js';
+import { createSmoke } from '../models/special/smoke.js';
 import { registerSystem } from './registry.js';
 import { ProjectSteps } from './project-steps.js';
 import { projectCarClass, gateWay, cruiseStep, pushPose } from './project-car.js';
@@ -204,40 +205,80 @@ function createProject(ctx) {
     ctx.sfxAt('done', car.pos, bay.playerInZone());
     keep();
   }
-  const tail = (k = 0.2) => { const h = model.dims.length / 2; return _v.set(model.group.position.x - Math.sin(model.group.rotation.y) * h, k, model.group.position.z - Math.cos(model.group.rotation.y) * h); };
-  // cough ... cough ... a bang and a puff, and it runs. [time, what]
-  const BEATS = [
-    [0.5, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.5; }],
-    [1.35, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.6; puffs.push({ t: 0.1, c: 0x9aa0a6, y: 0, s: 0.1 }); }],
-    [2.3, () => { ctx.sfxAt('classic-bang', car.pos, true); start.shake = 1; for (let i = 0; i < 4; i++) puffs.push({ t: i * 0.09, c: i < 2 ? 0x3a3f45 : 0x7d848a, y: 0.05 + i * 0.22, s: i * 0.3 }); }],
-    [2.45, () => { model.setRestore(1); ctx.sfxAt('classic-runs', car.pos, true); ctx.sfxAt('engine', car.pos); ctx.fx.poof(_v.set(car.pos.x, 0.5, car.pos.z), 0xf6c453); everybody(true); ui.floatText(_v.set(car.pos.x, 2.4, car.pos.z), 'It runs!', 'good'); }],
-    [5.4, () => everybody(false)],
-  ];
-  /** Everybody near turns to look. */
-  function everybody(on) {
-    if (!on) { for (const p of look || []) p.ch.lookAt?.(null); look = null; return; }
-    look = [];
-    const near = (p) => p && Math.hypot(p.pos.x - car.pos.x, p.pos.z - car.pos.z) < 12;
-    for (const m of [...garage.staff.mechanics, garage.staff.valet]) if (near(m) && m.ch) { m.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(m); if (!m.path?.length && !m.stack?.count) m.applaud?.(2.2, car.pos); }
-    for (const o of garage.owners.list) if (near(o) && o.ch) { o.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(o); o.emote?.('star', 2); }
+  // ---- its engine: smoke out of the pipe, and the body that shakes with it
+  const smoke = createSmoke(); ctx.root.add(smoke.group);
+  /** A puff out of the back of the car, down at the pipe. */
+  function puff(o) {
+    const g = model.group, h = model.dims.length / 2, fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), w = model.dims.width * 0.22;
+    smoke.puff(_v.set(g.position.x - fx * h + fz * w, 0.24, g.position.z - fz * h - fx * w), { x: -fx, z: -fz }, o);
   }
-  const puffs = [];                          // out of the exhaust: { t, c, y, s: how far behind }
+  // Two tries, the starter labours; a bang, the car jumps, a black cloud; a breath of nothing; and it runs. [time, what]
+  const RUNS = 3.35, FREE = 4.7;
+  const BEATS = [
+    [0.1, () => { sys.closeUp({ x: car.pos.x, z: car.pos.z + 0.7 }, 7); everybody('look'); }],
+    [0.55, () => { ctx.sfxAt('classic-crank', car.pos); start.crank = 0.75; }],
+    [1.0, () => puff({ n: 2, color: 0xb0b4b6, size: 0.1, life: 0.6 })],
+    [1.75, () => { ctx.sfxAt('classic-crank', car.pos); start.crank = 0.95; }],
+    [2.1, () => puff({ n: 3, color: 0x9aa0a6, size: 0.13, life: 0.7 })],
+    [2.5, () => puff({ n: 3, color: 0x7d848a, size: 0.14, life: 0.7 })],
+    [2.8, () => { ctx.sfxAt('classic-bang', car.pos, true); start.hop = 0; start.crank = 0; puff({ n: 14, color: 0x3a3f45, size: 0.17, life: 1.7, speed: 4.4 }); puff({ n: 10, color: 0x666e75, size: 0.14, life: 1.5, speed: 2.4 }); everybody('start'); }],
+    [RUNS, () => {
+      model.setRestore(1); model.setHazard?.(true); start.run = true;
+      ctx.sfxAt('classic-runs', car.pos, true); ctx.sfxAt('engine', car.pos);
+      ctx.fx.poof(_v.set(car.pos.x, 0.7, car.pos.z), 0xf6c453); ctx.fx.confetti({ x: car.pos.x, y: 0.5, z: car.pos.z });
+      ui.floatText(_v.set(car.pos.x, 2.4, car.pos.z), 'It runs!', 'good');
+      everybody('cheer'); sys.react('cheer', car.pos);
+    }],
+    [FREE, () => model.setHazard?.(false)],
+    [6.6, () => everybody(null)],
+  ];
+  /** Everybody near: 'look' = heads turn to the car, 'start' = the bang turns them round, 'cheer', null = back to work. */
+  function everybody(how) {
+    if (!how) { for (const p of look || []) p.ch.lookAt?.(null); look = null; return; }
+    look ||= [];
+    const at = car.pos.clone().setY(0.8), near = (p, r) => p?.ch && Math.hypot(p.pos.x - car.pos.x, p.pos.z - car.pos.z) < r, r = how === 'look' ? 7 : 13;
+    for (const m of [...garage.staff.mechanics, garage.staff.valet, ...garage.owners.list]) {
+      if (!near(m, r)) continue;
+      m.ch.lookAt?.(at); if (!look.includes(m)) look.push(m);
+      if (how !== 'cheer') continue;
+      const idle = !m.path?.length && !m.stack?.count;
+      if (m.emote) { m.emote('star', 2); if (idle && !m.sitting) m.ch.play?.('cheer'); } else if (idle) m.applaud?.(2.6, car.pos);
+    }
+  }
+  /** The body on its springs: the starter rocks it, the bang throws it up, the running engine trembles. */
+  function shake(dt) {
+    const g = model.group, T = start.t;
+    start.crank = Math.max(0, (start.crank || 0) - dt);
+    const c = start.crank > 0 ? Math.min(1, start.crank * 5) : 0, chug = Math.max(0, Math.sin(T * 24)), run = start.run ? 0.55 + 0.45 * Math.sin(T * 5) : 0;
+    let y = c * chug * 0.045, rx = -c * chug * 0.035, rz = c * Math.sin(T * 24) * 0.035, sq = 1;
+    if (start.hop !== undefined && start.hop < 0.62) {
+      const u = (start.hop += dt) / 0.3;
+      if (u < 1) { y += 0.26 * 4 * u * (1 - u); rx += 0.12 * (1 - u); sq = 1 + 0.08 * Math.sin(u * Math.PI); } else sq = 1 - 0.13 * Math.sin(Math.min(1, (u - 1) / 1.05) * Math.PI);
+    }
+    y += run * Math.abs(Math.sin(T * 31)) * 0.018; rz += run * Math.sin(T * 43) * 0.016;
+    g.position.y = y; g.rotation.x = rx; g.rotation.z = rz; g.scale.set(1 + (1 - sq) * 0.5, sq, 1 + (1 - sq) * 0.5);
+  }
+  function still() { const g = model.group; g.position.y = 0; g.rotation.x = g.rotation.z = 0; g.scale.set(1, 1, 1); model.setHazard?.(false); }
   function updateStart(dt) {
     if (!start.down || !car) return;
-    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; if ((p.t -= dt) > 0) continue; puffs.splice(i, 1); const q = tail(p.y), g = model.group.rotation.y; q.x -= Math.sin(g) * p.s; q.z -= Math.cos(g) * p.s; ctx.fx.poof(q, p.c); }
-    if (start.t > 2.9 && Math.floor(start.t / 0.7) !== Math.floor((start.t - dt) / 0.7)) puffs.push({ t: 0, c: 0xb9bec2, y: -0.25, s: 0.15 });
     start.t += dt;
     while (start.i < BEATS.length && start.t >= BEATS[start.i][0]) BEATS[start.i++][1]();
-    start.shake = Math.max(0, (start.shake || 0) - dt * 1.3);
-    const run = start.t > 2.45, k = start.shake * 0.045 + (run ? 0.006 : 0);
-    model.group.rotation.z = Math.sin(start.t * 52) * k; model.group.rotation.x = Math.cos(start.t * 41) * k * 0.5;
-    if (start.t < 3.1) return;
+    shake(dt);
+    if (start.run && (start.puffT = (start.puffT || 0) - dt) <= 0) { start.puffT = 0.34; puff({ n: 2, color: 0xaeb3b6, size: 0.12, life: 0.75, speed: 1.2 }); }
+    if (start.t < FREE) return;
     // get in: standing at the car is enough; nobody does: the crew parks it
     const pl = ctx.player, near = pl.onFoot && Math.abs(pl.pos.x - car.pos.x) < 1.9 && Math.abs(pl.pos.z - car.pos.z) < 3.1;
     start.in = near && pl.speed < 1.6 ? start.in + dt : 0;
     const go = (mine) => { if (backOut(start.bay, mine, { z: 3.2, pts: [{ x: Math.max(-8.6, start.bay.x - 2.2), z: 4.7 }, { x: -9.4, z: 5.2 }, { x: -10.2, z: 7.8 }, { x: -8.2, z: 9.7 }, { x: LOT.x - 2, z: LOT.z }, { x: LOT.x, z: LOT.z }], yaw: LOT.yaw, bay: 'lot' })) { start = null; events.emit('project:runs', { id: sys.rec.id }); } };
     if (start.in >= PLAYER.enterCarDelay) go(true);
-    else if (start.t > 3.1 + PROJECT.hopIn) go(false);
+    else if (start.t > FREE + PROJECT.hopIn) go(false);
+  }
+  /** Until it has its colour the old engine smokes a little on the road. */
+  let trail = 0;
+  function updateTrail(dt) {
+    smoke.update(dt);
+    if (!v || !sys.rec || stageOf(sys.rec) !== 1 || !(Math.abs(v.speed) > 1) || !ctx.near(v.pos, 2) || (trail -= dt) > 0) return;
+    trail = 0.16; puff({ n: 1, color: 0xaeb3b6, size: 0.13, life: 0.7, speed: 0.4 });
   }
   /**
    * Out of a bay: backwards to its exit lane; with the player in it from there on theirs, else the crew parks it: to = { z: the exit
@@ -245,8 +286,8 @@ function createProject(ctx) {
    */
   function backOut(bay, mine, to) {
     for (const c of ctx.allCars) if (c !== car && c.mode !== 'gone' && c.mode !== 'lift' && Math.abs(c.pos.x - bay.x) < 1.9 && c.pos.z > bay.z + 1.8 && c.pos.z < to.z + 1.8) return false;
-    if (look) everybody(false);
-    model.group.rotation.x = model.group.rotation.z = 0;
+    if (look) everybody(null);
+    still(); sys.wide();
     const veh = toCar({ x: bay.x, z: bay.z, yaw: Math.PI }), out = [{ x: bay.x, z: to.z }];
     T().vehicles[sys.vehicleId(sys.rec)] = { bay: to.bay, x: to.pts[to.pts.length - 1].x, z: to.pts[to.pts.length - 1].z, yaw: to.yaw };       // a reload finds it there
     veh.mode = 'auto';
@@ -308,7 +349,7 @@ function createProject(ctx) {
       if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z };
       return { text: 'Fetch it with the truck', x: own.pos.x, z: own.pos.z, quiet: own.mode !== 'parked' };
     }
-    if (start) return start.t > 2.9 ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z } : { text: 'Will it start?' };
+    if (start) return start.t > FREE ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z } : { text: 'Will it start?' };
     if (car && car.fac === garage) {
       if (car.lift) { const n = car.jobs.filter((j) => j.state !== 'done').length; return { text: n === 1 ? 'Repair it: last part' : `Repair it: ${n} parts to go`, x: car.lift.workPos.x, z: car.lift.workPos.z, quiet: car.lift.playerHere }; }
       if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 1.2, quiet: car.beside };
@@ -357,7 +398,7 @@ function createProject(ctx) {
       if (start) updateStart(dt);
       steps.update(dt);
     }
-    updateClose(dt); updateUI(dt);
+    updateTrail(dt); updateClose(dt); updateUI(dt);
     if (dirty) { saveT += dt; if (saveT > 1) keep(); }
   }
   function rollCap() {
@@ -401,7 +442,7 @@ function createProject(ctx) {
   function dispose() {
     const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1);
     if (sys.rec && car) keep();
-    ptr?.remove(); place?.dispose(); steps.dispose?.();
+    ptr?.remove(); place?.dispose(); smoke.dispose(); sys.wide(); steps.dispose?.();
     ui.chip?.('project', null);
     detach(arrow); detach(model?.group);
     if (live === sys) live = null;

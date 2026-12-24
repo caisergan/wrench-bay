@@ -71,6 +71,8 @@ export function createPlayer(ctx) {
     group, pos: group.position, stack, ch,
     mode: 'foot', car: null, vehicle: null,
     workLift: null, working: false,
+    face: null,         // { x, z }: look there while the stick rests (set every frame by whoever wants it)
+    drift: null,        // { x, z } m/s: a small step of their own while the stick rests (up to a panel, out of the way); same
     pickTimer: 0, dropTimer: 0,
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
     stillT: 0,          // seconds on foot below PLAYER.stillSpeed
@@ -253,7 +255,8 @@ export function createPlayer(ctx) {
   function updateFoot(dt) {
     const inp = input.vector;
     const max = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1);
-    const tx = inp.x * inp.mag * max, tz = inp.z * inp.mag * max;
+    const own = inp.mag > 0 ? null : player.drift; player.drift = null;
+    const tx = own ? own.x : inp.x * inp.mag * max, tz = own ? own.z : inp.z * inp.mag * max;
     const accelerating = tx * tx + tz * tz > vel.x * vel.x + vel.z * vel.z;
     const k = damp(accelerating ? 14 : 18, dt);
     vel.x += (tx - vel.x) * k; vel.z += (tz - vel.z) * k;
@@ -270,6 +273,8 @@ export function createPlayer(ctx) {
     const wl = player.workLift;
     if (inp.mag > 0) yaw = lerpAngle(yaw, Math.atan2(inp.x, inp.z), damp(16, dt));
     else if (wl && wl.car) yaw = lerpAngle(yaw, Math.atan2(wl.car.pos.x - group.position.x, wl.car.pos.z - group.position.z), damp(8, dt));
+    else if (player.face) yaw = lerpAngle(yaw, Math.atan2(player.face.x - group.position.x, player.face.z - group.position.z), damp(9, dt));
+    player.face = null;
     group.rotation.y = yaw;
 
     setWorking(player.working);   // bays only let the player work after standing still for PLAYER.stillTime
