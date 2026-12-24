@@ -72,14 +72,29 @@ button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
 /* ------------------------------------------------------------------ 4 hold key: press and keep pressed to buy
    data-s = can | cant | max | done; --h2 = how full (0..1). Same cap and wall, two lines of text. */
 .kit-hold { width: 100%; touch-action: none; }
-.kit-hold > span { flex-direction: column; gap: 3px; min-height: 46px; }
-.kit-hold .fill { position: absolute; inset: 0; transform: translateX(calc((var(--h2, 0) - 1) * 100%)); background: rgba(255,255,255,.34); }
+.kit-hold > span { flex-direction: column; gap: 2px; min-height: 46px; padding: 0 8px 2px; }
+.kit-hold .fill { position: absolute; inset: 0; transform: translateX(calc((var(--h2, 0) - 1) * 100%)); background: rgba(255,255,255,.34); transition: transform .25s ease-out; }
+.kit-hold.holding .fill { transition: none; }
 .kit-hold .p { position: relative; font-size: var(--k-t5); font-variant-numeric: tabular-nums; }
-.kit-hold .l { position: relative; font-size: 11.5px; letter-spacing: .05em; }
+.kit-hold .l { position: relative; font-size: 11px; letter-spacing: .05em; }
+.kit-hold .l:empty { display: none; }
+.kit-hold[data-s='cant'] .l { font-size: 12px; letter-spacing: 0; font-weight: 600; }
+#ui .kit-hold .p svg.ico { width: 22px; height: 22px; } #ui .kit-hold .l svg.ico { width: 13px; height: 13px; }
+.kit-hold .p, .kit-hold .l { display: flex; align-items: center; gap: 4px; }
 .kit-hold { --f: var(--k-hot); --w: var(--k-hot-d); --h: var(--k-hot-hi); }
 .kit-hold[data-s='cant'] { --f: #b9c3c7; --w: #8a999f; --h: #d2d9dc; --i: var(--k-ink); }
 .kit-hold[data-s='cant'] .fill { background: var(--k-gold); }
-.kit-hold[data-s='max'], .kit-hold[data-s='done'] { --f: var(--k-go); --w: var(--k-go-d); --h: var(--k-go-hi); }
+/* nothing left to buy: no key any more, a printed word */
+.kit-hold[data-s='max'] { --i: var(--k-go-d); cursor: default; }
+.kit-hold[data-s='max']::before { display: none; }
+.kit-hold[data-s='max'] > span { background: none; box-shadow: none; }
+.kit-hold[data-s='max'] .p { letter-spacing: .08em; font-size: var(--k-t4); }
+.kit-hold.nudge { animation: keyNudge .38s ease-in-out; }
+@keyframes keyNudge { 20% { transform: translateX(-5px) rotate(-2deg); } 45% { transform: translateX(4px) rotate(1.5deg); } 70% { transform: translateX(-2px); } }
+.kit-hold[data-s='done'] { animation: keyDone .45s var(--k-pop); }
+#ui .kit-hold[data-s='done'] svg.ico { width: 28px; height: 28px; --ico: #fffaf0; }
+@keyframes keyDone { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } }
+.kit-hold[data-s='done'] { --f: var(--k-go); --w: var(--k-go-d); --h: var(--k-go-hi); }
 
 /* ------------------------------------------------------------------ 5 bar: a groove with a coloured rod in it
    The rod slides (translateX), so its round end stays round. kit.js setBar(el, 0..1). */

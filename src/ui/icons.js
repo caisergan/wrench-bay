@@ -73,7 +73,7 @@ export const ICON = {
 // Optical centring: how far the middle of a drawing lies below the middle of its 24 x 24 field (measured with
 // docs/asset-remake/ui/centre-check.js). The field moves with it, so an icon sits in the middle of every tile and key.
 const LOW = {
-  cash: 0.5, coins: 1, pause: -0.6, x: -0.6, bell: 1.1, car: 0.9, tow: 0.8, oil: 0.6, paint: -0.6, mystery: 0.6, speed: 0.9, crate: -1, gauge: 0.9,
+  cash: 0.5, coins: 1, pause: -0.6, x: -0.6, bell: 1.1, car: 0.9, tow: 0.8, oil: 0.6, engine: 0.5, paint: -0.6, mystery: 0.6, speed: 0.9, crate: -1, gauge: 0.9,
   lounge: 1.5, diner: 1, showroom: 0.5, ferry: 1.6, academy: -0.6, boat: -0.5, lift: 0.5, booth: -0.6, stripes: 1.5,
 };
 for (const k in LOW) ICON[k] = ICON[k].replace('viewBox="0 0 ', `viewBox="0 ${LOW[k]} `);

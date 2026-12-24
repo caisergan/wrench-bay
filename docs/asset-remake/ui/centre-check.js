@@ -53,6 +53,7 @@ export async function check({ root = document.getElementById('ui'), tol = 0.6, m
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) if (walk.currentNode.textContent.trim() && !walk.currentNode.parentElement.closest('svg')) items.push([walk.currentNode, walk.currentNode.parentElement]);
   for (const s of root.querySelectorAll('svg.ico')) items.push([s, s.parentElement]);
+  const boxes = new Map();                                             // box -> its ink pieces
   for (const [node, parent] of items) {
     let box = parent;
     while (box && box !== root && !filled(box)) box = box.parentElement;
@@ -66,12 +67,26 @@ export async function check({ root = document.getElementById('ui'), tol = 0.6, m
       ink = i && { top: r.top + i.top * r.height, bottom: r.top + i.bottom * r.height, left: r.left + i.left * r.width, right: r.left + i.right * r.width };
     }
     if (!ink || ink.bottom - ink.top < 3) continue;
-    const dy = (ink.top + ink.bottom) / 2 - (b.top + b.bottom) / 2;
-    const alone = box.textContent.trim() === (node.textContent || '').trim() && box.querySelectorAll('svg.ico').length === (node.nodeType === 3 ? 0 : 1);
-    const dx = alone ? (ink.left + ink.right) / 2 - (b.left + b.right) / 2 : 0;
-    if (Math.abs(dy) > tol || Math.abs(dx) > tol + 0.4) out.push({ box: name(box), what: node.nodeType === 3 ? `"${node.textContent.trim().slice(0, 14)}"` : 'icon in ' + name(parent), h: Math.round(b.height), dy: +dy.toFixed(1), dx: +dx.toFixed(1) });
+    if (!boxes.has(box)) boxes.set(box, { b, list: [] });
+    boxes.get(box).list.push({ ...ink, what: node.nodeType === 3 ? `"${node.textContent.trim().slice(0, 14)}"` : 'icon in ' + name(parent) });
+  }
+  for (const [box, { b, list }] of boxes) {
+    const my = (b.top + b.bottom) / 2, mx = (b.left + b.right) / 2;
+    const top = Math.min(...list.map((i) => i.top)), bottom = Math.max(...list.map((i) => i.bottom));
+    // lines on top of each other: only the whole stack has to sit in the middle
+    const stack = list.some((i) => list.some((j) => i.bottom < j.top + 1));
+    const all = stack ? [{ what: `stack of ${list.length}: ${list[0].what}`, top, bottom, left: 0, right: 0 }] : list;
+    for (const i of all) {
+      const dy = (i.top + i.bottom) / 2 - my, dx = list.length === 1 ? (i.left + i.right) / 2 - mx : 0;
+      if (Math.abs(dy) > tol || Math.abs(dx) > tol + 0.4) out.push({ box: name(box), what: i.what, h: Math.round(b.height), dy: +dy.toFixed(1), dx: +dx.toFixed(1) });
+    }
   }
   const uniq = new Map();
   for (const o of out) { const k = o.box + o.what.replace(/\d+/g, '#') + o.dy; if (!uniq.has(k)) uniq.set(k, o); }
   return { measured: items.length, off: [...uniq.values()].sort((p, q) => Math.abs(q.dy) - Math.abs(p.dy)) };
+}
+/** One line per finding, for the console. */
+export async function report(opts) {
+  const r = await check(opts);
+  return `${r.measured} measured, ${r.off.length} off\n` + r.off.map((o) => `${o.box} ${o.what} h${o.h} dy ${o.dy} dx ${o.dx}`).join('\n');
 }
