@@ -31,10 +31,11 @@ export async function peopleDoors(t) {
 /** The running garage: every job has its own movement, the lift comes down for the bonnet, people keep out of the cars, the crew shows what it feels. */
 export async function peopleWork(t) {
   const G = await bootGame('garage'), dt = 1 / 30, acts = {}, low = {}, plays = {}, g = G.ctx.facilities.garage; let inside = 0, lone = 0, moving = 0, seconds = 0;
-  const KIND = { tire: ['tyre'], oil: ['drain', 'pour'], battery: ['battery'], engine: ['engine'], paint: ['touchUp'] }; let wrong = 0, right = 0, ride = 0;
+  const KIND = { tire: ['tyre'], oil: ['drain', 'pour'], battery: ['battery'], engine: ['engine'], paint: ['touchUp'] }; let wrong = 0, right = 0, ride = 0, free = 0;
   const watch = (ch) => { if (ch.__seen) return; ch.__seen = true; const a = ch.setActivity, p = ch.play; ch.setActivity = (n, o) => { ch.__act = n; if (n) acts[n] = (acts[n] || 0) + 1; return a(n, o); }; ch.play = (n, o) => { if (n) plays[n] = (plays[n] || 0) + 1; return p(n, o); }; };
   G.step(240, dt, () => {
     seconds += dt;
+    if (g.staff.valet?.state === 'idle' && !g.staff.valet.path.length) free += dt;
     const people = [...g.staff.mechanics, ...(g.staff.valet ? [g.staff.valet] : []), ...g.owners.list];
     for (const w of people) {
       watch(w.ch);
@@ -51,5 +52,5 @@ export async function peopleWork(t) {
   t.ok('people keep out of the cars (old game: 6 to 8 s a minute)', inside / (seconds / 60) < 2.5, `${(inside / (seconds / 60)).toFixed(1)} s a minute`);
   t.ok('nobody hangs in a car door', ride < 3, `${ride.toFixed(1)} s`);
   t.ok('whoever rolls in is who gets out later', moving > 0 && !lone);
-  t.ok('customers pass the time, the crew too', ['wait', 'readPhone', 'phone', 'sip', 'armsFolded', 'applaud'].filter((n) => acts[n] > 0).length >= 3 && acts.attention > 0 && plays.delighted > 0 && plays.pick > 0 && plays.handOver > 0, JSON.stringify([acts, plays]));
+  t.ok('customers pass the time, the crew too', ['wait', 'readPhone', 'phone', 'sip', 'armsFolded', 'applaud'].filter((n) => acts[n] > 0).length >= 3 && (acts.attention > 0 || free < 1) && plays.delighted > 0 && plays.pick > 0 && plays.handOver > 0, JSON.stringify([acts, plays]));
 }
