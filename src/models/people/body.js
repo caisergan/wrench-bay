@@ -159,7 +159,7 @@ export class Body {
     for (const [y, rx, rz, cup] of R) rows.push(Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return [X - s * cup * k + Math.sin(t) * rx * k, wy + y * k, Math.cos(t) * rz * k]; }));
     rows.push(Array.from({ length: seg }, () => [X - s * 0.017 * k, wy - 0.112 * k, 0]));
     this.m.grid(rows, { wrap: true, col: hex, skin: bone });
-    this.m.blob([X - s * 0.014 * k, wy - 0.036 * k, 0.05 * k], 0.019 * k, 0.037 * k, 0.02 * k, hex, bone, { seg: 4, rings: 3, rot: [-0.55, 0.4, 0] });
+    this.m.blob([X - s * 0.014 * k, wy - 0.036 * k, 0.05 * k], 0.019 * k, 0.037 * k, 0.02 * k, hex, bone, { seg: 5, rings: 2, rot: [-0.55, 0.4, 0] });
   }
 
   /**
@@ -182,7 +182,7 @@ export class Body {
       const hem = an + (boot ? 0.035 : 0.012);
       if (short) {
         sr.push(ring(kn - p.shin * 0.45, 0.054 * k)); sc.push(skin);
-        if (sock != null) { sr.push(ring(an + 0.075, 0.05 * k), ring(an + 0.074, 0.056 * k), ring(an + 0.01, 0.054 * k)); sc.push(sock, sock, sock); sh.push(3, 4); }
+        if (sock != null) { const sy = an + Math.min(0.075, p.shin * 0.36); sr.push(ring(sy, 0.05 * k), ring(sy - 0.001, 0.056 * k), ring(an + 0.01, 0.054 * k)); sc.push(sock, sock, sock); sh.push(3, 4); }
         else { sr.push(ring(an + 0.01, 0.048 * k)); sc.push(skin); }
       } else if (cuff != null) {
         sr.push(ring(hem + 0.05, (0.069 + g) * k), ring(hem + 0.044, (0.079 + g) * k), ring(hem, (0.079 + g) * k)); sc.push(cuff, cuff, cuff); sh.push(2, 3);

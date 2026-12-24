@@ -73,24 +73,24 @@ export function buildBody(m, p, l) {
     if (l.stripe != null && of !== 'suit' && !suit) bands.push([0.74, 0.8, l.stripe]);
     b.buildTrunk([...low.filter((r) => r[0] < y0 + 0.004), ...(suit ? [] : [[y0, o, cD]]), ...shell(suit ? 0.45 : y0 + (of === 'suit' ? 0.03 : 0), o, c, bands)]);
     if (of === 'suit') {
-      sheet(b, 0.67, 0.955, (v) => -0.012 - 0.052 * v, (v) => 0.012 + 0.052 * v, shirt, { base: o, o: 0.004 });
-      for (const s of [1, -1]) sheet(b, 0.655, 0.95, (v) => s * (0.006 + 0.05 * v), (v) => s * (0.03 + 0.085 * Math.min(1, v * 1.35)), cD, { base: o, o: 0.013 });
-      if (l.trim != null) for (const s of [1, -1]) sheet(b, 0.66, 0.945, (v) => s * (0.004 + 0.046 * v), (v) => s * (0.018 + 0.052 * v), l.trim, { base: o, o: 0.018, flat: true });
-      if (l.tie != null) { sheet(b, 0.69, 0.92, (v) => -0.022 + 0.008 * v, (v) => 0.022 - 0.008 * v, l.tie, { base: o, o: 0.014 }); b.stud(0, 0.932, 0.021, shade(l.tie, 0.78), { base: o, o: 0.02 }); }
+      sheet(b, 0.67, 0.955, (v) => -0.012 - 0.052 * v, (v) => 0.012 + 0.052 * v, shirt, { base: o, o: 0.007 });
+      for (const s of [1, -1]) sheet(b, 0.655, 0.95, (v) => s * (0.006 + 0.05 * v), (v) => s * (0.03 + 0.085 * Math.min(1, v * 1.35)), cD, { base: o, o: 0.014 });
+      if (l.trim != null) for (const s of [1, -1]) sheet(b, 0.66, 0.945, (v) => s * (0.004 + 0.046 * v), (v) => s * (0.018 + 0.052 * v), l.trim, { base: o, o: 0.02, flat: true });
+      if (l.tie != null) { sheet(b, 0.69, 0.92, (v) => -0.022 + 0.008 * v, (v) => 0.022 - 0.008 * v, l.tie, { base: o, o: 0.028 }); b.stud(0, 0.932, 0.021, shade(l.tie, 0.78), { base: o, o: 0.036 }); }
       if (l.bowtie != null) bowtie(b, l.bowtie, o);
       for (const y of [0.565, 0.625]) b.stud(0.014, y, 0.014, l.trim ?? shade(c, 0.45), { base: o });
       pocketSquare(b, l.pocket ?? WHITE, o);
       collar(b, shirt, { o: 0.006 });
     } else if (of === 'jacket') {
-      sheet(b, 0.51, 0.955, () => -0.03, (v) => 0.03 + 0.012 * v, shirt, { base: o, o: 0.005, ny: 4 });     // worn open over the shirt
+      sheet(b, 0.51, 0.955, () => -0.03, (v) => 0.03 + 0.012 * v, shirt, { base: o, o: 0.009, ny: 3 });     // worn open over the shirt
       for (const s of [1, -1]) b.tab(s > 0 ? 0.07 : -0.13, s > 0 ? 0.13 : -0.07, 0.575, 0.635, cD, { base: o });
       collar(b, shade(c, 1.12), { h: 0.05, o: 0.03, open: true });
     } else if (of === 'hoodie') {
-      b.panel(-0.1, 0.1, 0.555, 0.655, cD, { base: o, taper: 0.7, ny: 1 });                               // kangaroo pocket
+      sheet(b, 0.555, 0.655, (v) => -0.105 + 0.035 * v, (v) => 0.105 - 0.035 * v, cD, { base: o, o: 0.011, ny: 1, nx: 2 });                               // kangaroo pocket
       collar(b, shade(c, 1.1), { h: 0.036, o: 0.034 });
       const n = b.face(0, 0.93, o + 0.036, -1);
       m.blob(n, 0.13 * p.girth, 0.066, 0.062, shade(c, 1.1), B.chest, { seg: 7, rings: 3, rot: [0.35, 0, 0], shadow: true });      // hood on the back
-      for (const s of [1, -1]) m.tube([b.face(s * 0.04, 0.945, o + 0.022), b.face(s * 0.045, 0.88, o + 0.012), b.face(s * 0.042, 0.81, o + 0.01)], [0.01, 0.01, 0.012], CREAM, B.chest, { seg: 3, shadow: false });
+      for (const s of [1, -1]) m.tube([b.face(s * 0.04, 0.945, o + 0.02), b.face(s * 0.044, 0.81, o + 0.012)], [0.011, 0.012], CREAM, B.chest, { seg: 3, shadow: false });
       if (l.patch != null) b.stud(0, 0.755, 0.042, l.patch, { base: o, seg: 8 });
     } else {
       sheet(b, 0.5, 0.95, () => -0.018, () => 0.018, 0xc4ccd2, { base: o, o: 0.006, ny: 4 });               // zip, up to the chin
@@ -101,7 +101,7 @@ export function buildBody(m, p, l) {
     top = 0.008;
     b.buildTrunk(shell(0.6, top, c));
     skirt(b, [[0.665, 0.202, 0.152], [0.53, 0.24, 0.186], [0.365, 0.272, 0.228], [0.325, 0.279, 0.234]], c, { hem: l.trim ?? cD });
-    m.grid([b.ring(0.632, 0.02), b.ring(0.676, 0.02), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: b.skinTrunk, hard: [1], shadow: false });
+    m.grid([b.ring(0.624, 0.031), b.ring(0.672, 0.026), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: B.hips, hard: [1], shadow: false });
     collar(b, shirt, { h: 0.022, o: 0.01 });
   } else {
     // shirt tucked into, or hanging over, the trousers
@@ -125,7 +125,7 @@ export function buildBody(m, p, l) {
     } else if (of === 'vest') {
       const o = 0.018; top = o;
       b.buildTrunk([[0.455, 0, pants], [0.503, 0.002, pants], [0.505, o, cD], ...shell(0.54, o, c)]);
-      sheet(b, 0.71, 0.96, (v) => -0.01 - 0.062 * v, (v) => 0.01 + 0.062 * v, shirt, { base: o, o: 0.004 });
+      sheet(b, 0.71, 0.96, (v) => -0.01 - 0.062 * v, (v) => 0.01 + 0.062 * v, shirt, { base: o, o: 0.009 });
       for (const y of [0.56, 0.615, 0.67]) b.stud(0.0, y, 0.0165, MUSTARD, { base: o });
       pocketSquare(b, WHITE, o);
       collar(b, shirt, { o: 0.006 });
@@ -134,7 +134,7 @@ export function buildBody(m, p, l) {
       const o = 0.012; top = o;
       sheet(b, 0.62, 0.86, (v) => -0.125 + 0.03 * v, (v) => 0.125 - 0.03 * v, c, { base: 0.004, o, nx: 3 });
       skirt(b, [[0.645, 0.207, 0.156], [0.54, 0.228, 0.174], [0.34, 0.24, 0.198]], c, { from: -1.95, to: 1.95, seg: 8, hem: c });
-      m.grid([b.ring(0.628, 0.021), b.ring(0.664, 0.021), b.ring(0.668, 0.004)], { wrap: true, col: cD, skin: b.skinTrunk, hard: [1], shadow: false });
+      m.grid([b.ring(0.622, 0.031), b.ring(0.664, 0.028), b.ring(0.67, 0.004)], { wrap: true, col: cD, skin: B.hips, hard: [1], shadow: false });
       for (const s of [1, -1]) b.strap(s * 0.075, 0.018, 0.845, 0.93, cD, { base: 0.004, o: 0.012, n: 1 });
       if (l.patch != null) b.stud(0, 0.77, 0.036, l.patch, { base: 0.016, seg: 8 });
       collar(b, shirt, { h: 0.024, o: 0.008 });
@@ -142,7 +142,7 @@ export function buildBody(m, p, l) {
       const o = 0.022, R = 0xeef3f4; top = o;
       b.buildTrunk([[0.455, 0, pants], [0.501, 0.002, pants], [0.503, o, cD], ...shell(0.53, o, c, [[0.59, 0.64, R], [0.705, 0.755, R]])]);
       for (const s of [1, -1]) b.strap(s * 0.098, 0.023, 0.75, 0.75, R, { base: o, o: 0.009, n: 1 });
-      sheet(b, 0.5, 0.955, () => -0.016, (v) => 0.016 + 0.02 * v * v, shirt, { base: o, o: 0.006, ny: 4 });
+      sheet(b, 0.5, 0.955, () => -0.016, (v) => 0.016 + 0.02 * v * v, shirt, { base: o, o: 0.009, ny: 3 });
       if (l.patch != null) b.tab(-0.07, -0.022, 0.795, 0.84, l.patch, { base: o });
       collar(b, shirt, { o: 0.008 });
     }

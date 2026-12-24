@@ -50,7 +50,7 @@ export function addHat(H, l) {
     crest(0.63, 0.05, 0.064, 0.046, g ? 0xfff0a0 : badge);
     if (g) crest(0.63, 0.064, 0.03, 0.022, CORAL, 6);
   } else if (kind === 'paintcap') {
-    dome([[0.28, 0.047], [0.48, 0.051], [0.74, 0.05, 0.002], [0.92, 0.046, 0.006], [1, 0.034, 0.006]], [badge, c, c, c], [1]);
+    dome([[0.28, 0.047], [0.48, 0.051], [0.74, 0.05, 0.002], [0.92, 0.046, 0.006], [1, 0.034, 0.014]].filter((_, i) => i !== 3), [badge, c, c], [1]);
     peak(0.072, 0.262, 0.245, 0.14, shade(c, 0.86));
     // neck flap
     const A = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95].map((a) => Math.PI + a);
@@ -75,7 +75,7 @@ export function addHat(H, l) {
     rings([[0.052, 0.312, 0.302, 0.004], [0.08, 0.274, 0.26], [0.17, 0.268, 0.254], [0.258, 0.212, 0.202], [0.312, 0, 0]], [shade(c, 0.88), c, c, c], [1]);
     peak(0.074, 0.29, 0.275, 0.09, shade(c, 0.94), { droop: 0.02 });
     // the ridge along the crown
-    const path = [[0.262, 0.105], [0.21, 0.225], [0.11, 0.302], [-0.02, 0.322], [-0.14, 0.296], [-0.225, 0.215], [-0.262, 0.105]].map(([z, y]) => [0, H.cy + y * k, z * k]);
+    const path = [[0.262, 0.12], [0.17, 0.268], [0, 0.322], [-0.17, 0.268], [-0.262, 0.12]].map(([z, y]) => [0, H.cy + y * k, z * k]);
     m.tube(path, path.map((_, i) => (i === 0 || i === path.length - 1 ? 0 : [0.036 * k, 0.017 * k])), shade(c, 1.12), bone, { seg: 4, up: [1, 0, 0], shadow: false });
     m.blob([0, H.cy + 0.142 * k, 0.262 * k], 0.045 * k, 0.034 * k, 0.014 * k, badge, bone, { seg: 6, rings: 2 });
   } else if (kind === 'fedora') {
@@ -108,7 +108,7 @@ export function addFaceWear(H, l) {
   };
   const temples = (hex, y) => { for (const s of [1, -1]) { const A = [H.face(s * 0.15, y, 0.02 * k), H.at(s * 1.2, y / 0.227, 0.022 * k), H.at(s * 1.62, y / 0.227 - 0.02, 0.022 * k)], up = (q, d) => [q[0], q[1] + d * k, q[2]]; m.grid([A.map((q) => up(q, -0.008)), A.map((q) => up(q, 0.008))], { col: hex, skin: bone, inside: [0, H.cy, 0], shadow: false }); } };
   const bridge = (hex, y) => H.stroke([[-0.036, y], [0, y + 0.005], [0.036, y]], 0.008, hex, bone, 0.026 * k);
-  if (l.glasses != null) {
+  if (l.glasses != null && l.sunglasses == null) {
     const c = l.glasses, seg = 9;
     for (const s of [1, -1]) {
       const R = (r, o) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return H.face(s * 0.09 + Math.cos(t) * r, -0.012 + Math.sin(t) * r, o * k); });
@@ -135,6 +135,5 @@ export function addFaceWear(H, l) {
       const P = (q) => [c[0] + d[0] * q * k, c[1] + d[1] * q * k, c[2] + d[2] * q * k];
       m.tube([P(-0.02), P(0.034), P(0.04)], [0.05 * k, 0.05 * k, 0], 0xe9a23b, bone, { seg: 7, up: [0, 1, 0], shadow: false, hard: [1] });
     }
-    if (l.hat !== 'hood') m.grid([Array.from({ length: N }, (_, j) => H.at(Math.PI * 2 * j / N, -0.36, 0.012 * k)), Array.from({ length: N }, (_, j) => H.at(Math.PI * 2 * j / N, -0.26, 0.012 * k))], { wrap: true, col: (i, j) => (j < 3 || j > N - 4 ? null : 0x30363c), skin: bone, shadow: false });
   }
 }
