@@ -16,7 +16,10 @@ function noise(x, y, z) {
   return lerp(lerp(lerp(g(0, 0, 0), g(1, 0, 0), u), lerp(g(0, 1, 0), g(1, 1, 0), u), v), lerp(lerp(g(0, 0, 1), g(1, 0, 1), u), lerp(g(0, 1, 1), g(1, 1, 1), u), v), w);
 }
 
-export function foamSkin(on, s) {
+/** The whole sheet at once. */
+export function foamSkin(on, s) { const job = foamJob(on, s); let r; do r = job.next(); while (!r.done); return r.value; }
+/** The same in about 35 small steps (a generator; its last value is the skin), so that no frame has to wait for it. */
+export function* foamJob(on, s) {
   const pos = [], away = [], part = [], tint = [], tris = [];
   const shell = (t) => !t.fit, L = s.L / 2, rf = s.rf ?? s.r, arches = [[s.ax, rf], [s.axR, s.r]];
   // soft heaps
@@ -71,12 +74,13 @@ export function foamSkin(on, s) {
     }
     for (let k = FL - 1; k >= 0; k--) row.push(flank(1, k));
     g.push(row);
+    yield;
   }
   mesh(g, false);
   // nose and tail: the last wrap runs on down the bumper; at the corners it uses the flanks' own points, so nothing overlaps
   for (const [dir, row, z] of [['front', g[NZ - 1], Z], ['rear', g[0], -Z]]) {
     const w = half(z) - 0.045, rows = [row.slice(FL, FL + TOP)], y1 = at('top', 0, z).p[1] - 0.05;
-    for (let r = 1; r <= FL; r++) rows.push(Array.from({ length: TOP }, (_, k) => {
+    for (let r = 1; r <= FL; r++, yield) rows.push(Array.from({ length: TOP }, (_, k) => {
       if (k === 0) return row[FL - r];
       if (k === TOP - 1) return row[FL + TOP - 1 + r];
       const u = lerp(-1, 1, k / (TOP - 1)), low = s.sill + 0.09 + 0.24 * noise(u * 3.4 + 11, dir === 'front' ? 1 : 6, 3), h = at(dir, u * w, r === FL ? low : lerp(y1, low + 0.045, (r - 1) / (FL - 2)));

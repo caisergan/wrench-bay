@@ -2,7 +2,7 @@
 // They set numbers in the car's Town object (kit-town.js draws them), foam and paper are layers on the skin, wheel bags take
 // the place of the wheels. build.js owns the meshes; this file only gets the few functions it needs from there.
 import { KIND, Town, townMat } from './kit-town.js';
-import { foamSkin } from './kit-foam.js';
+import { foamJob } from './kit-foam.js';
 import { maskSheets, wheelBag } from './kit-mask.js';
 import { sparkle } from './kit-fx.js';
 import { waterDrop } from '../leak.js';
@@ -30,13 +30,19 @@ export function townStates(c) {
     foamGoal = clamp01(v);
     if (opts && typeof opts === 'object' && 'tri' in opts) town.foam.z = opts.tri ? 1 : 0;
   }
+  // the sheet of a type is made once, a slice per frame, as soon as a dirty car of it turns up: ready long before the wash
+  function foamReady() {
+    const j = T.get('foam', (on, sp) => ({ job: foamJob(on, sp), skin: null }));
+    if (!j.skin) { const r = j.job.next(); if (r.done) { j.skin = r.value; j.job = null; } }
+    return j.skin;
+  }
   function updateFoam(dt) {
-    const f = town.foam, d = foamGoal - f.x;
-    if (!d) return;
+    const f = town.foam, d = foamGoal - f.x, skin = !foam && (foamGoal > 0 || town.dirt > 0) ? foamReady() : null;
+    if (!d || (!foam && !skin)) return;
     f.y = d < 0 ? 1 : 0;
     f.x += Math.sign(d) * Math.min(Math.abs(d), dt * (d > 0 ? 1.5 : 0.95));
     f.w = d < 0 ? (1 - f.x) * 0.2 : 0;
-    if (!foam && f.x > 0) foam = c.layer(T.get('foam', (on, sp) => foamSkin(on, sp)), { mat: townMat, kind: KIND.foam });
+    if (!foam && f.x > 0) foam = c.layer(skin, { mat: townMat, kind: KIND.foam });
     if (foam) c.setLayer(foam, f.x > 0);
   }
 
