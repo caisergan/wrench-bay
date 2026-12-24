@@ -63,7 +63,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
     if (Math.abs(from.x) < 0.95 && Math.abs(from.z) > 1.15) via = { x: q * 1.12, z: Math.sign(from.z) * Math.max(1.5, Math.abs(from.z) - 0.4) };
     first = via ? Math.hypot(via.x - from.x, via.z - from.z) : 0;
     const d = first + Math.hypot(A.x - (via ?? from).x, A.z - (via ?? from).z); first /= d;
-    near = d < (isPlayer ? 0.7 : 0.5) ? 0 : (d - (isPlayer ? 0.35 : 0)) / (isPlayer ? 6.5 : 2.4);       // closer than that it is one step, done while the hand goes out
+    near = d < (isPlayer ? 0.7 : 0.5) ? 0 : isPlayer ? Math.min(0.28, (d - 0.35) / 6.5) : d / 2.4;       // closer than that it is one step, done while the hand goes out
   }
   // ... and the way on after getting out
   let far = 0; const E = { x: 0, z: 0, yaw: 0 };
