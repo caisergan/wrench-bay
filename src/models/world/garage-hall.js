@@ -11,7 +11,7 @@ import { tyreStack, oilDrum, shelfUnit, toolChest, workBench, compressor, exting
 import { lettering, drawTyre, drawDrop, drawWrench, roundRect } from './signs.js';
 
 const W = L.walls, H = W.height, T = W.thickness, R90 = Math.PI / 2;
-const RIB = 0x3f6277, LOWER = 0x2b4656, SKIRT = 0x1d2f3c, OUTER = 0x35546a, FRAME = 0x7f9dac;
+const RIB = 0x3b5e73, LOWER = 0x2d4a5b, SKIRT = 0x1d2f3c, OUTER = 0x35546a, FRAME = 0x7f9dac;
 const stX = Object.values(L.stations).map((s) => s.x).sort((a, b) => a - b), gaps = stX.slice(1).map((x, i) => (x + stX[i]) / 2);
 /** Where the lamps hang: over the stations (the middle one has the clock) and between the windows of the side walls. */
 export const LAMPS = {
@@ -37,13 +37,14 @@ export function buildHall({ k, n, g, sheet }) {
 // ------------------------------------------------------------------ shell
 function shell(k, n, inFrame) {
   const lamps = Object.values(LAMPS).flat().map((l) => lamp({ x: l.x, y: LAMP_Y - 0.1, z: l.z, r: 2.1, k: 0.85 }));
-  const shades = [ground({ h: 1, k: 0.34 }), corner({ axis: 'x', at: W.minX, r: 1.3, k: 0.3, to: W.minZ + 0.4 }), corner({ axis: 'x', at: W.maxX, r: 1.3, k: 0.3, to: W.minZ + 0.4 }), corner({ axis: 'z', at: W.minZ, r: 1.3, k: 0.3 }), under({ y: H, h: 0.45, k: 0.3 }), ...lamps];
+  const shades = [ground({ h: 0.8, k: 0.26 }), corner({ axis: 'x', at: W.minX, r: 1.3, k: 0.3, to: W.minZ + 0.4 }), corner({ axis: 'x', at: W.maxX, r: 1.3, k: 0.3, to: W.minZ + 0.4 }), corner({ axis: 'z', at: W.minZ, r: 1.3, k: 0.3, to: W.minX + 0.2 }), corner({ axis: 'z', at: W.minZ, r: 1.3, k: 0.3, from: W.maxX - 0.2 }), under({ y: H, h: 0.45, k: 0.3 }), ...lamps];
   const ys = [1.05, 1.4, 1.75, 2.1, H], low = [0.12, 0.4, 0.75, 1.0];
   const face = (x0, x1, b0 = x0, b1 = x1) => {
     plasterWall(n, { x0, x1, ys: low, c: LOWER, step: 0.7 });
     ribbedWall(n, { x0, x1, ys, c: RIB, pitch: 0.5, depth: 0.055, valley: 0.16 });
     plinth(n, [[x0, 0], [x1, 0]], SKIRT, { h: 0.14, out: 0.05, step: 1.4 });
-    band(n, [[b0, 0], [b1, 0]], TONE.coral, { y: 0.97, h: 0.14, out: 0.12, back: 0.075, step: 1 });
+    band(n, [[b0, 0], [b1, 0]], TONE.coral, { y: 0.96, h: 0.1, out: 0.12, step: 1 });
+    band(n, [[x0, 0], [x1, 0]], darker(RIB, 0.3), { y: 1.06, h: 0.07, out: 0.075, step: 1 });          // straight foot in front of the ribs
   };
   inFrame('back', () => { core(k, { x0: W.minX - T, x1: W.maxX + T, y1: H, t: T, c: OUTER }); n.shaded(shades, () => face(W.minX, W.maxX)); });
   for (const s of ['left', 'right']) inFrame(s, () => {

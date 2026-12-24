@@ -6,7 +6,7 @@ import { rectPts, ringPts } from './outline.js';
 /** Enamel dome lamp on a swan neck. Pair it with shade.js `lamp({ x, y: y - 0.15, z: out })` on the wall and floor behind. */
 export function domeLamp(k, g, { x, y, out = 0.6, r = 0.26, c = TONE.mustard, arm = TONE.steelDark }) {
   k.cyl(0.075, 0.075, 0.075, arm, x, y + 0.18, 0, { seg: 8, rx: Math.PI / 2 });
-  k.tube([[x, y + 0.18, 0.03], [x, y + 0.18, out * 0.35], [x, y + 0.42, out * 0.7], [x, y + 0.42, out], [x, y + 0.2, out]], 0.028, arm, 0, 0, 0, { sides: 5, bend: 0.16, bendN: 2, caps: false });
+  k.tube([[x, y + 0.18, 0.03], [x, y + 0.45, out * 0.45], [x, y + 0.45, out], [x, y + 0.2, out]], 0.028, arm, 0, 0, 0, { sides: 5, bend: 0.12, bendN: 2, caps: false });
   k.lathe([[r, 0], [r * 0.84, r * 0.4, 0.14, 2], [0.07, r * 0.72, 0.03], [0.06, r * 0.98, 0.02], [0, r]], [darker(c, 0.08), lighter(c, 0.12)], x, y, out, { seg: 12, fade: 0 });
   g.lathe([[0, -0.05], [r * 0.6, -0.035], [r * 0.93, 0]], TONE.warm, x, y, out, { seg: 12, fade: 0 });    // the light, seen from below
 }

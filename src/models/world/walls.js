@@ -66,9 +66,8 @@ export const tileWall = (k, o) => brickWall(k, { c: TONE.cream, bw: 0.4, bh: 0.3
 // ------------------------------------------------------------------ trims (all along x, or along a floor path with corners)
 /** Skirting / plinth at the foot of a wall. */
 export const plinth = (k, path, c = TONE.steelDark, { h = 0.3, out = 0.07, y = 0, ...o } = {}) => k.mould(path, [[out, y], [out, y + h, 0.03], [0, y + h]], c, 0, 0, 0, { fade: 0.2, ...o });
-/** A rail across a wall. On ribbed walls pass `back` (just more than the rib depth): a straight upstand hides their feet. */
-export const band = (k, path, c = TONE.coral, { y = 1, h = 0.12, out = 0.06, back = 0, ...o } = {}) =>
-  k.mould(path, back ? [[0, y], [out, y, 0.02], [out, y + h * 0.65, 0.025], [back, y + h * 0.65], [back, y + h, 0.012], [0, y + h]] : [[0, y], [out, y, 0.02], [out, y + h, 0.025], [0, y + h]], c, 0, 0, 0, o);
+/** A rail across a wall. Ribs standing on it would give it a wavy edge: put a second, dark one just in front of their feet. */
+export const band = (k, path, c = TONE.coral, { y = 1, h = 0.12, out = 0.06, ...o } = {}) => k.mould(path, [[0, y], [out, y, 0.02], [out, y + h, 0.02], [0, y + h]], c, 0, 0, 0, o);
 /** Cap that lies on top of a wall or parapet of thickness t (the path is its outer face). */
 export const coping = (k, path, c = TONE.coral, { y, t = 0.3, h = 0.14, over = 0.07, r = 0.05, n = 1, ...o }) =>
   k.mould(path, [[-t - over, y], [over, y, 0.015], [over, y + h, r, n], [-t - over, y + h, r, n]], c, 0, 0, 0, { shut: true, ...o });
