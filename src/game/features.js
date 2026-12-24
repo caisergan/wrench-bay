@@ -9,3 +9,4 @@ import './dispatcher.js';
 import './manager.js';
 import './missions.js';
 import './away.js';
+import './soundscape.js';
