@@ -481,84 +481,8 @@ export function createDiner(level = 1) {
   return asBuilding(group, update);
 }
 
-// ================================================================ 4. ACADEMY "Wrench Academy"
-const AC = { x0: 8.7, x1: 21.3, zB: -37.3, zF: -27.8, h: 5.2, brick: 0xb8614a, brickD: 0x96493a };
-function academySolid(b, g) {
-  const { x0, x1, zB, zF, h } = AC;
-  body(b, { x0, x1, zB, zF, h, wall: AC.brick, base: TC.NAVY_D, baseH: 0.6, trim: TC.CREAM, roof: TC.CREAM, band: [2.55, 0.14, TC.CREAM] });
-  // brick courses (thin darker lines) + corner quoins
-  for (let y = 0.9; y < h - 0.3; y += 0.45) b.box(x1 - x0 + 0.03, 0.04, 0.03, AC.brickD, mid(x0, x1), y, zF + 0.01);
-  for (let y = 0.6; y < h - 0.2; y += 0.8) for (const x of [x0 + 0.2, x1 - 0.2]) b.box(0.4, 0.38, 0.1, TC.CREAM, x, y, zF + 0.04);
-  b.box(x1 - x0 + 0.1, 0.16, 0.12, TC.CREAM, mid(x0, x1), h - 0.3, zF + 0.05);
-  // practice bay: open arch, dark floor, lit back, car on jack stands just inside
-  const ax = 10.9, aw = 3.2, ah = 2.6;
-  b.box(aw + 0.5, ah + 0.4, 0.14, TC.CREAM, ax, 0, zF + 0.05);
-  g.box(aw, ah, 0.06, 0x3a434b, ax, 0.0, zF + 0.13);                            // the dark opening (unlit so it reads as a hole)
-  g.box(aw, ah * 0.2, 0.07, 0x4a555e, ax, ah * 0.8, zF + 0.14);
-    b.push(ax, 0.0, zF + 0.85, 0);
-  b.box(1.4, 0.4, 2.7, TC.BLUE, 0, 0.55, 0); b.box(1.2, 0.4, 1.3, mixHex(TC.BLUE, 0xffffff, 0.2), 0, 0.95, 0.1); g.box(1.0, 0.25, 0.04, TC.GLASS, 0, 1.0, 0.77);
-  b.box(1.4, 0.08, 0.5, TC.CHROME, 0, 0.6, 1.3);
-  for (const sx of [-0.6, 0.6]) for (const sz of [-0.9, 0.9]) { b.cyl(0.07, 0.1, 0.5, TC.CORAL, sx, 0, sz, 6); b.box(0.2, 0.05, 0.2, TC.STEEL_DD, sx, 0.5, sz); }
-  b.box(1.3, 0.05, 0.9, TC.DARK, 0, 0.95, -0.6, -0.5);                           // hood propped open
-  b.pop();
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.5, 0.012, 0.1, TC.MUSTARD, ax + sx * 0.95, 0.0, zF + 0.85 + sz * 1.55);                      // hazard marks on the threshold
-  for (let i = 0; i < 6; i++) b.box(0.5, 0.03, 0.18, i % 2 ? TC.DARK : TC.MUSTARD, ax - 1.25 + i * 0.5, 0, zF + 0.28);
-  // classroom windows
-  for (const x of [10.2, 12.7, 15.2, 17.7, 20.2]) win(b, g, zF, x, 3.25, 1.4, 1.45, TC.CREAM, TC.GLASS_L, 1);
-  for (const x of [17.2, 19.7]) win(b, g, zF, x, 1.0, 1.5, 1.4, TC.CREAM, TC.GLASS, 1);
-  // desks glimpsed through the lower windows
-  for (const x of [17.2, 19.7]) { g.box(1.0, 0.06, 0.04, TC.WOOD, x, 0.9, zF + 0.13); g.box(0.9, 0.3, 0.04, TC.NAVY_L, x, 1.5, zF + 0.13); }
-  // entrance: door + steps + small porch roof
-  const dx = 14.7;
-  b.box(1.5, 2.2, 0.12, TC.NAVY, dx, 0, zF + 0.07); g.box(0.5, 0.9, 0.05, TC.GLASS_L, dx - 0.35, 1.0, zF + 0.14); g.box(0.5, 0.9, 0.05, TC.GLASS_L, dx + 0.35, 1.0, zF + 0.14);
-  b.box(1.9, 0.12, 0.8, TC.CREAM, dx, 2.3, zF + 0.4); b.box(0.12, 2.3, 0.12, TC.CREAM, dx - 0.9, 0, zF + 0.75); b.box(0.12, 2.3, 0.12, TC.CREAM, dx + 0.9, 0, zF + 0.75);
-  b.box(1.9, 0.1, 0.4, TC.CREAM_L, dx, 0, zF + 0.5); b.box(1.9, 0.1, 0.3, TC.CREAM_L, dx, 0.1, zF + 0.4);
-  // horizontal banner between the floors
-  // roof: cupola with a bell, AC units, a skylight over the classroom
-  b.box(1.8, 1.0, 1.8, TC.CREAM, 15.0, h + 0.22, -33.0); b.box(2.1, 0.14, 2.1, AC.brickD, 15.0, h + 1.22, -33.0);
-  b.box(0.9, 0.5, 0.9, TC.CREAM_L, 15.0, h + 1.36, -33.0); b.box(0.15, 0.4, 0.15, TC.GOLD, 15.0, h + 1.86, -33.0);
-  g.box(0.5, 0.45, 0.04, TC.GLASS_L, 15.0, h + 0.5, -32.08);
-  acUnit(b, 19.0, h + 0.22, -34.5); acUnit(b, 11.0, h + 0.22, -34.5);
-  g.box(2.6, 0.08, 2.0, TC.GLASS_L, 18.8, h + 0.22, -31.0);
-  // flagpole at the west corner (outside the plot edge, in the 2 m gap), chalkboard A-frame by the door
-  b.box(0.18, 0.18, 0.18, TC.STEEL_DD, 8.15, 0, -28.6); b.cyl(0.05, 0.07, 7.4, TC.CHROME, 8.15, 0.18, -28.6, 6); b.cyl(0.1, 0.1, 0.1, TC.GOLD, 8.15, 7.55, -28.6, 6);
-  for (const s of [-1, 1]) b.box(0.06, 0.9, 0.5, TC.WOOD_D, 16.0, 0, -28.3 + s * 0.0, s * 0.25);
-  b.box(0.6, 0.55, 0.04, 0x2f3a3f, 16.0, 0.35, -28.3);
-  plant(b, 13.1, -28.2, 0.9); plant(b, 12.5 + 2.9, -28.2, 0.9);
-  // bike rack
-  for (let i = 0; i < 3; i++) b.box(0.05, 0.5, 0.5, TC.STEEL_D, 20.2 + 0.0, 0, -29.6 + i * 0.0 - 0.0);
-}
-function flagTex() {
-  return canvasTex('academyFlag', 128, 80, (g, w, h) => {
-    g.fillStyle = css(TC.TEAL); g.fillRect(0, 0, w, h);
-    g.fillStyle = css(TC.MUSTARD); g.fillRect(0, h * 0.4, w, h * 0.2);
-    g.fillStyle = css(TC.CREAM_L); g.beginPath(); g.arc(w * 0.3, h * 0.5, 17, 0, 7); g.fill();
-    g.fillStyle = css(TC.TEAL); g.beginPath(); g.arc(w * 0.3, h * 0.5, 7, 0, 7); g.fill();
-  });
-}
-function bannerTex() {
-  return canvasTex('academyBanner', 512, 96, (g, w, h) => {
-    g.fillStyle = css(TC.NAVY); g.fillRect(0, 0, w, h);
-    g.fillStyle = css(TC.MUSTARD); g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
-    g.fillStyle = css(TC.CREAM_L); g.font = '700 54px "Fredoka", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('ENROLL NOW - LEARN TO WRENCH', w / 2, h / 2 + 2, w - 24);
-  });
-}
-export function createAcademy() {
-  const group = worldGroup();
-  group.add(baked('academy|solid', academySolid));
-  const { zF, h } = AC;
-  const sign = roofSign(signTex('WRENCH ACADEMY', { bg: TC.NAVY, fg: TC.CREAM_L, shadow: TC.CORAL, border: TC.MUSTARD, w: 1024, h: 256, size: 0.42, sub: 'EST. 1998 - LEARN BY DOING', subColor: TC.MUSTARD }), 6.4, 1.6, { board: TC.TEAL_D, legs: false });
-  sign.position.set(16.6, h + 0.6, -29.6); group.add(sign);
-  const ban = face(bannerTex(), 6.2, 0.46); ban.position.set(16.6, 2.82, zF + 0.1); group.add(ban);
-  // flag (animated slightly)
-  const flag = new THREE.Group(); flag.position.set(8.15, 7.0, -28.6); group.add(flag);
-  const cloth = face(flagTex(), 1.5, 0.9); cloth.material = cloth.material.clone(); cloth.material.side = THREE.DoubleSide; cloth.position.set(0.8, 0, 0); cloth.rotation.y = R90; cloth.rotation.y = 0;
-  flag.add(cloth);
-  let t = 0;
-  const update = (dt) => { t += dt; flag.rotation.y = Math.sin(t * 1.6) * 0.18; };
-  return asBuilding(group, update);
-}
+// ================================================================ 4. ACADEMY "Wrench Academy": see world/academy.js
+export { createAcademy } from './world/academy.js';
 
 // ================================================================ 5. SHOWROOM "Bay Classics"
 const SR = PROJECT.showroom;

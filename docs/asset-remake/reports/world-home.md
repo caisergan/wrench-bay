@@ -1,6 +1,6 @@
 STATUS: DONE
 
-# world-home: tow shed, car wash, lounge, Spray Bay, turntable
+# world-home: tow shed, car wash, lounge, Spray Bay, turntable; then the parts depot and the academy
 
 Branch `mc/agent-world-2971029662677688`. Pictures (old left, new right): `docs/asset-remake/img/world-home-{wash,paint,lounge,tow}.jpg`; `world-home-roller.jpg` (top roller on a
 sports car and a camper), `world-home-buy.jpg` (building site, finished place, level-up). `src/models/buildings-home.js` is only a front now; the VIP club is still placeholders.
@@ -21,6 +21,10 @@ sports car and a camper), `world-home-buy.jpg` (building site, finished place, l
   own mesh. `setCars` takes numbers (as now: roller stays at 1.86 m), `{ x, h }`, or cars.
 - `SignSheet.floor` never drew anything: the line stood behind a comment. Fixed; nobody used it yet.
 
+- **First two buildings of `world-main`** (`world-main-depot.jpg`, `world-main-academy.jpg`; `progress/world-main.md`): *Harbor Parts Co.*, blue saw-tooth roof, an open crate with giant parts on it, a loading bay you look
+  into (2,980 / 4,403 triangles, 6 / 5 draw calls, 2,220 / 578 shadow). *Wrench Academy*, gear clock tower with a graduation cap, a class in the open air on the roof, practice bay with an engine on a stand
+  (2,250 / 3,366, 7 / 6, 1,584 / 835). Names on the signs are unchanged. The old practice car, forklift and flagpole stood where people walk, without a solid: gone or moved onto the roof / into the building.
+
 ## Changes for others
 1. **`src/game/wash.js`, line 194**: `xs.push(list[i].pos.x);` becomes `xs.push(list[i]);`. Nothing else. The model reads `pos.x` and `model`. A single height would not do: over a
    hood 50 cm lower than the roof the roller would brush air again. I tested with this line and took it out again.
@@ -29,7 +33,7 @@ sports car and a camper), `world-home-buy.jpg` (building site, finished place, l
    `const s = Math.max(0.0001, target * e), c = obj.userData.world && obj.userData.centre; obj.scale.setScalar(s); if (c) obj.position.set(c.x * (1 - s), 0, c.z * (1 - s));`
 
 ## Checks
-- `run.mjs home`: 19 assets, 0 failures (33 warnings about single normals). `compare-old.mjs`: all identical (solids, anchors, `userData`, API). Production build works.
+- `run.mjs home`: 19 assets, 0 failures (33 warnings about single normals). `run.mjs main`: 2 assets, 0 failures, 0 warnings. `compare-old.mjs`: all identical (solids, anchors, `userData`, API). Production build works.
 - `wash-roller.mjs` (new): 17 car types through the brushes; the roller never goes into a car and touches it on 67 to 86 % of the way. The rest is the way down behind steep tails.
 - Town views without cars and people, 430 x 932, one measurement each (draw calls and triangles of the picture, then of the shadow pass):
 
@@ -49,6 +53,9 @@ sports car and a camper), `world-home-buy.jpg` (building site, finished place, l
   spraying I put the player on the mat directly. Loading and spraying themselves ran through the normal game code.
 - Tow shed, wash and lounge bought (building site, then the building) and raised to level 2. Tow shed at all three levels with the truck in it. In one level 3 picture the truck stands further out and the
   dispatcher is not to be seen, probably on the way to a call; I did not follow the drive.
+
+- Depot and academy: both pads open their sheets; the player stands at the counter and at the bay without touching a wall. In their views the picture has 5 and 3 more draw calls than in the old game
+  (47 / 42 and 55 / 52; whole scene with cars and people), although both buildings have one less than before.
 
 ## Not verified
 - Nothing on an iPhone. The turntable only in the lab (the showroom uses it). Buying the paint place was not watched. Wash and kiosk levels 1 and 2 were seen in the game only while buying, without cars.

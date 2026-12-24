@@ -236,6 +236,8 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   - `createWashKiosk(tier) -> Group`, `createLoungeAnnex(level 1..2)` (seats: `LOUNGE.seats`, cushion top 0.44 m), `createPaintHall()`.
   - `createSprayBooth(i)`, `createPaintTank(color)`, `createPaintFeed()`: the way the booth's doors move is approved, leave it alone.
   - `createTurntable() -> { group, platform, setAngle(a), setGlow(on), update(dt) }`: deck at 0.06 m, a car on it can be a child of `platform`.
+  - `createDepot() -> Group`, `createAcademy() -> Group` (also `.group`, `.update(dt)`: the flag): world coordinates, closed; pads at `SERVICES.*.pad`. No
+    solids of their own (`defaultSolids` in `town.js`: to z = -28.1); the wall stands at z = -28.06, the counter reaches to -27.65.
 - `SignSheet.floor(name, w, h, x, y, z, ry)` (`world/signs.js`) draws a cell flat on the ground (it drew nothing until 2026-12-24).
 - `buildEnvironment(scene) -> { update(dt, t) }` (environment agent): everything static, from `LAYOUT`.
   Hall floor with bay markings for all 4 lift positions and a painted parts-wall strip; back + side walls (front
