@@ -2,7 +2,7 @@
 
 Everything static in the remake is built with this: soft rounded shapes, light baked into vertex colours, few draw calls.
 See it: `/src/models/lab.html?set=props&id=kit-walls` (also `kit-roofs`, `kit-openings`, `kit-fittings`, `kit-stuff`, `kit-plants`,
-`kit-ground`, and `garage`, the real thing). Code of these boards: `gallery.js`, the shortest way to learn the calls.
+`kit-ground`; the real things: `garage`, `lift`, `lift-up`, `station-tire`, `station-oil`, `part-tire`, `part-oil`, `cash`). Code of these boards: `gallery.js`, the shortest way to learn the calls.
 
 ## How a building is made
 ```js
@@ -27,9 +27,11 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `roofs.js` | `flatRoof tileRoof seamRoof`, `skylight roofVent whirlyVent acUnit hatch chimney` |
 | `openings.js` | `windowSet doorSet shopfront rollerDoor awning canopy pane`: they sit on the wall, no holes needed |
 | `fittings.js` | `domeLamp globeLamp bulkheadLamp gutter downpipe pipeRun signBoard wrench`, `gearPts` |
-| `stuff.js` | `tyre tyreStack oilDrum carton crate shelfUnit toolChest workBench hoseReel extinguisher cone compressor pallet`, `castRound castBox` |
-| `plants.js` | `tree pine bush hedge planter flowers tuft`: another seed (or place) = another plant |
-| `ground.js` | `floorSheet` (one painted floor, a `Painter` in metres), `groundMat(kind)` (tiling: concrete asphalt paving timber lawn) |
+| `stuff.js` | `tyre tyreStack oilDrum carton crate shelfUnit toolChest workBench hoseReel extinguisher cone compressor pallet bench litterBin parasolTable`, `castRound castBox` |
+| `plants.js` | `tree pine bush hedge planter flowers tuft`: another seed (or place) = another plant; `castPlant` = its cheap shadow |
+| `ground.js` | `floorSheet` (one painted floor, a `Painter` in metres; `parts` = only these rectangles of it), `groundMat(kind)` (tiling: concrete asphalt paving timber lawn) |
+| `garage.js` | the garage lot: `garage-hall.js` (walls), `garage-floor.js`, `garage-lot.js` (forecourt, lanes, patio, planting, crew corner), `clock.js` |
+| `lift.js` `stations.js` `parts.js` | props: `createLift`; `kitStation` (tire, oil); `kitPart` (tire, oil), `createCashStack`, and `shape` / `solid` / `dropPts` for more of them |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
 
 ## Rules that keep it good
@@ -37,6 +39,7 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 - **Leave out what nobody sees**: `open: 'y'` (bottom), `'z'` (against a wall).
 - **Few shadow casters.** The shadow pass costs more than the picture. Draw details in `n` and hide a plain `castBox` / `castRound`
   inside them in `k`. The hall draws 24,000 triangles and casts 1,800.
+  A prop of its own does the same with one extra mesh (`castGeo` in `lift.js`, `CAST` in `stations.js`). Casters must lie 4 mm or more inside.
 - **Gradients need vertices**: long walls want `step` and several `ys`, floors `nx` / `nz`. A shade works on positions of the sculpt,
   not of the moved frame. `corner` darkens the wall it lies on completely: limit it with `from` / `to`.
 - **Nothing flush.** 4 mm between colours, 5 to 6 cm to clear the ribs of a `ribbedWall` (windows, boards), no pattern under 3 cm.
@@ -46,5 +49,6 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 ## Checks
 ```
 node tools/asset-check/run.mjs props              # flicker, broken faces, budgets, leaks
+# tools/shots.mjs + snap.js: same-view pictures and cost of the running game; lift-view.js: any car on a lift
 node src/models/world/tools/compare-old.mjs       # solids, prop sizes and API against the old game: must say "all identical"
 ```
