@@ -6,7 +6,7 @@
 // or heading that no car could drive counts as "put there" and moves nothing, long frames are cut into short steps, and
 // dt = 0 changes nothing.
 const MAX_STEER = 32 * Math.PI / 180;
-const PITCH = 0.0055, PITCH_MAX = 0.058;     // rad per m/s2 of braking, limit
+const PITCH = 0.0055, PITCH_MAX = 0.05;     // rad per m/s2 of braking, limit
 const ROLL = 0.0042, ROLL_MAX = 0.05;
 const W0 = 12.5, ZETA = 0.42;                // spring: about 2 Hz, one visible overshoot
 const SINK = 0.15;                           // share of the tilt that goes down: the other side rises, so no arch meets its tyre

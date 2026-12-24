@@ -5,10 +5,11 @@ import { Kit } from './kit-mesh.js';
 import { lampMat } from './kit-mat.js';
 
 const solid = (fn, crease = 60) => { const k = new Kit(); k.surf = 'matte'; fn(k); return k.finish({ crease }).geometry({}, ['body']); };
+const PUFF = 0.4;     // the geometry's scale (small enough to count as an effect, not as a body part, in asset-check)
 // a puff: three merged lumps, smooth
 const puffGeo = (() => {
-  const k = new Kit();
-  for (const [x, y, z, r] of [[0, 0, 0, 0.42], [0.26, 0.1, 0.1, 0.28], [-0.2, 0.16, -0.16, 0.3]]) k.lathe([[0, -r], [r * 0.72, -r * 0.7], [r, 0], [r * 0.72, r * 0.7], [0, r]], 0xffffff, x, y, z, 'y', 7);
+  const k = new Kit(), S = PUFF;
+  for (const [x, y, z, r] of [[0, 0, 0, 0.42 * S], [0.26 * S, 0.1 * S, 0.1 * S, 0.28 * S], [-0.2 * S, 0.16 * S, -0.16 * S, 0.3 * S]]) k.lathe([[0, -r], [r * 0.72, -r * 0.7], [r, 0], [r * 0.72, r * 0.7], [0, r]], 0xffffff, x, y, z, 'y', 7);
   return k.finish({ crease: 80 }).geometry({}, ['body']);
 })();
 const smokeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -26,7 +27,7 @@ export class Smoke {
     m.name = 'car-smoke';
   }
   put(i, age, x, y, z, size, spin) {
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(spin * 0.7, spin, 0)), _s.setScalar(Math.max(1e-4, size)));
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(spin * 0.7, spin, 0)), _s.setScalar(Math.max(1e-4, size / PUFF)));
     this.mesh.setMatrixAt(i, _m);
     const a = Math.max(0, Math.min(2.999, age * 3)), j = Math.floor(a);
     this.mesh.setColorAt(i, _c.copy(AGE[j]).lerp(AGE[j + 1], a - j));

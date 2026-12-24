@@ -10,8 +10,8 @@ const TREAD_L = 0x2f333a, WALL = 0x2b2f35;
 const WORN = 0x5b5751, WORN_L = 0x6d6860, CORD = 0xc3c8cc, RUST = 0x9a6a44, CRACK = 0x26282c;
 const HUB = role('hub'), HUB_D = role('hub', 0.62), HUB_DD = role('hub', 0.4);
 export const SPARE_K = 0.8;          // radius of the space-saver spare relative to a normal wheel
-export const FLAT_DROP = 0.38;       // a flat tyre's rim sinks this much of the radius towards the floor
-const FLAT_BULGE = 0.4;              // its outer sidewall bulges out up to this much of the tyre width ...
+export const FLAT_DROP = 0.33;       // a flat tyre's rim sinks this much of the radius towards the floor
+const FLAT_BULGE = 0.4;              // its sidewalls bulge out up to this much of the tyre width (the outer one never past x = 0.747) ...
 const FLAT_SPREAD = 0.16;            // ... and the squashed tread spreads along the floor by up to this much
 const SEG = 16;
 
@@ -129,11 +129,12 @@ export function flatTyreGeo(r, w, side, white) {
 
 /** Squash a flat tyre against the floor: along every spoke that would reach below the floor the rubber between the bead
  *  and the tread is compressed so the tread just meets it, and the squeezed outer sidewall bulges out. Worked out in the
- *  wheel's upright frame after turning the rest shape by the spin, so the flat patch stays down while it rolls. */
-export function squashTyre(w, d) {
+ *  wheel's upright frame after turning the rest shape by the spin, so the flat patch stays down while it rolls.
+ *  tilt: how far the car is pitched up on a tow hook; the patch still lies on the road. */
+export function squashTyre(w, d, tilt = 0) {
   const { rest, g } = w.flat, arr = g.attributes.position.array;
-  const a = w.spin.rotation.x, c = Math.cos(a), sn = Math.sin(a);
-  const r = w.r, rb = r * 0.6, hc = r * (1 - FLAT_DROP * d), bulge = FLAT_BULGE * w.wr;
+  const a = w.spin.rotation.x + tilt, c = Math.cos(a), sn = Math.sin(a), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const r = w.r, rb = r * 0.6, hc = r * (1 - FLAT_DROP * d), bulge = Math.min(FLAT_BULGE * w.wr, 0.747 - Math.abs(w.x) - w.wr / 2);
   for (let i = 0; i < arr.length; i += 3) {
     const x = rest[i], ry = rest[i + 1], rz = rest[i + 2];
     let y = ry * c - rz * sn, z = ry * sn + rz * c, nx = x;
@@ -147,7 +148,7 @@ export function squashTyre(w, d) {
         if (Math.sign(x) === w.sx) nx = x + Math.sign(x) * bulge * out;
       }
     }
-    arr[i] = nx; arr[i + 1] = y; arr[i + 2] = z;
+    arr[i] = nx; arr[i + 1] = y * ct + z * st; arr[i + 2] = z * ct - y * st;
   }
   g.attributes.position.needsUpdate = true;
 }

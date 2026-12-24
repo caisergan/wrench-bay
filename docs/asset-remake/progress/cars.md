@@ -8,9 +8,10 @@ parallel. Good hand-off points: after the finished sedan, after the sports car.
 Port 5211. Checks: `docs/asset-remake/tools/cars-test/run.sh` (parallel).
 
 - [x] Split: old code in `src/models/cars/legacy.js`, `src/models/cars.js` is the facade.
-- [ ] Kit: written, not yet looked at (`kit-mesh`, `kit-mat`, `kit-curve`, `kit-body`, `kit-wheel`, `kit-parts`, `kit-skin`)
-- [ ] Sedan looks
-- [ ] Sports + gold VIP looks
-- [ ] States: the five problems, shine, towed, hazard
-- [ ] Motion: steering, pitch, roll, lamps, doors, driver
-- [ ] Checks, screenshots, report
+- [x] Kit: `kit-mesh` (roles, parts, shadow stand-in), `kit-mat`, `kit-curve`, `kit-body`, `kit-wheel`, `kit-parts`, `kit-skin`
+  (surface sampler), `kit-inside` (interior, engine bay), `kit-damage`, `kit-fx`, `kit-motion`, `build` (createCar)
+- [x] Sedan, sports, gold VIP: looks, five problems, shine, towed, hazard, doors, driver, steering, springs, lamps
+- [x] Checks clean: run.sh, check-steer.mjs, count.mjs, the lead's asset-check (its shadow count does not see the stand-in)
+- [ ] Played in the game; screenshots in `docs/asset-remake/img/`; report
+
+View: `preview-cars.html?view=sheet&type=sedan|sports[&vip][&color=hex][&big=0,1][&k=zoom][&state=js][&side=old]`.

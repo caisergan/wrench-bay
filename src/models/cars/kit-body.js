@@ -288,10 +288,10 @@ export class Shape {
     for (let i = M - 1; i >= 0; i--) { const x = h.w0 * i / M; O.push([x, P.z0(x)]); }
     kit.with({ surf: 'matte', part: 'body' }, () => kit.mirror(() => {
       for (let i = 0; i + 1 < O.length; i++) {
-        const pt = ([x, z], k, dy) => { const X = x * (1 - k), Z = lerp(z, (h.z0 + h.z1) / 2, k * 0.6); return [X, this.lid(x, z) - dy, Z]; };
+        const pt = ([x, z], k, dy) => { const X = x * (1 - k), Z = lerp(z, (h.z0 + h.z1) / 2, k * 0.6); return [X, this.lid(x, z) - dy, Z]; }, gd = h.gutter ?? 0.03;
         const a = O[i], b = O[i + 1];
-        kit.quad(pt(a, 0, 0.001), pt(b, 0, 0.001), pt(b, 0, 0.03), pt(a, 0, 0.03), WELL);
-        kit.quad(pt(a, 0, 0.03), pt(b, 0, 0.03), pt(b, 0.07, 0.03), pt(a, 0.07, 0.03), WELL);
+        kit.quad(pt(a, 0, 0.001), pt(b, 0, 0.001), pt(b, 0, gd), pt(a, 0, gd), WELL);
+        kit.quad(pt(a, 0, gd), pt(b, 0, gd), pt(b, 0.07, gd), pt(a, 0.07, gd), WELL);
       }
     }));
     return this;

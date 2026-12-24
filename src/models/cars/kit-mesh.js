@@ -51,7 +51,7 @@ export class Kit {
   /** part / surf / sg given here or with set() apply to everything added after it. */
   constructor() {
     this.tris = [];
-    this.part = 'body'; this.surf = 'paint'; this.sg = 0;
+    this.part = 'body'; this.surf = 'paint'; this.sg = 0; this.lay = false;     // lay: a decal lying on another surface
     this.flip = false; this.mats = []; this.m = null;
   }
   set(o) { Object.assign(this, o); return this; }
@@ -106,8 +106,8 @@ export class Kit {
     if (!r) { const id = role(cols).id; r = [id, id, id]; }
     if (this.flip) { [b, c] = [c, b]; r = [r[0], r[2], r[1]]; if (n) n = [n[0], n[2], n[1]].map((v) => [-v[0], v[1], v[2]]); }
     const cr = cross(sub(b, a), sub(c, a)), len = Math.hypot(...cr);
-    if (!(len > 1e-9)) return this;       // no area: skip
-    this.tris.push({ p: [a, b, c], r, n, fn: [cr[0] / len, cr[1] / len, cr[2] / len], area: len / 2, surf: this.surf, part: this.part, sg: this.sg });
+    if (!(len > 2e-7)) return this;       // no area: skip
+    this.tris.push({ p: [a, b, c], r, n, fn: [cr[0] / len, cr[1] / len, cr[2] / len], area: len / 2, surf: this.surf, part: this.part, sg: this.sg, lay: this.lay });
     return this;
   }
   /** a b c d counter-clockwise seen from outside; split along the shorter diagonal. */
@@ -322,12 +322,16 @@ export class Skin {
       const ix = [];
       for (const p of parts) { const l = this.index.get(p); if (l) for (const v of l) ix.push(v); }
       this.lists.set(lk, list = new THREE.BufferAttribute(new Uint16Array(ix), 1));
+      // bounds of what this list draws, not of the whole shared buffer
+      const box = list.box = new THREE.Box3();
+      for (const v of ix) box.expandByPoint(_v.fromArray(this.pos, v * 3));
+      list.sphere = box.getBoundingSphere(new THREE.Sphere());
     }
     g = new THREE.BufferGeometry();
     for (const k in this.attrs) g.setAttribute(k, this.attrs[k]);
     g.setAttribute('color', col);
     g.setIndex(list);
-    if (!this.sphere) { g.computeBoundingSphere(); this.sphere = g.boundingSphere; } else g.boundingSphere = this.sphere;
+    g.boundingBox = list.box; g.boundingSphere = list.sphere;
     if (this.shadowAttr && parts.includes('body')) {
       g.userData.shadowIndex = this.shadowAttr;
       g.userData.shadowTriangles = this.shadowAttr.count / 3;

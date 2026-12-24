@@ -84,7 +84,7 @@ export class Sampler {
         const l = Math.hypot(...w.n) || 1, nn = w.n.map((e) => e / l), p = w.p.map((e, m) => e + nn[m] * off);
         return { p, n: o.bend ? o.bend(p, nn, w.p[a], w.p[b]) : nn };
       });
-      kit.with({ part: partOf(kit, t), surf: o.surf ?? 'paint' }, () => {
+      kit.with({ part: partOf(kit, t), surf: o.surf ?? 'paint', lay: true }, () => {
         for (let i = 1; i + 1 < V.length; i++) kit.tri(V[0].p, V[i].p, V[i + 1].p, o.col, [V[0].n, V[i].n, V[i + 1].n]);
       });
     }
@@ -96,7 +96,7 @@ export class Sampler {
     for (const t of this.tris) {
       if (filter && !filter(t)) continue;
       const P = t.p.map((p, i) => p.map((e, m) => e + t.n[i][m] * off));
-      kit.with({ part: partOf(kit, t), surf }, () => kit.tri(P[0], P[1], P[2], typeof col === 'function' ? [0, 1, 2].map((i) => col(t, i)) : col, t.n));
+      kit.with({ part: partOf(kit, t), surf, lay: true }, () => kit.tri(P[0], P[1], P[2], typeof col === 'function' ? [0, 1, 2].map((i) => col(t, i)) : col, t.n));
     }
     return this;
   }

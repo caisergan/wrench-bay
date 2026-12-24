@@ -41,7 +41,7 @@ export function mirror(k, p, { col = 'paint', size = 1, glass = COL.glassLo } = 
   k.at(p[0], p[1], p[2], 0, -0.12, 0, () => {
     k.with({ surf: 'plastic' }, () => k.box(0.07, 0.022, 0.035, COL.trim, 0.005, 0.0, 0));
     k.box(0.105, 0.075, 0.075, col, 0.075, 0.035, 0.005, 0.022);
-    k.with({ surf: 'glass' }, () => k.quad([0.115, 0.01, -0.0345], [0.035, 0.01, -0.0345], [0.035, 0.06, -0.0345], [0.115, 0.06, -0.0345], glass));
+    k.with({ surf: 'glass' }, () => k.quad([0.115, 0.01, -0.0375], [0.035, 0.01, -0.0375], [0.035, 0.06, -0.0375], [0.115, 0.06, -0.0375], glass));
   }, size);
 }
 /** Two parallel wipers resting at the foot of the windshield. at(u, v) -> { p, n } on the glass, u across, v up. */

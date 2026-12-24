@@ -34,7 +34,7 @@ export function typeKit(spec) {
   spec.details?.(k, shape, new Sampler(k.finish().tris, outer));
   const skin = k.finish().setShadow(shape.shadowKit());
   const lazy = new Map();
-  t = { spec, shape, skin, on: new Sampler(skin.tris, outer),
+  t = { spec, shape, skin, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
     /** A skin made on first use: get('paint', (on, spec, shape) => Skin). */
     get(key, fn) { let v = lazy.get(key); if (!v) lazy.set(key, v = fn(t.on, spec, shape)); return v; } };
   built.set(spec.id, t);
@@ -274,7 +274,7 @@ export function createCar(spec, look) {
         const d = hung ? w.def * (1 - towK) : w.def;                    // off the ground a flat tyre rounds out
         if ((d > 0) !== w.flatOn) { w.flatOn = d > 0; applyLook(w); }
         w.pivot.position.y = w.r * (1 - FLAT_DROP * d); w.spin.rotation.x += roll;
-        if (w.flatOn && (d !== w.flat.d || w.spin.rotation.x !== w.flat.a)) { squashTyre(w, d); w.flat.d = d; w.flat.a = w.spin.rotation.x; }
+        if (w.flatOn && (d !== w.flat.d || w.spin.rotation.x !== w.flat.a || towK !== w.flat.k)) { squashTyre(w, d, tow.rotation.x); w.flat.d = d; w.flat.a = w.spin.rotation.x; w.flat.k = towK; }
         h = w.r * FLAT_DROP * d;
         thump += d * Math.pow(Math.abs(Math.sin(w.spin.rotation.x)), 12);
       }

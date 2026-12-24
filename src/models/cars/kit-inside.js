@@ -91,8 +91,8 @@ export function engineBay(k, shape) {
     k.with({ surf: 'chrome' }, () => { k.cyl(0.088, 0.088, 0.012, 0xd9dee2, ex + 0.12, t + 0.01, ez - 0.08, 'y', 14, 0.004); k.cyl(0.014, 0.014, 0.02, 0x9aa3ab, ex + 0.12, t + 0.022, ez - 0.08, 'y', 6); });
     k.with({ surf: 'satin' }, () => { for (let i = 0; i < 3; i++) k.tube([[ex + 0.02, t - 0.05, ez + 0.03 + i * 0.06], [ex + 0.1, t - 0.035, ez + 0.03 + i * 0.06], [ex + 0.16, t - 0.09, ez + 0.03 + i * 0.06]], 0.017, 0xaeb6bd, 5); });
     // radiator with its cap and the top hose
-    k.box(0.52, 0.2, 0.05, 0x1b1f24, -0.04, ys - 0.1, zf - 0.035);
-    k.with({ surf: 'satin' }, () => k.box(0.54, 0.035, 0.06, 0x9aa3ab, -0.04, ys + 0.002, zf - 0.035, 0.008));
+    k.box(2 * X - 0.09, 0.2, 0.05, 0x1b1f24, 0, ys - 0.1, zf - 0.035);
+    k.with({ surf: 'satin' }, () => k.box(2 * X - 0.07, 0.035, 0.06, 0x9aa3ab, 0, ys + 0.002, zf - 0.035, 0.008));
     k.cyl(0.024, 0.024, 0.02, 0x2a2e34, -0.2, ys + 0.028, zf - 0.035, 'y', 8, 0.004);
     k.tube([[-0.24, ys - 0.02, zf - 0.06], [-0.25, ys - 0.02, zf - 0.13], [ex - 0.1, t - 0.05, ez + 0.19]], 0.022, 0x1b1f24, 6);
     // battery in its tray

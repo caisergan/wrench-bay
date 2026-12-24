@@ -12,11 +12,11 @@ export default {
   id: 'sedan',
   // gameplay numbers (today's)
   L: 2.7, W: 1.28, r: 0.27, wr: 0.25, ax: 0.86, axR: -0.86, yb: 0.62, sill: 0.2, top: 1.205,
-  wx: 0.6, wxf: 0.592, rim: 'five', hub: 0xc3cad0,
+  wx: 0.59, wxf: 0.587, rim: 'five', hub: 0xc3cad0,
   palette: (look) => ({ paint: look.color }),
 
   // ---- shape
-  y0: { side: 0.2, front: 0.17, rear: 0.2 },
+  y0: { side: 0.2, front: 0.17, rear: 0.215 },
   plan: [[0, 1.345], [0.3, 1.332], [0.53, 1.28], [0.672, 1.165], [0.703, 1.0], [0.708, 0.86], [0.7, 0.4], [0.695, 0], [0.7, -0.45], [0.708, -0.86], [0.702, -1.0], [0.665, -1.17], [0.55, -1.28], [0.32, -1.335], [0, -1.345]],
   lid: [[-1.35, 0.69], [-1.18, 0.735], [-0.9, 0.75], [-0.4, 0.725], [0.1, 0.71], [0.5, 0.705], [0.85, 0.68], [1.12, 0.63], [1.3, 0.565]],
   crown: 0.03, humps: [{ z: 0.86, w: 0.46, h: 0.016 }, { z: -0.86, w: 0.5, h: 0.012 }],
@@ -27,7 +27,7 @@ export default {
     front: [[0, 0.035], [0.16, 0.004], [0.42, 0], [0.47, 0.018], [1, 0.05]],
     rear: [[0, 0.04], [0.16, 0.004], [0.4, 0], [0.45, 0.018], [1, 0.04]],
   },
-  flare: { w: 0.1, out: 0.02 },
+  flare: { w: 0.1, out: 0.014 },
   rows: [[0, 0, 0], [0.16, 0.2, 0.2], [0.42, 0.46, 0.44], [0.75, 0.94, 0.9], [1, 1, 1]],
   front: [0, 0.16, 0.31, 0.35, 0.45, 0.54], side: [1.2, 0.2, -0.3, -1.2], rear: [0, 0.17, 0.31, 0.35, 0.46, 0.55],
   seams: [{ name: 'a', z: DOOR[0] }, { name: 'b', z: DOOR[1] }, { name: 'c', z: DOOR[2] }],
@@ -62,7 +62,7 @@ export default {
     if (c.wall === 0) return ax < 0.45 ? { col: COL.dark, surf: 'plastic' } : { col: 'paint' };
     if (c.wall === 2) {
       if (ax > 0.35) return c.zone === 'front' ? { col: 0x59656d, surf: 'chrome', depth: 0.022, step: COL.dark } : { col: COL.tail, surf: 'lens', depth: 0.01, step: COL.tailD };
-      if (ax < 0.31) return c.zone === 'front' ? { col: COL.dark, surf: 'matte', depth: 0.03, step: COL.dark } : { col: 'paint', depth: 0.014, step: role('paint', 0.5) };
+      if (ax < 0.31) return c.zone === 'front' ? { col: COL.dark, surf: 'matte', depth: 0.03, step: COL.dark } : { col: 'paint' };
     }
     return { col: 'paint' };
   },
@@ -79,7 +79,7 @@ export default {
   door: { hinge: [0.655, 0.408], open: 1.12, stand: [1.12, -0.12] },
   inside: { floor: 0.27, x: 0.6, z0: 0.44, z1: -0.53, seat: [0.275, 0.45, -0.02], rearSeat: -0.43, col: 0x9a6a48, wheelAt: [0.275, 0.74, 0.2] },
   bay: { floor: 0.31, shelf: 0.594, x: 0.303, battery: [0.2, 0.62, 0.99], engine: [-0.04, 0.8] },
-  pipe: [-0.4, 0.2, -1.36],
+  pipe: [-0.4, 0.222, -1.36],
   damage: { hood: [0, 0.86], roof: [0, -0.28], deck: [0.12, -1.07], doors: 0.52 },
   glints: [[0.42, 1.2, -0.02], [-0.42, 1.2, -0.5], [0.1, 1.24, -0.25], [0.55, 0.74, 1.0], [-0.55, 0.74, 0.8], [0.6, 0.76, -1.1], [-0.74, 0.6, 0.2], [0.74, 0.6, -0.4], [0, 0.66, 1.28], [-0.3, 0.78, -1.2]],
   smoke: { y: 0.7, z: 0.86 }, sump: 0.96,
@@ -118,7 +118,7 @@ export default {
       F.chip(k, on.hit('rear', 0.41, 0.46), 0.06, 0.07, COL.white, { depth: 0.012 });
       F.chip(k, on.hit('rear', 0.575, 0.5), 0.06, 0.07, COL.amber, { depth: 0.012 });
       // chrome along the doors, handles, mirrors
-      for (const [z0, z1] of [[0.5, 0.41], [0.39, -0.11], [-0.13, -0.49]]) on.ribbon(k, 'left', [[z0, 0.42], [z1, 0.42]], 0.024, { col: COL.chrome, surf: 'chrome', off: 0.006 });
+      for (const [z0, z1] of [[0.5, 0.41], [0.39, -0.11], [-0.13, -0.49]]) on.ribbon(k, 'left', [[z0, 0.42], [z1, 0.42]], 0.024, { col: COL.chrome, surf: 'chrome', off: 0.0045 });
       k.with({ part: door }, () => { F.handle(k, on.hit('left', -0.02, 0.585)); F.mirror(k, [0.592, 0.745, 0.31]); });
       F.handle(k, on.hit('left', -0.41, 0.585));
     });
@@ -127,7 +127,7 @@ export default {
     F.plate(k, on.hit('front', 0, 0.285));
     F.plate(k, on.hit('rear', 0, 0.45));
     F.chip(k, on.hit('rear', 0, 0.62), 0.12, 0.022, COL.chrome, { surf: 'chrome', r: 0.5 });
-    F.exhaust(k, -0.4, 0.2, -1.3);
+    F.exhaust(k, -0.4, 0.222, -1.28);
     // the sky mirrored in the glass: two slanted bands on the windshield, one on the doors' windows
     const band = (dir, poly, col, o) => on.decal(k, dir, poly, { col, surf: 'glass', off: 0.004, face: 0.1, filter: (t) => t.surf === 'glass', ...o });
     band('top', [[-0.36, 0.5], [-0.24, 0.5], [-0.08, 0.04], [-0.17, 0.04]], COL.streak); band('top', [[-0.18, 0.52], [-0.14, 0.52], [0, 0.04], [-0.035, 0.04]], COL.streak);
