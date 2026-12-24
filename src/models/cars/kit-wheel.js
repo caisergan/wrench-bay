@@ -82,6 +82,15 @@ const RIMS = {
     }
     cap(k, r, h, 0.31, 0.92, 0xd9dee2, 'chrome');
   },
+  // the same steel wheel without its cap: hub and five nuts
+  bare(k, r, h) {
+    k.lathe([[r * 0.6, h * 0.86], [r * 0.52, h * 0.55], [r * 0.4, h * 0.5], [r * 0.3, h * 0.66], [0, h * 0.66]], HUB, 0, 0, 0, 'x', SEG);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2 + 0.3, c = Math.cos(a), s = Math.sin(a), p = (rr, ww, x = h * 0.53 + 0.006) => [x, c * r * rr - s * r * ww, s * r * rr + c * r * ww], N = h * 0.66 + 0.01;
+      k.with({ surf: 'matte' }, () => { k.quad(p(0.42, -0.06), p(0.42, 0.06), p(0.52, 0.07), p(0.52, -0.07), 0x1c1f24); k.quad(p(0.17, -0.04, N), p(0.17, 0.04, N), p(0.25, 0.04, N), p(0.25, -0.04, N), HUB_DD); });
+    }
+    k.lathe([[r * 0.12, h * 0.6], [r * 0.1, h * 0.86], [0, h * 0.86]], HUB_D, 0, 0, 0, 'x', 7);
+  },
   // hubcap with whitewall: use with white = true
   disc(k, r, h) {
     k.lathe([[r * 0.6, h * 0.86], [r * 0.5, h * 0.74], [r * 0.28, h * 0.84]], HUB, 0, 0, 0, 'x', SEG);

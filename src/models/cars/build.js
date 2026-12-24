@@ -40,8 +40,11 @@ export function typeKit(spec) {
   spec.details?.(k, shape, new Sampler(k.finish().tris, outer));
   for (let i = bare; i < k.tris.length; i++) k.tris[i].fit = true;      // fittings: what foam and paper leave out
   const skin = k.finish().setShadow(shape.shadowKit());
+  // parts that only some restore stages show: 'body@0' (the wreck), 'doorL@23' (painted and finished) ... per base part
+  const staged = {};
+  for (const p of skin.index.keys()) { const [n, d] = p.split('@'); if (d) (staged[n] ??= []).push([p, d]); }
   const lazy = new Map();
-  t = { spec, shape, skin, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
+  t = { spec, shape, skin, staged, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
     /** A skin made on first use: get('paint', (on, spec, shape) => Skin). */
     get(key, fn) { let v = lazy.get(key); if (!v) lazy.set(key, v = fn(t.on, spec, shape)); return v; } };
   // an open car with its top up: what foam and masking paper lie on
@@ -56,7 +59,8 @@ const _v = new THREE.Vector3(), _roll = new THREE.Vector3();
 export function createCar(spec, look) {
   const s = spec, T = typeKit(spec), M = new Motion(s);
   if (typeof look.color !== 'number') look.color = 0xf26b5b;
-  let pal = s.palette(look);
+  let stage = 3, raw = false, pal = s.palette(look, stage, raw);      // restore stage of a classic; raw: its panels still show what the stage says about their paint
+  const withStage = (list) => list.flatMap((n) => [n, ...(T.staged[n] ?? []).filter((p) => p[1].includes(stage)).map((p) => p[0])]);
   const rf = s.rf ?? s.r, wrf = s.wrf ?? s.wr;
 
   const group = new THREE.Group(), tow = new THREE.Group(), chassis = new THREE.Group();
@@ -77,7 +81,7 @@ export function createCar(spec, look) {
   }
 
   // ---- the body and its moving panels
-  const body = shadowMesh(addDressed(chassis, T.skin.geometry(pal, ['body']), carMat, KIND.skin, true));
+  const body = shadowMesh(addDressed(chassis, T.skin.geometry(pal, withStage(['body'])), carMat, KIND.skin, true));
   body.receiveShadow = true;
   const layers = [];      // everything drawn on the skin: { skin, mat (null: like the body), kind, on, meshes: { body, hood, doorL, doorR } }
   const pivotOf = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); chassis.add(g); return g; };
@@ -101,11 +105,11 @@ export function createCar(spec, look) {
       if (moving && !topG) { const e = s.cabin.cols[s.cabin.cols.length - 1].base[1]; topG = pivotOf(0, s.belt, e); topG.m = addDressed(topG, T.skin.geometry(pal, ['top']), body.material, KIND.skin, true); topG.m.position.set(0, -s.belt, -e); }
       if (topG) { topG.visible = moving; if (moving) topG.m.geometry = T.skin.geometry(pal, ['top']); }
     }
-    body.geometry = T.skin.geometry(pal, parts);
+    body.geometry = T.skin.geometry(pal, withStage(parts));
     for (const n in panels) {
       const p = panels[n];
-      if (p.moving && !p.mesh) { p.mesh = addDressed(p.pivot, T.skin.geometry(pal, [n, p.extra]), body.material, KIND.skin, true); p.mesh.position.set(-p.at[0], -p.at[1], -p.at[2]); }
-      if (p.mesh) { p.mesh.visible = p.moving; if (p.moving) p.mesh.geometry = T.skin.geometry(pal, [n, p.extra]); }
+      if (p.moving && !p.mesh) { p.mesh = addDressed(p.pivot, T.skin.geometry(pal, withStage([n, p.extra])), body.material, KIND.skin, true); p.mesh.position.set(-p.at[0], -p.at[1], -p.at[2]); }
+      if (p.mesh) { p.mesh.visible = p.moving; if (p.moving) p.mesh.geometry = T.skin.geometry(pal, withStage([n, p.extra])); }
     }
     for (const l of layers) layout(l);
     if (driver) placeDriver();
@@ -129,21 +133,22 @@ export function createCar(spec, look) {
   function setLayer(l, on) { if (l && l.on !== on) { l.on = on; layout(l); } }
 
   // ---- wheels
+  const hubOf = (h) => (h === 'paint' ? pal.hub ?? look.color : h);      // rims in the colour of the body
   const wheels = [];
   for (const [sx, front] of [[-1, true], [1, true], [-1, false], [1, false]]) {
     const r = front ? rf : s.r, wr = front ? wrf : s.wr;
     const pivot = new THREE.Group(), hold = new THREE.Group();
     pivot.position.set(sx * (front ? s.wxf ?? s.wx : s.wx), r, front ? s.ax : s.axR);
     pivot.add(hold); tow.add(pivot);
-    wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, s.hub, sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
+    wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
       def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, h: 0 });
   }
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down
   function applyLook(w) {
-    const white = s.white, { rim, hub } = style;
+    const white = style.white ?? s.white, o = { ...style, ...style.odd?.[wheels.indexOf(w)] }, rim = o.rim, hub = hubOf(o.hub);      // odd: a wheel that differs (its cap is lost)
     if (w.flatOn && (!w.flat || w.flat.whole !== allFlat)) {
       const m = w.flat?.m, old = w.flat?.g;
-      w.flat = ownFlat(w.r, w.wr, w.sx, white, allFlat ? style : null);
+      w.flat = ownFlat(w.r, w.wr, w.sx, white, allFlat ? { rim, hub } : null);
       w.flat.whole = allFlat;                  // a wreck's rim is part of its flat tyre
       w.flat.m = m ?? addDressed(w.hold, w.flat.g, w.spin.material, KIND.wheel);
       w.flat.m.geometry = w.flat.g;
@@ -165,7 +170,7 @@ export function createCar(spec, look) {
     w.spin.visible = !bag && !w.spareOn && !(w.flatOn && w.flat?.whole);
     if (w.flat) w.flat.m.visible = !bag && !w.spareOn && w.flatOn;
   }
-  function setWheels(look2, flat) { style = look2 ?? s; allFlat = flat; for (const w of wheels) applyLook(w); applyTyres(); }
+  function setWheels(look2, flat) { style = look2 ? { ...look2 } : s; if (flat !== allFlat || flat) for (const w of wheels) if (w.flat) w.flat.whole = null; allFlat = flat; for (const w of wheels) applyLook(w); applyTyres(); }
 
   // ---- problems. One bad wheel per 'tire' job; each car has one story for them: flat, flat with the first one already
   // swapped for the little yellow spare, or worn bald.
@@ -277,8 +282,12 @@ export function createCar(spec, look) {
   }
 
   // ---- wash, paint shop, gloss, restoration
-  const recolour = (hex) => { look.color = hex; pal = s.palette(look); compose(); };
-  const states = townStates({ s, T, look, group, chassis, wheels, town, layer, setLayer, wear, showWheel, setWheels, recolour, add: addDressed });
+  const repaint = () => { pal = s.palette(look, stage, raw); compose(); if (s.hub === 'paint') for (const w of wheels) applyLook(w); };
+  const recolour = (hex) => { look.color = hex; raw = false; repaint(); };
+  /** Stage of a classic: which of its parts are drawn and what its panels look like. */
+  const setStage = (v) => { stage = v; raw = v < 2; repaint(); };
+  const dead = () => !!s.restore && stage === 0;      // a wreck: no engine, no lights
+  const states = townStates({ s, T, look, group, chassis, wheels, town, layer, setLayer, wear, showWheel, setWheels, recolour, setStage, bare: () => raw, add: addDressed });
 
   // ---------------------------------------------------------------- per frame
   let t = Math.random() * 10, leakT = Math.random() * 0.5, leakD = 0, parkedT = 0, crankT = 0;
@@ -347,7 +356,7 @@ export function createCar(spec, look) {
     }
     let shake = 0;
     if (crankT > 0) { crankT = Math.max(0, crankT - dt); shake = crankT / CRANK; }
-    const off = (parked && active.has('battery')) || towed || raised;       // engine off: nothing trembles
+    const off = (parked && active.has('battery')) || towed || raised || dead();       // engine off: nothing trembles
     chassis.rotation.set(lc + M.pitch, 0, -lb + M.roll + Math.sin(t * 63) * 0.02 * shake);
     _roll.set(0, rollY, 0).applyEuler(chassis.rotation);                    // lean about (0, rollY, 0), not about the floor
     chassis.position.set(-_roll.x, rollY - _roll.y + M.lift - la + (off ? 0 : Math.sin(t * 43) * 0.0022) + Math.sin(t * 17) * 0.004 * mv
@@ -384,7 +393,7 @@ export function createCar(spec, look) {
     states.update(dt);
     lamp('brake', M.brake && !off);
     lamp('reverse', M.reverse && !off);
-    if (hazard) { hazT += dt; lamp('hazard', hazT % 0.8 < 0.42); }
+    if (hazard && !dead()) { hazT += dt; lamp('hazard', hazT % 0.8 < 0.42); }
 
     if (beacon) flash(dt);
     if (bat) updateBattery(dt, parked, mv, towed);

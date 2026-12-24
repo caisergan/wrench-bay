@@ -25,7 +25,7 @@ export function role(base, mul = 1, mix = 0, to = 0xffffff) {
 }
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 function resolveRole(r, pal) {
-  _c.set(typeof r.base === 'number' ? r.base : pal[r.base] ?? 0xff00ff);
+  _c.set(typeof r.base === 'number' ? r.base : pal[r.base] ?? (isPaint(r.base) ? pal.paint : 0xff00ff));
   if (r.mix) _c.lerp(_c2.set(typeof r.to === 'number' ? r.to : pal[r.to] ?? 0xffffff), r.mix);
   return _c.multiplyScalar(r.mul);
 }
@@ -41,7 +41,8 @@ const surfNames = Object.keys(SURF);
  *  (roles 'roof' and 'paint2': masked in the booth, but it rusts and takes racing stripes), 255 = plain paint, less = a darker
  *  shade of it (seams, arch lips). */
 const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR', 'tub']);
-const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : r.base === 'roof' || r.base === 'paint2' ? 40 : INSIDE.has(part) ? 8 : 0);
+const isPaint = (b) => b === 'paint' || (typeof b === 'string' && b.startsWith('paint:'));      // 'paint:door' = one panel of the paint: a palette may give it another colour (primer)
+const paintByte = (r, part) => (isPaint(r.base) ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : r.base === 'roof' || r.base === 'paint2' ? 40 : INSIDE.has(part) ? 8 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

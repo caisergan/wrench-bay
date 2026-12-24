@@ -100,7 +100,7 @@ export function townStates(c) {
     covered = !!town.mask;
     town.sweep = covered ? -s.L : Town.NOWHERE;
     town.wear = 0;                          // a full respray also covers primer and rust
-    if (hex !== look.color) c.recolour(hex);
+    if (hex !== look.color || c.bare()) c.recolour(hex);
     c.wear();
   }
   function setStripe(hex = null) {
@@ -148,6 +148,13 @@ export function townStates(c) {
     stage = v; show = v === 3;
     town.wear = v === 0 ? 1 : v === 1 ? 0.5 : 0;
     if (town.sweep < Town.NOWHERE) { covered = false; town.sweep = Town.NOWHERE; }
+    const R = s.restore;                    // a classic: its own parts, wheels, wear and gloss for every stage
+    if (R) {
+      c.setStage(v); town.wear = R.wear?.[v] ?? [1, 0.3, 0, 0][v];
+      c.setWheels(R.wheels?.[v] ?? null, v === 0);
+      setGloss(Array(4).fill((R.gloss ?? [0, 0.2, 0.42, 1])[v]));
+      return;
+    }
     c.setWheels(v === 0 ? { rim: 'steel', hub: 0x75665a } : null, v === 0);
     setGloss([[0, 0, 0, 0], [0.25, 0.25, 0.25, 0.25], [0.5, 0.5, 0.5, 0.5], [1, 1, 1, 1]][v]);
   }

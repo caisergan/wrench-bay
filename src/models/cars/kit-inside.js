@@ -2,7 +2,6 @@
 // parts of the body skin ('cabin', 'trimL/R', 'bay', 'rod', 'hoodX') that build.js only draws while something is open.
 import { Kit, role, lerp } from './kit-mesh.js';
 import { COL } from './kit-parts.js';
-import { mid } from './kit-body.js';
 
 export const HOOD_OPEN = 0.95;   // how far the hood swings up (rad)
 
@@ -115,6 +114,13 @@ export function engineBay(k, shape) {
     k.cyl(0.026, 0.026, 0.016, 0x3f8fd6, -(X + Wf) / 2 - 0.004, ys + 0.053, zf - 0.075, 'y', 8, 0.004);
     if (B.fuse !== false) k.box(0.13, 0.04, 0.12, 0x1b1f24, (X + Wr) / 2, ys + 0.02, zr + 0.08, 0.008);
   });
+  hoodInside(k, shape, Wf, zf);
+
+}
+
+/** The prop rod and the underside of the hood. */
+function hoodInside(k, shape, Wf, zf) {
+  const s = shape.s, H = s.hood, ys = s.bay.shelf;
   // prop rod: from the inner fender up to the open hood
   const hy = shape.lid(0, H.z0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);
   k.with({ part: 'rod', surf: 'satin' }, () => k.tube([[rx, ys + 0.02, zf - 0.05], [rx + 0.02, hy + Math.sin(a) * d - 0.03, H.z0 + Math.cos(a) * d]], 0.012, 0xb9c0c6, 5));
@@ -126,7 +132,29 @@ export function engineBay(k, shape) {
       k.quad(low(G[j][i + 1]), low(G[j + 1][i + 1]), low(G[j + 1][i]), low(G[j][i]), mat ? 0x262a30 : role('paint', 0.62));
     }
   });
-  return mid;
+}
+/** Under the front hood of a car with its engine in the tail: a carpeted hold with the spare wheel, the battery and the tool roll.
+ *  s.bay: { floor, x, shelf (where the rod stands), battery, spare: [x, y, z, r] or null }. */
+export function frontHold(k, shape, { carpet = 0x6a4a3a, wall = 0x3a3f47 } = {}) {
+  const s = shape.s, B = s.bay, H = s.hood, y0 = B.floor, zr = H.z0 + 0.03, zf = H.z1 - 0.015, Wr = H.w0 - 0.015, Wf = H.w1 - 0.015, X = B.x, lid = (x, z) => shape.lid(x, z) - 0.03;
+  k.with({ part: 'bay', surf: 'matte' }, () => {
+    const q = (...a) => k.quad(...a), ys = B.shelf;
+    q([X, y0, zf], [X, y0, zr], [-X, y0, zr], [-X, y0, zf], carpet);
+    k.mirror(() => { q([X, y0, zf], [X, ys, zf], [X, ys, zr], [X, y0, zr], wall); q([X, ys, zf], [Wf, lid(Wf, zf), zf], [Wr, lid(Wr, zr), zr], [X, ys, zr], role('paint', 0.62)); });
+    q([-X, y0, zr], [-X, ys, zr], [X, ys, zr], [X, y0, zr], wall); q([-X, ys, zr], [-Wr, lid(Wr, zr), zr], [Wr, lid(Wr, zr), zr], [X, ys, zr], wall);
+    q([X, y0, zf], [X, ys, zf], [-X, ys, zf], [-X, y0, zf], wall); q([X, ys, zf], [Wf, lid(Wf, zf), zf], [-Wf, lid(Wf, zf), zf], [-X, ys, zf], wall);
+    const [bx, by, bz] = B.battery;
+    k.box(0.21, 0.13, 0.15, 0x2f6fb0, bx, by - 0.09, bz, 0.01); k.box(0.214, 0.022, 0.154, 0x1c2a3c, bx, by - 0.022, bz, 0.006);
+    k.with({ surf: 'chrome' }, () => { for (const d of [-1, 1]) k.cyl(0.016, 0.018, 0.024, 0xb9c0c6, bx + d * 0.068, by, bz + 0.03, 'y', 7); });
+    k.box(0.045, 0.02, 0.05, 0xd23b32, bx - 0.068, by + 0.018, bz + 0.03, 0.006);
+    if (B.spare) {
+      const [x, y, z, r] = B.spare;
+      k.with({ surf: 'rubber' }, () => k.lathe([[r * 0.6, -0.05], [r, -0.04], [r, 0.03], [r * 0.86, 0.05], [r * 0.6, 0.04]], 0x24272c, x, y, z, 'y', 14));
+      k.with({ surf: 'satin' }, () => k.lathe([[r * 0.6, 0.04], [r * 0.45, 0.01], [r * 0.24, 0.02], [0, 0.03]], 0xf0eadb, x, y, z, 'y', 14));
+    }
+    k.cyl(0.032, 0.032, 0.2, 0x8a5a3c, -bx, y0 + 0.05, zr + 0.06, 'x', 8, 0.008);
+  });
+  hoodInside(k, shape, Wf, zf);
 }
 
 /** A driver as far as the windows show: head, shoulders, hands on the wheel. Colours: 'skin', 'shirt', 'hair'. */

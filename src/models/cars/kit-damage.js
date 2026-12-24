@@ -7,7 +7,7 @@ import { mulberry32 } from '../voxel.js';
 
 const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST = 0xa8552e, RUST_D = 0x6e3218, METAL = 0xe9ebec;
 
-/** spots: { hood: [x, z], roof: [x, z], deck: [x, z] | null, doors: y of the scratches,
+/** spots: { hood: [x, z], roof: [x, z] | null, deck: [x, z] | null, doors: y of the scratches,
  *  size: of the patch on the hood, rustFace: only where the skin faces the side this squarely (short round corners),
  *  rustOut: how much further from the wheel it starts (outside a trim round the arch),
  *  rustIn: rust only further out than this |x| (not on the side of a scoop),
@@ -44,10 +44,10 @@ export function paintDamage(on, s, seed = 7) {
     const m = [u0 + (u1 - u0) * 0.4, v0 + (v1 - v0) * 0.4 + 0.012];
     on.ribbon(k, dir, [[u0, v0], m, [u1, v1]], [w * 0.35, w, w * 0.3], { col: METAL, off: 0.0196 + lift, filter: paint, ...o });
   };
-  const D = s.damage, [hx, hz] = D.hood, [rx, rz] = D.roof, y = D.doors, low = { max: s.top - 0.2 }, high = { min: s.top - 0.12 };
+  const D = s.damage, [hx, hz] = D.hood, [rx, rz] = D.roof ?? [0, 0], y = D.doors, low = { max: s.top - 0.2 }, high = { min: s.top - 0.12 };
   const Z = D.size ?? 1; patch('top', hx + 0.17, hz, 0.21 * Z, 0.15 * Z, low); dent('top', hx - 0.2, hz + 0.1, 0.13, low);
   scratch('top', hx - 0.36, hz - 0.2, hx + 0.02, hz + 0.16, 0.022, low); scratch('top', hx - 0.28, hz - 0.22, hx + 0.08, hz + 0.1, 0.018, low);
-  patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, D.roofCol ? { ...high, edge: role(D.roofCol, 0.45) } : high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high);
+  if (D.roof) { patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, D.roofCol ? { ...high, edge: role(D.roofCol, 0.45) } : high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high); }
   if (D.deck) patch('top', D.deck[0], D.deck[1], 0.17, 0.09, low);
   for (const dir of ['left', 'right']) {
     const f = dir === 'left' ? 1 : -1, o = { max: undefined };
