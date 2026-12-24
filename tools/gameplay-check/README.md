@@ -10,7 +10,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | missions | only missions that can be finished, every kind of purchase counts, impossible ones are swapped, "Earn" follows the income, old saves keep progress |
 | saves | every dev preset, with and without the six places, new and older formats: loads into a running world with and without the flags, loses nothing |
 | garage, paint, upgrades, wash, lounge, dispatcher, managers, paintAndFerry | the measured effect of everything that is for sale |
-| offersCrew, offersGarage, offersTown, offersLate | 50 special jobs each at four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
+| offersCrew, offersGarage, offersTown (2), offersLate (2) | 200 special jobs, 50 at each of four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
 | specialJobs | the clues never lie and always solve the fault, every check spot can be reached between full lifts, the express time against a real way, honours |
 

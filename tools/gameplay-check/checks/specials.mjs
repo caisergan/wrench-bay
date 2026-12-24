@@ -15,7 +15,8 @@ export async function stageSave(stage) {
 
 const STYLES = ['good', 'good', 'slow', 'wrong', 'ignore', 'alone', 'town'];
 /** n offers at one stage of the garage, played in every way there is. */
-const offers = (stage, n) => async (t) => {
+const offers = (stage, n, skip = 0) => async (t) => {
+  for (let i = 0; i < skip; i++) Math.random();                                       // the second half of a stage plays with other random numbers
   const { SPECIALS } = await src('config.js');
   SPECIALS.first = 4; SPECIALS.every = [4, 9]; SPECIALS.lot = 2;                       // the pauses are not what is tested here
   const G = await bootGame(await stageSave(stage)), fac = () => G.ctx.facilities.garage, bot = createBot(G, { specials: true, work: true });
@@ -61,7 +62,7 @@ const offers = (stage, n) => async (t) => {
   t.ok(name('a won job pays exactly the sum on its bubble, any other a normal price'), pay.length > 5 && pay.every(([won, total, r]) => (won ? total === r && r > 0 : r === 0)), JSON.stringify(pay.slice(0, 6)));
   t.ok(name('nobody and nothing is left behind'), G.ctx.movers.filter((m) => m.ped && m.ignore?.special).length <= 1 && fac().owners.list.filter((o) => o.car?.special || o.mover).length <= 1, `${G.ctx.movers.length} movers, ${fac().owners.list.length} owners`);
 };
-export const offersCrew = offers('crew2', 50), offersGarage = offers('garage', 50), offersTown = offers('town', 50), offersLate = offers('late', 50);
+export const offersCrew = offers('crew2', 50), offersGarage = offers('garage', 50), offersTown = offers('town', 25), offersTown2 = offers('town', 25, 7), offersLate = offers('late', 25), offersLate2 = offers('late', 25, 7);
 
 /** When an offer may come, what it may cost, and saves in the middle of one. */
 export async function specialRules(t) {
