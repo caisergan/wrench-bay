@@ -12,13 +12,13 @@ import { clamp } from './util.js';
 const NAMES = [
   'hop', 'hipX', 'hipY', 'hipZ', 'hipRx', 'hipRy', 'hipRz', 'spRx', 'spRy', 'spRz', 'headRx', 'headRy', 'headRz',
   'aLlift', 'aLout', 'aLtwist', 'aLbend', 'aLhx', 'aLhy', 'aLhz', 'aRlift', 'aRout', 'aRtwist', 'aRbend', 'aRhx', 'aRhy', 'aRhz',
-  'fLx', 'fLy', 'fLz', 'fLpitch', 'fLyaw', 'fRx', 'fRy', 'fRz', 'fRpitch', 'fRyaw', 'kneeOut',
+  'fLx', 'fLy', 'fLz', 'fLpitch', 'fLyaw', 'fRx', 'fRy', 'fRz', 'fRpitch', 'fRyaw', 'kneeOut', 'rootZ',
 ];
 /** Channel name -> index in a pose array. */
 export const CH = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 export const NCH = NAMES.length;
 /** Channels that belong to the arms (an upper-body action owns them), the trunk + head, and the legs. */
-export const isArm = NAMES.map((n) => /^a[LR]/.test(n)), isLeg = NAMES.map((n) => /^(f[LR]|knee|hip|hop)/.test(n));
+export const isArm = NAMES.map((n) => /^a[LR]/.test(n)), isLeg = NAMES.map((n) => /^(f[LR]|knee|hip|hop|root)/.test(n));
 
 /** Standing at rest. */
 export const REST = new Float32Array(NCH);
@@ -29,6 +29,7 @@ REST[CH.headRx] = -0.13;                              // chin up a little: faces
 export class Reach {
   constructor() { this.w = 0; this.wq = 0; this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.pole = new THREE.Vector3(0, -1, 0); }
   clear() { this.w = 0; this.wq = 0; }
+  copy(b) { this.w = b.w; this.wq = b.wq; this.p.copy(b.p); this.q.copy(b.q); this.pole.copy(b.pole); return this; }
   /** Blend a target in with weight w, over whatever was asked before. thumb / fingers: directions of the hand. */
   to(w, x, y, z, tx, ty, tz, fx, fy, fz, px, py, pz) {
     if (w <= 0.001) return this;
@@ -38,6 +39,14 @@ export class Reach {
     else { this.p.lerp(_v0.set(x, y, z), w); this.q.slerp(_q0, w); this.pole.lerp(_v0.set(px, py, pz), w); }
     this.w = this.wq = 1 - (1 - this.w) * (1 - w);
     return this;
+  }
+  /** Become a mix of this pull and another one, k = 0..1 towards b (either may be no pull at all). */
+  mix(b, k) {
+    const w = this.w + (b.w - this.w) * k;
+    if (w < 0.001) { this.clear(); return; }
+    const share = clamp((b.w * k) / Math.max(1e-6, b.w * k + this.w * (1 - k)), 0, 1);
+    this.p.lerp(b.p, share); this.q.slerp(b.q, share); this.pole.lerp(b.pole, share);
+    this.w = this.wq = w;
   }
 }
 const _q0 = new THREE.Quaternion(), _v0 = new THREE.Vector3(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -84,12 +93,40 @@ export class Rig {
     this.p = p; this.b = bones;
     this.reachL = new Reach(); this.reachR = new Reach();
     this.lookYaw = 0; this.lookPitch = 0;
+    // what an action writes besides its pose: the pose array in use, where its tool works, a tool standing in the work,
+    // how far the carried stack goes along, the face that belongs to it
+    this.pose = null; this.tip = new THREE.Vector3(); this.place = { x: 0, y: 0, z: 0, turn: 0 }; this.load = new THREE.Vector3(); this.feel = 0;
     this.chestQ = new THREE.Quaternion(); this.chestP = new THREE.Vector3();
+    // bridge over a cut: how far every bone was from the new motion when it started, fading out
+    this.list = [bones.hips, bones.spine, bones.chest, bones.neck, bones.head, bones.upperArmL, bones.foreArmL, bones.handL, bones.upperArmR, bones.foreArmR, bones.handR,
+      bones.thighL, bones.shinL, bones.footL, bones.thighR, bones.shinR, bones.footR];
+    this.gap = null; this.gapT = 0; this.gapLen = 0; this.gapNew = false;
+    this.gapHip = new THREE.Vector3(); this.gapRoot = new THREE.Vector3();
+  }
+  /** The next pose may be anything: the body gets there smoothly within `secs` instead of jumping. */
+  bridge(secs = 0.22) {
+    this.gap ??= this.list.map(() => new THREE.Quaternion());
+    for (let i = 0; i < this.list.length; i++) this.gap[i].copy(this.list[i].quaternion);
+    this.gapHip.copy(this.b.hips.position); this.gapRoot.copy(this.b.root.position);
+    this.gapT = 0; this.gapLen = secs; this.gapNew = true;
+  }
+  /** Fade the gap of the last cut (after a pose has been applied). */
+  heal(dt) {
+    const L = this.list, G = this.gap;
+    if (this.gapNew) {                                    // old pose -> old minus new
+      this.gapNew = false;
+      for (let i = 0; i < L.length; i++) G[i].premultiply(qA.copy(L[i].quaternion).invert());
+      this.gapHip.sub(this.b.hips.position); this.gapRoot.sub(this.b.root.position);
+    } else this.gapT += dt;
+    const u = clamp(this.gapT / this.gapLen, 0, 1), k = 1 - u * u * (3 - 2 * u);
+    if (k <= 0) { this.gapLen = 0; return; }
+    for (let i = 0; i < L.length; i++) setQ(L[i], qB.copy(L[i].quaternion).multiply(qA.identity().slerp(G[i], k)));
+    this.b.hips.position.addScaledVector(this.gapHip, k); this.b.root.position.addScaledVector(this.gapRoot, k);
   }
   /** Pose array -> bones. */
-  apply(P) {
+  apply(P, dt = 0) {
     const p = this.p, b = this.b;
-    b.root.position.y = P[CH.hop];
+    b.root.position.y = P[CH.hop]; b.root.position.z = P[CH.rootZ]; b.root.position.x = 0;
     // trunk
     pH.set(P[CH.hipX], p.hipY + P[CH.hipY], P[CH.hipZ]);
     b.hips.position.copy(pH);
@@ -106,6 +143,7 @@ export class Rig {
     this.arm(P, -1, CH.aRlift, b.upperArmR, b.foreArmR, b.handR, this.reachR);
     this.leg(P, 1, CH.fLx, b.thighL, b.shinL, b.footL);
     this.leg(P, -1, CH.fRx, b.thighR, b.shinR, b.footR);
+    if (this.gapLen > 0) this.heal(dt);
   }
 
   arm(P, s, c, up, fore, hand, r) {

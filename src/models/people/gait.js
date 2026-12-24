@@ -16,7 +16,9 @@ function look(v, k) {
 export const duty = (v) => look(v, 1);
 export const stroke = (v, leg) => look(v, 2) * (0.25 + 0.75 * leg);
 /** Seconds for a full cycle (two steps). */
-export const period = (v, leg) => (v < 0.05 ? 0.7 : Math.max(0.16, stroke(v, leg) / (v * duty(v))));
+export const period = (v, leg, short = 1) => (v < 0.05 ? 0.7 : Math.max(0.16, (stroke(v, leg) * short) / (v * duty(v))));
+/** How long a step is against the usual one: a heavy load shortens it. */
+export const stepScale = (heavy, happy, angry) => 1 - 0.3 * heavy + 0.05 * happy * (1 - heavy) - 0.06 * angry;
 
 /** foot: writes z, y, pitch of one foot for its own phase ph (0 = it touches down). */
 const foot = { z: 0, y: 0, pitch: 0 };
@@ -35,9 +37,9 @@ function step(ph, d, L, v, lift, run) {
   }
 }
 
-/** Blend the gait into pose P with weight w. ph 0..1 cycle phase, v m/s, turn 0..1 stepping on the spot, carry 0..1. */
-export function gait(P, w, ph, v, leg, turn, carry) {
-  const d = duty(v), L = stroke(v, leg), run = ramp(v, 1.5, 4.2), walk = ramp(v, 0.1, 1.2);
+/** Blend the gait into pose P with weight w. ph 0..1 cycle phase, v m/s, turn 0..1 stepping on the spot, carry, heavy, happy, angry 0..1. */
+export function gait(P, w, ph, v, leg, turn, carry, heavy = 0, happy = 0, angry = 0) {
+  const d = duty(v), L = stroke(v, leg) * stepScale(heavy, happy, angry), run = ramp(v, 1.5, 4.2), walk = ramp(v, 0.1, 1.2);
   const lift = Math.max(lerp(0.035, 0.05, walk) + 0.085 * run, turn * 0.05) * leg, zo = -0.02 * run;
   const c = Math.cos(TAU * ph), c1 = Math.cos(TAU * (ph - d / 2)), bob = Math.cos(2 * TAU * (ph - d / 2));
   const mix = (ch, val) => { P[ch] += (val - P[ch]) * w; };
@@ -65,4 +67,19 @@ export function gait(P, w, ph, v, leg, turn, carry) {
   mix(CH.aLbend, be - be2 * c); mix(CH.aRbend, be + be2 * c);
   mix(CH.aLout, lerp(0.12, 0.2, run)); mix(CH.aRout, lerp(0.12, 0.2, run));
   mix(CH.aLtwist, lerp(0.25, 0.32, run)); mix(CH.aRtwist, lerp(0.25, 0.32, run));
+  const up = w * walk, add = (ch, val) => { P[ch] += val * up; };
+  if (heavy > 0.01) {                       // leaning back against the load, wide short steps, the body rolls from leg to leg
+    add(CH.hipRx, -0.1 * heavy); add(CH.spRx, -0.1 * heavy); add(CH.headRx, 0.1 * heavy); add(CH.fLx, 0.03 * heavy); add(CH.fRx, 0.03 * heavy); add(CH.fLyaw, 0.16 * heavy); add(CH.fRyaw, 0.16 * heavy);
+    add(CH.hipX, 0.025 * c1 * heavy); add(CH.spRz, -0.05 * c1 * heavy); add(CH.hipY, -0.025 * heavy);
+  }
+  if (happy > 0.01) {                       // a spring in the step, chest up, arms swinging wide, head from side to side
+    const h = happy * (1 - heavy);
+    add(CH.hipY, (0.014 - 0.02 * bob) * h); add(CH.spRx, -0.06 * h); add(CH.headRx, -0.05 * h); add(CH.headRz, 0.09 * c1 * h); add(CH.spRz, 0.04 * c1 * h);
+    add(CH.aLlift, -0.32 * c * h * (1 - run)); add(CH.aRlift, 0.32 * c * h * (1 - run)); add(CH.aLout, 0.12 * h); add(CH.aRout, 0.12 * h); add(CH.aLbend, 0.25 * h * (1 - run)); add(CH.aRbend, 0.25 * h * (1 - run));
+  }
+  if (angry > 0.01) {                       // head down and forward, elbows out, fists pumping, hard heels
+    add(CH.spRx, 0.17 * angry); add(CH.hipRx, 0.04 * angry); add(CH.headRx, 0.02 * angry); add(CH.hipRz, 0.05 * c1 * angry); add(CH.spRz, -0.09 * c1 * angry); add(CH.hipY, -0.012 * angry * (1 + bob));
+    add(CH.aLout, 0.3 * angry); add(CH.aRout, 0.3 * angry); add(CH.aLbend, 0.85 * angry * (1 - run)); add(CH.aRbend, 0.85 * angry * (1 - run)); add(CH.aLtwist, 0.2 * angry); add(CH.aRtwist, 0.2 * angry);
+    P[CH.fLy] += P[CH.fLy] * 0.7 * angry * w; P[CH.fRy] += P[CH.fRy] * 0.7 * angry * w;
+  }
 }

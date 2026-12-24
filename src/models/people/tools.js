@@ -6,17 +6,75 @@ import { Mesher } from './mesher.js';
 import { vinylMat } from './geometry.js';
 import { CORAL, MUSTARD, shade } from './util.js';
 
+/** Length of the fishing rod ahead of the fist. */
+export const ROD = 0.98;
+const GOLD = 0xf6c453, GOLD_D = 0xd99a2b;
 const STEEL = 0xe3e8ea, STEEL_D = 0xaab4bb, GREY = 0x6b7580, DARK = 0x3d454c;
 const cache = new Map();
 const line = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
 
 const BUILD = {
   /** Open-ended spanner, its jaw 0.2 m from the fist. */
-  wrench(m) {
-    m.tube([[0, 0, -0.075], [0, 0, -0.07], [0, 0, 0.055], [0, 0, 0.056]], [0, 0.026, 0.024, 0.016], CORAL, 0, { seg: 7, up: [0, 1, 0], hard: [1, 2] });
-    m.box([0, 0, 0.105], [0.022, 0.036, 0.11], STEEL);
-    m.box([0, 0, 0.168], [0.03, 0.098, 0.04], STEEL);
-    for (const s of [1, -1]) m.box([0, s * 0.036, 0.208], [0.021, 0.03, 0.05], STEEL_D, 0, { rot: [s * -0.18, 0, 0] });
+  wrench(m, gold) {
+    const a = gold ? GOLD : STEEL, b = gold ? GOLD_D : STEEL_D;
+    m.tube([[0, 0, -0.075], [0, 0, -0.07], [0, 0, 0.055], [0, 0, 0.056]], [0, 0.026, 0.024, 0.016], gold ? GOLD_D : CORAL, 0, { seg: 7, up: [0, 1, 0], hard: [1, 2] });
+    m.box([0, 0, 0.105], [0.022, 0.036, 0.11], a);
+    m.box([0, 0, 0.168], [0.03, 0.098, 0.04], a);
+    for (const s of [1, -1]) m.box([0, s * 0.036, 0.208], [0.021, 0.03, 0.05], b, 0, { rot: [s * -0.18, 0, 0] });
+  },
+  /** Four-way wheel wrench, centre at 0, its four arms alike (a quarter turn looks the same), socket towards +z. */
+  cross(m) {
+    for (const [x, y] of [[1, 0], [0, 1]]) m.tube([[-0.19 * x, -0.19 * y, 0], [-0.189 * x, -0.189 * y, 0], [0.189 * x, 0.189 * y, 0], [0.19 * x, 0.19 * y, 0]], [0, 0.0175, 0.0175, 0], STEEL, 0, { seg: 6, up: [0, 0, 1], hard: [1, 2] });
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) m.tube([[0.16 * x, 0.16 * y, 0], [0.161 * x, 0.161 * y, 0], [0.202 * x, 0.202 * y, 0], [0.203 * x, 0.203 * y, 0]], [0, 0.027, 0.027, 0], CORAL, 0, { seg: 6, up: [0, 0, 1], hard: [1, 2] });
+    m.tube([[0, 0, -0.02], [0, 0, -0.019], [0, 0, 0.095], [0, 0, 0.096]], [0, 0.03, 0.026, 0], STEEL_D, 0, { seg: 8, up: [0, 1, 0], hard: [1, 2] });
+  },
+  /** Oil can: held by the bar on top, hanging below the fist, spout ahead. */
+  can(m) {
+    m.tube([[0, 0, -0.075], [0, 0, -0.074], [0, 0, 0.075], [0, 0, 0.076]], [0, 0.022, 0.022, 0], DARK, 0, { seg: 6, up: [0, 1, 0], hard: [1, 2] });
+    for (const z of [-0.062, 0.062]) m.box([0, -0.035, z], [0.03, 0.06, 0.026], DARK);
+    m.tube([[0, -0.058, 0], [0, -0.06, 0], [0, -0.075, 0], [0, -0.225, 0], [0, -0.235, 0], [0, -0.236, 0]], [0, [0.052, 0.088], [0.062, 0.098], [0.062, 0.098], [0.054, 0.09], 0], MUSTARD, 0, { seg: 10, up: [1, 0, 0], hard: [1, 4] });
+    m.box([0.0, -0.15, 0], [0.13, 0.07, 0.12], 0x7a4f32);
+    m.tube([[0, -0.085, 0.07], [0, -0.07, 0.12], [0, -0.03, 0.2], [0, -0.02, 0.225]], [0.03, 0.026, 0.016, 0], STEEL, 0, { seg: 6, up: [1, 0, 0] });
+  },
+  /** Jump lead clamp: jaws beyond the fingers, a stub of cable at the wrist. hex = red or black. */
+  clamp(m, hex) {
+    for (const s of [1, -1]) { m.box([0, -0.05, s * 0.022], [0.034, 0.12, 0.022], hex, 0, { rot: [s * 0.12, 0, 0] }); m.box([0, -0.125, s * 0.02], [0.026, 0.05, 0.014], 0xd9a441, 0, { rot: [s * -0.3, 0, 0] }); }
+    m.tube([[0, 0.0, 0], [0.005, 0.05, 0.01], [0.02, 0.1, 0.05], [0.03, 0.09, 0.11], [0.032, 0.03, 0.15]], [0.013, 0.013, 0.013, 0.013, 0], hex, 0, { seg: 5, up: [1, 0, 0] });
+  },
+  /** Sanding block flat under the palm. */
+  block(m) {
+    m.box([0.036, -0.01, 0], [0.036, 0.09, 0.15], 0xb98a5a);
+    m.box([0.06, -0.01, 0], [0.012, 0.094, 0.156], 0x7d3f36);
+  },
+  /** Fine brush, held like a pen. */
+  brush(m) {
+    m.tube([[0.03, -0.02, -0.09], [0.03, -0.02, -0.089], [0.03, -0.025, 0.05], [0.03, -0.025, 0.051]], [0, 0.0085, 0.012, 0], CORAL, 0, { seg: 5, up: [0, 1, 0], hard: [1, 2] });
+    m.box([0.03, -0.025, 0.066], [0.022, 0.022, 0.034], STEEL);
+    m.tube([[0.03, -0.025, 0.082], [0.03, -0.025, 0.1], [0.03, -0.025, 0.125]], [0.012, 0.014, 0], 0xe5484d, 0, { seg: 5, up: [0, 1, 0] });
+  },
+  /** Little open paint pot, upright when the thumb points up (for the left hand). */
+  pot(m) { m.tube([[-0.05, 0, -0.045], [-0.05, 0, -0.044], [-0.05, 0, 0.045], [-0.05, 0, 0.044], [-0.05, 0, 0.03], [-0.05, 0, 0.029]], [0, 0.046, 0.05, 0.042, 0.04, 0], (i) => (i < 3 ? STEEL : 0xe5484d), 0, { seg: 9, up: [1, 0, 0], hard: [1, 2, 3, 4] }); },
+  /** Paper cup with a lid and a sleeve, upright when the thumb points up. */
+  cup(m) { m.tube([[0.042, 0, -0.06], [0.042, 0, -0.059], [0.042, 0, -0.03], [0.042, 0, 0.03], [0.042, 0, 0.056], [0.042, 0, 0.057], [0.042, 0, 0.072], [0.042, 0, 0.073]], [0, 0.034, 0.037, 0.043, 0.045, 0.05, 0.046, 0], (i) => (i === 2 ? 0xa06a42 : i < 4 ? 0xf7f4ee : 0x59402f), 0, { seg: 9, up: [1, 0, 0], hard: [1, 2, 3, 4, 5, 6] }); },
+  /** Spray can, upright when the thumb points up. */
+  aerosol(m) { m.tube([[0.035, 0, -0.085], [0.035, 0, -0.084], [0.035, 0, 0.055], [0.035, 0, 0.072], [0.035, 0, 0.073], [0.035, 0, 0.1], [0.035, 0, 0.101]], [0, 0.04, 0.04, 0.026, 0.024, 0.024, 0], (i) => (i < 2 ? CORAL : i === 2 ? STEEL : 0xf7f4ee), 0, { seg: 8, up: [1, 0, 0], hard: [1, 2, 3, 4, 5] }); },
+  /** Fishing rod along the thumb: cork grip, reel, a tip that gets thin. Its end is at z = ROD. */
+  rod(m) {
+    m.tube([[0, 0, -0.14], [0, 0, -0.139], [0, 0, 0.23], [0, 0, 0.231]], [0, 0.02, 0.018, 0.012], 0xc99b6a, 0, { seg: 6, up: [0, 1, 0], hard: [1, 2] });
+    m.tube([[0, 0, 0.22], [0, 0, 0.6], [0, 0, ROD - 0.001], [0, 0, ROD]], [0.012, 0.0095, 0.007, 0], 0x2a9d8f, 0, { seg: 5, up: [0, 1, 0] });
+    m.box([0, 0, ROD - 0.012], [0.022, 0.022, 0.022], CORAL);
+    m.tube([[0.028, -0.045, 0.1], [0.029, -0.045, 0.1], [0.06, -0.045, 0.1], [0.061, -0.045, 0.1]], [0, 0.036, 0.036, 0], STEEL_D, 0, { seg: 8, up: [0, 1, 0], hard: [1, 2] });
+    m.box([0.012, -0.03, 0.1], [0.03, 0.04, 0.03], DARK);
+  },
+  /** Winner's cup: the foot sits in the fist, the bowl is above it (the thumb points up). */
+  trophy(m) {
+    m.tube([[0, 0, -0.075], [0, 0, -0.074], [0, 0, -0.04], [0, 0, -0.039], [0, 0, 0.055], [0, 0, 0.075], [0, 0, 0.12], [0, 0, 0.2], [0, 0, 0.225], [0, 0, 0.215], [0, 0, 0.15]],
+      [0, 0.062, 0.055, 0.03, 0.024, 0.045, 0.088, 0.1, 0.108, 0.092, 0], (i) => (i < 2 ? 0x59402f : i > 8 ? GOLD_D : GOLD), 0, { seg: 10, up: [1, 0, 0], hard: [1, 2, 3, 8] });
+    for (const s of [1, -1]) m.tube([[0, s * 0.09, 0.19], [0, s * 0.15, 0.19], [0, s * 0.16, 0.14], [0, s * 0.12, 0.1], [0, s * 0.07, 0.1]], [0.012, 0.014, 0.014, 0.013, 0.012], GOLD_D, 0, { seg: 5, up: [1, 0, 0] });
+  },
+  /** A bowl of cat food on the flat hand. */
+  bowl(m) {
+    m.tube([[0.03, -0.03, 0], [0.031, -0.03, 0], [0.065, -0.03, 0], [0.066, -0.03, 0], [0.05, -0.03, 0]], [0, 0.05, 0.075, 0.062, 0], (i) => (i < 3 ? 0x5aa9e6 : 0x9a5f3c), 0, { seg: 9, up: [0, 0, 1], hard: [1, 2, 3] });
   },
   /** Spray gun with its cup on top (the cup shows the paint). Nozzle at y = -0.225, z = 0.078. */
   gun(m, hex) {
@@ -57,4 +115,6 @@ export function toolGeometry(kind, hex = 0) {
 }
 export function toolMesh(kind, hex) { const t = new THREE.Mesh(toolGeometry(kind, hex), vinylMat); t.name = kind; return t; }
 export const NOZZLE = [0, -0.225, 0.078];
+/** Where a tool in the hand ends (palm space), for lines, drops and sparks. */
+export const TIPS = { rod: [0, 0, ROD], gun: NOZZLE, can: [0, -0.02, 0.225], brush: [0.03, -0.025, 0.125], wrench: [0, 0, 0.2] };
 export { line };

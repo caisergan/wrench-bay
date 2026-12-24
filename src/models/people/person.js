@@ -2,14 +2,17 @@
 import * as THREE from 'three';
 import { DEFAULT_LOOK, buildOf, fullLook, hatGeometry, personGeometry, vinylMat } from './geometry.js';
 import { createBones } from './skeleton.js';
-import { CH, NCH, REST, Rig } from './rig.js';
-import { duty, gait, period } from './gait.js';
+import { CH, NCH, REST, Reach, Rig } from './rig.js';
+import { duty, gait, period, stepScale } from './gait.js';
 import { FIDGETS, FIDGET_LIST, ONE_SHOTS, SUIT_UP, envelope, sample } from './clips.js';
-import { ACTS, akimbo, carryHands, sitPose } from './acts.js';
-import { NOZZLE, toolGeometry, toolMesh } from './tools.js';
+import { ACTS, SIT, akimbo, carryHands, sitPose } from './acts.js';
+import { CONTACT } from './shots.js';
+import { begin, blend } from './pose.js';
+import { boarding } from './boarding.js';
+import { NOZZLE, TIPS, toolGeometry, toolMesh } from './tools.js';
 import { angDiff, clamp, damp, lerp, ramp, smooth } from './util.js';
 
-const ANCHOR_Y = 0.95, ANCHOR_Z = 0.4;
+const ANCHOR_Y = 0.95, ANCHOR_Z = 0.4, NO = {};
 /** Every pose stays inside this ball (arms up in a jump, legs out on a sofa), so nobody is culled at the screen edge. */
 const BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0.05), 1.2);
 const BOX = new THREE.Box3(new THREE.Vector3(-0.45, 0, -0.45), new THREE.Vector3(0.45, 1.65, 0.6));
@@ -17,10 +20,20 @@ const BOX = new THREE.Box3(new THREE.Vector3(-0.45, 0, -0.45), new THREE.Vector3
 function shadowOn(r, o, c, s, g) { if (g.userData.shadowIndex) { g.userData.fullIndex = g.index; g.index = g.userData.shadowIndex; } }
 function shadowOff(r, o, c, s, g) { if (g.userData.fullIndex) g.index = g.userData.fullIndex; }
 
-const ACT_LIST = Object.keys(ACTS), NA = ACT_LIST.length;
-const PROP = { wrench: 'wrench', spray: 'gun', polish: 'cloth', eat: 'food', phone: 'phone', radio: 'radio' };
-export const ACTIVITIES = ACT_LIST.slice();
-export const ONE_SHOT_NAMES = [...Object.keys(ONE_SHOTS), ...Object.keys(FIDGETS)];
+// what an action puts into the hands: [side, tool, colour]; side W: the tool stands in the work itself (rig.place)
+const RED = 0xe5484d, BLACK = 0x2b3036;
+const PROPS = {
+  wrench: [['R', 'wrench']], spray: [['R', 'gun']], polish: [['R', 'cloth']], eat: [['R', 'food']], phone: [['R', 'phone']], radio: [['R', 'radio']],
+  tyre: [['W', 'cross']], drain: [['R', 'wrench']], pour: [['R', 'can']], battery: [['R', 'clamp', RED], ['L', 'clamp', BLACK]], engine: [['R', 'wrench']], sand: [['R', 'block']], touchUp: [['R', 'brush'], ['L', 'pot']],
+  sip: [['R', 'cup']], readPhone: [['R', 'phone']], shakeCan: [['R', 'aerosol']], fishWait: [['R', 'rod']], fishBite: [['R', 'rod']], fishPull: [['R', 'rod']], fishShow: [['R', 'rod']],
+  feedCat: [['R', 'bowl']], holdUp: [['R', 'trophy']],
+};
+const NONE = [], GOLD_WRENCH = [['R', 'wrench', 1]];
+/** Seconds an action takes to fade in; crouching down takes longer than lifting a hand. */
+const SLOW = { tyre: 0.42, petCat: 0.45, feedCat: 0.45, drain: 0.36, engine: 0.36, battery: 0.36, sand: 0.34, touchUp: 0.36, pour: 0.34, attention: 0.32, holdUp: 0.3, fishBite: 0.16, fishPull: 0.2 };
+const SHOTS = { ...ONE_SHOTS, ...FIDGETS, ...CONTACT };
+export const ACTIVITIES = Object.keys(ACTS);
+export const ONE_SHOT_NAMES = Object.keys(SHOTS);
 
 // where the right hand is while it holds the sandwich / the old API's phone: used to lay those props in the hand
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _w = new THREE.Vector3();
@@ -62,16 +75,16 @@ export function createCharacter(look = {}, opts = {}) {
   // ---- hands: sockets at the palms, tools made when first used
   const socket = (hand, s) => { const o = new THREE.Object3D(); o.position.set(-s * 0.012, -p.palm, 0); hand.add(o); return o; };
   const sockets = { handR: socket(bones.handR, -1), handL: socket(bones.handL, 1) };
-  const tools = {};
-  let sprayHex = 0xcccccc;
-  function tool(kind) {
-    let t = tools[kind];
-    if (!t) {
-      t = tools[kind] = toolMesh(kind, kind === 'gun' ? sprayHex : 0);
-      if (kind === 'food') { t.quaternion.copy(FOOD_Q); t.position.copy(FOOD_P); }
-      t.visible = false;
-      sockets.handR.add(t);
-    }
+  const tools = [];                                                         // { side, kind, mesh, show, now }
+  let sprayHex = 0xcccccc, golden = 0;
+  const hexOf = (kind, hex) => (kind === 'gun' ? sprayHex : kind === 'wrench' ? hex || golden : hex);
+  function tool(side, kind, hex = 0) {
+    for (const t of tools) if (t.kind === kind && t.side === side) { if (t.hex !== hex) { t.hex = hex; t.mesh.geometry = toolGeometry(kind, hexOf(kind, hex)); } return t; }
+    const mesh = toolMesh(kind, hexOf(kind, hex)), t = { side, kind, hex, mesh, show: 0, now: 0 };
+    if (kind === 'food') { mesh.quaternion.copy(FOOD_Q); mesh.position.copy(FOOD_P); }
+    mesh.visible = false;
+    (side === 'W' ? root : side === 'L' ? sockets.handL : sockets.handR).add(mesh);
+    tools.push(t);
     return t;
   }
   // The old rig's "arm": gameplay hangs a phone on sprayTip.parent at (0, -0.47, 0.06) and turns its rotation.x / z every
@@ -88,13 +101,16 @@ export function createCharacter(look = {}, opts = {}) {
   // ---- state
   const seed = Math.random();
   let t = seed * 50, phase = Math.random(), v = 0, vWas = 0, yawWas = null, yawRate = 0, px = NaN, pz = NaN;
-  let carry = 0, carryOn = false, sit = 0, sitOn = false, wG = 0, turn = 0;
+  let carry = 0, carryOn = false, heavy = 0, heavyOn = 0, sit = 0, sitOn = false, away = 0, stood = false, wG = 0, turn = 0;
   let sprayOn = false, polishOn = false, workOn = false, eatOn = false, waveOn = false;
-  let named = null, namedProp = true, poke = 0;
-  const w = new Float32Array(NA), T = new Float32Array(NA);
+  let named = null, namedO = NO, poke = 0, ride = null;
+  // the actions that are visible right now, oldest first; the newest covers the others once it is fully in
+  const layers = [], spare = [];
   const lean = [0, 0], roll = [0, 0];
-  let shot = null, shotT = 0, shotRate = 1, fid = null, fidT = 0, fidNext = 2 + Math.random() * 7, side = 0, sideGoal = 0, sideNext = Math.random() * 4;
-  let blinkT = 1 + Math.random() * 3, mood = 'neutral', happy = 0, angry = 0, lookOn = false, lookW = 0, eyeShown = 1, moodShown = 9;
+  let shot = null, shotT = 0, shotRate = 1, shotO = NO, fid = null, fidT = 0, fidNext = 2 + Math.random() * 7, side = 0, sideGoal = 0, sideNext = Math.random() * 4;
+  const load = new THREE.Vector3(), base = new Float32Array(NCH), Q = new Float32Array(NCH), rl = new Reach(), rr = new Reach(), bl = new Reach(), br = new Reach();
+  const ctx = { legs: 1, free: 1, sit: false, h: null, o: NO, carry: 0, dir: null }, dirBuf = { yaw: 0, pitch: 0 };
+  let blinkT = 1 + Math.random() * 3, mood = 'neutral', happy = 0, angry = 0, feel = 0, feelGoal = 0, lookOn = false, lookW = 0, eyeShown = 1, moodShown = 9;
   const lookAtP = new THREE.Vector3();
   const pokeAct = l.role === 'towdriver' ? 'radio' : 'phone', ref = l.role === 'player' ? 4.8 : 2.4;
 
@@ -139,94 +155,179 @@ export function createCharacter(look = {}, opts = {}) {
     } else { clip.above.constant = 1e4; clip.below.constant = 1e4; }
   }
 
+  // ---- actions
+  /** Let action `name` be the one on top (null: none), whatever is going on at the moment. */
+  function want(name, o) {
+    const top = layers[layers.length - 1];
+    if (name === null) { for (const l of layers) l.on = false; return; }
+    if (top && top.name === name) { top.on = true; top.o = o; return; }
+    if (layers.length > 3) { rig.bridge(0.2); while (layers.length > 1) spare.push(layers.shift()); }        // somebody plays the piano on it
+    let T = 0; for (const l of layers) if (l.name === name) T = l.T;
+    const l = spare.pop() || { name: '', w: 0, T: 0, o: NO, on: true, h: null, eff: 0, feel: 0, props: NONE, place: { x: 0, y: 0, z: 0, turn: 0 } };
+    l.name = name; l.w = 0; l.T = T; l.o = o; l.on = true; l.h = null; l.props = PROPS[name] || NONE;
+    layers.push(l);
+  }
+  function stepLayers(dt) {
+    let busy = 0;
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const l = layers[i], top = i === layers.length - 1;
+      if (l.on && top) l.w = Math.min(1, l.w + dt / (SLOW[l.name] || 0.26)); else if (!l.on) l.w = Math.max(0, l.w - dt / (SLOW[l.name] ? 0.34 : 0.24));
+      l.T += dt;
+      const h = Number.isFinite(l.o.height) ? l.o.height : null;
+      l.h = h === null ? null : l.h === null ? h : l.h + (h - l.h) * damp(9, dt);
+      if (l.w > busy) busy = l.w;
+    }
+    // fully covered or faded out: gone
+    for (let i = layers.length - 1; i > 0; i--) if (layers[i].on && layers[i].w >= 1) { for (let k = 0; k < i; k++) spare.push(layers[k]); layers.splice(0, i); break; }
+    for (let i = layers.length - 1; i >= 0; i--) if (!layers[i].on && layers[i].w <= 0) { spare.push(layers[i]); layers.splice(i, 1); }
+    return smooth(busy);
+  }
+  /** Write action l into pose array p; its hands go into the rig's own pulls. */
+  function act(l, p) {
+    rig.pose = p; rig.feel = 0; ctx.h = l.h; ctx.o = l.o;
+    begin(p, ctx.legs);
+    ACTS[l.name](rig, l.T, ctx);
+    l.feel = rig.feel; Object.assign(l.place, rig.place);
+  }
+  /** All visible actions into P, each over the ones before it. */
+  function actions() {
+    if (!layers.length) return;
+    if (layers.length === 1 && layers[0].w >= 1) { act(layers[0], P); layers[0].eff = 1; return; }
+    base.set(P); bl.copy(rig.reachL); br.copy(rig.reachR);                     // every action starts from the same body
+    rl.copy(bl); rr.copy(br);
+    for (const l of layers) {
+      Q.set(base); rig.reachL.copy(bl); rig.reachR.copy(br);
+      act(l, Q);
+      blend(P, rl, rr, Q, rig.reachL, rig.reachR, smooth(l.w), ctx.legs);
+      l.eff = smooth(l.w);
+    }
+    for (let i = layers.length - 1, k = 1; i >= 0; i--) { const e = layers[i].eff; layers[i].eff = e * k; k *= 1 - e; }
+    rig.reachL.copy(rl); rig.reachR.copy(rr);
+  }
+  /** The one-shot over everything else. */
+  function oneShot(dt) {
+    shotT += dt * shotRate;
+    if (shotT >= shot.dur) { shot = null; return; }
+    if (!shot.fn) {
+      const e = envelope(shot, shotT);
+      sample(shot, shotT, P, e, 1 - carry * 0.85, ctx.legs);
+      if (shot.arms && carry < 0.5) { rig.reachL.w *= 1 - e; rig.reachR.w *= 1 - e; rig.reachL.wq = rig.reachL.w; rig.reachR.wq = rig.reachR.w; }
+      feelGoal += (shot.feel - feelGoal) * (shot.feel ? e : 0);
+      return;
+    }
+    const e = ramp(shotT, 0, shot.in) * (1 - ramp(shotT, shot.dur - shot.out, shot.dur));
+    Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR);
+    rig.pose = Q; rig.feel = 0; ctx.h = Number.isFinite(shotO.height) ? shotO.height : null; ctx.o = shotO; ctx.carry = carry; ctx.dir = null;
+    if (shotO.at) {                                                          // a point in the world, seen from the shoulders
+      const dx = shotO.at.x - group.position.x, dz = shotO.at.z - group.position.z;
+      dirBuf.yaw = angDiff(group.rotation.y, Math.atan2(dx, dz)); dirBuf.pitch = Math.atan2(shotO.at.y - group.position.y - p.shY, Math.hypot(dx, dz)); ctx.dir = dirBuf;
+    }
+    begin(Q, ctx.legs);
+    shot.fn(rig, shotT, ctx);
+    blend(P, rl, rr, Q, rig.reachL, rig.reachR, e, ctx.legs);
+    rig.reachL.copy(rl); rig.reachR.copy(rr);
+    rig.load.multiplyScalar(e);
+    feelGoal += (rig.feel - feelGoal) * (rig.feel ? e : 0);
+  }
+  /** Tools grow into the hand and out of it with their action. */
+  function props() {
+    for (const t of tools) t.show = 0;
+    for (const l of layers) {
+      if (l.o.prop === false) continue;
+      for (const [sd, kind, hex] of l.o.prop === 'goldWrench' ? GOLD_WRENCH : l.props) {
+        if (l.eff < 0.02) continue;
+        const t = tool(sd, kind, hex);
+        t.show += l.eff;
+        if (sd === 'W') { t.mesh.position.set(l.place.x, l.place.y, l.place.z); t.mesh.rotation.z = l.place.turn; }
+        if (kind === 'food') t.now = 1 - 0.1 * (Math.floor(l.T / 2.3 + 0.62) % 6);
+      }
+    }
+    for (const t of tools) { const k = ramp(t.show, 0.3, 0.62); t.mesh.visible = k > 0.02; if (t.mesh.visible) t.mesh.scale.setScalar(k * (t.now || 1)); }
+  }
+
   // ---- one frame
   function update(dt, speed01 = 0, mps) {
     if (!(dt > 0)) dt = 0;
     t += dt; if (t > 1e4) t -= 1e4;
+    if (ride) { mps = ride.move(dt); speed01 = 0; if (ride.over) ride = null; }              // getting in or out of a car: it moves us
     // how fast are we really going? Today's callers cap speed01 at 1: a group that visibly moves faster tells us so
-    let s = Number.isFinite(speed01) ? Math.max(0, Math.min(1.3, speed01)) : 0, want = s * ref;
-    const gx = group.position.x, gz = group.position.z;
-    if (Number.isFinite(mps)) want = Math.max(0, mps);
-    else if (s >= 0.98 && dt > 0 && px === px) { const m = Math.hypot(gx - px, gz - pz) / dt; if (m > want && m < want * 2.4) want = m; }
+    let s = Number.isFinite(speed01) ? Math.max(0, Math.min(1.3, speed01)) : 0, want01 = s * ref;
+    const gx = group.position.x, gz = group.position.z, yawNow = group.rotation.y;
+    if (Number.isFinite(mps)) want01 = Math.max(0, mps);
+    else if (s >= 0.98 && dt > 0 && px === px) { const m = Math.hypot(gx - px, gz - pz) / dt; if (m > want01 && m < want01 * 2.4) want01 = m; }
+    // sitting down and getting up: how far the root went meanwhile, along where we look
+    const ahead = px === px ? (gx - px) * Math.sin(yawNow) + (gz - pz) * Math.cos(yawNow) : 0;
+    if (Math.abs(ahead) > 0.6) away = 0;                                                     // put somewhere else
+    else if (sitOn && sit < 1) away = clamp(away - ahead, 0, 0.6);
+    else if (!sitOn && away > 0) { const go = Math.max(0, ahead) * (sit > 0 ? 1 : 0.5); away = Math.max(0, away - go); if (sit === 0) want01 *= 0.5; }
     px = gx; pz = gz;
     if (dt > 0) {
-      v += (want - v) * damp(16, dt);
-      if (v < 0.02 && want === 0) v = 0;
-      const y = group.rotation.y, r = yawWas === null ? 0 : clamp(angDiff(yawWas, y) / dt, -14, 14);
+      v += (want01 - v) * damp(16, dt);
+      if (v < 0.02 && want01 === 0) v = 0;
+      const y = yawNow, r = yawWas === null ? 0 : clamp(angDiff(yawWas, y) / dt, -14, 14);
       yawWas = y;
       yawRate += (r - yawRate) * damp(14, dt);
       spring(lean, clamp((v - vWas) / dt * 0.022, -0.3, 0.24), 150, 15, dt);      // leans into a start, back out of a stop
       spring(roll, clamp(-yawRate * v * 0.011, -0.2, 0.2), 120, 15, dt);
       vWas = v;
     }
-    const kA = damp(11, dt);
-    carry += ((carryOn ? 1 : 0) - carry) * damp(13, dt);
-    sit += ((sitOn ? 1 : 0) - sit) * damp(9, dt);
-    const g = ramp(v, 0.04, 0.4);
-    turn += (clamp((Math.abs(yawRate) - 0.7) / 2.5, 0, 1) * (1 - g) * (1 - sit) - turn) * damp(12, dt);
+    carry += ((carryOn ? 1 : 0) - carry) * damp(13, dt); if (!carryOn && carry < 0.001) carry = 0;
+    heavy += (heavyOn * (carryOn ? 1 : 0) - heavy) * damp(9, dt);
+    sit = sitOn ? Math.min(1, sit + dt / SIT.down) : Math.max(0, sit - dt / SIT.up);
+    if (sitOn && sit === 1) { away = 0; stood = false; } else if (!sitOn && sit > 0 && !stood) { stood = true; if (away < 0.1) away = SIT.stand; }
+    const seated = ramp(sit, 0.1, 0.5), g = ramp(v, 0.04, 0.4);
+    turn += (clamp((Math.abs(yawRate) - 0.7) / 2.5, 0, 1) * (1 - g) * (1 - seated) * (ride ? 0 : 1) - turn) * damp(12, dt);
     if (wG < 0.02 && g > 0 && turn < 0.05 && dt > 0) phase = duty(v);                       // set off with a step, not in the middle of one
-    wG += (g * (1 - sit) - wG) * damp(18, dt);
+    wG += (g * (1 - seated) - wG) * damp(18, dt);
     if (g === 0 && wG < 0.002) wG = 0;
-    if (wG > 0 || turn > 0.01) phase = (phase + dt / lerp(period(v, p.leg), 0.42, turn)) % 1;
+    if (wG > 0 || turn > 0.01) phase = (phase + dt / lerp(period(v, p.leg, stepScale(heavy, happy, angry)), 0.42, turn)) % 1;
 
     // which action is on (one at a time; the others fade)
     if (armProxy.rotation.x !== 0) { poke = clamp(armProxy.rotation.x / -1.15, 0, 1); armProxy.rotation.set(0, 0, 0); } else if (dt > 0) poke = 0;
-    const on = named ?? (sprayOn ? 'spray' : polishOn ? 'polish' : workOn ? 'wrench' : waveOn ? 'wave' : eatOn ? 'eat' : null);
-    let busy = 0;
-    for (let i = 0; i < NA; i++) {
-      const goal = ACT_LIST[i] === on ? 1 : 0;
-      if (goal && w[i] < 0.01) T[i] = 0;
-      w[i] += (goal - w[i]) * kA;
-      if (!goal && w[i] < 0.004) w[i] = 0;
-      if (w[i] > 0) T[i] += dt;
-      if (w[i] > busy) busy = w[i];
-    }
+    want(named ?? (sprayOn ? 'spray' : polishOn ? 'polish' : workOn ? 'wrench' : waveOn ? 'wave' : eatOn ? 'eat' : null), named ? namedO : NO);
+    let busy = stepLayers(dt);
     const pw = smooth(poke); if (pw > busy) busy = pw;
 
     // ---- the pose, layer by layer
     P.set(REST);
-    rig.reachL.clear(); rig.reachR.clear();
-    const still = 1 - Math.max(wG, sit), calm = still * (1 - busy) * (1 - turn);
+    rig.reachL.clear(); rig.reachR.clear(); rig.load.set(0, 0, 0); feelGoal = 0;
+    const still = (1 - wG) * (1 - seated), calm = still * (1 - busy) * (1 - turn);
     idle(dt, still, calm);
     const gw = Math.max(wG, turn);
-    if (gw > 0.001) gait(P, gw, phase, v, p.leg, turn, carry);
-    if (sit > 0.001) sitPose(rig, P, smooth(sit), t + seed * 9, (1 - carry) * (1 - busy));
+    if (gw > 0.001) gait(P, gw, phase, v, p.leg, turn, carry, heavy, happy, angry);
+    P[CH.rootZ] = away * (1 - ramp(sit, 0.6, 1));
+    if (sit > 0) sitPose(rig, sit, t + seed * 9, (1 - carry) * (1 - busy));
     if (carry > 0.001) { P[CH.spRx] -= 0.05 * carry * (1 - wG); P[CH.hipY] -= 0.012 * carry * still; P[CH.headRx] -= 0.03 * carry; }
-    const legs = still * (1 - turn), free = 1 - carry;
-    for (let i = 0; i < NA; i++) if (w[i] > 0) ACTS[ACT_LIST[i]](rig, P, smooth(w[i]), T[i], legs, free, sit > 0.5);
-    if (pw > 0.001) ACTS[pokeAct](rig, P, pw, t, legs, free, sit > 0.5);
-    if (shot) {
-      shotT += dt * shotRate;
-      if (shotT >= shot.dur) shot = null;
-      else { const e = envelope(shot, shotT); sample(shot, shotT, P, e, 1 - carry * 0.85, legs); if (carry < 0.5) { rig.reachL.w *= 1 - e; rig.reachR.w *= 1 - e; } }
-    }
-    dress(dt, legs);
-    P[CH.spRx] += lean[0] * (1 - sit) * (1 - 0.6 * carry); P[CH.hipRx] += lean[0] * 0.4 * (1 - sit); P[CH.spRz] += roll[0]; P[CH.hipRz] += roll[0] * 0.5; P[CH.headRz] -= roll[0] * 0.8;
+    if (heavy > 0.001) { const k = heavy * still; P[CH.hipRx] -= 0.09 * k; P[CH.spRx] -= 0.09 * k; P[CH.hipZ] += 0.03 * k; P[CH.hipY] -= 0.022 * k; P[CH.headRx] += 0.1 * k; P[CH.fLx] += 0.03 * k; P[CH.fRx] += 0.03 * k; }
+    ctx.legs = still * (1 - turn); ctx.free = 1 - carry; ctx.sit = sit > 0.5; ctx.carry = carry;
+    actions();
+    for (const l of layers) feelGoal += l.feel * l.eff;
+    if (pw > 0.001) { Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.pose = Q; ctx.h = null; ctx.o = NO; begin(Q, ctx.legs); ACTS[pokeAct](rig, t, ctx); blend(P, rl, rr, Q, rig.reachL, rig.reachR, pw, ctx.legs); rig.reachL.copy(rl); rig.reachR.copy(rr); }
+    if (shot) oneShot(dt);
+    dress(dt, ctx.legs);
+    P[CH.spRx] += lean[0] * (1 - seated) * (1 - 0.6 * carry); P[CH.hipRx] += lean[0] * 0.4 * (1 - seated); P[CH.spRz] += roll[0]; P[CH.hipRz] += roll[0] * 0.5; P[CH.headRz] -= roll[0] * 0.8;
     P[CH.spRx] += Math.sin(t * 2.1 + seed * 6) * 0.012 * (1 - wG);                 // breathing
     if (angry > 0.01) { P[CH.headRx] += 0.09 * angry; P[CH.spRx] += 0.05 * angry * still; }
     if (happy > 0.01) P[CH.headRx] -= 0.06 * happy;
 
-    // the stack rides on the body: a little bounce and sway, hands always under it
+    // the stack rides on the body: a little bounce and sway, hands always under it; one-shots take it along
+    if (dt > 0) { _w.copy(rig.load).sub(load); const far = _w.length(), most = 6 * dt; load.addScaledVector(_w, far > most ? most / far : 1); }
     if (carry > 0.001) {
       const by = P[CH.hipY] * 0.75 * wG;
-      carryAnchor.position.set(P[CH.hipX] * 0.6 * carry, ANCHOR_Y + (by + P[CH.hop]) * carry, ANCHOR_Z);
+      carryAnchor.position.set(P[CH.hipX] * 0.6 * carry + load.x, ANCHOR_Y + (by + P[CH.hop]) * carry + load.y, ANCHOR_Z + load.z);
       carryAnchor.rotation.set(0, 0, clamp(P[CH.hipRz] * 0.35, -0.03, 0.03) * carry);
-      const one = Math.max(busy, 0);
-      carryHands(rig, carry, carry * (1 - smooth(one)), carryAnchor.position.y, ANCHOR_Z, one);
-      rig.reachL.p.x += carryAnchor.position.x; if (one < 0.5) rig.reachR.p.x += carryAnchor.position.x;
-    } else if (carryAnchor.position.y !== ANCHOR_Y) { carryAnchor.position.set(0, ANCHOR_Y, ANCHOR_Z); carryAnchor.rotation.set(0, 0, 0); }
+      const holds = shot && shot.fn && (shot.release || shot.one === false) ? ramp(shotT, 0, 0.08) * (1 - ramp(shotT, shot.dur - 0.12, shot.dur)) : 0;      // the shot's own hands are on the stack
+      const one = Math.max(busy, shot && shot.fn && !shot.release ? smooth(ramp(shotT, 0, 0.1) * (1 - ramp(shotT, shot.dur - 0.15, shot.dur))) : 0);
+      carryHands(rig, carry * (1 - holds), carry * (1 - smooth(one)) * (1 - holds), carryAnchor.position.y, carryAnchor.position.z, one);
+      if (holds < 0.5) { rig.reachL.p.x += carryAnchor.position.x; if (one < 0.5) rig.reachR.p.x += carryAnchor.position.x; }
+    } else if (carryAnchor.position.y !== ANCHOR_Y || carryAnchor.position.z !== ANCHOR_Z) { carryAnchor.position.set(0, ANCHOR_Y, ANCHOR_Z); carryAnchor.rotation.set(0, 0, 0); }
 
+    if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     gaze(dt);
-    rig.apply(P);
+    rig.apply(P, dt);
     face(dt);
     applySuit();
-    // tools
-    for (let i = 0; i < NA; i++) {
-      const kind = PROP[ACT_LIST[i]];
-      if (!kind) continue;
-      const show = w[i] > 0.35 && (namedProp || named !== ACT_LIST[i]);
-      if (show || tools[kind]) { const o = tool(kind); o.visible = show; if (show && kind === 'food') o.scale.setScalar(1 - 0.1 * (Math.floor(T[i] / 2.3 + 0.62) % 6)); }
-    }
+    if (layers.length || tools.length) props();
   }
 
   /** Standing about: weight from one leg to the other, small head moves, now and then a fidget. Never in step with others. */
@@ -251,6 +352,11 @@ export function createCharacter(look = {}, opts = {}) {
       fidT += dt;
       if (fidT >= fid.dur || calm < 0.3) { fid = null; fidNext = 3 + Math.random() * 8; }
       else sample(fid, fidT, P, envelope(fid, fidT) * calm, 1 - carry, 1);
+    }
+    if (happy > 0.05 && calm > 0) {                                          // light on the feet: a bounce that comes and goes, chest up
+      const k = happy * calm * (1 - carry), on = clamp(Math.sin(t * 0.9 + seed * 6) + 0.6, 0, 1) * k, b = Math.abs(Math.sin(t * 4.6)), s = Math.sin(t * 2.3);
+      P[CH.hipY] += (0.022 * b - 0.014) * on; P[CH.fLpitch] += 0.24 * b * on; P[CH.fRpitch] += 0.24 * b * on; P[CH.hipX] += 0.012 * s * on; P[CH.spRz] += 0.05 * s * on; P[CH.headRz] += 0.08 * s * on;
+      P[CH.spRx] -= 0.06 * k; P[CH.aLout] += (0.1 + 0.08 * b * on) * k; P[CH.aRout] += (0.1 + 0.08 * b * on) * k; P[CH.aLbend] += 0.3 * k; P[CH.aRbend] += 0.3 * k;
     }
     if (angry > 0.05 && calm > 0) {
       akimbo(rig, angry * calm * (1 - carry));
@@ -294,23 +400,32 @@ export function createCharacter(look = {}, opts = {}) {
     if (open !== eyeShown) { eyeShown = open; bones.eyes.scale.y = open; }
     const k = damp(7, dt);
     happy += ((mood === 'happy' ? 1 : 0) - happy) * k; angry += ((mood === 'angry' ? 1 : 0) - angry) * k;
-    const m = happy - angry;
+    feel += (feelGoal - feel) * damp(10, dt);                                // what the action itself puts on the face
+    const m = clamp(happy - angry + feel, -1, 1), up = Math.max(0, m), dn = Math.max(0, -m);
     if (Math.abs(m - moodShown) > 0.002) {
       moodShown = m;
-      for (const [b, sg] of [[bones.browL, 1], [bones.browR, -1]]) { b.rotation.z = sg * angry * 0.42; b.position.y = browY + 0.012 * happy - 0.012 * angry; }
-      const c = 1 + 0.35 * happy - 1.9 * angry;                              // smile 1 .. frown -0.9 (turned over, never inside out)
-      bones.mouth.rotation.z = c < 0 ? Math.PI : 0; bones.mouth.scale.set(1 + 0.25 * happy, Math.max(0.12, Math.abs(c)), 1);
+      for (const [b, sg] of [[bones.browL, 1], [bones.browR, -1]]) { b.rotation.z = sg * dn * 0.42; b.position.y = browY + 0.012 * up - 0.012 * dn; }
+      const c = 1 + 0.35 * up - 1.9 * dn;                              // smile 1 .. frown -0.9 (turned over, never inside out)
+      bones.mouth.rotation.z = c < 0 ? Math.PI : 0; bones.mouth.scale.set(1 + 0.25 * up, Math.max(0.12, Math.abs(c)), 1);
     }
   }
   const browY = bones.browL.position.y;
   for (const n of ['eyes', 'browL', 'browR', 'mouth']) bones[n].updateMatrix();
 
-  function setNamed(name, o) { named = name && ACTS[name] ? name : null; namedProp = o?.prop !== false; }
-  function play(name, o = {}) {
-    const c = ONE_SHOTS[name] || FIDGETS[name];
+  function setNamed(name, o) { named = name && ACTS[name] ? name : null; namedO = o || NO; }
+  function play(name, o) {
+    const c = name ? SHOTS[name] : null;
+    if (shot) rig.bridge(0.2);                                               // cut off half-way: no jump
+    shot = c; shotT = 0;
     if (!c) return 0;
-    shot = c; shotT = 0; shotRate = o.speed || 1; fid = null;
+    shotO = o || NO; shotRate = shotO.speed || 1; fid = null;
     return c.dur / shotRate;
+  }
+  /** Get into (out = false) or out of a car; from now on update() moves the group, see boarding.js. */
+  function board(car, out, o) {
+    rig.bridge(0.16); shot = null;
+    ride = boarding(api, car, p, out, o || NO, l.role === 'player');
+    return ride.total;
   }
   function setSuit(onOff, suitLook, animate = true) {
     if (onOff && suitLook) ensureSuit(suitLook);
@@ -319,26 +434,48 @@ export function createCharacter(look = {}, opts = {}) {
     if (!animate) { suitK = cap = suitGoal; applySuit(); }
   }
 
-  update(0, 0);
-  return {
+  const api = {
     group, carryAnchor, update, sprayTip, polishTip, look: l, sockets, bones,
-    setCarrying(o) { carryOn = !!o; }, setSitting(o) { sitOn = !!o; }, setWorking(o) { workOn = !!o; },
+    /** opts.heavy 0..1: how much the load weighs (leaning back, short steps). */
+    setCarrying(o, opts) { carryOn = !!o; heavyOn = clamp(opts?.heavy || 0, 0, 1); },
+    /** Down onto a seat 0.44 m high / up again, 0.6 s / 0.55 s; opts.now: at once. The group stands 0.45 m in front of the seat and is moved
+     *  back onto it meanwhile, and forward again while getting up; the feet stay where they are. */
+    setSitting(o, opts) { sitOn = !!o; if (opts?.now) { sit = sitOn ? 1 : 0; away = 0; } },
+    setWorking(o) { workOn = !!o; },
     setSpraying(o) { sprayOn = !!o; }, setPolishing(o) { polishOn = !!o; }, setWaving(o) { waveOn = !!o; }, setEating(o) { eatOn = !!o; },
     cheer() { play('cheer'); },
     /** Colour of the paint in the gun's cup (hex number). */
-    setSprayColor(hex) { sprayHex = hex; if (tools.gun) tools.gun.geometry = toolGeometry('gun', hex); },
+    setSprayColor(hex) { sprayHex = hex; for (const q of tools) if (q.kind === 'gun') q.mesh.geometry = toolGeometry('gun', hex); },
+    /** Every wrench in this hand is a golden one (an honour of the streak). */
+    setGolden(on) { golden = on ? 1 : 0; for (const q of tools) if (q.kind === 'wrench') q.mesh.geometry = toolGeometry('wrench', hexOf('wrench', q.hex)); },
     /** Put the paint suit (look `suitLook`) on / take it off; animate false = at once (e.g. while hidden in a car). */
     setSuit,
-    /** One looping action by name (ACTIVITIES) or null; opts.prop = false: without its tool in the hand. */
+    /** One looping action by name (ACTIVITIES) or null. opts.height: where the hands work (m above the floor, may change
+     *  while it runs); opts.prop = false: without its tool in the hand. All names and timings: moves.js. */
     setActivity: setNamed,
-    /** One-shot by name (ONE_SHOTS); opts.speed. Returns its length in seconds. */
+    /** One-shot by name (ONE_SHOTS), null = stop the running one. opts.speed, .height, .at, .yaw, .side ... Returns its length in seconds. */
     play,
+    /** Walk up to the car's door, open it, sit down inside (then hidden) / come out again and shut it. opts: side 'L' | 'R', time, onDone. Returns the seconds it takes. */
+    enterCar(car, o) { return board(car, false, o); },
+    exitCar(car, o) { return board(car, true, o); },
+    /** Break off getting in or out: stands where it is, full size. */
+    leaveCar() { if (ride) { ride.cancel(); ride = null; rig.bridge(0.2); } },
+    /** World position where the tool in the hand works or ends (sparks, drops, the fishing line). */
+    workPoint(out = new THREE.Vector3()) {
+      group.updateWorldMatrix(true, true);
+      const top = layers[layers.length - 1], q = top && top.props[0], tip = q && TIPS[q[1]];
+      return tip && top.o.prop !== false && !['drain', 'engine', 'wrench', 'pour'].includes(top.name) ? out.set(...tip).applyMatrix4(sockets.handR.matrixWorld) : root.localToWorld(out.copy(rig.tip));
+    },
     /** Look at a world point (kept until null). */
     lookAt(p3) { lookOn = !!p3; if (p3) lookAtP.copy(p3); fid = null; if (fidNext < 3) fidNext = 3; },
     setMood(m) { mood = m || 'neutral'; },
     get spraying() { return sprayOn; }, get polishing() { return polishOn; },
     /** Fully in the suit (dressing done). */ get suited() { return suitK >= 1; },
+    /** Getting into or out of a car right now. */ get boarding() { return !!ride; },
+    /** A one-shot is running. */ get playing() { return !!shot; },
   };
+  update(0, 0);
+  return api;
 }
 createCharacter.ACTIVITIES = ACTIVITIES;
 createCharacter.ONE_SHOTS = ONE_SHOT_NAMES;
