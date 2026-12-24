@@ -20,9 +20,9 @@ export function piece(geo, mat = softMat, { cast = false, receive = false, order
 }
 
 /** Clear roof and wall glass. Built with a Sculpt too: its vertex colours are ignored. */
-export const clearMat = new THREE.MeshLambertMaterial({ color: 0xd6f1f8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+export const clearMat = new THREE.MeshLambertMaterial({ color: 0xd6f1f8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });   // one pass: glass is flat, and two would cost a second draw call
 /** Water and foam in the air: colour and opacity per vertex, so a jet fades out instead of ending in an edge. */
-export const jetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+export const jetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 
 /** Lamps that switch: one shared material per state. */
 export const LAMP = {
