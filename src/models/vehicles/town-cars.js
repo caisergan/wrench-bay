@@ -41,11 +41,11 @@ export const taxi = drives(sedan, {
 });
 
 export const police = drives(patrol, {
-  id: 'police', palette: patrol.palette({ color: patrol.color }),
+  id: 'police', mixes: [[], ['barA'], ['barB']], palette: patrol.palette({ color: patrol.color }),
   lit: { barA: (k) => F.beaconLit(k, patrol.beacon, 1), barB: (k) => F.beaconLit(k, patrol.beacon, -1) },
   extra(rig) {
     let on = true, t = 0;
-    const show = (a, b) => { rig.lamp('barA', a); rig.lamp('barB', b); };
+    const show = (a, b) => { rig.lamps({ barA: a, barB: b }); };
     return { setSiren(v) { on = !!v; t = 0; if (!on) show(false, false); }, update(dt) { if (!on) return; t += dt; const p = t % 0.8 < 0.4; show(p, !p); } };
   },
 });

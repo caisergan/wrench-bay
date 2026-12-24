@@ -147,7 +147,8 @@ const G = {
     reverse: (k) => k.mirror(() => k.box(0.1, 0.07, 0.02, 0xffffff, 0.56, 0.72, -2.125)),
     lamp: (k) => k.lathe([[0.078, 0.04], [0.076, 0.12], [0.045, 0.165], [0, 0.175]], 0xffc247, 0, 1.925, 1.45, 'y', 8),
   },
-  extra(rig) { let t = 0; return { update(dt) { t += dt; rig.lamp('lamp', t % 0.7 < 0.35); } }; },
+  mixes: [[], ['lamp']],
+  extra(rig) { let t = 0; return { update(dt) { t += dt; rig.lamps({ lamp: t % 0.7 < 0.35 }); } }; },
   details(k, shape, on) {
     const S = 0x59636c, D2 = COL.trim;
     k.mirror(() => {

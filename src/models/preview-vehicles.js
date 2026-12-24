@@ -1,12 +1,11 @@
 // Vehicles preview (vehicles role). ?view=sheet&ids=tow-1,tow-2 : one row per vehicle, a column per camera (cams=front,rear,side,top,game,close)
-//   old=1 puts the old model below each; car=sedan hangs a car on the truck; run=<js with v> sets a state; sedan, camper ... = a customer's car
+//   The old models: the same page of an old checkout, or lab.html?ab=1. car=sedan hangs a car on the truck; run=<js with v> sets a state; sedan, camper ... = a customer's car
 //   In the console: __look([[camera xyz], [target xyz], fov], ...) draws close-ups of the first vehicle. ?focus=tow|towed|traffic|doors|ferry  (row views; cx cz h d az override the camera)
 // ?view=game&scene=tow|traffic|ferry : real game camera (offset 0,29,17.3, fov 44, portrait). &noenv skips buildEnvironment.
 import * as THREE from 'three';
 import { TRAFFIC_TYPES, TOWN, RESCUE } from '../config.js';
 import * as C from './cars.js';
 import { createTowTruck, createTrafficVehicle, createFerry, TOW_BOOM, FERRY_DOCK } from './vehicles.js';
-import * as OLD from './vehicles/legacy.js';
 
 const q = new URLSearchParams(location.search);
 const view = q.get('view') || 'row';
@@ -83,17 +82,18 @@ const lookAt = (cx, cz, h, d, az = 0, ty = 0.6) => {
 };
 
 if (view === 'sheet') {
-  const make = (id, V = null) => {
-    if (id.startsWith('tow-')) return (V?.createTowTruck ?? createTowTruck)(+id.slice(4));
-    if (id === 'ferry') return (V?.createFerry ?? createFerry)();
-    if (TRAFFIC_TYPES[id]) return (V?.createTrafficVehicle ?? createTrafficVehicle)(id);
+  const make = (id) => {
+    if (id.startsWith('tow-')) return createTowTruck(+id.slice(4));
+    if (id === 'ferry') return createFerry();
+    if (TRAFFIC_TYPES[id]) return createTrafficVehicle(id);
     return C.createCar(C.SERVICE_IDS.includes(id) ? { service: id } : { type: id, color: q.get('color') ? parseInt(q.get('color'), 16) : 0x5aa9e6 });
   };
   scene.background = new THREE.Color(0xd9dad6); scene.fog = null;
   plane(-60, 60, -60, 60, 0xd9dad6);
   sun.position.set(-8, 18, 10); sun.target.position.set(0, 0, 0);
-  const rows = (q.get('ids') || 'tow-1,tow-2').split(',').flatMap((id) => (q.has('old') ? [[id, null], [id, OLD]] : [[id, null]])).map(([id, V]) => {
-    const v = make(id, V), g = new THREE.Group();
+  const rows = (q.get('ids') || 'tow-1,tow-2').split(',')
+    .map((id) => {
+    const v = make(id), g = new THREE.Group();
     g.add(v.group); g.visible = false; scene.add(g);
     if (q.get('car')) {
       const c = C.createCar({ type: q.get('car'), color: 0x5aa9e6 });
@@ -103,7 +103,7 @@ if (view === 'sheet') {
     }
     if (q.get('run')) new Function('v', 'THREE', q.get('run'))(v, THREE);
     for (let i = 0; i < 60; i++) v.update(1 / 60, 0);
-    return { id: id + (V ? ' (old)' : ''), v, g };
+    return { id, v, g };
   });
   const cams = (q.get('cams') || 'front,rear,game').split(','), k = +(q.get('k') || 1), len = +(q.get('len') || 3.6);
   const VIEWS = { front: [[4.6, 3.9, 5.8], 24], rear: [[-4.5, 4.2, -5.4], 24], side: [[9, 1.6, 0], 24], right: [[-9, 1.6, 0], 24], nose: [[0, 2, 9], 22], back: [[0, 2.4, -9], 22], top: [[0, 12, 0.01], 19] };

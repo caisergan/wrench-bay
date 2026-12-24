@@ -4,6 +4,7 @@
 //   lit: { name: (k, on, shape) }   lamps while they shine. They are index lists of the body, so a lit lamp costs no draw call
 //   poses: { name: (k) }     parts of the body that are only there now and then; switched with lamp() like the lamps
 //   wheels             [{ x, z, r, w, rim, hub, front }] when it has more or other wheels than a car
+//   mixes: [[name, ...]]    which lamps and poses occur together, besides brake and reversing lamps
 //   driver, inside, door            as for cars; without `door` nothing opens
 // A vehicle is 1 draw call for the body plus 1 per wheel; an open door is one more while it is open.
 import * as THREE from 'three';
@@ -33,7 +34,7 @@ export function vehicleKit(spec) {
   if (spec.inside && spec.door) tagged('bust', () => { for (const x of bust(spec).tris) k.tris.push(x); });
   for (const n in spec.poses) tagged(n, () => spec.poses[n](k));
   for (const n in spec.lit) { const from = k.tris.length; tagged(n, () => spec.lit[n](k, on, shape)); for (let i = from; i < k.tris.length; i++) k.tris[i].surf = 'glow'; }
-  t = { spec, shape, skin: k.finish().setShadow(shape.shadowKit()) };
+  t = { spec, shape, skin: k.finish().setShadow(shape.shadowKit()), names: [...Object.keys(spec.poses ?? {}), ...Object.keys(spec.lit ?? {})] };
   built.set(spec.id, t);
   return t;
 }
@@ -63,14 +64,14 @@ export function createRig(spec, { pal = {} } = {}) {
     const pivot = new THREE.Group(); pivot.position.set(q * s.door.hinge[0], 0, s.door.hinge[1]); chassis.add(pivot);
     doors[n] = { pivot, q, open: 0, goal: 0, moving: false, mesh: null };
   }
-  const lit = {};
+  const lit = {}, running = { brake: false, reverse: false };
   let driver = !!s.alwaysDriven;
   function compose() {
     const parts = ['body', 'hood'], ajar = doors.doorL?.moving || doors.doorR?.moving;
     for (const n of ['doorL', 'doorR']) if (!doors[n]?.moving) parts.push(n);
     if (ajar) parts.push('cabin', doors.doorL.moving ? 'frameL' : 'trimL', doors.doorR.moving ? 'frameR' : 'trimR');
     if (driver) parts.push(ajar ? 'bust' : 'driver');
-    for (const n in lit) if (lit[n]) parts.push(n);
+    for (const n of T.names) if (lit[n]) parts.push(n);
     body.geometry = T.skin.geometry(colours, parts);
     for (const n in doors) {
       const d = doors[n];
@@ -78,8 +79,8 @@ export function createRig(spec, { pal = {} } = {}) {
       if (d.mesh) { d.mesh.visible = d.moving; if (d.moving) d.mesh.geometry = T.skin.geometry(colours, [n, n + 'X']); }
     }
   }
-  /** Switch a group of spec.lit or spec.poses. */
-  function lamp(name, on) { on = !!on; if ((lit[name] ?? false) !== on) { lit[name] = on; compose(); } }
+  /** Switch groups of spec.lit or spec.poses, all in one go: { name: on, ... }. */
+  function lamps(o) { let changed = false; for (const n in o) { const on = !!o[n]; if ((lit[n] ?? false) !== on) { lit[n] = on; changed = true; } } if (changed) compose(); }
 
   function setDoor(side, open = true) { const d = doors[side === 'R' ? 'doorR' : 'doorL']; if (d) d.goal = open ? 1 : 0; }
   function doorSpot(side = 'L', out = new THREE.Vector3()) {
@@ -99,7 +100,7 @@ export function createRig(spec, { pal = {} } = {}) {
   const rollY = ((s.sill ?? 0.25) + 2 * s.r) / 2, base = s.ax - s.axR;
   let t = Math.random() * 10, still = IDLE, load = 0, vLoad = 0;
   const rig = {
-    group, chassis, body, wheels, motion: M, lamp, setDoor, doorSpot, seatSpot, setDriver, add, compose,
+    group, chassis, body, wheels, motion: M, lamps, setDoor, doorSpot, seatSpot, setDriver, add, compose,
     get driven() { return driver; },
     engine: null,         // true / false: the engine runs or not; null: worked out from the driving
     loadGoal: 0,          // metres the rear axle's springs are pressed down (tow truck)
@@ -131,10 +132,16 @@ export function createRig(spec, { pal = {} } = {}) {
         if (moving !== d.moving) { d.moving = moving; changed = true; }
       }
       if (changed) compose();
-      if (s.lit?.brake) lamp('brake', M.brake);
-      if (s.lit?.reverse) lamp('reverse', M.reverse);
+      running.brake = M.brake; running.reverse = M.reverse;
+      if (s.lit) lamps(running);
     },
   };
+  if (!T.warm) {      // the index lists for every mix of lamps are made once, so nothing has to be built while driving
+    T.warm = true;
+    const has = new Set(T.names), ends = [[], ['brake'], ['reverse'], ['brake', 'reverse']].filter((l) => l.every((n) => has.has(n)));
+    const drivers = s.alwaysDriven ? [['driver']] : s.driver ? [[], ['driver']] : [[]];
+    for (const d of drivers) for (const m of s.mixes ?? [[]]) for (const e of ends) T.skin.geometry(colours, ['body', 'hood', 'doorL', 'doorR', ...d, ...T.names.filter((n) => m.includes(n) || e.includes(n))]);
+  }
   compose();
   return rig;
 }

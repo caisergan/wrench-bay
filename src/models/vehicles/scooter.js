@@ -77,6 +77,7 @@ export const scooter = {
     const t = i / (LEGS - 1), at = (a, b) => a.map((v, j) => v + (b[j] - v) * t);
     if (sx < 0) leg(k, 0, HIP, at(RIDE[0], [0.18, 0.5, 0.0]), at(RIDE[1], [0.235, 0.085, -0.06]));
   })])),
+  mixes: Array.from({ length: LEGS }, (_, i) => ['leg' + i]),
   lit: { brake: (k) => k.box(0.12, 0.085, 0.045, 0xff4a3d, 0, 0.53, -0.8) },
   extra(rig) {
     const lean = rig.group.clone(false);
@@ -86,7 +87,7 @@ export const scooter = {
       slow = Math.abs(v) < 0.4 ? slow + dt : 0;
       k = Math.max(0, Math.min(LEGS - 1, k + (slow > 0.1 ? 1 : -1) * dt * 55));
       const i = Math.round(k);
-      if (i !== shown) { rig.lamp('leg' + i, true); if (shown >= 0) rig.lamp('leg' + shown, false); shown = i; }
+      if (i !== shown) { rig.lamps({ ['leg' + shown]: false, ['leg' + i]: true }); shown = i; }
       const M = rig.motion, goal = Math.max(-0.22, Math.min(0.22, Math.atan(M.rate * M.v / 9.8) * 0.8));      // as far as the bend asks for
       tilt += (goal - tilt) * (1 - Math.exp(-dt * 7));
       lean.rotation.z = -tilt;

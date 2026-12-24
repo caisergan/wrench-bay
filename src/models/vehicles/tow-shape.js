@@ -116,6 +116,7 @@ export function truckSpec(level) {
       if (hv) k.mirror((sx) => { if (sx > 0 || top) k.box(0.09, 0.8, 0.09, 0, 0.665, S.belt + 0.42, S.gap - 0.05); });
     },
     // ---- lamps while they shine
+    mixes: [[], ['work', 'barA'], ['work', 'barB']],
     lit: {
       brake(k, on) {
         k.mirror(() => {

@@ -121,10 +121,9 @@ export function createTowTruck(level = 1) {
   setBoom(0);
 
   let beacon = false, bt = 0, load = null;
-  function bars(a, b) { rig.lamp('barA', a); rig.lamp('barB', b); }
+  function bars(a, b) { rig.lamps({ barA: a, barB: b, work: beacon }); }
   function setBeacon(on) {
     beacon = !!on; bt = 0;
-    rig.lamp('work', beacon);
     spinner.geometry = beaconSkin().geometry({}, beacon ? ['body', 'lamp'] : ['body']);
     bars(beacon, false);
   }
