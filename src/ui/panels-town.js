@@ -12,6 +12,8 @@ import { toast } from './toast.js';
 import { makeModal } from './modal.js';
 import { T } from './townstate.js';
 import { flags, refreshInput } from './uistate.js';
+import { keyHtml } from './kit.js';
+import { pic } from './pics/index.js';
 
 const { state } = S;
 const PLACE_ICON = {
@@ -19,6 +21,8 @@ const PLACE_ICON = {
   diner: 'diner', showroom: 'showroom', gas: 'pump', quickfit: 'quickfit', ferry: 'ferry', depot: 'depot', academy: 'academy',
 };
 const ico = (id) => ICON[PLACE_ICON[id]] || ICON.mapPin;
+/** A picture of the building once there is one (pics/, id b-<place>), its icon until then. */
+const placePic = (id) => pic('b-' + id) || ico(id);
 const mid = (r) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 });
 const money = (n) => '$' + fmt(n);
 
@@ -140,8 +144,11 @@ export function buildTownPanels(hud) {
   ['fame:changed', 'wrench:found', 'project:changed'].forEach((e) => events.on(e, () => { if (fame.isOpen) renderFame(); }));
 
   // ================= TOWN MAP =================
-  const map = makeModal({ title: 'Harbor Town', icon: ICON.map, cls: 'mapp' });
+  // The map that lies folded in the box: printed paper with creases, the plots inked by state, a pin on every place.
+  const map = makeModal({ title: 'Harbor Town', icon: ICON.map, cls: 'mapp', tone: 'shell', sub: ' ' });
+  const mapSub = map.el.querySelector('.kit-head small');
   const B = C.TOWN.bounds, MW = B.maxX - B.minX, MH = B.maxZ - B.minZ;
+  const TALL = 1.26;           // like every tourist map not quite to scale: a little taller, so the pins have room
   const sx = (x) => +(x - B.minX).toFixed(2), sz = (z) => +(z - B.minZ).toFixed(2);
   const pctX = (x) => ((x - B.minX) / MW * 100).toFixed(2) + '%', pctZ = (z) => ((z - B.minZ) / MH * 100).toFixed(2) + '%';
   const rect = (r, cls, extra = '') => `<rect class="${cls}" x="${sx(r.minX)}" y="${sz(r.minZ)}" width="${+(r.maxX - r.minX).toFixed(2)}" height="${+(r.maxZ - r.minZ).toFixed(2)}" ${extra}/>`;
@@ -151,39 +158,34 @@ export function buildTownPanels(hud) {
     return `<polygon class="mp-arrow" points="${pts}"/>`;
   };
   function baseSvg() {
-    const R = C.TOWN.roads;
+    const R = C.TOWN.roads, G = C.TOWN.garden;
     let s = `<svg class="mp-svg" viewBox="0 0 ${MW} ${+MH.toFixed(2)}" preserveAspectRatio="none" aria-hidden="true">`;
-    s += `<defs><pattern id="mp-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="rgba(47,72,88,.55)"/><rect width="1.3" height="3" fill="rgba(47,72,88,.8)"/></pattern></defs>`;
+    s += '<defs><pattern id="mp-hatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".9" height="2.4" fill="rgba(31,51,64,.2)"/></pattern></defs>';
     s += `<rect class="mp-land" width="${MW}" height="${MH}"/>`;
-    for (const w of C.TOWN.water) s += rect(w, 'mp-water');
-    s += rect(C.TOWN.ferryPlaza, 'mp-plaza');
-    s += rect(C.TOWN.homeBlock, 'mp-block');
-    for (const f of C.TOWN.fillers) s += rect(f, 'mp-filler');
-    s += rect(C.TOWN.garden, 'mp-garden');
+    s += rect(C.TOWN.homeBlock, 'mp-block', 'rx="1"');
+    for (const f of C.TOWN.fillers) s += rect(f, 'mp-filler', 'rx=".6"');
+    s += rect(G, 'mp-garden', 'rx="1"');
+    for (const [x, z] of [[.14, .8], [.32, .9], [.86, .62], [.9, .88]]) s += `<circle class="mp-tree" cx="${sx(G.minX + (G.maxX - G.minX) * x)}" cy="${sz(G.minZ + (G.maxZ - G.minZ) * z)}" r=".95"/>`;
     for (const k in C.TOWN.alleys) s += rect(C.TOWN.alleys[k], 'mp-alley');
-    for (const k in R) {
-      const r = R[k];
-      if (r.axis === 'x') s += rect({ minX: B.minX, maxX: B.maxX, minZ: r.z - r.halfWidth, maxZ: r.z + r.halfWidth }, 'mp-road');
-      else s += rect({ minX: r.x - r.halfWidth, maxX: r.x + r.halfWidth, minZ: r.from, maxZ: r.to }, 'mp-road');
-    }
+    // roads in two passes, their edge line first, so nothing crosses a junction
+    const road = (r, e) => (r.axis === 'x' ? { minX: B.minX, maxX: B.maxX, minZ: r.z - r.halfWidth - e, maxZ: r.z + r.halfWidth + e } : { minX: r.x - r.halfWidth - e, maxX: r.x + r.halfWidth + e, minZ: r.from, maxZ: r.to });
+    for (const [cls, e] of [['mp-kerb', .55], ['mp-road', 0]]) for (const k in R) s += rect(road(R[k], e), cls);
     for (let x = -52; x <= 56; x += 21) { s += tri(x, R.harbor.z, 1, 'x'); s += tri(x + 8, R.main.z, -1, 'x'); }
     s += tri(R.west.x, -12, 1, 'z') + tri(R.west.x, 2, 1, 'z') + tri(R.east.x, -12, -1, 'z') + tri(R.east.x, 2, -1, 'z');
-    s += rect(C.LAYOUT.bounds, 'mp-lot');
-    for (const id of PLACE_IDS()) {
-      if (id === 'garage') continue;
-      const plot = (C.PROPERTIES[id] || C.SERVICES[id]).plot;
-      s += `<rect class="mp-plot" data-p="${id}" x="${sx(plot.minX)}" y="${sz(plot.minZ)}" width="${+(plot.maxX - plot.minX).toFixed(2)}" height="${+(plot.maxZ - plot.minZ).toFixed(2)}" rx="0.8"/>`;
+    for (const w of C.TOWN.water) {
+      s += rect(w, 'mp-water');
+      for (let i = 0; i < 9; i++) { const X = sx(w.minX) + 5 + i * 12.4, Z = sz(w.minZ) + (i % 2 ? 1.7 : 4.9); s += `<path class="mp-wave" d="M${X} ${Z}q1-1 2 0t2 0"/>`; }
     }
+    s += rect(C.TOWN.ferryPlaza, 'mp-plaza');
+    s += rect(C.LAYOUT.bounds, 'mp-lot', 'rx=".6"');
+    for (const id of PLACE_IDS()) if (id !== 'garage') s += rect((C.PROPERTIES[id] || C.SERVICES[id]).plot, 'mp-plot', `data-p="${id}" rx=".8"`);
     if (!T.districtOpen('main')) s += rect(C.DISTRICTS.main.noGo, 'mp-locked', 'fill="url(#mp-hatch)"');
-    s += `<text class="mp-t" x="${sx(-36)}" y="${sz(R.harbor.z) + 0.9}">HARBOR STREET</text>`;
-    s += `<text class="mp-t" x="${sx(30)}" y="${sz(R.main.z) + 0.9}">MAIN STREET</text>`;
-    s += `<text class="mp-t w" x="${sx(-24)}" y="${sz(20.8)}">THE HARBOR</text>`;
-    s += `<text class="mp-t g" x="${sx(0)}" y="${sz(-11.6)}">GARAGE</text>`;
-    s += '</svg>';
-    return s;
+    const name = (x, z, t, cls = '') => `<span class="mp-t ${cls}" style="left:${pctX(x)};top:${pctZ(z)}">${t}</span>`;
+    return s + '</svg>' + name(-24, R.harbor.z, 'HARBOR STREET') + name(40, R.main.z, 'MAIN STREET') + name(-36, 20.4, 'THE HARBOR', 'w')
+      + `<svg class="mp-rose" style="left:${pctX(33)};top:${pctZ(20.3)}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.600-8.400L1 12l8.400-2.600z" fill="#fffdf8"/><path d="M12 1l2.600 8.400L12 12zM23 12l-8.400 2.600L12 12zM12 23l-2.600-8.400L12 12zM1 12l8.400-2.600L12 12z" fill="#2f7b98"/></svg>`;
   }
 
-  let sel = null, guide = null, callSpot = null;
+  let sel = null, guide = null, callSpot = null, drawn = '';
   const youEl = html('<i class="mp-you" hidden></i>');
   function playerPos() {
     try { const p = window.__game && window.__game.player; const q = p && (p.pos || (p.group && p.group.position)); return q && Number.isFinite(q.x) ? q : null; } catch { return null; }
@@ -194,13 +196,14 @@ export function buildTownPanels(hud) {
     if (!q) return;
     youEl.style.left = pctX(Math.min(B.maxX, Math.max(B.minX, q.x))); youEl.style.top = pctZ(Math.min(B.maxZ, Math.max(B.minZ, q.z)));
   }
-  const BADGE = { owned: ICON.check, locked: ICON.lock, soon: ICON.clock };
+  const canPay = (p) => (p.s === 'sale' || p.up) && !!p.next && state.cash >= p.next.price;
   function statusChip(p) {
-    if (p.s === 'soon') return `<span class="chip soon">${ICON.clock}Soon</span>`;
-    if (p.soon) return '<span class="chip own">Yours, soon</span>';
-    if (p.s === 'owned') return p.up ? `<span class="chip up">${ICON.arrowUp}${money(p.next.price)}</span>` : p.max > 1 || p.id === 'garage' ? `<span class="chip own">${p.max > 1 ? `Lv ${p.level}/${p.max}` : 'Yours'}</span>` : '<span class="chip own">Yours</span>';
-    if (p.s === 'sale') return `<span class="chip sale">${ICON.cash}${money(p.next.price)}</span>`;
-    return `<span class="chip lock">${ICON.lock}${p.short || 'Locked'}</span>`;
+    const st = (k, t) => `<span class="mp-st" data-s="${k}">${t}</span>`;
+    if (p.s === 'soon') return st('soon', `${ICON.clock}Soon`);
+    if (p.soon) return st('own', 'Yours, soon');
+    if (p.s === 'owned') return p.up ? st(canPay(p) ? 'can' : 'sale', `${ICON.arrowUp}${money(p.next.price)}`) : st('own', p.max > 1 ? `Lv ${p.level}/${p.max}` : 'Yours');
+    if (p.s === 'sale') return st(canPay(p) ? 'can' : 'sale', `${ICON.cash}${money(p.next.price)}`);
+    return st('lock', `${ICON.lock}${p.short || 'Locked'}`);
   }
   function select(id, emit) {
     sel = id;
@@ -212,22 +215,26 @@ export function buildTownPanels(hud) {
     renderMap();
   }
   function renderMap() {
-    const infos = PLACE_IDS().map(placeInfo);
+    const infos = PLACE_IDS().map(placeInfo), tills = T.tills();
     const tp = T.townProgress();
+    const sub = `${tp.done}/${tp.total} levels owned · Fame ${T.fameLevel()}`;
+    if (mapSub.textContent !== sub) mapSub.textContent = sub;
+    // cash moves all the time: draw again only when something on the map is different (a row that is replaced under the
+    // finger would swallow the tap)
+    const key = JSON.stringify([infos.map((p) => [p.s, p.up, p.level, p.reason, canPay(p), (tills[p.id] || 0) >= 1]), sel, guide, callSpot]);
+    if (key === drawn && map.body.firstChild) return;
+    drawn = key;
     const frag = document.createDocumentFragment();
-    frag.appendChild(html(`<div class="mp-sum"><b>${tp.done}/${tp.total}</b><span>levels owned</span><i></i><b>${T.fameLevel()}</b><span>${ICON.star} fame</span></div>`));
-    const wrap = html(`<div class="mp-wrap" style="aspect-ratio:${MW} / ${MH.toFixed(2)}">${baseSvg()}</div>`);
+    const wrap = html(`<div class="mp-wrap" style="aspect-ratio:${MW} / ${(MH * TALL).toFixed(2)}"><div class="mp-sheet">${baseSvg()}<i class="mp-fold"></i></div></div>`);
     // plot colours by state
     wrap.querySelectorAll('.mp-plot').forEach((r) => { const p = infos.find((i) => i.id === r.dataset.p); r.dataset.s = p.s; if (p.id === sel) r.classList.add('sel'); });
-    // till coins
-    const tills = T.tills();
     for (const p of infos) {
-      const pin = html(`<button class="mp-pin pressable" data-ui data-s="${p.s}" data-id="${p.id}" aria-label="${p.name}">${ico(p.id)}${
-        p.s === 'owned' && !p.up ? `<s class="pb ok">${BADGE.owned}</s>` : p.s === 'locked' ? `<s class="pb lk">${BADGE.locked}</s>` : p.s === 'soon' ? `<s class="pb lk">${BADGE.soon}</s>` : p.up ? `<s class="pb up">${ICON.arrowUp}</s>` : '<s class="pb sl">$</s>'}</button>`);
+      const [k, mark] = p.s === 'locked' ? ['lk', ICON.lock] : p.s === 'soon' ? ['lk', ICON.clock] : p.up ? ['up', ICON.arrowUp] : p.s === 'owned' ? ['ok', ICON.check] : ['sl', '$'];
+      const pin = html(`<button class="mp-pin" data-ui data-s="${p.s}" data-id="${p.id}" aria-label="${p.name}"><span class="mp-d">${ico(p.id)}</span><s class="pb ${k}">${mark}</s></button>`);
       pin.style.left = pctX(p.c.x); pin.style.top = pctZ(p.c.z);
       if (p.id === sel) pin.classList.add('sel');
-      if (p.id === guide) pin.classList.add('guide');
-      if (!p.soon && (tills[p.id] || 0) >= 1) pin.classList.add('till');
+      if (p.id === guide) pin.append(html(`<s class="mp-flag">${ICON.flag}</s>`));
+      else if (!p.soon && (tills[p.id] || 0) >= 1) pin.append(html(`<s class="mp-till">${ICON.coins}</s>`));
       pin.addEventListener('click', () => select(p.id, true));
       wrap.appendChild(pin);
     }
@@ -238,19 +245,20 @@ export function buildTownPanels(hud) {
     wrap.appendChild(youEl);
     placeYou();
     frag.appendChild(wrap);
-    frag.appendChild(html(`<div class="mp-legend"><span><i class="lg own"></i>Yours</span><span><i class="lg sale"></i>For sale</span><span><i class="lg lock"></i>Locked</span>${infos.some((p) => p.s === 'soon') ? '<span><i class="lg soon"></i>Opening soon</span>' : ''}<span><i class="lg you"></i>You</span></div>`));
+    const leg = (k, t) => `<span><i class="lg ${k}"></i>${t}</span>`;
+    frag.appendChild(html(`<div class="mp-legend">${leg('own', 'Yours')}${leg('sale', 'For sale')}${leg('lock', 'Locked')}${infos.some((p) => p.s === 'soon') ? leg('soon', 'Soon') : ''}${leg('you', 'You')}</div>`));
     // selected place
     const cur = infos.find((p) => p.id === sel);
     if (cur) {
-      const card = html(`<div class="mp-card" data-s="${cur.s}"><span class="m-ico">${ico(cur.id)}</span>
-        <div class="m-mid"><div class="m-text">${cur.name}</div><div class="m-sub">${cur.blurb || ''}</div>
+      const card = html(`<div class="mp-card kit-card" data-s="${cur.s}"${canPay(cur) ? ' data-can' : ''}><span class="mp-pic kit-blister">${placePic(cur.id)}</span>
+        <div class="mp-mid"><div class="mp-name">${cur.name}</div><div class="mp-what">${cur.blurb || ''}</div>
           <div class="mp-why">${cur.s === 'locked' ? ICON.lock : cur.s === 'sale' ? ICON.tag : cur.soon ? ICON.clock : ICON.check}<span>${cur.s === 'owned' && cur.max > 1 ? `Level ${cur.level} of ${cur.max}. ` : ''}${cur.reason || 'Yours'}</span></div></div>
-        ${guide === cur.id ? `<button class="btn pressable mp-clear" data-ui>${ICON.flag}<b>Clear</b></button>` : ''}</div>`);
+        ${guide === cur.id ? keyHtml(`${ICON.flag}Clear`, { tone: 'paper', cls: 'mp-clear' }) : ''}</div>`);
       const clr = card.querySelector('.mp-clear');
       if (clr) clr.addEventListener('click', () => { guide = null; events.emit('ui:mapTarget', { id: null }); renderMap(); });
       frag.appendChild(card);
     } else {
-      frag.appendChild(html('<p class="hint">Tap a place to see what it is. The guide arrow will lead you there.</p>'));
+      frag.appendChild(html('<p class="mp-hint">Tap a place to see what it is. The guide arrow will lead you there.</p>'));
     }
     // list: what you can buy now first, then for sale, then locked, then owned, then what opens soon
     const order = { sale: 0, locked: 1, owned: 2, soon: 3 };
@@ -260,14 +268,14 @@ export function buildTownPanels(hud) {
     });
     const lst = html('<div class="mp-list"></div>');
     for (const p of list) {
-      const row = html(`<button class="mp-row pressable" data-ui data-s="${p.s}"><span class="m-ico">${ico(p.id)}</span><span class="mr-name">${p.name}</span>${statusChip(p)}</button>`);
+      const row = html(`<button class="mp-row" data-ui data-s="${p.s}"${canPay(p) ? ' data-can' : ''}><span class="mp-ri">${ico(p.id)}</span><span class="mr-name">${p.name}</span>${statusChip(p)}</button>`);
       row.addEventListener('click', () => select(p.id, true));
       lst.appendChild(row);
     }
     frag.appendChild(lst);
     map.body.replaceChildren(frag);
   }
-  map.onOpen = () => { renderMap(); placeYou(); youTimer = setInterval(placeYou, 400); };
+  map.onOpen = () => { drawn = ''; renderMap(); placeYou(); youTimer = setInterval(placeYou, 400); };
   let youTimer = 0;
   map.onClose = () => { clearInterval(youTimer); youTimer = 0; };
   let mapDirty = 0;
