@@ -49,7 +49,8 @@ export function* foamJob(on, s) {
     for (const d of [0, 0.02, -0.02, 0.04, -0.04]) { const h = on.hit(dir, u, v + d, which); if (h && (!best || (dir === 'top' && h.p[1] > best.p[1] + 0.012))) { best = h; if (d) best.p = best.p.map((e, i) => (i === (dir === 'top' ? 2 : 1) ? v : e)); } }
     return best;
   };
-  const half = (z) => { for (let x = 0.76; x > 0.3; x -= 0.012) if (on.hit('top', x, z, shell)) return x; return 0.3; };      // the car's half width seen from above
+  const min = s.foamMin ?? 0.3;      // half width of the narrowest place
+  const half = (z) => { for (let x = 0.76; x > min; x -= 0.012) if (on.hit('top', x, z, shell)) return x; return min; };      // the car's half width seen from above
   // how far down the suds hang at z on a flank: ragged tongues, and never within 4 cm of a wheel arch. foamSeed: other tongues
   const hem = (z, sx) => {
     let y = s.sill + 0.05 + 0.3 * Math.pow(noise(z * 5.2 + 7 * sx, 2 + (s.foamSeed ?? 0), 5), 1.3);
@@ -58,13 +59,13 @@ export function* foamJob(on, s) {
   };
 
   // one wrap per station along the car: up the right flank, over the hood / glass / roof / deck, down the left flank
-  const NZ = 25, TOP = 13, FL = 5, Z = L - 0.045, g = [];
+  const NZ = 25, TOP = 13, FL = 5, Z = L - 0.045, ZA = s.foamZ?.[0] ?? -Z, ZB = s.foamZ?.[1] ?? Z, g = [];      // foamZ: the shell ends earlier than the car
   // across the car: evenly, but over an open bed one row of points lies on the edge of each rail, and on a tall box
   // (foamSide: two heights on its flanks) two rows climb the side wall
   const up = s.foamSide;
   const X = up ? [-1, -0.95, -0.9, -0.83, -0.5, -0.25, 0, 0.25, 0.5, 0.83, 0.9, 0.95, 1] : s.trunk?.bed ? [-1, -0.915, -0.84, -0.725, -0.48, -0.24, 0, 0.24, 0.48, 0.725, 0.84, 0.915, 1] : Array.from({ length: TOP }, (_, k) => k / (TOP - 1) * 2 - 1);
   for (let i = 0; i < NZ; i++) {
-    const z = lerp(-Z, Z, i / (NZ - 1)), w = half(z) - 0.045, row = [];
+    const z = lerp(ZA, ZB, i / (NZ - 1)), w = half(z) - 0.045, row = [];
     const flank = (sx, k) => {      // k: 0 = the hem .. FL - 1 = just under the shoulder
       const edge = at('top', sx * w, z), yT = (edge ? edge.p[1] : s.yb) - 0.035, y0 = Math.min(hem(z, sx), yT - 0.02), y1 = Math.min(y0 + 0.045, yT);
       const h = at(sx > 0 ? 'left' : 'right', z, k === 0 ? y0 : lerp(y1, yT, (k - 1) / (FL - 2)));
@@ -83,7 +84,7 @@ export function* foamJob(on, s) {
   }
   mesh(g, false);
   // nose and tail: the last wrap runs on down the bumper; at the corners it uses the flanks' own points, so nothing overlaps
-  for (const [dir, row, z] of [['front', g[NZ - 1], Z], ['rear', g[0], -Z]]) {
+  for (const [dir, row, z] of [['front', g[NZ - 1], ZB], ['rear', g[0], ZA]]) {
     const w = half(z) - 0.045, rows = [row.slice(FL, FL + TOP)], y1 = at('top', 0, z).p[1] - 0.05;
     for (let r = 1; r <= FL; r++, yield) rows.push(Array.from({ length: TOP }, (_, k) => {
       if (k === 0) return row[FL - r];

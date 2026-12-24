@@ -119,7 +119,7 @@ export function engineBay(k, shape) {
 }
 
 /** The prop rod and the underside of the hood. */
-function hoodInside(k, shape, Wf, zf) {
+export function hoodInside(k, shape, Wf, zf) {
   const s = shape.s, H = s.hood, ys = s.bay.shelf;
   // prop rod: from the inner fender up to the open hood
   const hy = shape.lid(0, H.z0) - (s.bay.rodDown ?? 0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);
@@ -128,6 +128,7 @@ function hoodInside(k, shape, Wf, zf) {
   const G = H.grid, J = G.length - 1, N = G[0].length - 1, low = (p, y = 0.02) => [p[0], p[1] - y, p[2]];
   k.with({ part: 'hoodX', surf: 'matte' }, () => {
     for (let j = 0; j < J; j++) for (let i = 0; i < N; i++) {
+      if (H.holes?.has(j * 100 + i)) continue;
       const mat = i > 0 && i < N - 1 && j > 0 && j < J - 1;
       k.quad(low(G[j][i + 1]), low(G[j + 1][i + 1]), low(G[j + 1][i]), low(G[j][i]), mat ? 0x262a30 : role('paint', 0.62));
     }

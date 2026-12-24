@@ -92,13 +92,14 @@ export function createCar(spec, look) {
     doorR: { pivot: pivotOf(-dx, 0, dz), at: [-dx, 0, dz], extra: 'doorRX', open: 0, goal: 0, moving: false },
   };
   const { hood, doorL, doorR } = panels;
-  let rodUp = false, topK = 0, topG = null;      // topK: the soft top of an open car, 0 folded .. 1 up
+  let rodUp = false, topK = 0, topG = null, bagged = false;      // topK: the soft top of an open car, 0 folded .. 1 up
   /** Body index list and panel meshes for what is open right now (all lists and geometries are cached). */
   function compose() {
     const parts = ['body'], doors = doorL.moving || doorR.moving;
     for (const n in panels) if (!panels[n].moving) parts.push(n);
     if (hood.moving) { parts.push('bay'); if (rodUp) parts.push('rod'); }
     if (doors) parts.push('cabin', doorL.moving ? 'frameL' : 'trimL', doorR.moving ? 'frameR' : 'trimR');
+    if (bagged) parts.push('cover');      // the bag over an engine that stands in the open
     if (s.open) {
       parts.push('tub', topK === 1 ? 'top' : 'fold');
       const moving = topK > 0 && topK < 1;
@@ -387,6 +388,7 @@ export function createCar(spec, look) {
         changed ||= topK === 0 || topK === 1 || was === 0 || was === 1 || (was < 0.5) !== (topK < 0.5);
       }
     }
+    if (s.cover) { const on = town.foam.x > 0 || town.water.x > 0 || !!town.mask; if (on !== bagged) { bagged = on; changed = true; } }      // no water and no paint into the intake
     if (changed) compose();
     if (topG?.visible) { const e = topK * topK * (3 - 2 * topK); topG.scale.set(1, 0.08 + 0.92 * e, 0.12 + 0.88 * e); }      // it unfolds out of its roll
 

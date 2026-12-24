@@ -85,7 +85,8 @@ export class Shape {
     };
     const ins = (l) => curve(l), I = { side: ins(s.inset.side), front: ins(s.inset.front ?? s.inset.side), rear: ins(s.inset.rear ?? s.inset.side) };
     this.inset = (h, wf, wr) => I.side(h) * (1 - wf - wr) + I.front(h) * wf + I.rear(h) * wr;
-    this.arches = [[s.ax, s.rf ?? s.r, s.wellF, (s.wxf ?? s.wx) - (s.wrf ?? s.wr) / 2], [s.axR, s.r, s.wellR, s.wx - s.wr / 2]].map(([z, r, xi, xm], i) => ({ xm: xm - 0.02, z, cy: r, R: r + TREAD + ARCH_GAP, xi, front: i === 0 }));
+    // openWheels: a narrow body between free-standing wheels has no arches at all
+    this.arches = s.openWheels ? [] : [[s.ax, s.rf ?? s.r, s.wellF, (s.wxf ?? s.wx) - (s.wrf ?? s.wr) / 2], [s.axR, s.r, s.wellR, s.wx - s.wr / 2]].map(([z, r, xi, xm], i) => ({ xm: xm - 0.02, z, cy: r, R: r + TREAD + ARCH_GAP, xi, front: i === 0 }));
     this._columns();
     if (s.cabin) this._cabin();
   }
@@ -249,6 +250,11 @@ export class Shape {
         kit.quad([xi, a.base, p[2]], [xi, b.base, q[2]], [xi, yq, q[2]], [xi, yp, p[2]], WELL);
       }
     }));
+    if (!this.arches.length) {      // floor of a narrow body: its own outline
+      const y = this._blend(this.s.y0, 0, 0) + 0.004, L = this.cols.map((c) => [Math.max(0, c.pts[0][0] - 0.004), c.pts[0][2]]);
+      kit.with({ surf: 'matte', part: 'body' }, () => { for (let i = 0; i + 1 < L.length; i++) if (L[i][1] - L[i + 1][1] > 1e-4) kit.quad([L[i][0], y, L[i][1]], [-L[i][0], y, L[i][1]], [-L[i + 1][0], y, L[i + 1][1]], [L[i + 1][0], y, L[i + 1][1]], WELL); });
+      return this;
+    }
     // floor pan
     const [F, B] = this.arches, y = this._blend(this.s.y0, 0, 0) + 0.004, X = this.half(0) - 0.08;
     const zone = (z0, z1, x0, x1) => kit.quad([x0, y, z0], [-x0, y, z0], [-x1, y, z1], [x1, y, z1], WELL);
@@ -261,7 +267,7 @@ export class Shape {
 
   /**
    * A panel lying in the lid (hood, trunk): nx x nz cells, a dark gap around it, thickness at its edge.
-   * tag(cell { x, z, u, v }) -> { col, surf }.
+   * tag(cell { x, z, u, v }) -> { col, surf }, or null: a hole in the panel (an engine stands in it).
    */
   buildPanel(kit, h, { part = 'body', nx = 6, nz = 5, gap = 0.013, tag, thick = 0.02 }) {
     const P = Shape.panel(h), G = [];
@@ -277,6 +283,7 @@ export class Shape {
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const q = [G[j][i], G[j + 1][i], G[j + 1][i + 1], G[j][i + 1]], m = mid(...q);
         const t = tag ? tag({ x: m[0], y: m[1], z: m[2], u: (i + 0.5) / nx * 2 - 1, v: (j + 0.5) / nz }) : { col: 'paint' };
+        if (!t) { (h.holes ??= new Set()).add(j * 100 + i); continue; }
         kit.with({ surf: t.surf ?? 'paint' }, () => kit.quad(...q, t.col));
       }
       const edge = [], low = (p) => [p[0], p[1] - thick, p[2]];
@@ -392,7 +399,7 @@ export class Shape {
       for (let c = 0; c + 1 < T.length; c++) { k.quad(T[c], T[c + 1], m(T[c + 1]), m(T[c]), 0); k.quad(m(B[c]), m(B[c + 1]), B[c + 1], B[c], 0); }
     };
     const cols = pick(this.cols, hull), pull = (c, y, d) => { const p = c.at(y); return [Math.max(0, p[0] - c.nx * d), y, p[2] - c.nz * d]; };
-    const low = Math.max(...this.arches.map((a) => a.cy));
+    const low = this.arches.length ? Math.max(...this.arches.map((a) => a.cy)) : this._blend(s.y0, 0, 0) + 0.06;
     if (s.trunk?.bed) {      // open bed: the cab's hull, a floor behind it and thin walls, so the sun falls into the bed
       const T = s.trunk, zc = T.z1 + 0.02, yb = T.bed - 0.02, lo = Math.min(low, yb - 0.1), half = (y, list, end) => { const l = list.map((c) => pull(c, y(c), 0.045)); return end ? [...l, [0, l[l.length - 1][1], zc]] : [[0, l[0][1], zc], ...l]; };
       const F = pick(this.cols.filter((c) => c.z > zc), 7), B = pick(this.cols.filter((c) => c.z <= zc), 6), top = (c) => c.top - 0.03;
