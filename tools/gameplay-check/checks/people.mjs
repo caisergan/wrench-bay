@@ -35,7 +35,7 @@ export async function peopleWork(t) {
   const watch = (ch) => { if (ch.__seen) return; ch.__seen = true; const a = ch.setActivity, p = ch.play; ch.setActivity = (n, o) => { ch.__act = n; if (n) acts[n] = (acts[n] || 0) + 1; return a(n, o); }; ch.play = (n, o) => { if (n) plays[n] = (plays[n] || 0) + 1; return p(n, o); }; };
   G.step(240, dt, () => {
     seconds += dt;
-    if (g.staff.valet?.state === 'idle' && !g.staff.valet.path.length) free += dt;
+    if (g.staff.valet?.state === 'idle' && !g.staff.valet.path.length) { free += dt; if (g.staff.valet.actName === 'attention') acts.attention = (acts.attention || 0) + 1; }
     const people = [...g.staff.mechanics, ...(g.staff.valet ? [g.staff.valet] : []), ...g.owners.list];
     for (const w of people) {
       watch(w.ch);
