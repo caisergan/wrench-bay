@@ -260,7 +260,7 @@ export class Shape {
     const zone = (z0, z1, x0, x1) => kit.quad([x0, y, z0], [-x0, y, z0], [-x1, y, z1], [x1, y, z1], WELL);
     kit.with({ surf: 'matte', part: 'body' }, () => {
       zone(Math.max(this.zf - 0.1, F.z + F.R + 0.02), F.z + F.R, X * 0.8, X); zone(F.z + F.R, F.z - F.R, F.xi, F.xi); zone(F.z - F.R, B.z + B.R, X, X);
-      zone(B.z + B.R, B.z - B.R, B.xi, B.xi); zone(B.z - B.R, this.zr + 0.1, X, X * 0.8);
+      zone(B.z + B.R, B.z - B.R, B.xi, B.xi); zone(B.z - B.R, this.s.floorTail ? B.z - B.R - 0.02 : this.zr + 0.1, X, X * 0.8);      // floorTail: a big rear wheel close to the tail
     });
     return this;
   }

@@ -4,7 +4,8 @@
       boxes, a horizon line); `tools/cars-test/gloss-sheet.js`. Fingerprints of the 20 finished cars and liveries unchanged.
 - [x] supercar
 - [x] limo
-- [ ] gsuv  - [ ] classic  - [ ] pictures, in-game run, report (`../reports/cars-club.md`)
+- [x] gsuv
+- [ ] classic  - [ ] pictures, in-game run, report (`../reports/cars-club.md`)
 
 How to work: preview `http://127.0.0.1:5211/src/models/preview-cars.html?view=sheet&type=supercar&color=6e1f2c&big=0,1,2,5`, then `states-sheet.js`, `gloss-sheet.js`.
 Checks: `node tools/asset-check/run.mjs --type <id>`, `docs/asset-remake/tools/cars-test/run.sh <id>`, `pads.mjs`.
