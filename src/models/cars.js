@@ -8,6 +8,7 @@ import * as build from './cars/build.js';
 import bubble from './cars/types/bubble.js';
 import camper from './cars/types/camper.js';
 import compact from './cars/types/compact.js';
+import finback from './cars/types/finback.js';
 import hatch from './cars/types/hatch.js';
 import muscle from './cars/types/muscle.js';
 import pickup from './cars/types/pickup.js';
@@ -23,7 +24,7 @@ import { SERVICE } from './cars/types/service.js';
 
 /** The types that have a new model. */
 const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch, suv, muscle, rally, camper, roadster,
-  bubble, surfvan, woody };
+  bubble, surfvan, woody, finback };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 

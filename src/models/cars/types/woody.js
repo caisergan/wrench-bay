@@ -135,7 +135,7 @@ export default {
     F.chip(k, on.hit('rear', 0.33, 0.33), 0.08, 0.04, COL.white, { depth: 0.014 });
     F.exhaust(k, -0.4, 0.225, -1.31, 0.03, 0.09);
     // the grille: a tall chrome shell with upright bars, the plate under it
-    const zg = on.hit('front', 0, 0.5).p[2], shell = [[-0.24, 0.3], [0.24, 0.3], [0.255, 0.52], [0.2, 0.63], [0, 0.665], [-0.2, 0.63], [-0.255, 0.52]];
+    const zg = Math.max(...[0.32, 0.38, 0.44, 0.5].map((y) => on.hit('front', 0, y).p[2])), shell = [[-0.24, 0.3], [0.24, 0.3], [0.255, 0.52], [0.2, 0.63], [0, 0.665], [-0.2, 0.63], [-0.255, 0.52]];
     const lost = (i) => i === -2 || i === 1;
     k.at(0, 0, zg - 0.008, 0, 0, 0, () => {
       k.with({ surf: 'chrome' }, () => k.puck(shell, 0.028, COL.chrome, { ch: 0.01 }));

@@ -59,6 +59,14 @@ export function lens(k, x, y, z, r, lamp = 'good', seg = 12, deep = r * 0.4) {
   k.with({ surf: 'lens' }, () => k.lathe([[0, -0.012], [r * 0.5, 0], [r * 0.4, 0.014], [0, 0.02]], 0xb5ab86, x, y - r * 1.6, z + 0.035, 'z', 8));
 }
 
+/** A round lamp flat in the body: chrome ring and lens in the state `lamp` (see lampPod). */
+export function lens2(k, h, r, lamp = 'good', seg = 10) {
+  k.onto(h.p, h.n, () => {
+    k.with({ surf: lamp === 'good' ? 'chrome' : 'matte' }, () => k.lathe([[r * 1.2, -0.012], [r * 1.18, 0.02], [r, 0.028]], lamp === 'good' ? COL.chrome : 0x7d6f62, 0, 0, 0, 'z', seg));
+    lens(k, 0, 0, 0.028, r, lamp, seg, 0.018);
+  });
+}
+
 /** Moss: soft cushions on the skin round (u, v), seen from `dir`. */
 export function moss(k, on, dir, u, v, r, { seed = 3, n = 4, puffs = 2, face = 0.6, col = [0x5f7d34, 0x78963f, 0x4c6a2d], ...o } = {}) {
   const rnd = mulberry32(seed);
@@ -115,7 +123,7 @@ export function vine(k, on, dir, pts, { seed = 4, r = 0.05, step = 0.07, col = [
   line.push(pts[pts.length - 1]);
   const H = line.map(([u, v]) => on.hit(dir, u, v)).filter(Boolean);
   k.with({ surf: 'matte' }, () => k.tube(H.map((h) => h.p.map((e, i) => e + h.n[i] * 0.01)), 0.01, stem, 3));
-  line.forEach(([u, v], i) => { for (const s of [-1, 1]) { const q = r * (0.8 + rnd() * 0.6), a = rnd() * 6.28; leaf(k, on.hit(dir, u + Math.cos(a) * r * 0.9, v + s * Math.abs(Math.sin(a)) * r * 0.9), q, col[(i + (s > 0 ? 1 : 0)) % 3], a, 0.012 + rnd() * 0.012); } });
+  line.forEach(([u, v], i) => { for (const s of [-1, 1]) { const q = r * (0.8 + rnd() * 0.6), a = rnd() * 6.28; leaf(k, on.hit(dir, u + Math.cos(a) * r * 0.9, v + s * Math.abs(Math.sin(a)) * r * 0.9), q, col[(i + (s > 0 ? 1 : 0)) % col.length], a, 0.012 + rnd() * 0.012); } });
 }
 /** The other half of a lamp story, a hub cap or a sign lying on the skin. */
 export const patchOf = (k, h, w, ht, col, { depth = 0.012, roll = 0, r = 0.02 } = {}) => h && k.onto(h.p, h.n, () => k.with({ surf: 'matte' }, () => k.puck(rrect(w, ht, r, 1), depth, col, { z: -0.002 })), roll);
