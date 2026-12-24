@@ -15,16 +15,17 @@ export class SignSheet {
   constructor(w = 1024, h = 1024) {
     this.canvas = document.createElement('canvas'); this.canvas.width = w; this.canvas.height = h;
     this.g = this.canvas.getContext('2d'); this.w = w; this.h = h;
-    this.cells = new Map(); this.x = 0; this.y = 0; this.row = 0; this.up = []; this.low = [];
+    this.cells = new Map(); this.rows = []; this.up = []; this.low = [];      // rows: { x (next free), y, h }
   }
-  /** Reserve w x h pixels and draw into them (clipped). Cells are packed in rows: add tall ones together. */
+  /** Reserve w x h pixels and draw into them (clipped). A cell goes into the first row that has room for it. */
   cell(name, w, h, draw) {
     if (this.cells.has(name)) return this;
-    if (this.x + w + PAD > this.w) { this.x = 0; this.y += this.row + PAD; this.row = 0; }
-    if (this.y + h > this.h) throw new Error(`SignSheet is full at "${name}"`);
-    const { g, x, y } = this;
+    let row = this.rows.find((r, i) => r.x + w <= this.w && (h <= r.h || (i === this.rows.length - 1 && r.y + h <= this.h)));
+    if (!row) { const last = this.rows[this.rows.length - 1]; this.rows.push(row = { x: 0, y: last ? last.y + last.h + PAD : 0, h: 0 }); }
+    if (row.y + h > this.h || w > this.w) throw new Error(`SignSheet is full at "${name}"`);
+    const { g } = this, { x, y } = row;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); draw(g, w, h); g.restore();
-    this.cells.set(name, [x, y, w, h]); this.x += w + PAD; this.row = Math.max(this.row, h);
+    this.cells.set(name, [x, y, w, h]); row.x += w + PAD; row.h = Math.max(row.h, h);
     return this;
   }
   _quad(name, w, h, bright) {
