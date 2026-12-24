@@ -62,9 +62,11 @@ async function way(t, id, opts) {
     bot.sell = true;
     const s = play(G, bot, () => paid > 0, 150);
     off?.();
+    if (id === 'woody') t.row('PROPERTIES.junkyard.1', 'buy a wreck, restore it by hand, sell it', `Woody Wagon: $6000 -> $${paid} at the yard after ${took.toFixed(0)} s of a perfect player; +2 % on every payout`, paid > 12000);
     t.ok(`${name}: the yard pays the base price at once`, s > 0 && paid === want && S.cash >= cash + paid * 0.99 && !S.town.project, `${paid} of ${want}`);
   } else {
     const c = G.ctx.showroom.cars[0], price = G.ctx.showroom.price(c.r);
+    if (id === 'finback') t.row('PROPERTIES.showroom.1', 'three turntables, 1.6 x the price, more visitors for cars you keep', `$${want} -> $${price}; customers come ${((1 / G.ctx.facilities.garage.mods.spawn.show - 1) * 100).toFixed(0)} % more often with one car in it`, price > want * 1.59 && G.ctx.facilities.garage.mods.spawn.show < 1);
     t.ok(`${name}: the showroom asks 1.6 times as much`, Math.abs(price - want * 1.6) <= 1);
     G.step(100, 1 / 20); t.ok(`${name}: nobody buys a car that is not for sale`, G.ctx.showroom.cars.length === 1);
     const s = G.ctx.showroom.slots[c.r.slot]; G.ctx.player.teleport(s.x, s.z + 3.1); G.step(1.2, 1 / 30, () => { G.stick.mag = 0; });
@@ -115,4 +117,65 @@ export async function projectReload(t) {
   t.ok('finished after 14 reloads', end >= 0, JSON.stringify(P().state()).slice(0, 260));
   G.S.save(); G.S.load(); G.events.emit('shop:changed', {}); G.step(1);
   t.ok('the showroom keeps it over a reload', G.ctx.showroom.cars.length === 1 && G.ctx.showroom.cars[0].v.bay === 'tt' + G.ctx.showroom.cars[0].r.slot && !S.town.project);
+}
+
+/** Who waits for whom: customers, crew, rescue calls, the hired driver, the yard's offers, the ferry. */
+export async function projectRules(t) {
+  const save = await stage(); save.town.yard = { stands: [{ id: 'bubble', hex: 0x7fa6a8 }, null, null], t: 300 };
+  const G = await bootGame(save), S = G.S.state, P = G.ctx.project, g = G.ctx.facilities.garage, idle = () => { G.stick.mag = 0; };
+  G.step(1);
+  // offers: three different ones, one missing in the collection, never everything out of reach
+  const { chooseOffers, wreckPrice } = await src('game/yard.js'), all = G.C.CLASSICS.map((c) => c.id), had = S.town.classics, cash = S.cash;
+  let good = 0, n = 0;
+  for (const have of [[], ['bubble'], ['bubble', 'woody', 'surfvan'], all.slice(1), all.slice(0, 5), all]) for (const money of [0, 2500, 9000, 50000, 3e5, 1e9]) {
+    S.town.classics = have; S.cash = money; const o = chooseOffers();
+    n++; if (new Set(o).size === 3 && (have.length === 6 || o.some((id) => !have.includes(id))) && (money < 2000 || o.some((id) => wreckPrice(id) <= money))) good++;
+  }
+  S.town.classics = had; S.cash = cash;
+  t.ok('three offers, one of them missing in the collection, one of them affordable', good === n, `${good} of ${n}`);
+  const { saleValue } = await src('game/project-steps.js'), fame = S.town.fameXp; S.town.fameXp = 0;
+  t.ok('nobody loses money on a restored car, even without fame and colour', G.C.CLASSICS.every((c) => saleValue({ id: c.id }) > wreckPrice(c.id))); S.town.fameXp = fame;
+  // on a lift: the crew serves customers first, but finishes it when it has been left alone while cars wait
+  const garage = createBot(G), bot = createProjectBot(G, garage, { sell: false }); bot.want = 'bubble';
+  t.ok('a wreck gets onto a lift', play(G, bot, () => P.rec?.at === 'lift' && P.car.mode === 'lift') > 0);
+  const away = (x, z) => { G.step(6, 1 / 30, () => { idle(); return G.ctx.player.onFoot; }); G.ctx.player.teleport(x, z); };
+  const lift = P.car.lift; t.ok('the crew would rather serve customers', P.car.crewLast() > 0);
+  away(9, 9.4);
+  let gone = 0; G.step(300, 1 / 20, () => { idle(); gone += 1 / 20; return lift.free; });
+  t.ok('left alone, it does not keep a lift: the crew finishes it and parks it', lift.free && P.rec.runs && !!P.v, `${gone.toFixed(0)} s, ${JSON.stringify(P.state()).slice(0, 200)}`);
+  G.step(25, 1 / 20, idle); t.ok('the crew parks it on its place', P.v?.bay === 'lot' && P.v.mode === 'parked', JSON.stringify(P.state().v));
+  // in a booth without a colour
+  t.ok('it gets into a booth', play(G, bot, () => P.rec?.at === 'booth' && P.car?.mode === 'lift') > 0);
+  const booth = P.car.lift; away(-30, 9.5);
+  gone = 0; G.step(260, 1 / 20, () => { idle(); gone += 1 / 20; return booth.free; });
+  t.ok('no colour chosen: it is parked outside and the booth is free', booth.free && !P.rec.paint && !!P.v, `${gone.toFixed(0)} s ${JSON.stringify(P.state()).slice(0, 200)}`);
+  // the ferry
+  S.town.show = { cars: [{ uid: 77, id: 'woody', hex: 1, paint: null, done: true, slot: 1, sell: false, t: 0 }], desk: 0 };
+  const uid = P.rec.uid; G.S.nextShop(); G.step(2, 1 / 30, idle);
+  t.ok('the ferry takes your classics along', S.town.project?.uid === uid && S.town.show?.cars.length === 1 && !S.town.props.junkyard);
+  t.ok('they wait until the next town has a yard', !G.ctx.project.next() && !G.ctx.yard);
+  S.town.open = true; S.town.districts = ['harbor', 'main']; S.town.props = { junkyard: 1, showroom: 1 }; G.events.emit('shop:changed', {}); G.step(3, 1 / 30, idle);
+  t.ok('and then they are there', !!G.ctx.project.next() && G.ctx.showroom.cars.length === 1, JSON.stringify(G.ctx.project.state()).slice(0, 200));
+}
+/** Three cars in the showroom, one taken back from under a buyer's nose, one sold; the rescue service and the project share a truck. */
+export async function projectShare(t) {
+  const save = await stage({ tow: 3 }); save.town.show = { cars: ['bubble', 'woody', 'gt'].map((id, i) => ({ uid: 50 + i, id, hex: 0x7fa6a8, paint: { key: 'red', hex: 0xe5484d }, done: true, slot: i, sell: i === 0, t: 3 })), desk: 1234 };
+  save.town.yard = { stands: [{ id: 'bubble', hex: 0x7fa6a8 }, null, null], t: 300, uid: 60 };
+  const G = await bootGame(save), S = G.S.state, P = G.ctx.project, R = G.ctx.showroom, idle = () => { G.stick.mag = 0; };
+  G.step(1, 1 / 30, idle);
+  t.ok('three cars stand there, the desk kept its cash', R.cars.length === 3 && R.pile.amount + R.pile.incoming === 1234 && R.freeBays().length === 0);
+  t.ok('three different ones: 6 % more visitors', Math.abs(1 / G.ctx.facilities.garage.mods.spawn.show - 1.06) < 1e-9);
+  const c = R.cars[0]; let b = false; G.step(60, 1 / 30, () => { idle(); return (b = c.buyer?.phase === 'look' && c.buyer.w.path.length < 4); });
+  t.ok('a buyer comes for the one that is for sale and walks round it', b, JSON.stringify(R.state()).slice(0, 300));
+  const d = c.v.doorSpot(new (G.ctx.player.pos.constructor)()); G.ctx.player.teleport(d.x, d.z); G.step(3, 1 / 30, idle);
+  t.ok('you can take it back until the buyer sits in it', G.ctx.player.vehicle === c.v && !c.buyer && R.cars.length === 3);
+  G.step(40, 1 / 20, idle); t.ok('it is not sold while you drive it', R.cars.includes(c));
+  G.ctx.player.exitVehicle(new (G.ctx.player.pos.constructor)(34, 0, -26)); c.v.driver = null; c.v.mode = 'parked'; c.v.pos.set(c.v.opts.bays()[0].x, 0, c.v.opts.bays()[0].z); c.v.bay = 'tt0';
+  c.r.t = 1; const sold = play(G, null, () => R.cars.length === 2, 90);
+  t.ok('sold: the cash is on the desk, the place is free', sold > 0 && S.town.show.desk > 1234 + 20000 && R.freeBays().length === 1, S.town.show.desk);
+  // the hired driver may be out with the truck: the wreck still comes home
+  const bot = createProjectBot(G, createBot(G), { sell: false }); bot.want = 'bubble';
+  let both = false, seen = 0; const watch = () => { const hook = G.ctx.rescue.hauls.some((h) => h.state === 'towing' && h.truck?.id === 'tow'), call = G.ctx.rescue.calls.some((k) => k.state === 'towing' && k.truck?.id === 'tow'); if (hook && call) both = true; if (call) seen++; return P.rec?.at === 'lot'; };
+  t.ok('the wreck comes home although the hired driver uses the truck too', play(G, bot, watch, 300) > 0, JSON.stringify(P.state()).slice(0, 250));
+  t.ok('never two things on one hook', !both, `${seen} steps with a rescue on it`);
 }

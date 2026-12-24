@@ -5,7 +5,7 @@
 // Nothing changes while you look: stands are filled and changed when they are off the screen. ctx.yard: { man, stands, refill(force) }.
 import * as THREE from 'three';
 import { PROJECT, CLASSICS } from '../config.js';
-import { state, save, shopMult, fameMult } from '../core/state.js';
+import { state, save, shopMult, placeWorks } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { createTarp, createStandBoard } from '../models/special/yard.js';
@@ -14,6 +14,7 @@ import { registerPropertySystem } from './registry.js';
 import { PayPad, groundTag } from './pads.js';
 import { classicModel, classicOf } from './project.js';
 import { YardMan } from './project-car.js';
+import { saleValue } from './project-steps.js';
 import { tween, ease } from './tween.js';
 import { detach, fmt } from './util.js';
 
@@ -76,7 +77,7 @@ registerPropertySystem('junkyard', (ctx) => {
     const tag = groundTag({ name: 'Wreck', icon: 'junk', price: price() }, pos.x, pos.z);
     s.pad = new PayPad(ctx, {
       id: 'wreck:' + s.i + ':' + c.id, pos, price, label: tag, ownsLabel: true, ground: true, canHint: true, animate: true, armOnLeave: true,
-      dock: () => ({ kind: 'buy', icon: 'junk', name: 'Wreck under a tarp', rib: isNew() ? 'New' : null, what: `Restore it with your own hands. It will sell for $${fmt(Math.round(c.value * shopMult() * fameMult()))} or more`, levels: 0, owned: 0, price: price(), fame: 0, fameOk: true }),
+      dock: () => ({ kind: 'buy', icon: 'junk', name: 'Wreck under a tarp', rib: isNew() ? 'New' : null, what: `Restore it with your own hands. It will sell for $${fmt(Math.round(saleValue({ id: c.id, paint: placeWorks('paint') }) * (placeWorks('showroom') ? PROJECT.showroomMult : 1)))}`, levels: 0, owned: 0, price: price(), fame: 0, fameOk: true }),
       doneText: () => `${c.name}!`,
       onPaid: () => sell(s),
     });

@@ -117,11 +117,12 @@ function defaultSolids(id) {
       const w = PROJECT.showroom.walls, d = PROJECT.showroom.door, t = 0.3;
       return hallWalls({ ...w, maxZ: w.maxZ }, t, { minX: d.minX, maxX: d.maxX });
     }
-    case 'junkyard': {   // fence round the yard, gate gap on the south side
-      const t = 0.2, g = PROJECT.junkGate;
+    case 'junkyard': {   // fence round the yard (the strip east of it, with the office and the P bay, is open), gate gap on the south side
+      const t = 0.2, g = PROJECT.junkGate, e = PROJECT.yardEast;
       return [
-        box(plot.minX, plot.minX + t, plot.minZ, g.z), box(plot.maxX - t, plot.maxX, plot.minZ, g.z),
-        box(plot.minX, g.minX, g.z - t, g.z), box(g.maxX, plot.maxX, g.z - t, g.z),
+        box(plot.minX, plot.minX + t, plot.minZ, g.z), box(e - t / 2, e + t / 2, plot.minZ, g.z),
+        box(plot.minX, g.minX, g.z - t, g.z), box(g.maxX, e, g.z - t, g.z),
+        box(plot.minX, e, plot.minZ, -35.4), box(-29.5, -26.5, plot.minZ, -35.7),             // the scrap along the back wall, the office
       ];
     }
     case 'diner': case 'depot': case 'academy':

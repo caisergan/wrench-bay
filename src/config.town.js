@@ -569,13 +569,15 @@ export const VISITS = {
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)
 // price = wreck at the junkyard, value = sale price when restored (x shopMult x fame; x showroomMult if you own
 // the showroom; +polishBonus if it was polished on the VIP turntable).
+// Values measured 2026-12-24 (tools/gameplay-check/project-income.mjs): working on the car that fits the stage brings 1.3 to 2.5 times what
+// an active player earns without it. The old ones (9K .. 950K) paid the first car worse than normal work and the last one 10 times better.
 export const CLASSICS = [
-  { id: 'bubble',  name: 'Bubble 58',     price: 2000,   value: 9000 },
-  { id: 'woody',   name: 'Woody Wagon',   price: 6000,   value: 26000 },
+  { id: 'bubble',  name: 'Bubble 58',     price: 2000,   value: 20000 },
+  { id: 'woody',   name: 'Woody Wagon',   price: 6000,   value: 34000 },
   { id: 'surfvan', name: 'Surf Bus',      price: 15000,  value: 62000 },
-  { id: 'hotrod',  name: 'Flame Rod',     price: 40000,  value: 160000 },
-  { id: 'finback', name: 'Finback Eight', price: 100000, value: 390000 },
-  { id: 'gt',      name: 'Gran Corsa',    price: 250000, value: 950000 },
+  { id: 'hotrod',  name: 'Flame Rod',     price: 40000,  value: 85000 },
+  { id: 'finback', name: 'Finback Eight', price: 100000, value: 145000 },
+  { id: 'gt',      name: 'Gran Corsa',    price: 250000, value: 215000 },
 ];
 export const PROJECT = {
   stands: [{ x: -41.0, z: -33.0 }, { x: -36.0, z: -33.0 }, { x: -31.0, z: -33.0 }],   // wrecks on offer (yaw PI: nose north)
@@ -586,6 +588,7 @@ export const PROJECT = {
   paintCans: 3,                 // stage 2 in a spray booth: first colour you deliver decides the colour
   showroomMult: 1.6, polishBonus: 0.25,
   noPaint: 0.75,                // sale price of a car that never got a colour (no Spray Bay)
+  minSale: 1.15,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
   collectionBonus: 0.02,        // each different classic restored once: +2% on every payout, forever
   collectionGems: 50,           // all six
   sellTime: [30, 90],           // seconds on a showroom turntable until a buyer takes it
@@ -606,6 +609,7 @@ export const PROJECT = {
   // showroom interior
   showroom: { walls: { minX: 25.0, maxX: 43.0, minZ: -37.0, maxZ: -27.6, height: 2.6 }, door: { minX: 31.0, maxX: 37.0 },
     turntables: [{ x: 28.5, z: -32.0 }, { x: 34.0, z: -32.0 }, { x: 39.5, z: -32.0 }], desk: { x: 41.5, z: -29.4 } },
+  yardEast: -29.6,              // the yard's fence on the east side (its plot goes on to -25.5: office, P bay)
   junkOffice: { x: -28.0, z: -35.0 }, junkGate: { minX: -37.0, maxX: -33.0, z: -25.3 },
 };
 

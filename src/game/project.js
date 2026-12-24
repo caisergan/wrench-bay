@@ -122,6 +122,9 @@ function createProject(ctx) {
       onDropped: (p) => { haul = null; toLot(p); ctx.fx.dust?.(_v.set(p.x, 0.1, p.z)); },
     });
   }
+  /** Your truck, or null. When the hired driver is out with it for long, the yard's truck comes instead (alone counts the seconds). */
+  const myTruck = () => (propLevel('tow') > 0 ? ctx.vehicles.get('tow') : null);
+  let alone = 0;
   /** No truck of your own: the yard's comes along Main Street, hooks it, and brings it the way every car comes. */
   function yardTruck() {
     let x = KERB.x + 24; while (x < 64 && ctx.near({ x, z: -22.8 }, 5)) x += 6;
@@ -276,7 +279,7 @@ function createProject(ctx) {
     if (!r || !model) return null;
     if (roll) return { text: 'The yard rolls it out' };
     if (haul) {
-      const own = propLevel('tow') > 0 && ctx.vehicles.get('tow');
+      const own = myTruck();
       if (truck || !own) return { text: 'The yard brings it to you', x: LOT.x, z: LOT.z, quiet: true };
       if (haul.state !== 'waiting') return { text: 'Tow it home', x: LOT.x, z: LOT.z };
       if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z };
@@ -326,7 +329,7 @@ function createProject(ctx) {
     steps.always(dt);
     if (r && model) {
       if (roll) updateRoll(dt);
-      else if (haul) { if (haul.state === 'waiting' && ctx.game.started) { wait += dt; if (!truck && !(propLevel('tow') > 0) && wait > Math.max(0, PROJECT.yardTruck - 14)) yardTruck(); } }
+      else if (haul) { if (haul.state === 'waiting' && ctx.game.started) { wait += dt; const own = myTruck(); alone = own && own.driver !== 'player' && own.mode !== 'parked' ? alone + dt : own ? 0 : wait; if (!truck && alone > PROJECT.yardTruck - 14) yardTruck(); } }
       if (car && car.mode === 'parked' && !car.lift && car.wantsGrab(dt)) ctx.player.enterCar(car);
       if (start) updateStart(dt);
       steps.update(dt);

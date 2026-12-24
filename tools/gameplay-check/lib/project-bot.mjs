@@ -30,9 +30,13 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     if (inHall(p) && !inHall(to)) out.push(W(p.x < -2.1 ? -4.2 : p.x < 2.1 ? 0 : 4.2, 1.9));
     if (inYard(p) && !inYard(to)) out.push(W(-35, -28), GATE_OUT);
     if (!north(p) && north(to)) out.push(W(-9.3, 2.6), ALLEY_S, ALLEY_N);
+    if (p.z < -21 && p.z > -27.5 && !inYard(p)) out.push(W(p.x, -20.4));                                          // off the kerb first
     if (north(p) && !north(to)) out.push(ALLEY_N, ALLEY_S, W(-9.3, 2.6));
     if (inYard(to) && !inYard(p)) out.push(GATE_OUT, GATE_IN);
     if (!north(p) && !north(to) && to.x < -9.4 && to.z < 2.2 && p.x > -9.8) out.push(W(-9.9, 2.8));          // round the corner of the hall to the shed
+    if (p.z < 7 && p.z > -1.2 && to.z > 8.6 && Math.abs(to.x) < 9) out.push(to.x < -3 ? W(-9.4, 8.7) : W(5.75, 8.6));          // round the end of the drop-off lane
+    const show = (q) => q.z < -27.4 && q.x > 24.8 && q.x < 43.2;
+    if (show(to) && !show(p)) out.push(W(34, -24.6), W(34, -28.4)); else if (show(p) && !show(to)) out.unshift(W(34, -28.4), W(34, -24.6));
     out.push(to);
     return out;
   }
@@ -56,6 +60,7 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     last = W(q.x, q.z);
     if (!p || me.mode === 'entering' || me.mode === 'exiting') { halt(); return true; }
     if (think > 0) { think -= dt; halt(); return true; }
+    if (me.car && me.car !== p.car) return false;                      // sits in a customer's car: the garage bot parks it
     if (!r) {
       if (!bot.buy) return false;
       if (me.vehicle) return leaveVehicle();
@@ -67,14 +72,14 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     }
     if (p.haul) {
       const truck = ctx().vehicles.get('tow');
-      if (!truck) { if (p.haul.state === 'dropping') halt(); return false; }
+      if (!truck || G.ctx.project.state().truck) { if (p.haul.state === 'dropping') halt(); return false; }
       if (p.haul.state === 'waiting') {
         if (me.vehicle === truck) { const S = ctx().rescue.hookPose(p.haul); const fromN = truck.pos.z < -19;
           if (truck.pos.z < -21 && Math.abs(truck.pos.x - S.x) < 1.2 && Math.abs(Math.sin(truck.yaw) + 1) < 0.3) { halt(); return true; }
           return go('hook', [...(fromN ? [] : [W(-11.7, 2.6), W(-14.6, 5), W(-15, 1), ALLEY_N, W(-16, -20)]), W(-24, -22.4), W(-30, -22.8), W(S.x - 2, -23.2)], { near: 0.45, slow: 0, pass: 2 }), true; }
         if (me.vehicle) return leaveVehicle();
         const d = truck.doorSpot(new me.pos.constructor());
-        if (truck.mode !== 'parked') { halt(); return true; }
+        if (truck.mode !== 'parked') { return false; }
         foot('truck', W(d.x, d.z), 0.2); return true;
       }
       if (me.vehicle === truck && truck.mode === 'driven') { if (p.haul.state === 'towing') { const tow = p.haul.tow; if (p.haul.haul.dropOk(truck, tow) && tow.pos.x > G.C.PROJECT.lot.x - 0.9) halt(); else dropOnLot(truck, tow); } else halt(); } else halt();
@@ -107,8 +112,8 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     const q = pl().vehicle.pos, out = [];
     const lot = q.x > -13 && q.x < 13 && q.z > -1 && q.z < 11.2, main = q.z < -12, paint = q.x < -16.5 && q.z > -12 && q.z < 11.2;
     if (to.x < -17 && to.z > -12) { if (main) out.push(W(-46, -22.4), W(-48, -18), W(-48, 9)); if (lot) out.push(W(-1, 12.6), W(-14, 13.6)); if (!paint) out.push(W(-39, 12.4), W(-39, 6)); return out.concat(to); }
-    if (to.z > -12) { if (main) out.push(W(-46, -22.4), W(-48, -18), W(-48, 9), W(-44, 13)); if (paint) out.push(W(-21, 5), W(-19, 12.6)); return out.concat(W(-9, 12.6), W(-4.5, 10.6), to); }
-    if (lot) out.push(...(q.z < 6 ? [W(-9.4, 5), W(-14.8, 4)] : [W(2, 12.6), W(-13.5, 12), W(-14.6, 6)]), ALLEY_N); else if (paint) out.push(W(-20, 4.5), W(-19, 12.4), W(-14.5, 11), ALLEY_N); else if (!main) out.push(W(-14.5, 12.5), ALLEY_N);
+    if (to.z > -12) { if (main) out.push(W(-46, -22.4), W(-48, -18), W(-48, 9), W(-44, 13)); if (paint) out.push(W(-39.4, 4.8), W(-39.4, 12.6)); return out.concat(W(-9, 12.6), W(-4.5, 10.6), to); }
+    if (lot) out.push(...(q.z < 6 ? [W(-9.4, 5), W(-14.8, 4)] : [W(2, 12.6), W(-13.5, 12), W(-14.6, 6)]), ALLEY_N); else if (paint) out.push(W(-39.4, 4.8), W(-39.4, 12.6), W(-18, 13), W(-14.5, 10.5), ALLEY_N); else if (!main) out.push(W(-14.5, 12.5), ALLEY_N);
     return out.concat(to);
   }
   function second(dt, p, r, me) {
@@ -138,6 +143,7 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     }
     if (st.needsPolish()) {
       if (st.polishing()) {
+        if (Math.hypot(me.pos.x - v.pos.x, me.pos.z - v.pos.z) > 4) { foot('pol', W(v.pos.x + 1.8, v.pos.z)); return true; }
         const D = p.model.dims, sides = r.gloss || [0, 0, 0, 0], i = [1, 0, 3, 2].find((k) => sides[k] < 1), s = Math.sin(v.yaw), c = Math.cos(v.yaw);
         const lx = [0, 1, 0, -1][i] * (D.width / 2 + 0.6), lz = [1, 0, -1, 0][i] * (D.length / 2 + 0.6), dx = me.pos.x - v.pos.x, dz = me.pos.z - v.pos.z, ax = dx * c - dz * s, az = dx * s + dz * c;
         const wv = (a, b2) => W(v.pos.x + a * c + b2 * s, v.pos.z - a * s + b2 * c), cs = Math.abs(ax) > D.width / 2 + 0.3 ? Math.sign(lz) : Math.sign(az) || 1, corner = wv((ax || 1) > 0 ? D.width / 2 + 0.7 : -D.width / 2 - 0.7, cs * (D.length / 2 + 0.7));
@@ -145,7 +151,6 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
         const goal = i % 2 ? wv(lx, Math.sin(bot.t * 1.6) * D.length * 0.35) : wv(Math.sin(bot.t * 2) * D.width * 0.3, lz);
         const next = i % 2 ? wv(Math.sign(lx) * (D.width / 2 + 0.7), (az > 0 ? 1 : -1) * (D.length / 2 + 0.7)) : corner;
         bot.key = ''; if (far && Math.hypot(next.x - me.pos.x, next.z - me.pos.z) > 0.3 && Math.max(Math.abs(ax) - D.width / 2, Math.abs(az) - D.length / 2) < 2.5) steer(next.x, next.z, 0.05); else steer(goal.x, goal.z, 0.12);
-        if (Math.hypot(me.pos.x - v.pos.x, me.pos.z - v.pos.z) > 4) { bot.key = ''; foot('pol', W(v.pos.x + 1.8, v.pos.z)); }
         return true;
       }
       if (!inIt) return enter();

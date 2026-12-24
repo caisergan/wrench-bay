@@ -69,7 +69,8 @@ export async function missions(t) {
   const M = await src('core/missions.js');
   const get = (id) => M.missions().find((m) => m.id === id);
   const reset = async (preset, edit) => { const s = await presetSave(preset); edit?.(s); for (const k in state) delete state[k]; Object.assign(state, s); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); S.load(); };
-  const soonIds = ['t-perfect', 't-classic', 't-tills'];
+  const NEEDS = { 't-perfect': ['vip'], 't-classic': ['junkyard'], 't-tills': ['diner', 'gas', 'quickfit'] };       // the places a mission is about
+  const soonIds = Object.keys(NEEDS).filter((k) => NEEDS[k].every((id) => C.PROPERTIES[id].soon));
   const everyDay = (fn) => { for (let d = 0; d < 12; d++) { state.missions = { day: '', claimed: [] }; const real = Date.prototype.getDate; Date.prototype.getDate = () => d + 1; try { fn(M.missions()); } finally { Date.prototype.getDate = real; } } };
   for (const p of PRESETS) {
     await reset(p);

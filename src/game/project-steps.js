@@ -21,7 +21,7 @@ const ANY = 'spray:any';
 const DULL = [PO.dull, PO.dull, PO.dull, PO.dull];
 export const nameOf = (id) => CLASSICS.find((c) => c.id === id)?.name || id;
 /** What the yard pays for a finished classic, at once. The showroom pays PROJECT.showroomMult times that. */
-export const saleValue = (r) => Math.round(CLASSICS.find((c) => c.id === r.id).value * shopMult() * fameMult() * (r.paint ? 1 : PROJECT.noPaint));
+export const saleValue = (r) => { const c = CLASSICS.find((k) => k.id === r.id); return Math.round(shopMult() * Math.max(c.value * fameMult() * (r.paint ? 1 : PROJECT.noPaint), c.price * PROJECT.minSale)); };
 
 export class ProjectSteps {
   constructor(sys) {
@@ -61,6 +61,7 @@ export class ProjectSteps {
     ctx.cam?.reset?.(); ui.hint?.(null);
     ctx.player.vehicleToCar(c);
     bay.capture(c, 'player');
+    sys.save();                                          // from here on a reload finds it in the booth
   }
   restoreBooth() {
     const { sys } = this, bay = this.paint?.bays.list[sys.rec.lift];
@@ -101,7 +102,7 @@ export class ProjectSteps {
   polishing() { const { v } = this.sys; return v && v.mode === 'parked' && this.needsPolish() && (v.bay === 'lot' ? this.polishBays()[0] === LOT_BAY || !!this.sys.rec.gloss : String(v.bay).startsWith('tt')); }
   updatePolish(dt) {
     const { sys, ctx } = this, v = sys.v, on = this.polishing(), pl = ctx.player, r = sys.rec;
-    if (v) { v.noRing = !!on && !((r.gloss?.[1] || 0) >= 1); v.enterStill = !!on; }
+    if (v) { v.doorSide = v.bay === 'lot' ? -1 : 1; v.noRing = !!on && !((r.gloss?.[v.doorSide > 0 ? 1 : 3] || 0) >= 1); v.enterStill = !!on; }
     if (!on) { this.stopPolish(); return; }
     if (!r.gloss) { r.gloss = DULL.slice(); sys.model.setGloss(r.gloss); }
     const D = sys.model.dims;

@@ -214,7 +214,7 @@ export class PlayerVehicle {
   doorSpot(out) {
     const f = this.forward(_f);
     const lx = f.z, lz = -f.x;     // left of the nose (yaw 0: +x)
-    const side = this.width / 2 + 0.75;
+    const side = (this.width / 2 + 0.75) * (this.doorSide || 1);      // -1: get in on the other side (something waits close to the door)
     out.set(this.pos.x + lx * side + f.x * 0.35, 0, this.pos.z + lz * side + f.z * 0.35);
     const bd = this.ctx.bounds;
     const blocked = circleHitsBoxes(out.x, out.z, 0.4, this.ctx.obstacles) || out.x < bd.minX + 0.4 || out.x > bd.maxX - 0.4 || out.z < bd.minZ + 0.4 || out.z > bd.maxZ - 0.4;
