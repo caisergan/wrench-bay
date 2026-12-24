@@ -7,6 +7,7 @@ import { crewMult } from '../core/state.js';
 import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
 import { popIn, hop } from './tween.js';
+import { damp, lerpAngle } from './util.js';
 
 /** Is this bay's car something a mechanic can work on right now? */
 function workable(lift) {
@@ -106,6 +107,8 @@ export class Mechanic extends Walker {
       this.releaseClaims();
       this.lift = null;
       if (this.stack.items.length && this.hasUseless()) { this.toScrap(); return; }
+      const w = this.ctx.specials?.watchSpot?.(this);       // the boss is on a special job: stand by, arms folded
+      if (w) { if (this.state !== 'watch') { this.state = 'watch'; this.goTo(w.x, w.z); this.idleYaw = w.yaw; this.foldT = 0; } return; }
       if (this.state !== 'home') { this.state = 'home'; this.goHome(); }
       return;
     }
@@ -166,10 +169,23 @@ export class Mechanic extends Walker {
     this.state = 'toScrap';
   }
 
+  /** Stop for a moment and clap, facing the player (honours.js). */
+  applaud(seconds, at) {
+    if (this.stack.count) return;
+    this.clapT = seconds; this.clapYaw = Math.atan2(at.x - this.pos.x, at.z - this.pos.z);
+    this.ch.play('clap');
+  }
+
   /** Work pose on / off (a painter overrides this with setSpraying). */
   setWorkAnim(on) { if (on !== this.workShown) { this.workShown = on; this.ch.setWorking(on); } }
 
   update(dt) {
+    if (this.clapT > 0) {
+      this.clapT -= dt; this.workingAt = null; this.setWorkAnim(false);
+      this.yaw = lerpAngle(this.yaw, this.clapYaw, damp(9, dt)); this.group.rotation.y = this.yaw;
+      this.ch.update(dt, 0);
+      return;
+    }
     this.speed = ECONOMY.mechanicSpeed * crewMult();
     const arrived = this.step(dt);
     this.stack.settle(dt);
@@ -179,7 +195,8 @@ export class Mechanic extends Walker {
     this.workingAt = null;
     let anim = false;
     switch (this.state) {
-      case 'idle': case 'home':
+      case 'idle': case 'home': case 'watch':
+        if (this.state === 'watch' && arrived) { this.foldT -= dt; if (this.foldT <= 0) this.foldT = (this.ch.play('foldArms') || 4) + 0.6; }
         if (this.timer <= 0) { this.timer = 0.35; this.plan(); }
         break;
       case 'fetch': {
@@ -272,6 +289,9 @@ export class Valet extends Walker {
     this.state = 'idle'; this.timer = 0.5; this.car = null; this.lift = null;
     this.hidden = false;
   }
+
+  /** Clap for the player, only while waiting at the stand. */
+  applaud() { if (this.state === 'idle') this.ch.play('clap'); }
 
   door(car, out) { out.x = car.pos.x - 0.35; out.z = car.pos.z + this.L.queuePickupOffsetZ + 0.35; return out; }
 
@@ -370,9 +390,10 @@ export class Valet extends Walker {
 
   /** Waypoints from the lane to the bay (the bay captures the car at the last one). */
   pathToBay(car, lift, sx) {
+    const b = this.L.bossSpot, over = b && this.ctx.specials?.current && lift.x > b.x && sx < b.x - 3;     // round the car on the boss spot
     return [
       { x: sx + 0.4, z: this.L.queueLaneZ - 2.4 },
-      { x: lift.x, z: lift.z + 5.2 },
+      { x: lift.x, z: lift.z + (over ? 6.8 : 5.2) },
       { x: lift.x, z: lift.z + 3.2 },
     ];
   }

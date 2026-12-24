@@ -117,6 +117,8 @@ export const DEFAULT_HOOKS = {
   staffRate(fac) { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult(); },
   /** Cash for a finished car: { total, speedy, ... } (garage: repairPayout). */
   payout(fac, car) {
+    // a special job done well pays the sum its bubble has shown all along (specials.js)
+    if (car.reward) return { total: car.reward, base: car.reward, speedy: true, streakMult: 1, bonusText: car.bonusText || null };
     const speedy = car.patience > 0;
     // car.bonusText (e.g. "Rescue x2.5") is floated next to the payout
     return { ...repairPayout(car.types, { tier: car.tier, vip: car.vip, speedy, mult: car.payMult || 1 }), bonusText: car.bonusText || null };

@@ -240,14 +240,14 @@ export const MISSIONS = {
 export const SPECIALS = {
   crew: 2,                   // they start with this many mechanics: from then on the garage can run without the player
   first: 60,                 // the first offer comes this long after that ...
-  every: [120, 180],         // ... the next one this long after the last one ended
+  every: [85, 125],          // ... the next one this long after the last one ended: with the job itself about one every 2 to 3 minutes
   lot: 10,                   // the player must have been on the garage lot this long: nobody is called back from town
   wait: 40,                  // the driver waits this long for a yes, then drives off (nothing lost)
   away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
   order: ['express', 'mystery'],
   express: {
-    mult: 4,                 // x the normal payout, in time
+    mult: [4, 12],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
     human: 1.7,              // a person needs this much longer than the shortest way at their upgrade level (game/special-express.js)
     spare: 0.35,             // ... plus this share on top
@@ -255,7 +255,8 @@ export const SPECIALS = {
     time: [18, 45],
   },
   mystery: {
-    mult: 3,                 // x the normal payout, right the first time
+    mult: [3, 10],           // pay in average cars of this garage, right the first time
+    hide: 0.6,               // chance that one of the fault's signs does not show today (never all): no single spot always tells
     look: 0.8,               // stand still at a check spot this long to see what is there
     // check spots around a car on the lift, relative to the lift (the nose points to -z)
     spots: { nose: { x: -1.5, z: -1.75 }, wheel: { x: -1.5, z: 1.0 }, tail: { x: 0, z: 2.4 }, below: { x: 1.55, z: 1.0 } },

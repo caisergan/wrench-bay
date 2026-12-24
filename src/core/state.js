@@ -217,6 +217,15 @@ export function repairPayout(types, { tier = 1, vip = false, speedy = false, mul
   return { total, base: Math.round(base), speedy, streakMult: sm };
 }
 
+/** What an average repair pays right now (speedy, with today's streak): the yardstick of the special jobs' pay. */
+export function averagePayout() {
+  const parts = unlockedPartTypes(), mean = (list) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+  const most = Math.min(ECONOMY.problemsCap, ECONOMY.problemsMaxBase + Math.floor(state.unlocked.length / ECONOMY.problemsPerUnlocks));
+  let w = 0, tier = 0;
+  for (const c of Object.values(carTypesAvailable())) { w += c.weight || 0; tier += (c.weight || 0) * c.tier; }
+  return mean(parts.map((p) => PROBLEMS[p].price)) * (ECONOMY.problemsMin + most) / 2 * (w ? tier / w : 1) * payoutMult() * (1 + ECONOMY.speedyBonus) * streakMult();
+}
+
 // ---- offline earnings (only once the shop can run itself: valet + at least one mechanic) ----
 // Extra offline income (facilities, businesses): fns of the saved state returning $ per second. Register with
 // addOfflineSource(fn) and call refreshOffline(true) afterwards (game/index.js does it once after booting).

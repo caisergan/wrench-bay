@@ -9,3 +9,7 @@ import './dispatcher.js';
 import './manager.js';
 import './missions.js';
 import './away.js';
+import './honours.js';
+import './specials.js';
+import './special-express.js';
+import './special-mystery.js';
