@@ -4,7 +4,10 @@
 import * as THREE from 'three';
 import { PALETTE as P, PAINT_COLORS } from '../config.js';
 import { Builder, litMat, memo, mesh, roundedRect } from './voxel.js';
+import { isKitPart, kitPart } from './world/parts.js';
+import { isKitStation, kitStation } from './world/stations.js';
 export { createLift, LIFT_RISE } from './world/lift.js';
+export { createCashStack } from './world/parts.js';
 
 export const PART_H = 0.26;    // vertical spacing when parts are stacked
 export const CASH_H = 0.09;    // vertical spacing when cash bundles are stacked
@@ -70,57 +73,7 @@ function counter(b, body, top, trim) {
 function partGeo(type) {
   return memo(geoCache, `part|${type}`, () => {
     const b = new Builder();
-    if (type === 'tire') {
-      b.cyl(0.235, 0.235, 0.21, RUBBER, 0, 0, 0, 14);
-      for (let i = 0; i < 14; i++) {                                     // tread blocks
-        const a = (i / 14) * Math.PI * 2;
-        b.box(0.05, 0.15, 0.06, 0x434b57, Math.sin(a) * 0.232, 0.03, Math.cos(a) * 0.232, 0, a, 0);
-      }
-      b.cyl(0.2, 0.2, 0.216, RUBBER_L, 0, -0.003, 0, 14);
-      b.cyl(0.13, 0.13, 0.222, CHROME, 0, -0.006, 0, 10);                // rim
-      b.box(0.2, 0.226, 0.04, 0xaab4bb, 0, -0.008, 0);
-      b.box(0.04, 0.226, 0.2, 0xaab4bb, 0, -0.008, 0);
-      b.cyl(0.05, 0.05, 0.23, TRIM, 0, -0.01, 0, 8);
-    } else if (type === 'oil') {
-      // Motor-oil jug, built as its front outline extruded back: rounded body, a carry handle with a see-through
-      // hole (top left), a shoulder curving up into the neck + cap. Stacked jugs only show their fronts, so the
-      // outline itself has to say "jug". Label with a big oil drop front and back. 0.245 tall (< PART_H).
-      const Y = 0xf6c453, YD = 0xd9a23a, D = 0.13;
-      const jug = new THREE.Shape();
-      jug.moveTo(-0.085, 0);
-      jug.lineTo(0.085, 0);
-      jug.quadraticCurveTo(0.108, 0, 0.108, 0.023);
-      jug.lineTo(0.108, 0.115);
-      jug.quadraticCurveTo(0.108, 0.168, 0.075, 0.182);                  // shoulder
-      jug.lineTo(0.012, 0.182);                                          // neck base
-      jug.lineTo(0.012, 0.218);                                          // handle grip
-      jug.lineTo(-0.085, 0.218);
-      jug.quadraticCurveTo(-0.108, 0.218, -0.108, 0.195);
-      jug.lineTo(-0.108, 0.023);
-      jug.quadraticCurveTo(-0.108, 0, -0.085, 0);
-      const hole = new THREE.Path();                                     // the handle opening
-      hole.moveTo(-0.08, 0.138);
-      hole.lineTo(-0.08, 0.19);
-      hole.lineTo(-0.018, 0.19);
-      hole.lineTo(-0.018, 0.138);
-      hole.lineTo(-0.08, 0.138);
-      jug.holes.push(hole);
-      b.shape(jug, D, Y, 0, 0, -D / 2);
-      b.box(0.21, 0.018, D + 0.006, YD, 0, 0, 0);                         // base band
-      b.cyl(0.03, 0.032, 0.06, YD, 0.045, 0.16, 0, 10);                  // neck
-      b.cyl(0.043, 0.043, 0.01, CORAL, 0.045, 0.205, 0, 10);             // tamper ring
-      b.cyl(0.04, 0.04, 0.035, NAVY, 0.045, 0.21, 0, 10);                // cap
-      const drop = new THREE.Shape();
-      drop.moveTo(0, 0.042);
-      drop.bezierCurveTo(0.008, 0.025, 0.027, 0.012, 0.027, -0.005);
-      drop.absarc(0, -0.005, 0.027, 0, Math.PI, true);
-      drop.bezierCurveTo(-0.027, 0.012, -0.008, 0.025, 0, 0.042);
-      for (const side of [1, -1]) {
-        const z = side * (D / 2);
-        b.box(0.16, 0.088, 0.01, CREAM, 0, 0.03, z);                      // label
-        b.shape(drop, 0.008, NAVY, 0, 0.07, z + side * 0.004, 0, side > 0 ? 0 : Math.PI, 0);
-      }
-    } else if (type === 'battery') {
+    if (type === 'battery') {
       const B = 0x4f9bd9, BD = 0x2f6aa0;
       b.box(0.42, 0.17, 0.28, B, 0, 0, 0);
       b.box(0.43, 0.035, 0.29, BD, 0, 0.17, 0);
@@ -242,25 +195,12 @@ function lunchBox(b) {
   b.box(0.12, 0.02, 0.014, 0xe5484d, 0, 0.065, 0.14);
   b.box(0.12, 0.035, 0.012, 0xf3d29a, 0, 0.085, 0.136);
 }
+/** tire and oil are made with the world kit (world/parts.js); the others here, until their turn. */
 export function createPart(type) {
-  return mesh(partGeo(type));
+  return isKitPart(type) ? kitPart(type) : mesh(partGeo(type));
 }
 
 // ---------------------------------------------------------------- cash
-function cashGeo() {
-  return memo(geoCache, 'cash', () => {
-    const b = new Builder();
-    b.box(0.42, CASH_H, 0.26, P.cash, 0, 0, 0);
-    b.box(0.38, 0.012, 0.22, 0x8bdc92, 0, CASH_H, 0);
-    b.box(0.43, CASH_H - 0.01, 0.01, P.cashDark, 0, 0.005, 0.13);
-    b.box(0.1, CASH_H + 0.012, 0.275, 0xe6f4d8, 0, 0, 0);
-    return b.build();
-  });
-}
-export function createCashStack() {
-  return mesh(cashGeo());
-}
-
 // ---------------------------------------------------------------- part stations
 const fillMat = new THREE.MeshBasicMaterial({ color: 0xffd34d });
 const ledOn = {
@@ -273,59 +213,7 @@ const ledOff = new THREE.MeshLambertMaterial({ color: 0x2a3a40 });
 function stationGeo(type) {
   return memo(geoCache, `station|${type}`, () => {
     const b = new Builder();
-    if (type === 'tire') {
-      counter(b, NAVY, STEEL, TEAL);
-      // tall teal rack against the wall, two shelves of upright tyres
-      const F = TEAL, FD = 0x1f7a6f;
-      for (const x of [-1.04, 0, 1.04]) for (const z of [-0.56, -0.12]) b.box(0.07, 1.9, 0.07, F, x, 0, z);
-      for (const y of [0.06, 0.82, 1.52]) {
-        b.box(2.14, 0.05, 0.5, FD, 0, y, -0.34);
-        b.box(2.14, 0.05, 0.05, MUSTARD, 0, y + 0.05, -0.1);
-      }
-      b.box(2.16, 0.08, 0.52, F, 0, 1.9, -0.34);
-      for (const x of [-0.78, -0.27, 0.27, 0.78]) tireZ(b, x, 0.82 + 0.1 + 0.27, -0.33, 0.27, 0.2);
-      for (const x of [-0.8, 0.8]) tireZ(b, x, 0.11 + 0.27, -0.33, 0.27, 0.2);
-      tireFlat(b, -0.55, 1.57, -0.34, 0.24, 0.14);                          // spares on top
-      tireFlat(b, -0.55, 1.71, -0.34, 0.24, 0.14);
-      tireFlat(b, 0.62, 1.57, -0.34, 0.24, 0.14);
-      // flat stack on the left front + balancer pedestal on the right
-      tireFlat(b, -0.82, 0, 0.3, 0.24, 0.17);
-      tireFlat(b, -0.82, 0.17, 0.3, 0.24, 0.17);
-      tireFlat(b, -0.82, 0.34, 0.3, 0.24, 0.17);
-      b.box(0.3, 0.62, 0.34, CORAL, 0.86, 0, 0.3);
-      b.box(0.34, 0.06, 0.38, NAVY_D, 0.86, 0, 0.3);
-      b.box(0.2, 0.12, 0.02, 0x9fe0c9, 0.86, 0.38, 0.475);                  // screen
-      b.box(0.1, 0.06, 0.06, STEEL_D, 0.72, 0.68, 0.3);                    // shaft housing
-    } else if (type === 'oil') {
-      const Y = 0xf6c453;
-      counter(b, NAVY, STEEL, Y);
-      drum(b, -0.78, -0.22, 0.98, Y);
-      drum(b, 0.78, -0.22, 0.98, 0x2a9d8f, NAVY_D);
-      // horizontal drum on a cradle, with a tap
-      for (const x of [-0.32, 0.32]) {
-        b.box(0.07, 1.06, 0.07, STEEL_D, x, 0, -0.5);
-        b.box(0.07, 1.06, 0.07, STEEL_D, x, 0, -0.2);
-        b.box(0.08, 0.06, 0.4, STEEL_D, x, 1.0, -0.35);
-      }
-      b.cyl(0.3, 0.3, 0.86, Y, 0, 1.33 - 0.43, -0.35, 12, 0, 0, R90);
-      for (const x of [-0.3, 0.3]) b.cyl(0.315, 0.315, 0.04, NAVY_D, x, 1.33 - 0.02, -0.35, 12, 0, 0, R90);
-      b.box(0.08, 0.08, 0.14, CORAL, -0.18, 1.12, -0.04);                   // tap
-      b.box(0.04, 0.08, 0.04, STEEL, -0.18, 1.04, 0.02);
-      // pump on the right drum
-      b.box(0.06, 0.5, 0.06, STEEL, 0.78, 0.98, -0.22);
-      b.box(0.16, 0.16, 0.16, CORAL, 0.78, 1.42, -0.22);
-      b.box(0.06, 0.14, 0.06, STEEL, 0.9, 1.44, -0.22, 0, 0, -0.6);         // spout
-      b.box(0.05, 0.05, 0.4, DARK, 0.98, 1.12, -0.1, -0.8);                // hose
-      b.box(0.05, 0.36, 0.05, DARK, 1.0, 0.72, 0.08);
-      // drip tray + jugs
-      b.box(0.62, 0.05, 0.4, NAVY_D, 0, 0, -0.35);
-      b.box(0.5, 0.03, 0.3, 0x1d2026, 0, 0.05, -0.35);
-      // sign: oil drop
-      b.box(0.5, 0.42, 0.05, NAVY, 0, 1.72, -0.52);
-      b.box(0.52, 0.04, 0.06, Y, 0, 2.12, -0.52);
-      b.cyl(0.11, 0.11, 0.03, Y, 0, 1.84 - 0.015, -0.49, 12, R90);            // drop: round body + pointed tip
-      b.box(0.155, 0.155, 0.03, Y, 0, 1.86, -0.49, 0, 0, Math.PI / 4);
-    } else if (type === 'battery') {
+    if (type === 'battery') {
       const B = 0x4f9bd9, BD = 0x2f6aa0;
       counter(b, NAVY, STEEL, B);
       // back bench
@@ -419,8 +307,6 @@ function stationGeo(type) {
 
 // moving bits
 function memoGeo(key, fn) { return memo(geoCache, key, () => { const b = new Builder(); fn(b); return b.build(); }); }
-const balancerTireGeo = () => memoGeo('st|balTire', (b) => { tireX(b, 0, 0, 0, 0.25, 0.18); b.box(0.2, 0.06, 0.06, STEEL, 0, -0.03, 0); });
-const pumpHandleGeo = () => memoGeo('st|pump', (b) => { b.box(0.05, 0.05, 0.45, STEEL_D, 0, -0.025, 0.18); b.box(0.1, 0.1, 0.1, CORAL, 0, -0.05, 0.42); });
 const hoistGeo = () => memoGeo('st|hoist', (b) => {
   for (let i = 0; i < 6; i++) b.box(0.05, 0.1, 0.03, i % 2 ? STEEL : STEEL_D, 0, -0.12 - i * 0.1, 0, 0, i % 2 ? R90 : 0, 0);
   b.box(0.04, 0.12, 0.04, STEEL_D, 0, -0.78, 0);
@@ -440,7 +326,9 @@ const mixCanGeo = () => memoGeo('st|mixcan', (b) => {
   b.box(0.22, 0.03, 0.06, STEEL_D, 0, 0.2, 0);
 });
 
+/** tire and oil: world/stations.js. */
 export function createPartStation(type) {
+  if (isKitStation(type)) return kitStation(type);
   const group = new THREE.Group();
   group.add(mesh(stationGeo(type), litMat, { cast: true, receive: true }));
 
@@ -456,26 +344,7 @@ export function createPartStation(type) {
 
   const anim = [];
   let t = Math.random() * 10;
-  if (type === 'tire') {
-    const wheel = mesh(balancerTireGeo());
-    wheel.position.set(0.62, 0.95, 0.3);
-    group.add(wheel);
-    anim.push((dt) => { wheel.rotation.x += dt * (4 + Math.sin(t * 0.7) * 3); });
-  } else if (type === 'oil') {
-    const handle = new THREE.Group();
-    handle.position.set(0.78, 1.55, -0.22);
-    handle.add(mesh(pumpHandleGeo()));
-    group.add(handle);
-    const drip = new THREE.Mesh(unitBox, new THREE.MeshLambertMaterial({ color: 0xd9a23a }));
-    drip.scale.set(0.04, 0.06, 0.04);
-    group.add(drip);
-    anim.push(() => {
-      handle.rotation.x = -0.25 + Math.sin(t * 3.2) * 0.35;
-      const k = (t * 0.9) % 1;
-      drip.position.set(-0.18, 1.02 - k * k * 0.95, 0.02);
-      drip.visible = k > 0.2;
-    });
-  } else if (type === 'battery') {
+  if (type === 'battery') {
     const leds = [];
     const ledColor = ['green', 'green', 'amber', 'red'];
     for (let i = 0; i < 4; i++) {

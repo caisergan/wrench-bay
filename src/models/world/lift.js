@@ -23,7 +23,7 @@ function baseGeo() {
   k.extrude([[-0.19, 0], [0.19, 0], [0.11, 0.036, 0.02], [-0.11, 0.036, 0.02]], 2 * X - 0.54, 0x7f8c96, X - 0.27, 0, 0, { ry: -Math.PI / 2, bevel: 0, fade: 0 });
   for (const s of [-1, 1]) k.at(s * X, 0, 0, s < 0 ? Math.PI : 0, () => {            // local -x looks at the car
     k.box(0.52, 0.045, 0.52, INK, 0, 0, 0, { r: 0.018, open: 'y' });
-    for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.032, 0.036, 0.035, TONE.steel, a * 0.2, 0.045, b * 0.2, { seg: 6, r: 0.008 });
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.034, 0.036, 0.03, TONE.steel, a * 0.2, 0.045, b * 0.2, { seg: 6, r: 0 });
     // the column: a steel channel, open towards the car, with the lifting chain in the slot
     const w = 0.15, q = 0.055, d = 0.03;
     k.extrude([[-w, -w, d], [w, -w, d], [w, w, d], [-w, w, d], [-w, q], [-w + 0.12, q], [-w + 0.12, -q], [-w, -q]], H, RED, 0, 0.045, 0, { flat: true, bevel: 0.012, fade: 0.12 });
@@ -50,10 +50,10 @@ function baseGeo() {
 function armGeo() {
   if (arm) return arm;
   const k = new Sculpt({ shades: [undersides()] });
-  k.cyl(0.092, 0.092, 0.27, [RED[0], 0xd95f4f], 0, 0.035, 0, { seg: 11, r: 0.018 }); k.cyl(0.04, 0.04, 0.035, TONE.steel, 0, 0.3, 0, { seg: 8 });
-  k.box(0.112, 0.075, 0.26, 0x52616e, 0, 0.052, 0.2, { r: 0.016 }); k.box(0.078, 0.05, 0.25, TONE.steel, 0, 0.062, REACH - 0.09, { r: 0.012 });
-  k.cyl(0.05, 0.055, 0.035, 0x52616e, 0, 0.105, REACH, { seg: 9 }); k.cyl(0.032, 0.032, 0.05, TONE.steel, 0, 0.13, REACH, { seg: 7, r: 0 });
-  k.cyl(0.078, 0.07, 0.04, 0x2b3037, 0, LIFT_PAD.y - 0.04, REACH, { seg: 11, r: 0.012 });
+  k.cyl(0.092, 0.092, 0.27, [RED[0], 0xd95f4f], 0, 0.035, 0, { seg: 10, r: 0.016 }); k.cyl(0.04, 0.04, 0.03, TONE.steel, 0, 0.3, 0, { seg: 6, r: 0 });
+  k.box(0.112, 0.075, 0.26, 0x52616e, 0, 0.052, 0.2, { r: 0.016, open: 'yz' }); k.box(0.078, 0.05, 0.25, TONE.steel, 0, 0.062, REACH - 0.09, { r: 0.012, open: 'yz' });
+  k.cyl(0.05, 0.055, 0.035, 0x52616e, 0, 0.105, REACH, { seg: 8, r: 0 }); k.cyl(0.032, 0.032, 0.05, TONE.steel, 0, 0.13, REACH, { seg: 6, r: 0, open: 'yY' });
+  k.cyl(0.078, 0.07, 0.04, 0x2b3037, 0, LIFT_PAD.y - 0.04, REACH, { seg: 10, r: 0.01 });
   return (arm = k.geometry());
 }
 /** Beacon: ribbed dome. White: its material carries the colour of the state. */

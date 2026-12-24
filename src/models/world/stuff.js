@@ -19,7 +19,7 @@ export function tyre(k, x, y, z, { r = 0.3, w = 0.2, axis = 'y', rim = null, seg
   k.at(x, y, z, 0, () => {
     const out = [[r, -h, h * 0.5], [r, h, h * 0.5], [r * 0.6, h], [r * 0.56, h * 0.5]], low = [[r * 0.56, -h * 0.5], [r * 0.6, -h]];
     k.lathe(one ? out : [...low, ...out], tone[1], 0, 0, 0, { seg, fade: 0, colors: (py, q) => (q > r * 0.985 ? tone[0] : q < r * 0.57 ? 0x1b1f25 : tone[1]) });
-    if (rim === null) { k.cyl(r * 0.57, r * 0.57, 0.004, 0x1b1f25, 0, -h * 0.4, 0, { seg: 9, fade: 0, r: 0 }); return; }
+    if (rim === null) { k.cyl(r * 0.57, r * 0.57, 0.004, 0x1b1f25, 0, -h * 0.4, 0, { seg: 8, fade: 0, r: 0 }); return; }
     for (const s of one ? [1] : [1, -1]) k.at(0, 0, 0, 0, () => k.lathe([[r * 0.57, h * 0.5], [r * 0.52, h * 0.88, 0.02], [r * 0.4, h * 0.5], [r * 0.18, h * 0.6], [r * 0.15, h * 0.92], [0, h * 0.92]], rim, 0, 0, 0, { seg: Math.max(9, seg - 3), fade: 0, colors: (py, q) => (q < r * 0.17 ? hub : q > r * 0.45 ? lighter(rim, 0.25) : darker(rim, 0.12)) }), 1, s < 0 ? Math.PI : 0);
   }, 1, rx, rz);
 }

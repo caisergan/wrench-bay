@@ -1,4 +1,4 @@
-// Compares townSolids(), plotSolids() and the size, solids and API of every prop with the old game: they may not change.
+// Compares townSolids(), plotSolids() and the size, solids and API of every prop with the old game: they may not change (new methods may come on top).
 //   node src/models/world/tools/compare-old.mjs [this checkout] [old checkout]     (old: WB_BASELINE or ../asset-baseline)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -34,5 +34,5 @@ const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'same  ' : 'DIFF  ') + s); };
 say(same(a.town, b.town), `townSolids: ${a.town.length} boxes against ${b.town.length}`);
 say(same(a.plots, b.plots), `plotSolids: ${Object.values(a.plots).flat().filter(Boolean).length} boxes on ${Object.keys(a.plots).length} plots`); say(same(a.numbers, b.numbers), 'PART_H CASH_H LIFT_RISE ' + a.numbers);
-for (const n of Object.keys(b.props)) { const x = a.props[n], y = b.props[n]; say(same(x.solids, y.solids) && same(x.api, y.api) && same(x.anchor, y.anchor) && same(x.platform, y.platform), n + ' api, solids, anchors'); const d = Math.max(...x.size.map((v, i) => Math.abs(v - y.size[i]))); if (d > 0.001) console.log(`        size moved by up to ${(d * 100).toFixed(1)} cm: ${x.size} (was ${y.size})`); }
+for (const n of Object.keys(b.props)) { const x = a.props[n], y = b.props[n]; say(same(x.solids, y.solids) && y.api.every((k) => x.api.includes(k)) && same(x.anchor, y.anchor) && same(x.platform, y.platform), n + ' api, solids, anchors' + (x.api.length > y.api.length ? `, new: ${x.api.filter((k) => !y.api.includes(k))}` : '')); const d = Math.max(...x.size.map((v, i) => Math.abs(v - y.size[i]))); if (d > 0.001) console.log(`        size moved by up to ${(d * 100).toFixed(1)} cm: ${x.size} (was ${y.size})`); }
 console.log(bad ? `${bad} differences` : 'all identical'); process.exit(bad ? 1 : 0);
