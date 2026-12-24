@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { PALETTE as P, PAINT_COLORS } from '../config.js';
 import { Builder, litMat, memo, mesh, roundedRect } from './voxel.js';
+export { createLift, LIFT_RISE } from './world/lift.js';
 
 export const PART_H = 0.26;    // vertical spacing when parts are stacked
 export const CASH_H = 0.09;    // vertical spacing when cash bundles are stacked
-export const LIFT_RISE = 0.9;  // how far a car goes up at setHeight(1)
 
 const CREAM = 0xf6ecd8;
 const NAVY = P.wall;
@@ -532,115 +532,6 @@ export function createPartStation(type) {
   }
   update(0);
   return { group, partAnchor, setProgress, update };
-}
-
-// ---------------------------------------------------------------- lift
-function liftBaseGeo() {
-  return memo(geoCache, 'liftBase', () => {
-    const b = new Builder();
-    const X = 1.15;
-    // hazard-striped floor marking ~1.9 x 3.2
-    const W = 1.9, D = 3.2, t = 0.14, y = 0.004;
-    b.box(W - 0.02, 0.004, D - 0.02, 0xc9d1d6, 0, 0, 0);
-    const stripe = (x, z, w, d, i) => b.box(w, 0.012, d, i % 2 ? P.hazardB : P.hazardA, x, y, z);
-    const n = 12;
-    for (let i = 0; i < n; i++) {
-      const z = -D / 2 + (i + 0.5) * (D / n);
-      stripe(-W / 2 + t / 2, z, t, D / n, i);
-      stripe(W / 2 - t / 2, z, t, D / n, i + 1);
-    }
-    const m = 6;
-    for (let i = 0; i < m; i++) {
-      const x = -W / 2 + t + (i + 0.5) * ((W - 2 * t) / m);
-      stripe(x, -D / 2 + t / 2, (W - 2 * t) / m, t, i + 1);
-      stripe(x, D / 2 - t / 2, (W - 2 * t) / m, t, i);
-    }
-    // floor plate between the posts (hydraulic line cover)
-    b.box(2.0, 0.04, 0.26, STEEL_D, 0, 0, 0);
-    b.box(1.9, 0.012, 0.16, STEEL, 0, 0.04, 0);
-    // posts
-    for (const sx of [-1, 1]) {
-      b.box(0.5, 0.06, 0.5, NAVY_D, sx * X, 0, 0);
-      b.box(0.3, 2.2, 0.3, CORAL, sx * X, 0.06, 0);
-      b.box(0.08, 2.0, 0.12, 0xb84a3c, sx * (X - 0.15), 0.12, 0);          // inner track
-      b.box(0.36, 0.08, 0.36, MUSTARD, sx * X, 2.26, 0);                    // cap
-      b.box(0.02, 0.5, 0.2, P.hazardA, sx * (X + 0.152), 0.12, 0);         // hazard tape at the base
-      for (let i = 0; i < 3; i++) b.box(0.024, 0.08, 0.2, P.hazardB, sx * (X + 0.153), 0.16 + i * 0.16, 0);
-    }
-    // control box on the left post
-    b.box(0.18, 0.3, 0.14, CREAM, -X - 0.02, 1.0, 0.22);
-    b.box(0.06, 0.06, 0.02, 0x5fbf6a, -X - 0.05, 1.18, 0.295);
-    b.box(0.06, 0.06, 0.02, 0xd94848, -X + 0.03, 1.18, 0.295);
-    b.box(0.1, 0.05, 0.02, NAVY_D, -X - 0.02, 1.07, 0.295);
-    // beacon base on the right post
-    b.box(0.2, 0.06, 0.2, NAVY_D, X, 2.34, 0);
-    return b.build();
-  });
-}
-function liftArmsGeo() {
-  return memo(geoCache, 'liftArms', () => {
-    const b = new Builder();
-    const X = 1.15;
-    for (const sx of [-1, 1]) {
-      b.box(0.4, 0.28, 0.4, MUSTARD, sx * X, 0.08, 0);                     // carriage
-      b.box(0.42, 0.04, 0.42, 0xd9a23a, sx * X, 0.36, 0);
-      for (const pz of [-0.42, 0.42]) {
-        // arm swings from the carriage under the car's body to a rubber pad
-        const cx = sx * (X - 0.12), px = sx * 0.42;
-        const dx = px - cx, dz = pz, len = Math.hypot(dx, dz);
-        b.box(len, 0.08, 0.13, STEEL, (cx + px) / 2, 0.1, pz / 2, 0, Math.atan2(-dz, dx), 0);
-        b.cyl(0.09, 0.09, 0.07, DARK, px, 0.12, pz, 8);                       // rubber pad
-        b.cyl(0.05, 0.05, 0.05, STEEL_D, px, 0.06, pz, 6);
-      }
-    }
-    return b.build();
-  });
-}
-const lampGeo = (() => {
-  let g = null;
-  return () => g || (g = (() => { const b = new Builder(); b.box(0.18, 0.16, 0.18, 0xffffff, 0, 0, 0); b.box(0.12, 0.06, 0.12, 0xffffff, 0, 0.16, 0); return b.build(); })());
-})();
-const lampMats = {
-  idle: new THREE.MeshLambertMaterial({ color: 0x8f9aa3 }),
-  amber: new THREE.MeshBasicMaterial({ color: 0xffb21e }),
-  amberDim: new THREE.MeshLambertMaterial({ color: 0x9a6a1a }),
-  green: new THREE.MeshBasicMaterial({ color: 0x6dff8a }),
-};
-
-export function createLift() {
-  const group = new THREE.Group();
-  const base = mesh(liftBaseGeo(), litMat, { cast: true, receive: true });
-  group.add(base);
-  const arms = mesh(liftArmsGeo());
-  group.add(arms);
-  const lamp = new THREE.Mesh(lampGeo(), lampMats.idle);
-  lamp.position.set(1.15, 2.4, 0);
-  group.add(lamp);
-  const platform = new THREE.Object3D();
-  group.add(platform);
-  let state = 'idle', t = 0;
-  function setHeight(h) {
-    const v = Math.max(0, Math.min(1, h || 0));
-    arms.position.y = v * LIFT_RISE;
-    platform.position.y = v * LIFT_RISE;
-  }
-  function setLight(s) {
-    state = s === 'busy' || s === 'done' ? s : 'idle';
-    lamp.material = state === 'done' ? lampMats.green : state === 'busy' ? lampMats.amber : lampMats.idle;
-  }
-  function update(dt = 0.016) {
-    t += dt;
-    if (state === 'busy') {
-      const on = t % 0.8 < 0.45;
-      lamp.material = on ? lampMats.amber : lampMats.amberDim;
-      lamp.rotation.y += dt * 4;
-    } else if (state === 'done') {
-      lamp.scale.setScalar(1 + Math.max(0, Math.sin(t * 6)) * 0.15);
-    }
-    if (state !== 'done') lamp.scale.setScalar(1);
-  }
-  setHeight(0);
-  return { group, platform, setHeight, setLight, update };
 }
 
 // ---------------------------------------------------------------- pads
