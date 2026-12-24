@@ -52,7 +52,7 @@ export function paintDamage(on, s, seed = 7) {
     for (const [z, r] of [[s.ax, s.rf ?? s.r], [s.axR, s.r]]) {      // rust creeping along the arch lip, thinning out upwards
       const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066;
       for (let i = 0; i < 4; i++) {
-        const a = a0 + i * 0.15, size = [0.04, 0.056, 0.046, 0.03][i], u = z + Math.cos(a) * (R + size * 0.35), v = r + Math.sin(a) * (R + size * 0.35);
+        const a = a0 + i * 0.15, size = [0.034, 0.046, 0.038, 0.026][i], u = z + Math.cos(a) * (R + size * 0.35), v = r + Math.sin(a) * (R + size * 0.35);
         cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, [0.008, 0.0118, 0.0156, 0.008][i], { surf: 'matte' });
       }
     }

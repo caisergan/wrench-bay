@@ -409,6 +409,7 @@ async function makeSheet() {
     sheet = pick;
   }
   window.__car = car;
+  window.__shot = (q2 = 0.86) => { drawSheet(); return canvas.toDataURL('image/jpeg', q2); };   // a picture of the sheet, for docs
   for (const id of ['nav', 'info']) document.getElementById(id).style.display = 'none';
 }
 function drawSheet() {

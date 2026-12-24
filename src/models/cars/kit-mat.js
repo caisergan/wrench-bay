@@ -17,8 +17,8 @@ vec3 carSky(vec3 r) {
 	// two long light boxes across the sky (along world x), one high behind the car, one lower in front
 	float a = atan(r.z, max(r.y, 0.001));
 	float side = 1.0 - smoothstep(0.55, 0.92, abs(r.x));
-	c += vec3(1.15, 1.12, 1.06) * side * (smoothstep(-1.06, -0.84, a) - smoothstep(-0.70, -0.46, a)) * step(0.0, r.y);
-	c += vec3(0.60, 0.60, 0.60) * side * (smoothstep(0.24, 0.40, a) - smoothstep(0.56, 0.76, a)) * step(0.0, r.y);
+	c += vec3(3.0, 2.9, 2.75) * side * (smoothstep(-1.06, -0.84, a) - smoothstep(-0.70, -0.46, a)) * step(0.0, r.y);
+	c += vec3(1.5, 1.5, 1.5) * side * (smoothstep(0.24, 0.40, a) - smoothstep(0.56, 0.76, a)) * step(0.0, r.y);
 	return c;
 }
 `;
@@ -37,8 +37,9 @@ function patch(m) {
 		vec3 R = inverseTransformDirection(reflect(-V, normal), viewMatrix);
 		vec3 sky = carSky(R);
 		float f = 1.0 - nv; f = f * f * f;
-		outgoingLight += sky * vSurf.x * (0.10 + 0.60 * f);
-		outgoingLight = mix(outgoingLight, sky * (diffuseColor.rgb * 0.85 + 0.12), vSurf.y);
+		// the sky itself stays faint (a veil over the whole body would wash the paint out), the light boxes do the shining
+		outgoingLight = outgoingLight * (1.0 - 0.10 * vSurf.x) + sky * vSurf.x * (0.038 + 0.42 * f);
+		outgoingLight = mix(outgoingLight, min(sky, vec3(1.7)) * (diffuseColor.rgb * 0.85 + 0.12), vSurf.y);
 		outgoingLight = mix(outgoingLight, diffuseColor.rgb, vSurf.z);
 	}`);
   };
