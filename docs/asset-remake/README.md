@@ -8,7 +8,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `lab`: test bench and checks | Opus 5.6, high | **done**, integrated (88a9267). Report `reports/lab.md` |
 | `cars` 1: kit, sedan, sports, gold VIP | Opus 5.6, xhigh | **done**, integrated (53c04e1). Report `reports/cars.md`. Town states still empty on these three. **User approved the style 2026-12-24** |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | **done**, integrated (64f21f0). 187 looks, 0 failures. Report `reports/people.md`. **User approved the style 2026-12-24** |
-| `world` 1: kit, garage hall, forecourt, lift, two stations | Opus 5.6, xhigh | running (2026-12-24) |
+| `world` 1: kit, garage hall, forecourt, lift, two stations | Opus 5.6, xhigh | kit and hall **integrated** (5d06388); second session running: lot, lift, stations, parts, cash (`progress/world.md`) |
 | `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | running (2026-12-24) |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | running (2026-12-24) |
