@@ -57,7 +57,7 @@ export class Head {
   features({ skin, brow, lash = false, eyes = true, mouth = true, freckles = false }) {
     if (eyes) for (const s of [1, -1]) {
       this.spot(s * 0.088, -0.014, 0.0285, 0.043, EYE, B.eyes, { o: 0.009 });
-      this.spot(s * 0.088 + 0.0095, 0.004, 0.0095, 0.0115, 0xffffff, B.eyes, { o: 0.0145, rim: 0.0115, seg: 5 });
+      this.spot(s * 0.088 + 0.0095, 0.004, 0.0095, 0.0115, 0xffffff, B.eyes, { o: 0.0145, rim: 0.0115, seg: 4, rot: 0.6 });
       if (lash) this.stroke([[s * 0.108, 0.012], [s * 0.13, 0.026]], 0.006, EYE, B.eyes, 0.008);
     }
     if (brow != null) for (const s of [1, -1]) this.stroke([[s * 0.052, 0.062], [s * 0.088, 0.072], [s * 0.124, 0.06]], [0.0085, 0.0105, 0.006], brow, s > 0 ? B.browL : B.browR, 0.009);

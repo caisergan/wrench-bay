@@ -48,8 +48,8 @@ export function addHair(H, style, hex, hatLevel = null) {
   const at = (x, y, z) => [x * k, H.cy + y * k, z * k];
   if (style === 'long') {                                   // falls behind the shoulders; its ends follow the chest a little
     const R = [[0.02, 0.215, 0.1, -0.12], [-0.12, 0.226, 0.092, -0.13], [-0.26, 0.21, 0.078, -0.145], [-0.36, 0.17, 0.06, -0.15]];
-    const rr = R.map(([y, w, d, z]) => Array.from({ length: 10 }, (_, j) => { const t = Math.PI * 2 * j / 10; return at(Math.sin(t) * w, y, z + Math.cos(t) * d); }));
-    rr.push(Array.from({ length: 10 }, () => at(0, -0.4, -0.15)));
+    const rr = R.map(([y, w, d, z]) => Array.from({ length: 8 }, (_, j) => { const t = Math.PI * 2 * j / 8; return at(Math.sin(t) * w, y, z + Math.cos(t) * d); }));
+    rr.push(Array.from({ length: 8 }, () => at(0, -0.4, -0.15)));
     m.grid(rr, { wrap: true, col: hex, skin: (p) => { const q = Math.max(0, Math.min(0.55, (H.cy - 0.2 * k - p[1]) / (0.25 * k))); return [H.bone, 1 - q, B.chest, q]; } });
   } else if (style === 'bob') {
     for (const s of [1, -1]) m.blob(at(s * 0.205, -0.13, -0.02), 0.052 * k, 0.085 * k, 0.12 * k, hex, H.bone, { seg: 6, rings: 3 });
@@ -58,8 +58,8 @@ export function addHair(H, style, hex, hatLevel = null) {
     else m.blob(at(0, -0.02, -0.262), 0.075 * k, 0.07 * k, 0.065 * k, hex, H.bone, { seg: 8, rings: 4, shadow: true });
   } else if (style === 'pony') {
     const y = hat ? 0.02 : 0.12;
-    m.tube([at(0, y, -0.18), at(0, y + 0.025, -0.24), at(0, y - 0.05, -0.268), at(0, y - 0.19, -0.262), at(0, y - 0.3, -0.22)], [0.03 * k, [0.054 * k, 0.044 * k], [0.064 * k, 0.05 * k], [0.05 * k, 0.04 * k], 0], hex, H.bone, { seg: 7, up: [1, 0, 0] });
-    m.blob(at(0, y + 0.014, -0.225), 0.042 * k, 0.042 * k, 0.024 * k, 0xf26b5b, H.bone, { seg: 7, rings: 2 });
+    m.tube([at(0, y, -0.18), at(0, y + 0.025, -0.24), at(0, y - 0.05, -0.268), at(0, y - 0.19, -0.262), at(0, y - 0.3, -0.22)], [0.03 * k, [0.054 * k, 0.044 * k], [0.064 * k, 0.05 * k], [0.05 * k, 0.04 * k], 0], hex, H.bone, { seg: 6, up: [1, 0, 0] });
+    m.blob(at(0, y + 0.014, -0.225), 0.042 * k, 0.042 * k, 0.024 * k, 0xf26b5b, H.bone, { seg: 6, rings: 2 });
   } else if (style === 'spiky' && !hat) {
     for (const [x, z, h, lx, lz] of [[-0.12, 0.06, 0.1, -0.05, 0.03], [0, 0.11, 0.12, 0.01, 0.05], [0.12, 0.05, 0.1, 0.05, 0.02], [-0.06, -0.06, 0.12, -0.03, -0.05], [0, 0.0, 0.14, 0, 0]]) {
       const y = 0.262 - (x * x + z * z) * 1.7;

@@ -86,10 +86,10 @@ export function buildBody(m, p, l) {
       for (const s of [1, -1]) b.tab(s > 0 ? 0.07 : -0.13, s > 0 ? 0.13 : -0.07, 0.575, 0.635, cD, { base: o });
       collar(b, shade(c, 1.12), { h: 0.05, o: 0.03, open: true });
     } else if (of === 'hoodie') {
-      sheet(b, 0.555, 0.655, (v) => -0.105 + 0.035 * v, (v) => 0.105 - 0.035 * v, cD, { base: o, o: 0.011, ny: 1, nx: 2 });                               // kangaroo pocket
-      collar(b, shade(c, 1.1), { h: 0.036, o: 0.034 });
+      sheet(b, 0.555, 0.655, (v) => -0.105 + 0.035 * v, (v) => 0.105 - 0.035 * v, cD, { base: o, o: 0.017, ny: 1, nx: 2 });                               // kangaroo pocket
+      if (l.scarf == null) collar(b, shade(c, 1.1), { h: 0.036, o: 0.034 });
       const n = b.face(0, 0.93, o + 0.036, -1);
-      m.blob(n, 0.13 * p.girth, 0.066, 0.062, shade(c, 1.1), B.chest, { seg: 7, rings: 3, rot: [0.35, 0, 0], shadow: true });      // hood on the back
+      if (l.scarf == null) m.blob(n, 0.13 * p.girth, 0.066, 0.062, shade(c, 1.1), B.chest, { seg: 7, rings: 3, rot: [0.35, 0, 0], shadow: true });      // hood on the back
       for (const s of [1, -1]) m.tube([b.face(s * 0.04, 0.945, o + 0.02), b.face(s * 0.044, 0.81, o + 0.012)], [0.011, 0.012], CREAM, B.chest, { seg: 3, shadow: false });
       if (l.patch != null) b.stud(0, 0.755, 0.042, l.patch, { base: o, seg: 8 });
     } else {
@@ -189,5 +189,5 @@ export function buildBody(m, p, l) {
   b.neck(l.skin);
   return b;
 }
-const SPLATS = [[-0.075, 0.71, 0.026, 1], [0.09, 0.62, 0.022, 1], [0.05, 0.815, 0.018, 1], [-0.12, 0.57, 0.026, 1], [0.05, 0.7, 0.026, -1], [-0.06, 0.6, 0.024, -1]];
+const SPLATS = [[-0.075, 0.71, 0.026, 1], [0.09, 0.62, 0.022, 1], [0.05, 0.815, 0.018, 1], [-0.12, 0.57, 0.026, 1], [0.05, 0.7, 0.026, -1]];
 export { trunkWeights };

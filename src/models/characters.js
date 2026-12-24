@@ -3,4 +3,4 @@ export { createCharacter } from './people/person.js';
 export {
   randomCustomerLook, playerLook, mechanicLook, valetLook, painterLook, prepTechLook, hostLook, paintSuitLook,
   masterTechLook, detailerLook, vipCustomerLook, pedestrianLook, baristaLook, managerLook, buyerLook, towDriverLook,
-} from './people/legacy.js';
+} from './people/looks.js';
