@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | `gameplay` G2 | 5217 | `wiring`, G5b, G3, G4, G5c |
+| `mc-agent-gameplay-1564524633482209` | `gameplay` G2, second session | 5217 | `wiring`, G5b, G3, G4, G5c |
 | `mc-agent-world-2971029662677688` | `world-home` | 5214 | `world-main`, `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | `cars-classics` | 5216 | `cars-club` |
