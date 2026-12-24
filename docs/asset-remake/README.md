@@ -23,7 +23,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | order and traps in `progress/ui.md`; after `world2` |
-| `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1 **integrated**, G5a running (2026-12-24) |
+| `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 after gameplay G5a, port 5213 |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |

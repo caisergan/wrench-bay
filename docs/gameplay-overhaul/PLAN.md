@@ -7,12 +7,12 @@ nowhere, `hasManager('garage')` changes nothing, lounge tips are not built. The 
 | Step | What | Findings | Status |
 |---|---|---|---|
 | G1 | Nothing is sold that does not work: places marked "opening soon", dead upgrades made real, missions fixed | 1, 6 | **done**, integrated (8a950b4). Report `reports/gameplay-1.md`, what every purchase does: `reports/gameplay-1-effects.md`. Check: `node tools/gameplay-check/run.mjs` |
-| G2 | Rust & Gold Salvage and Bay Classics: buy a wreck, restore it by hand, sell or show it (TOWN.md 4.11) | 1, 2, 3 | **user said yes 2026-12-24**; after the classics have new models |
+| G2 | Rust & Gold Salvage and Bay Classics: buy a wreck, restore it by hand, sell or show it (TOWN.md 4.11) | 1, 2, 3 | **running** (2026-12-24), brief `briefs/gameplay-2.md`; starts with the old models, the new ones drop in later |
 | G3 | Platinum Club (TOWN.md 4.9), with new models | 1, 3 | **user said yes**; after G2 |
 | G4 | The Greasy Spoon, Pump & Go, Quick-Fit and the lunch run (TOWN.md 4.12) | 1, 3 | **user said yes**; after G3 |
-| G5 | "Only you": special jobs, skill and pastimes for the player, design in `ONLY-YOU.md`, in parts G5a, G5b, G5c | 2, 4, 5 | **user said yes 2026-12-24** ("keyifli bir şekilde"); **G5a running** (2026-12-24), brief `briefs/gameplay-5a.md` |
+| G5 | "Only you": special jobs, skill and pastimes for the player, design in `ONLY-YOU.md`, in parts G5a, G5b, G5c | 2, 4, 5 | **user said yes 2026-12-24** ("keyifli bir şekilde"); **G5a done**, integrated (7b760cf). Report `reports/gameplay-5a.md`, TOWN.md 4.18 |
 
-Order of the work on `src/game`, one at a time: G1, G5a, `wiring` (asset remake), G2, G5b, G3, G4, G5c.
+Order of the work on `src/game`, one at a time: G1, G5a, G2, `wiring` (asset remake, needs `people2`), G5b, G3, G4, G5c.
 
 Rules: `wiring` (asset remake) and gameplay steps edit the same files, so they never run at the same time. Prices, pace and rules only change after the user agreed.
 Common rules for agents: `docs/asset-remake/briefs/common.md` (set-up, context limit, silent tabs, test bench).
