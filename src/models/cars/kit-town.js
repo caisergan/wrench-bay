@@ -120,7 +120,8 @@ const FRAG_COLOR = /* glsl */`
 	vec3 N = normalize(vCarN);
 	bool wheel = uKind > 0.5 && uKind < 1.5, damage = uKind > 1.5 && uKind < 2.5, paper = uKind > 2.5 && uKind < 3.5, foam = uKind > 3.5;
 	float up = smoothstep(0.45, 0.9, N.y);
-	bool painted = !wheel && S.w > 0.2;
+	bool painted = !wheel && S.w > 0.2, second = !wheel && S.w > 0.12 && S.w < 0.2;      // second: a roof or panel in another paint
+	float own = second ? 1.0 : S.w;
 	bool inside = S.w > 0.02 && S.w < 0.045, glass = S.x > 0.88 && S.w < 0.01;
 
 	if (!foam && uWear > 0.0) {             // a wreck (1) or a half-restored car (0.5): sun-bleached, primer patches, rust
@@ -128,13 +129,13 @@ const FRAG_COLOR = /* glsl */`
 		float low = wheel ? 0.55 : 1.0 - smoothstep(uBody.x, uBody.y + 0.1, vCar.y);
 		float eat = big * 0.5 + mid * 0.35 + fine * 0.15 + low * 0.2 * uWear;
 		vec3 rust = mix(${lin(0x5c2a16)}, ${lin(0xb0602f)}, clamp(mid * 0.6 + fine * 0.6 - 0.1, 0.0, 1.0));
-		if (painted || S.y > 0.2) {
+		if (painted || second || S.y > 0.2) {
 			float grey = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
 			diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey * 0.8 + 0.1), 0.42 * uWear);
 			float primer = smoothstep(0.60, 0.62, noise(vCar * vec3(3.4, 5.0, 2.8) + 9.0) + (fine - 0.5) * 0.08) * step(S.y, 0.2);
-			diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x9ba1a6)} * mix(1.0, S.w, 0.6), primer * 0.95);
+			diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x9ba1a6)} * mix(1.0, own, 0.6), primer * 0.95);
 			float line = mix(0.84, 0.56, uWear), r = smoothstep(line, line + 0.09, eat);
-			diffuseColor.rgb = mix(diffuseColor.rgb, rust * mix(0.6, 1.0, S.w), r);
+			diffuseColor.rgb = mix(diffuseColor.rgb, rust * mix(0.6, 1.0, own), r);
 			S.x *= 1.0 - max(r, max(primer * 0.8, 0.5 * uWear)); S.y *= 1.0 - max(r, 0.6 * uWear);
 		} else if (glass) { diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x8d8a7a)}, uWear * (0.25 + 0.4 * mid)); S.x *= 1.0 - 0.6 * uWear; }
 	}
@@ -151,11 +152,11 @@ const FRAG_COLOR = /* glsl */`
 	if (uStriped > 0.5 && uKind < 0.5) {
 		float x = abs(vCar.x), w = max(fwidth(x), 0.0015);
 		float band = smoothstep(uLines.x - w, uLines.x + w, x) * (1.0 - smoothstep(uLines.y - w, uLines.y + w, x));
-		if (painted) diffuseColor.rgb = mix(diffuseColor.rgb, uStripe * S.w, band);
+		if (painted || second) diffuseColor.rgb = mix(diffuseColor.rgb, uStripe * own, band);
 		else if (S.w > 0.05) diffuseColor.rgb = uStripe;
 	}
 	// masking: whatever is not painted is wrapped, chrome in blue tape, the rest in paper (the big sheets are real geometry)
-	bool wrapped = paper || (uMask > 0.5 && uKind < 0.5 && !painted && !inside && S.w < 0.05);
+	bool wrapped = paper || (uMask > 0.5 && uKind < 0.5 && !painted && !inside && (S.w < 0.05 || second));
 	if (wrapped) {
 		if (!paper) diffuseColor.rgb = S.y > 0.2 ? ${lin(TAPE)} : ${lin(PAPER)};
 		float a = noise(vCar * 11.0), b = noise(vCar * 11.0 + 23.0);

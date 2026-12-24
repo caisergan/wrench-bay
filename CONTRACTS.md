@@ -173,6 +173,8 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   `update` animates idle details.
 - `createCar(look) -> { group, look, setProblems(types[]), setTyreStory(story), setShine(bool), update(dt, speed) }` and
   `randomCarLook({ vip = false }) -> { type, color, vip }` (`type` in `CAR_TYPES`, weighted by `weight`).
+  Service cars of the express job: `createCar({ service })`, one of `SERVICE_IDS` (`ambulance`, `chief`, `police`, `race`), sets type,
+  colour and livery; `setBeacon(on)` flashes the light bar (exists on every new car, does nothing without one).
   Five distinct chunky body types (compact, sedan, pickup, van, sports) in a curated palette; all fit inside
   `CAR` (1.5 wide x 2.8 long), ~1.1-1.5 tall, windows, lights, bumpers, 4 separate wheels that spin in `update`
   (`speed` in m/s, negative = reversing) plus a slight body bob. Every tyre sits in a wheel arch with a dark well

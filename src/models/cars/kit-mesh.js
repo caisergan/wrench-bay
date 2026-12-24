@@ -37,10 +37,11 @@ export const SURF = {
 };
 const surfNames = Object.keys(SURF);
 /** aSurf.w, read by the town material (kit-town.js): how much of the car's paint a vertex shows. 0 = none (glass, chrome,
- *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 255 = plain paint, less = a darker
+ *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 40 = a second paint colour
+ *  (roles 'roof' and 'paint2': masked in the booth, but it rusts and takes racing stripes), 255 = plain paint, less = a darker
  *  shade of it (seams, arch lips). */
 const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR']);
-const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : INSIDE.has(part) ? 8 : 0);
+const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : r.base === 'roof' || r.base === 'paint2' ? 40 : INSIDE.has(part) ? 8 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -239,6 +240,8 @@ export const ngon = (r, n, ry = r, a0 = 0) => Array.from({ length: n }, (_, i) =
 const Q = 5e4;   // positions closer than 0.02 mm are one point
 const pkey = (p) => `${Math.round(p[0] * Q)},${Math.round(p[1] * Q)},${Math.round(p[2] * Q)}`;
 
+const flatTri = (P, a, b, c) => { const p = (v) => P.slice(v * 3, v * 3 + 3); return a === b || b === c || a === c || Math.hypot(...cross(sub(p(b), p(a)), sub(p(c), p(a)))) < 4e-9; };
+
 export class Skin {
   constructor(tris, cosCrease) {
     this.tris = tris;
@@ -283,6 +286,8 @@ export class Skin {
         }
         ix.push(v);
       }
+      const [a, b, c] = ix.slice(-3);
+      if (flatTri(pos, a, b, c)) ix.length -= 3;      // a sliver of a decal: its corners fell onto one point or line
     }
     this.pos = pos; this.nor = nor; this.rol = rol; this.srf = srf;
     this.attrs = null; this.colors = new Map(); this.lists = new Map(); this.geos = new Map();

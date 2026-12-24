@@ -16,6 +16,7 @@ import { Motion } from './kit-motion.js';
 import { Smoke, zap, sparkle, WARN } from './kit-fx.js';
 import { KIND, Town, townMat, dress, warm } from './kit-town.js';
 import { townStates } from './kit-states.js';
+import { beaconLit } from './kit-parts.js';
 import { leakDrop } from '../leak.js';
 
 /** Tyre-contact height of a towed car's front wheels at setTowed(1) (the same number as in legacy.js). */
@@ -211,6 +212,15 @@ export function createCar(spec, look) {
     if (lamps[name]) lamps[name].visible = on;
   }
   let hazard = false, hazT = 0;
+  // light bar of a service car (spec.beacon): its two halves shine in turn, 1.25 times a second each
+  let beacon = false, beaconT = 0, bar = null;
+  function setBeacon(on) { beacon = !!on && !!s.beacon; beaconT = 0; if (bar) bar.visible = beacon; }
+  function flash(dt) {
+    beaconT += dt;
+    const side = beaconT % 0.8 < 0.4 ? 1 : -1, g = T.get('beacon' + side, lampSkin((k) => beaconLit(k, s.beacon, side))).geometry({}, ['body']);
+    if (!bar) bar = add(chassis, g, lampMat);
+    bar.geometry = g; bar.visible = true;
+  }
   function setHazard(on) { hazard = !!on; hazT = 0; lamp('hazard', false); }
 
   // ---- doors, seats, driver. Left and right are the car's own: it faces local +z, its left (driver) side is local +x
@@ -354,6 +364,7 @@ export function createCar(spec, look) {
     lamp('reverse', M.reverse && !off);
     if (hazard) { hazT += dt; lamp('hazard', hazT % 0.8 < 0.42); }
 
+    if (beacon) flash(dt);
     if (bat) updateBattery(dt, parked, mv, towed);
     if (active.has('engine')) {
       smoke.p.forEach((p, i) => {
@@ -422,7 +433,7 @@ export function createCar(spec, look) {
     group, look, setProblems, setTyreStory, setShine, update, setHazard, setTowed,
     setColor: states.setColor, setStripe: states.setStripe, setMasked: states.setMasked, setDirt: states.setDirt, setFoam: states.setFoam,
     setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
-    setDoor, doorSpot, seatSpot, setDriver,
+    setDoor, doorSpot, seatSpot, setDriver, setBeacon,
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */
     dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT },
   };

@@ -5,18 +5,26 @@
 //   cars/legacy.js       the old box cars, still used by every type that has no new spec yet
 import * as legacy from './cars/legacy.js';
 import * as build from './cars/build.js';
+import compact from './cars/types/compact.js';
+import pickup from './cars/types/pickup.js';
 import sedan from './cars/types/sedan.js';
+import van from './cars/types/van.js';
 import { sports, sportsVip } from './cars/types/sports.js';
+import { SERVICE } from './cars/types/service.js';
 
 /** The types that have a new model. */
-const NEW_TYPES = { sedan, sports };
+const NEW_TYPES = { compact, pickup, van, sedan, sports };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 
 export { CAR_COLORS, VIP_COLORS, TOW_LIFT, CAR_TYPE_IDS, randomCarLook, lookOf } from './cars/legacy.js';
 
-/** One car. Which build a type gets depends on whether it has a new spec (NEW_TYPES). */
+/** The service cars of the express job, ids for look.service: ambulance, chief, police, race. */
+export const SERVICE_IDS = Object.keys(SERVICE);
+
+/** One car. look.service (one of SERVICE_IDS) decides type and livery; its colour is the livery's. Which build a type gets depends on whether it has a new spec (NEW_TYPES). */
 export function createCar(look = legacy.randomCarLook()) {
+  if (SERVICE[look.service]) { const [type, spec] = SERVICE[look.service]; return build.createCar(spec, { ...look, type, color: spec.color, vip: false }); }
   const spec = (look.vip && VIP_TYPES[look.type]) || NEW_TYPES[look.type];
   return spec ? build.createCar(spec, { ...look }) : legacy.createCar(look);
 }

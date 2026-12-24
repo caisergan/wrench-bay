@@ -12,8 +12,8 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `ui` 1: visual system, HUD, Missions, title screen, logo, job bubble | Opus 5.6, xhigh | **done**, integrated (89373ca). Report `reports/ui.md`, pictures `img/ui-*.jpg` |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
-| `cars3`: compact, pickup, van (makes the kit ready for the rest), four service cars | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5216 |
-| `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
+| `cars3`: compact, pickup, van, four service cars | Opus 5.6, high | **done**, integrated (58ce120). Report `reports/cars3.md` (**how to make a new type**), pictures `img/cars3-*.jpg` |
+| `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | running (2026-12-24), brief `cars-types.md`, port 5216 |
 | `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
 | `cars-classics`: 6 classics with restore stages | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |

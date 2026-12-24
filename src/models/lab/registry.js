@@ -56,6 +56,7 @@ export const SETS = {
   town: { kind: 'car', group: 'cars', ids: (M) => Object.keys(M.cfg.TOWN_CAR_TYPES), create: makeCar },
   vip: { kind: 'car', group: 'cars', ids: (M) => [...Object.keys(M.cfg.VIP_CAR_TYPES), 'sports-gold'], create: makeCar },
   classics: { kind: 'car', group: 'cars', ids: (M) => M.cfg.CLASSICS.map((c) => c.id), create: makeCar },
+  service: { kind: 'car', group: 'cars', ids: (M) => (M.C.SERVICE_IDS ?? []).map((s) => 'service-' + s), create: (M, id) => M.C.createCar({ service: id.slice(8), vip: false }) },
   people: { kind: 'person', group: 'people', ids: () => Object.keys(PEOPLE), create: makePerson },
   staff: { kind: 'person', group: 'people', ids: () => Object.keys(STAFF), create: makePerson },
   customers: { kind: 'person', group: 'people', create: makePerson,
