@@ -50,7 +50,7 @@ export function tub(k, shape, O) {
   const inDoor = (z) => z < a - 0.007 && z > b + 0.007, lip = role('paint', 0.72), pad = 0.055;
   const bottom = (c) => c.pts[2][1];            // the door ends where the sill's dark strip begins
   // behind the seats the cockpit is only a shelf: the rear wheels are under it
-  const ar = shape.arches[1], zs = ar.z + ar.R + 0.03, shelf = Math.min(...L.map((q) => q.p[1])) - 0.05, back = (i) => (L[i].p[2] + L[i + 1].p[2]) / 2 < zs || L[i].p[2] < zs;
+  const ar = shape.arches[1] ?? { z: s.axR, R: s.r + 0.054 }, zs = ar.z + ar.R + 0.03, shelf = Math.min(...L.map((q) => q.p[1])) - 0.05, back = (i) => (L[i].p[2] + L[i + 1].p[2]) / 2 < zs || L[i].p[2] < zs;
   const D = L.filter((q) => q.col && q.p[2] !== undefined && q.col.z <= a - 0.0074 && q.col.z >= b + 0.0074), yd = bottom(D[0].col);
   k.mirror((sx) => {
     const door = sx > 0 ? 'doorL' : 'doorR';

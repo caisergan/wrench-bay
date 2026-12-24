@@ -8,6 +8,7 @@ import * as build from './cars/build.js';
 import { tarp } from './cars/kit-tarp.js';
 import bubble from './cars/types/bubble.js';
 import camper from './cars/types/camper.js';
+import classic from './cars/types/classic.js';
 import compact from './cars/types/compact.js';
 import finback from './cars/types/finback.js';
 import gsuv from './cars/types/gsuv.js';
@@ -31,7 +32,7 @@ import { SERVICE } from './cars/types/service.js';
 /** The types that have a new model. */
 const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch, suv, muscle, rally, camper, roadster,
   bubble, surfvan, woody, finback, gt, hotrod,
-  supercar, limo, gsuv };
+  supercar, limo, gsuv, classic };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 
