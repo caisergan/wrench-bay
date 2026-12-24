@@ -52,7 +52,7 @@ Branch `mc/agent-people-2184531450597340`, code at commit `1595e32` (this report
 | `setSitting(false)` | 0.55 s | 0.55 s | upright at 0.55 s | it stands 0.38 m ahead of the group; move the group forward, or walk on: it catches up |
 
 - `lounge.js` waits `STAND_T` = 0.3 s before walking off: better 0.55 s. Turn fully before `setSitting(true)` (it now snaps the last 0.2 rad).
-- **Lift height**: wheels and drain plug fit a car that is 0.9 m up. Battery, engine and pouring need the bonnet: `workSpot(...).ok` is false above about 0.45 m (hands end at 1.0 to 1.1 m). Lower the lift for them
+- **Lift height**: wheels and drain plug fit a car that is 0.9 m up. Battery, engine and pouring need the bonnet: `workSpot(...).ok` turns false above 0.39 m (pour), 0.41 m (battery) and 0.49 m (engine). Lower the lift for them
   (`setHeight` takes any value) or play `wrench` / `drain` there.
 - High five: the other one stands 0.62 m ahead and 0.4 m to the right, face to face, and plays it at the same moment (hands meet at 0.34 s). The catch hangs on `sockets.handL`, other things you hold up on `sockets.handR` with `prop: false`.
 - `setGolden(true)`: golden wrench for the streak. `workPoint(out)`: world position where the tool works (sparks, oil, fishing line from the rod's tip). `play(null)` stops a one-shot.
@@ -132,4 +132,6 @@ No loop or one-shot moves the group. "Hands touch" and "let go" count from the s
 
 ## Not finished, not verified
 - compact, pickup and van: not tried, they did not exist here. Run `node docs/asset-remake/tools/people-test/moves.mjs car` after `cars3` is merged; it picks them up by itself.
+- "walk" and "sit" in the tables: on a seat I looked at `sip`, `readPhone`, `eat` and `watchTv` only, while walking at none of them; the others are built for it and pass the jump test.
+- The jobs under the bonnet were seen on cars with the bonnet shut: in the preview it did not open.
 - Not measured on an iPhone. Tools are one draw call each, `battery`, `touchUp` two.
