@@ -40,7 +40,9 @@ export async function garage(t) {
       const [a, b] = await pair((ctx) => ctx.facilities.garage.h('patience', { vip: false }));
       t.row(key, 'customers wait longer', `patience ${r1(a)} s -> ${r1(b)} s`, b > a * 1.4);
     } else if (u.type === 'billboard') {
-      const [a, b] = await pair((ctx) => [ctx.facilities.garage.h('spawnInterval'), share(4000, () => ctx.facilities.garage.h('rollLook', {}).vip)]);
+      // a VIP that is on the lot already keeps every other one away (never two at once): count without it
+      const noVip = (ctx) => { const f = ctx.facilities.garage; for (const c of f.cars.list.filter((c) => c.vip)) f.cars.remove(c); return f; };
+      const [a, b] = await pair((ctx) => { const f = noVip(ctx); return [f.h('spawnInterval'), share(4000, () => f.h('rollLook', {}).vip)]; });
       t.row(key, 'more customers, more VIPs', `a car every ${r2(a[0])} s -> ${r2(b[0])} s, VIP share ${r2(a[1] * 100)} % -> ${r2(b[1] * 100)} %`, b[0] < a[0] * 0.8 && b[1] > a[1] * 1.2);
     }
   }
