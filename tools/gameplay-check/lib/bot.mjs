@@ -21,7 +21,8 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
   function walk(x, z, near) {
     const p = ctx().player.pos, N = -5.75, Sz = -1.0;
     if ((p.z < -4.6 && z > -1.8) || (p.z > -1.8 && z < -4.6) || (p.z >= -4.6 && p.z <= -1.8 && (z < -4.6 || z > -1.8))) {
-      const goN = z < -3.2, cx = CROSS.reduce((a, b) => (Math.abs(b - p.x) + Math.abs(b - x) < Math.abs(a - p.x) + Math.abs(a - x) ? b : a));
+      const inGap = p.z > -4.6 && p.z < -1.8;                  // already between two lifts: out along this way first
+      const goN = z < -3.2, cx = inGap ? CROSS.concat(-8, 8).reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)) : CROSS.reduce((a, b) => (Math.abs(b - p.x) + Math.abs(b - x) < Math.abs(a - p.x) + Math.abs(a - x) ? b : a));
       if (Math.abs(p.x - cx) > 0.3 && (p.z < N + 0.1 || p.z > Sz - 0.1)) steer(cx, goN ? Sz + 0.25 : N - 0.1, 0.05); else steer(cx, goN ? N - 0.3 : Sz + 0.4, 0.05);
       return false;
     }
@@ -78,6 +79,9 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
     return true;
   }
   const SPOT = (cur) => ({ x: cur.car.pos.x - 1.2, z: cur.car.pos.z + 1.2 });
+
+  /** Walk to a check spot of the car on a bay (checks: is there room between two full lifts?). */
+  bot.toSpot = (bay, id) => { const q = C.SPECIALS.mystery.spots[id]; if (walk(bay.x + q.x, bay.z + q.z, 0.2)) halt(); };
 
   bot.step = (dt) => {
     const pl = ctx().player, p = pl.driving ? pl.car.pos : pl.pos;

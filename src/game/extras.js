@@ -10,6 +10,7 @@ import { hop, popIn, tween } from './tween.js';
 import { detach } from './util.js';
 
 const _v = new THREE.Vector3();
+const DUMP_STILL = 0.15;
 
 export function createExtras(ctx) {
   const items = {};
@@ -67,6 +68,8 @@ export function createExtras(ctx) {
       dumpT -= dt;
       const pl = ctx.player;
       if (!pl.onFoot || dumpT > 0 || !pl.stack.items.length) return;
+      // only for somebody who stops at it: the garage's bin reaches over the work mat of lift 4 and must not eat a delivery
+      if (pl.workLift || pl.stillT < DUMP_STILL) return;
       // every facility's scrap bin (garage: L.scrapBin; others: fac.scrap = { x, z, radius })
       for (const fac of ctx.facilityList) {
         const b = fac.scrap;

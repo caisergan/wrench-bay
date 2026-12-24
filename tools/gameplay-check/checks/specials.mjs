@@ -144,6 +144,22 @@ export async function specialJobs(t) {
     for (const k in seen) if (seen[k] !== M.signs[f][k] && !(hide === k && seen[k] === 'fine')) bad += ` lie ${f}/${k}/${seen[k]}`;
   }
   t.ok('looking solves every fault, also with a sign that keeps quiet', found === n && !bad, `${found}/${n}${bad}, ${(looks / n).toFixed(1)} looks each`);
+  // ---- room: a mystery car on each lift, cars on all the others, the player walks to all four spots
+  let slow = 0, worst = '', missed = '';
+  for (let i = 0; i < 4; i++) {
+    await load(G, 'garage'); const cars = G.ctx.cars, bays = G.ctx.lifts.list, bot = createBot(G, {});
+    for (const c of cars.list.slice()) cars.remove(c);
+    cars.paused = true; G.step(1);
+    bays.forEach((b, k) => { if (k === i) return; const c = cars.spawn({ problems: ['tire'] }, true); cars.leaveLane(c); c.bossOnly = true; c.pos.set(b.x, 0, b.z + 1); b.capture(c, 'valet', null); });
+    G.game.special('mystery', { hide: false }); const c = now().car; G.step(60, 1 / 30, () => now().phase === 'waiting');
+    now().phase = 'taken'; now().driver.taken(); c.pos.set(bays[i].x, 0, bays[i].z + 1); bays[i].capture(c, 'valet', null); G.step(1.5);
+    for (const id of spots) {
+      const t0 = G.time; bot.step = () => bot.toSpot(bays[i], id);
+      G.step(12, 1 / 30, () => { bot.step(); return !!c.job.state().seen[id]; });
+      if (!c.job.state().seen[id]) missed += ` lift ${i} ${id}`; else if (G.time - t0 > slow) { slow = G.time - t0; worst = `lift ${i} ${id}`; }
+    }
+  }
+  t.ok('every check spot can be reached between full lifts', !missed && slow < 8, missed || `slowest ${slow.toFixed(1)} s (${worst})`);
   // ---- express: the formula against the bot, at three levels of upgrades
   for (const [lv, name] of [[0, 'no upgrades'], [3, 'level 3'], [8, 'all upgrades']]) {
     const took = [], est = [], lim = []; let wonAll = true;

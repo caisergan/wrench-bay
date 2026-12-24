@@ -1,12 +1,12 @@
 // Is it worth being there? What a garage earns in 20 minutes with four kinds of players, and how long the way from the second mechanic to
 // "garage complete" takes them. Several runs with other random numbers, four processes, about a minute.
-//   node tools/gameplay-check/income.mjs [runs = 3] [stage ...]     stages: garage, town, late (dev tool presets with a finished garage), crew2
+//   node tools/gameplay-check/income.mjs [runs = 3] [stage | player ...]     stages: garage, town, late (dev tool presets with a finished garage), crew2
 //   idle     stands on the lot, no special jobs exist (as before this step)     ignore   the same, but offers come and are ignored
 //   active   parks and repairs cars, no special jobs                            special  the same and takes every special job
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const WHO = ['idle', 'ignore', 'active', 'special'], args = process.argv.slice(2);
+const ALL = ['idle', 'ignore', 'active', 'special'], args = process.argv.slice(2);
 if (args[0] === '--one') {
   const [, stage, who, seed] = args;
   let s = +seed * 7919 + 20261224;
@@ -33,8 +33,9 @@ if (args[0] === '--one') {
   process.send(out, () => process.exit(0));
 } else {
   const runs = +(args.find((a) => /^\d+$/.test(a)) || 3), stages = args.filter((a) => !/^\d+$/.test(a));
-  const list = [], res = {}, t0 = Date.now();
-  for (const st of stages.length ? stages : ['garage', 'late', 'crew2']) for (const who of WHO) for (let i = 1; i <= runs; i++) list.push([st, who, i]);
+  const WHO = ALL.filter((w) => w === 'idle' || !stages.some((x) => ALL.includes(x)) || stages.includes(w));      // naming players runs only those (and idle)
+  const list = [], res = {}, t0 = Date.now(), places = stages.filter((x) => !ALL.includes(x));
+  for (const st of places.length ? places : ['garage', 'late', 'crew2']) for (const who of WHO) for (let i = 1; i <= runs; i++) list.push([st, who, i]);
   const work = async () => { for (let j = list.shift(); j; j = list.shift()) await new Promise((done) => { const p = fork(fileURLToPath(import.meta.url), ['--one', ...j.map(String)], { execArgv: ['--no-warnings'], silent: true }); p.on('message', (m) => ((res[j[0]] ||= {})[j[1]] ||= []).push(m)); p.on('exit', done); }); };
   await Promise.all([1, 2, 3, 4].map(work));
   const avg = (l, k) => l.reduce((a, b) => a + b[k], 0) / l.length;

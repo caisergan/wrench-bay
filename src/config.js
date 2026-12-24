@@ -247,7 +247,7 @@ export const SPECIALS = {
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
   order: ['express', 'mystery'],
   express: {
-    mult: [4, 12],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
+    mult: [4, 11],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
     human: 1.7,              // a person needs this much longer than the shortest way at their upgrade level (game/special-express.js)
     spare: 0.35,             // ... plus this share on top
@@ -255,7 +255,7 @@ export const SPECIALS = {
     time: [18, 45],
   },
   mystery: {
-    mult: [3, 10],           // pay in average cars of this garage, right the first time
+    mult: [3, 9],            // pay in average cars of this garage, right the first time
     hide: 0.6,               // chance that one of the fault's signs does not show today (never all): no single spot always tells
     look: 0.8,               // stand still at a check spot this long to see what is there
     // check spots around a car on the lift, relative to the lift (the nose points to -z)
