@@ -12,7 +12,8 @@ import { clamp, lerp, ramp } from './util.js';
 import { begin, posture } from './pose.js';
 
 export const FIT = 0.64;                                  // size of a person behind the wheel
-export const TIME = { player: 0.45, other: 0.75, playerOut: 0.5, otherOut: 0.8, truck: 1.3 };
+export const TIME = { player: 0.45, other: 0.8, playerOut: 0.5, otherOut: 0.8, truck: 1.3 };
+const OPEN = 0.19;                                        // the door starts to move at this share of the time
 const DOOR_R = 0.44, SWING = 1.05, DOOR_T = 0.18;         // the hand follows the handle round the hinge
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
@@ -43,7 +44,7 @@ export function boarding(who, car, p, out, o, isPlayer) {
     _v.setFromMatrixPosition((g.updateWorldMatrix(true, false), g.matrixWorld)).applyMatrix4(inv);
     from.x = _v.x; from.z = _v.z; from.yaw = g.rotation.y - cYaw;
     const d = Math.hypot(A.x - from.x, A.z - from.z);
-    near = d < 0.06 ? 0 : d / (isPlayer ? 4.6 : 2.4);
+    near = d < 0.5 ? 0 : d / (isPlayer ? 4.6 : 2.4);       // closer than that it is one step, done while the hand goes out
   }
   const R = { x: 0, y: 0, z: 0, yaw: 0, k: 1 };           // the person's root in the car's frame
   const legX = p.legX, plant = (at, yaw, s, o2) => { const w = legX + 0.012; o2.x = at.x + s * w * Math.cos(yaw); o2.z = at.z - s * w * Math.sin(yaw); o2.y = floor; o2.yaw = yaw; return o2; };
@@ -51,19 +52,21 @@ export function boarding(who, car, p, out, o, isPlayer) {
   const F = { a: { o: {}, i: {} }, b: { o: {}, i: {} }, c: { o: {}, i: {} } }, yB = q * 0.25;
   if (out) { plant(A, yawOut, q, F.a.o); plant(A, yawOut, -q, F.a.i); plant(B, q * 0.9, q, F.b.o); plant(B, q * 0.9, -q, F.b.i); }
   else { plant(A, yawA, q, F.a.o); plant(A, yawA, -q, F.a.i); plant(B, yB * 0.4, q, F.b.o); plant(B, yB * 0.4, -q, F.b.i); }
+  const F0 = { o: {}, i: {} };                                                         // where the feet are now
+  if (!out) { const at = near ? A : from, yw = near ? yawA : from.yaw; plant(at, yw, q, F0.o); plant(at, yw, -q, F0.i); }
   Object.assign(F.c.o, { x: S.x + q * 0.055, y: foot, z: S.z + 0.27, yaw: 0 }); Object.assign(F.c.i, { x: S.x - q * 0.055, y: foot, z: S.z + 0.29, yaw: 0 });
 
   let u = 0, t = 0, opened = false, shut = false, finished = false;
   const face = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function rootAt(w) {
     if (!out) {
-      const ab = ramp(w, 0.26, 0.56), bc = ramp(w, 0.5, 0.96), up = ramp(w, high ? 0.42 : 0.56, 0.94);
-      R.x = lerp(lerp(A.x, B.x, ab), seatRoot.x, bc); R.z = lerp(lerp(A.z, B.z, ab), seatRoot.z, bc); R.y = lerp(floor, seatRoot.y, up);
-      R.yaw = face(face(yawA, yB, ramp(w, 0.24, 0.62)), 0, ramp(w, 0.6, 0.95)); R.k = lerp(1, FIT, ramp(w, 0.5, 0.92));
+      const ab = ramp(w, 0.24, 0.6), a0 = near ? 1 : ramp(w, 0, 0.2), ax = lerp(from.x, A.x, a0), az = lerp(from.z, A.z, a0), bc = ramp(w, 0.46, 0.98), up = ramp(w, high ? 0.42 : 0.54, 0.96);
+      R.x = lerp(lerp(ax, B.x, ab), seatRoot.x, bc); R.z = lerp(lerp(az, B.z, ab), seatRoot.z, bc); R.y = lerp(floor, seatRoot.y, up);
+      R.yaw = face(face(near ? yawA : face(from.yaw, yawA, a0), yB, ramp(w, 0.24, 0.66)), 0, ramp(w, 0.6, 0.95)); R.k = lerp(1, FIT, ramp(w, 0.46, 0.94));
     } else {
-      const cb = ramp(w, 0.1, 0.56), ba = ramp(w, 0.5, 0.86), dn = ramp(w, 0.1, high ? 0.62 : 0.5);
+      const cb = ramp(w, 0.04, 0.62), ba = ramp(w, 0.5, 0.88), dn = ramp(w, 0.06, high ? 0.66 : 0.56);
       R.x = lerp(lerp(seatRoot.x, B.x, cb), A.x, ba); R.z = lerp(lerp(seatRoot.z, B.z, cb), A.z, ba); R.y = lerp(seatRoot.y, floor, dn);
-      R.yaw = face(q * 0.9 * ramp(w, 0.08, 0.48), yawOut, ramp(w, 0.6, 1)); R.k = lerp(FIT, 1, ramp(w, 0.12, 0.54));
+      R.yaw = face(q * 0.9 * ramp(w, 0.08, 0.48), yawOut, ramp(w, 0.6, 1)); R.k = lerp(FIT, 1, ramp(w, 0.08, 0.6));
     }
   }
   function put() {
@@ -78,11 +81,11 @@ export function boarding(who, car, p, out, o, isPlayer) {
     P[c] = s * l.x - legX; P[c + 1] = Math.max(l.y + lift, (0 + floor - R.y) / R.k); P[c + 2] = l.z; P[c + 3] = pitch; P[c + 4] = clamp(s * (f.yaw - R.yaw), -0.6, 0.9);
   }
   const m = {}, mixFoot = (a, b, k) => { m.x = lerp(a.x, b.x, k); m.y = lerp(a.y, b.y, k); m.z = lerp(a.z, b.z, k); m.yaw = lerp(a.yaw, b.yaw, k); return m; };
-  const n = {}, swing = (a, b, k, h) => { mixFoot(a, b, k); m.y += h * Math.sin(Math.PI * k); return Object.assign(n, m); };
+  const n = {}, swing = (a, b, k, h) => { mixFoot(a, b, ramp(k, 0.07, 0.93)); m.y += h * Math.sin(Math.PI * k); return Object.assign(n, m); };
 
   const ride = {
     total: near + dur, k: 0, over: false,
-    /** Seconds from the call until the door starts to move. */ door: near + (out ? 0 : dur * 0.13),
+    /** Seconds from the call until the door starts to move. */ door: near + (out ? 0 : dur * OPEN),
     move(dt) {
       t += dt; u = clamp((t - near) / dur, 0, 1);
       if (t < near) {                                                      // still walking up to the door
@@ -91,8 +94,8 @@ export function boarding(who, car, p, out, o, isPlayer) {
         ride.k = 0; put();
         return Math.hypot(dx, dz) / near;
       }
-      ride.k = out ? 1 - ramp(u, 0.86, 1) : ramp(t - near, 0, 0.07);
-      if (!opened && u >= (out ? 0 : 0.13)) { opened = true; car.setDoor?.(side, true); if (out) car.setDriver?.(null); }
+      ride.k = out ? 1 - ramp(u, 0.86, 1) : ramp(u, 0, 0.18);
+      if (!opened && u >= (out ? 0 : OPEN)) { opened = true; car.setDoor?.(side, true); if (out) car.setDriver?.(null); }
       if (out && !shut && u >= 0.74) { shut = true; car.setDoor?.(side, false); }
       rootAt(u); put();
       if (u >= 1 && !finished) {
@@ -111,11 +114,11 @@ export function boarding(who, car, p, out, o, isPlayer) {
     /** The whole body at this moment, into pose array P (it starts as standing at rest). */
     pose(r, P) {
       begin(P, 1);
-      const sitK = out ? 1 - ramp(u, 0.1, 0.52) : ramp(u, 0.52, 0.95), duck = out ? pulse(u, 0.06, 0.2, 0.3, 0.55) : pulse(u, 0.42, 0.6, 0.74, 0.96);
+      const sitK = out ? 1 - ramp(u, 0.08, 0.6) : ramp(u, 0.52, 0.95), duck = out ? pulse(u, 0.0, 0.16, 0.24, 0.62) : pulse(u, 0.3, 0.6, 0.72, 0.98);
       P[CH.headRx] = -0.05; P[CH.hipY] = -0.015;
-      if (!out && u < 0.5) {                                               // beside the handle: bent as far as it asks
-        const k = 1 - ramp(u, 0.28, 0.5), save = [P[CH.hipY], P[CH.hipRx], P[CH.spRx], P[CH.hipZ], P[CH.headRx]], pull = ramp(u, 0.12, 0.32);
-        posture(Math.max(0.5, H.y - floor + 0.08));
+      if (!out && u < 0.64) {                                               // beside the handle: bent as far as it asks
+        const k = 1 - ramp(u, 0.3, 0.64), save = [P[CH.hipY], P[CH.hipRx], P[CH.spRx], P[CH.hipZ], P[CH.headRx]], pull = ramp(u, OPEN, OPEN + 0.2);
+        posture(Math.max(0.42, H.y - floor + 0.02));
         const ch = [CH.hipY, CH.hipRx, CH.spRx, CH.hipZ, CH.headRx];
         for (let i = 0; i < 5; i++) P[ch[i]] = lerp(save[i], P[ch[i]], k);
         P[CH.hipZ] -= 0.07 * pull * k; P[CH.spRx] -= 0.16 * pull * k; P[CH.spRy] = -q * 0.25 * pull * k;
@@ -127,9 +130,9 @@ export function boarding(who, car, p, out, o, isPlayer) {
       const fo = q, fi = -q;
       if (!out) {
         const s1 = ramp(u, 0.26, 0.48), s2 = ramp(u, 0.72, 0.98);
-        const a = s2 > 0 ? swing(F.b.o, F.c.o, s2, 0.1) : swing(F.a.o, F.b.o, s1, 0.05); setFoot(P, fo, a, 0, 0.35 * Math.sin(Math.PI * (s2 || s1)));
-        const i1 = ramp(u, high ? 0.34 : 0.46, high ? 0.5 : 0.74), i2 = high ? ramp(u, 0.68, 0.9) : 0;
-        const b = high ? (i2 > 0 ? swing(step, F.c.i, i2, 0.06) : swing(F.a.i, step, i1, 0.08)) : swing(F.a.i, F.c.i, i1, 0.16); setFoot(P, fi, b, 0, 0.3 * Math.sin(Math.PI * (i2 || i1)));
+        const a = s2 > 0 ? swing(F.b.o, F.c.o, s2, 0.1) : swing(F0.o, F.b.o, s1, 0.05); setFoot(P, fo, a, 0, 0.35 * Math.sin(Math.PI * (s2 || s1)));
+        const i0 = near ? 1 : ramp(u, 0, 0.19), i1 = ramp(u, high ? 0.34 : 0.46, high ? 0.5 : 0.74), i2 = high ? ramp(u, 0.68, 0.9) : 0;
+        const b = i1 <= 0 ? swing(F0.i, F.a.i, i0, 0.04) : high ? (i2 > 0 ? swing(step, F.c.i, i2, 0.06) : swing(F.a.i, step, i1, 0.08)) : swing(F.a.i, F.c.i, i1, 0.16); setFoot(P, fi, b, 0, 0.3 * Math.sin(Math.PI * (i2 || i1)));
       } else {
         const s1 = ramp(u, 0.08, 0.36), s2 = ramp(u, 0.6, 0.8), i0 = high ? ramp(u, 0.2, 0.42) : 0, i1 = ramp(u, high ? 0.5 : 0.3, high ? 0.7 : 0.56), i2 = ramp(u, 0.74, 0.94);
         const a = s2 > 0 ? swing(F.b.o, F.a.o, s2, 0.05) : swing(F.c.o, F.b.o, s1, 0.08); setFoot(P, fo, a, 0, 0.25 * Math.sin(Math.PI * (s2 || s1)));
@@ -138,7 +141,7 @@ export function boarding(who, car, p, out, o, isPlayer) {
       // hands: the one next to the hinge works the door, later both go to the wheel
       const near1 = q > 0 ? r.reachL : r.reachR, both = out ? 1 - ramp(u, 0.02, 0.14) : ramp(u, 0.7, 0.95);
       if (!out) {
-        const open = clamp((u - 0.13) * dur / DOOR_T, 0, 1) * SWING, w = ramp(u, 0, 0.09) * (1 - ramp(u, 0.3, 0.42)), a = Math.min(open, 0.62);
+        const open = clamp((u - OPEN) * dur / DOOR_T, 0, 1) * SWING, w = ramp(u, 0, 0.12) * (1 - ramp(u, 0.36, 0.48)), a = Math.min(open, 0.62);
         const l = local(hinge.x + q * Math.sin(a) * DOOR_R + q * 0.02 * Math.cos(a), H.y, hinge.z - Math.cos(a) * DOOR_R);
         near1.to(w, l.x, l.y, l.z, -q * 0.9, 0.35, 0, 0, -0.15, 1, q * 0.8, -0.7, -0.1);
         if (high) { const l2 = local(q * hull, S.y + 0.42, D.z + 0.26), w2 = pulse(u, 0.34, 0.46, 0.68, 0.8); near1.to(w2, l2.x, l2.y, l2.z, 0, 1, 0, 0, 0, 1, q, -0.3, -0.3); }

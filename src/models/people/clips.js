@@ -3,7 +3,7 @@
 import { CH, isArm, isLeg } from './rig.js';
 import { ramp } from './util.js';
 
-function clip(dur, keys, { loop = false, fadeIn = 0.1, fadeOut = 0.16, feel = 0 } = {}) {
+function clip(dur, keys, { loop = false, fadeIn = 0.16, fadeOut = 0.18, feel = 0 } = {}) {
   const tracks = [];
   for (const name of new Set(keys.flatMap(([, p]) => Object.keys(p)))) {
     if (!(name in CH)) throw new Error('people clip: no channel ' + name);
@@ -38,7 +38,7 @@ export const ONE_SHOTS = {
     [0.52, { hop: 0, hipY: -0.02, spRx: 0.0, headRx: -0.15, ...both({ 'a*lift': 2.55, 'a*out': 0.78, 'a*bend': 0.25, 'f*pitch': 0.1, 'f*y': 0, 'f*z': 0 }) }],
     [0.62, { hop: 0, hipY: -0.07, spRx: 0.1, ...both({ 'a*lift': 2.4, 'a*out': 0.7, 'a*bend': 0.5, 'f*pitch': 0 }) }],
     [0.95, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3, 'f*z': 0, 'f*y': 0 }) }],
-  ], { fadeIn: 0.05, fadeOut: 0.2 }),
+  ], { fadeIn: 0.14, fadeOut: 0.2, feel: 1 }),
   nod: clip(0.7, [[0, { headRx: 0 }], [0.16, { headRx: 0.3, spRx: 0.05 }], [0.34, { headRx: -0.02 }], [0.5, { headRx: 0.2, spRx: 0.03 }], [0.7, { headRx: 0, spRx: 0 }]]),
   shakeHead: clip(0.95, [[0, { headRy: 0, headRx: 0.08 }], [0.17, { headRy: 0.5 }], [0.39, { headRy: -0.5 }], [0.6, { headRy: 0.35 }], [0.8, { headRy: -0.15 }], [0.95, { headRy: 0, headRx: 0 }]]),
   shrug: clip(1.0, [[0, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2 }), headRz: 0 }], [0.28, { ...both({ 'a*lift': 0.35, 'a*out': 0.62, 'a*bend': 1.75, 'a*twist': -0.75 }), headRz: 0.18, headRx: -0.06, spRx: -0.06 }], [0.66, { ...both({ 'a*lift': 0.35, 'a*out': 0.6, 'a*bend': 1.7, 'a*twist': -0.7 }), headRz: 0.16 }], [1.0, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2 }), headRz: 0, spRx: 0 }]]),
@@ -49,7 +49,7 @@ export const ONE_SHOTS = {
     [0.42, { ...both({ 'a*lift': 0.42, 'a*out': 0.74, 'a*bend': 1.75, 'a*twist': -0.85, 'f*pitch': 0.16 }), headRz: 0.24, headRx: -0.1, spRx: -0.09, hipY: 0.012, hipX: 0.02 }],
     [0.72, { ...both({ 'a*lift': 0.4, 'a*out': 0.7, 'a*bend': 1.62, 'a*twist': -0.8, 'f*pitch': 0.05 }), headRz: 0.2, hipY: 0 }],
     [1.0, { ...both({ 'a*lift': 0.42, 'a*out': 0.74, 'a*bend': 1.75, 'a*twist': -0.85, 'f*pitch': 0.12 }), headRz: -0.14, headRx: -0.08, spRx: -0.07, hipY: 0.008, hipX: -0.015 }],
-    [1.5, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2, 'f*pitch': 0 }), headRz: 0, headRx: -0.05, spRx: 0, hipY: 0, hipX: 0 }]], { fadeIn: 0.12, fadeOut: 0.22, feel: 0.9 }),
+    [1.5, { ...both({ 'a*lift': 0.1, 'a*out': 0.14, 'a*bend': 0.3, 'a*twist': 0.2, 'f*pitch': 0 }), headRz: 0, headRx: -0.05, spRx: 0, hipY: 0, hipX: 0 }]], { fadeIn: 0.18, fadeOut: 0.22, feel: 0.9 }),
   // the valet's bow: heels together, hands along the seams, down from the hip, a moment, up
   bow: clip(1.5, [
     [0, { hipRx: 0, spRx: 0, headRx: -0.05, hipZ: 0, ...both({ 'a*lift': 0.05, 'a*out': 0.06, 'a*bend': 0.15, 'a*twist': 0.5, 'f*x': -0.025, 'f*z': 0, 'f*yaw': 0.24 }) }],
@@ -67,7 +67,7 @@ export const ONE_SHOTS = {
     [0.9, { hop: 0, hipY: -0.04, spRx: 0.03, ...both({ 'f*pitch': 0, 'a*lift': 1.0, 'a*out': 0.5, 'a*bend': 1.3, 'a*twist': 0 }) }],
     [1.12, { hipY: 0.004, spRx: -0.12, headRx: -0.24, headRz: 0, ...both({ 'a*lift': 1.55, 'a*out': 0.95, 'a*bend': 0.45, 'a*twist': -0.3 }) }],
     [1.36, { hipY: -0.004, spRx: -0.1, headRx: -0.2, ...both({ 'a*lift': 1.5, 'a*out': 0.9, 'a*bend': 0.5 }) }],
-    [1.7, { hop: 0, hipY: 0, spRx: 0, headRx: -0.05, ...both({ 'a*lift': 0.15, 'a*out': 0.15, 'a*bend': 0.4, 'a*twist': 0.2, 'f*pitch': 0, 'f*y': 0 }) }]], { fadeIn: 0.08, fadeOut: 0.24, feel: 1 }),
+    [1.7, { hop: 0, hipY: 0, spRx: 0, headRx: -0.05, ...both({ 'a*lift': 0.15, 'a*out': 0.15, 'a*bend': 0.4, 'a*twist': 0.2, 'f*pitch': 0, 'f*y': 0 }) }]], { fadeIn: 0.18, fadeOut: 0.24, feel: 1 }),
   // end of a long shift: fists in the back, arch, a yawn at the sky, everything sags
   tired: clip(3.0, [
     [0, { spRx: 0, hipZ: 0, hipRx: 0, headRx: -0.05, headRz: 0, hipY: 0, ...both({ 'a*lift': 0.05, 'a*out': 0.15, 'a*bend': 0.3, 'a*twist': 0.2 }) }],

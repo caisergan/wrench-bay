@@ -31,6 +31,8 @@ const PROPS = {
 const NONE = [], GOLD_WRENCH = [['R', 'wrench', 1]];
 /** Seconds an action takes to fade in; crouching down takes longer than lifting a hand. */
 const SLOW = { tyre: 0.42, petCat: 0.45, feedCat: 0.45, drain: 0.36, engine: 0.36, battery: 0.36, sand: 0.34, touchUp: 0.36, pour: 0.34, attention: 0.32, holdUp: 0.3, fishBite: 0.16, fishPull: 0.2 };
+/** Below this height (m) one-shots that take an opts.height take 1.35 times as long. */
+export const LOW = 0.5;
 const SHOTS = { ...ONE_SHOTS, ...FIDGETS, ...CONTACT };
 export const ACTIVITIES = Object.keys(ACTS);
 export const ONE_SHOT_NAMES = Object.keys(SHOTS);
@@ -101,15 +103,15 @@ export function createCharacter(look = {}, opts = {}) {
   // ---- state
   const seed = Math.random();
   let t = seed * 50, phase = Math.random(), v = 0, vWas = 0, yawWas = null, yawRate = 0, px = NaN, pz = NaN;
-  let carry = 0, carryOn = false, heavy = 0, heavyOn = 0, sit = 0, sitOn = false, away = 0, stood = false, wG = 0, turn = 0;
+  let carry = 0, carryT = 0, carryOn = false, heavy = 0, heavyOn = 0, sit = 0, sitOn = false, away = 0, stood = false, wG = 0, turn = 0;
   let sprayOn = false, polishOn = false, workOn = false, eatOn = false, waveOn = false;
   let named = null, namedO = NO, poke = 0, ride = null;
   // the actions that are visible right now, oldest first; the newest covers the others once it is fully in
   const layers = [], spare = [];
   const lean = [0, 0], roll = [0, 0];
-  let shot = null, shotT = 0, shotRate = 1, shotO = NO, fid = null, fidT = 0, fidNext = 2 + Math.random() * 7, side = 0, sideGoal = 0, sideNext = Math.random() * 4;
+  let shot = null, shotT = 0, shotRate = 1, shotO = NO, shotOne = false, fid = null, fidT = 0, fidNext = 2 + Math.random() * 7, side = 0, sideGoal = 0, sideNext = Math.random() * 4;
   const load = new THREE.Vector3(), base = new Float32Array(NCH), Q = new Float32Array(NCH), rl = new Reach(), rr = new Reach(), bl = new Reach(), br = new Reach();
-  const ctx = { legs: 1, free: 1, sit: false, h: null, o: NO, carry: 0, dir: null }, dirBuf = { yaw: 0, pitch: 0 };
+  const ctx = { legs: 1, free: 1, sit: false, h: null, o: NO, one: false, dir: null }, dirBuf = { yaw: 0, pitch: 0 };
   let blinkT = 1 + Math.random() * 3, mood = 'neutral', happy = 0, angry = 0, feel = 0, feelGoal = 0, lookOn = false, lookW = 0, eyeShown = 1, moodShown = 9;
   const lookAtP = new THREE.Vector3();
   const pokeAct = l.role === 'towdriver' ? 'radio' : 'phone', ref = l.role === 'player' ? 4.8 : 2.4;
@@ -171,7 +173,7 @@ export function createCharacter(look = {}, opts = {}) {
     let busy = 0;
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i], top = i === layers.length - 1;
-      if (l.on && top) l.w = Math.min(1, l.w + dt / (SLOW[l.name] || 0.26)); else if (!l.on) l.w = Math.max(0, l.w - dt / (SLOW[l.name] ? 0.34 : 0.24));
+      if (l.on && top) l.w = Math.min(1, l.w + dt / (SLOW[l.name] || 0.26)); else if (!l.on) l.w = Math.max(0, l.w - dt / (SLOW[l.name] ? 0.42 : 0.24));
       l.T += dt;
       const h = Number.isFinite(l.o.height) ? l.o.height : null;
       l.h = h === null ? null : l.h === null ? h : l.h + (h - l.h) * damp(9, dt);
@@ -211,13 +213,13 @@ export function createCharacter(look = {}, opts = {}) {
     if (!shot.fn) {
       const e = envelope(shot, shotT);
       sample(shot, shotT, P, e, 1 - carry * 0.85, ctx.legs);
-      if (shot.arms && carry < 0.5) { rig.reachL.w *= 1 - e; rig.reachR.w *= 1 - e; rig.reachL.wq = rig.reachL.w; rig.reachR.wq = rig.reachR.w; }
+      if (shot.arms) { const f = 1 - e * (1 - carry); rig.reachL.wq = rig.reachL.w *= f; rig.reachR.wq = rig.reachR.w *= f; }
       feelGoal += (shot.feel - feelGoal) * (shot.feel ? e : 0);
       return;
     }
     const e = ramp(shotT, 0, shot.in) * (1 - ramp(shotT, shot.dur - shot.out, shot.dur));
     Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR);
-    rig.pose = Q; rig.feel = 0; ctx.h = Number.isFinite(shotO.height) ? shotO.height : null; ctx.o = shotO; ctx.carry = carry; ctx.dir = null;
+    rig.pose = Q; rig.feel = 0; ctx.h = Number.isFinite(shotO.height) ? shotO.height : null; ctx.o = shotO; ctx.one = shotOne; ctx.dir = null;
     if (shotO.at) {                                                          // a point in the world, seen from the shoulders
       const dx = shotO.at.x - group.position.x, dz = shotO.at.z - group.position.z;
       dirBuf.yaw = angDiff(group.rotation.y, Math.atan2(dx, dz)); dirBuf.pitch = Math.atan2(shotO.at.y - group.position.y - p.shY, Math.hypot(dx, dz)); ctx.dir = dirBuf;
@@ -271,10 +273,10 @@ export function createCharacter(look = {}, opts = {}) {
       spring(roll, clamp(-yawRate * v * 0.011, -0.2, 0.2), 120, 15, dt);
       vWas = v;
     }
-    carry += ((carryOn ? 1 : 0) - carry) * damp(13, dt); if (!carryOn && carry < 0.001) carry = 0;
+    carryT = clamp(carryT + (carryOn ? dt : -dt) / 0.2, 0, 1); carry = smooth(carryT);
     heavy += (heavyOn * (carryOn ? 1 : 0) - heavy) * damp(9, dt);
     sit = sitOn ? Math.min(1, sit + dt / SIT.down) : Math.max(0, sit - dt / SIT.up);
-    if (sitOn && sit === 1) { away = 0; stood = false; } else if (!sitOn && sit > 0 && !stood) { stood = true; if (away < 0.1) away = SIT.stand; }
+    if (sitOn && sit === 1) { away = 0; stood = true; } else if (stood) { stood = false; if (!sitOn && sit > 0) away = SIT.stand; }     // it will stand where its feet are
     const seated = ramp(sit, 0.1, 0.5), g = ramp(v, 0.04, 0.4);
     turn += (clamp((Math.abs(yawRate) - 0.7) / 2.5, 0, 1) * (1 - g) * (1 - seated) * (ride ? 0 : 1) - turn) * damp(12, dt);
     if (wG < 0.02 && g > 0 && turn < 0.05 && dt > 0) phase = duty(v);                       // set off with a step, not in the middle of one
@@ -296,10 +298,11 @@ export function createCharacter(look = {}, opts = {}) {
     const gw = Math.max(wG, turn);
     if (gw > 0.001) gait(P, gw, phase, v, p.leg, turn, carry, heavy, happy, angry);
     P[CH.rootZ] = away * (1 - ramp(sit, 0.6, 1));
+    rig.pose = P;
     if (sit > 0) sitPose(rig, sit, t + seed * 9, (1 - carry) * (1 - busy));
     if (carry > 0.001) { P[CH.spRx] -= 0.05 * carry * (1 - wG); P[CH.hipY] -= 0.012 * carry * still; P[CH.headRx] -= 0.03 * carry; }
     if (heavy > 0.001) { const k = heavy * still; P[CH.hipRx] -= 0.09 * k; P[CH.spRx] -= 0.09 * k; P[CH.hipZ] += 0.03 * k; P[CH.hipY] -= 0.022 * k; P[CH.headRx] += 0.1 * k; P[CH.fLx] += 0.03 * k; P[CH.fRx] += 0.03 * k; }
-    ctx.legs = still * (1 - turn); ctx.free = 1 - carry; ctx.sit = sit > 0.5; ctx.carry = carry;
+    ctx.legs = still * (1 - turn); ctx.free = 1 - carry; ctx.sit = sit > 0.5;
     actions();
     for (const l of layers) feelGoal += l.feel * l.eff;
     if (pw > 0.001) { Q.set(P); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.pose = Q; ctx.h = null; ctx.o = NO; begin(Q, ctx.legs); ACTS[pokeAct](rig, t, ctx); blend(P, rl, rr, Q, rig.reachL, rig.reachR, pw, ctx.legs); rig.reachL.copy(rl); rig.reachR.copy(rr); }
@@ -316,10 +319,10 @@ export function createCharacter(look = {}, opts = {}) {
       const by = P[CH.hipY] * 0.75 * wG;
       carryAnchor.position.set(P[CH.hipX] * 0.6 * carry + load.x, ANCHOR_Y + (by + P[CH.hop]) * carry + load.y, ANCHOR_Z + load.z);
       carryAnchor.rotation.set(0, 0, clamp(P[CH.hipRz] * 0.35, -0.03, 0.03) * carry);
-      const holds = shot && shot.fn && (shot.release || shot.one === false) ? ramp(shotT, 0, 0.08) * (1 - ramp(shotT, shot.dur - 0.12, shot.dur)) : 0;      // the shot's own hands are on the stack
-      const one = Math.max(busy, shot && shot.fn && !shot.release ? smooth(ramp(shotT, 0, 0.1) * (1 - ramp(shotT, shot.dur - 0.15, shot.dur))) : 0);
-      carryHands(rig, carry * (1 - holds), carry * (1 - smooth(one)) * (1 - holds), carryAnchor.position.y, carryAnchor.position.z, one);
-      if (holds < 0.5) { rig.reachL.p.x += carryAnchor.position.x; if (one < 0.5) rig.reachR.p.x += carryAnchor.position.x; }
+      // the hands of a running one-shot: both on the stack while they put it somewhere, or the right one busy elsewhere
+      const e = shot && shot.fn ? ramp(shotT, 0, shot.in) * (1 - ramp(shotT, shot.dur - shot.out, shot.dur)) : 0, holds = e && (shot.both || !shotOne) ? e : 0;
+      const one = Math.max(busy, holds ? 0 : e), k = carry * (1 - holds), dx = carryAnchor.position.x;
+      carryHands(rig, k, k * (1 - smooth(one)), dx, carryAnchor.position.y, carryAnchor.position.z, one);
     } else if (carryAnchor.position.y !== ANCHOR_Y || carryAnchor.position.z !== ANCHOR_Z) { carryAnchor.position.set(0, ANCHOR_Y, ANCHOR_Z); carryAnchor.rotation.set(0, 0, 0); }
 
     if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0); rig.reachL.copy(rl); rig.reachR.copy(rr); }
@@ -415,10 +418,11 @@ export function createCharacter(look = {}, opts = {}) {
   function setNamed(name, o) { named = name && ACTS[name] ? name : null; namedO = o || NO; }
   function play(name, o) {
     const c = name ? SHOTS[name] : null;
-    if (shot) rig.bridge(0.2);                                               // cut off half-way: no jump
+    if (shot) rig.bridge(0.26);                                              // cut off half-way: no jump
     shot = c; shotT = 0;
     if (!c) return 0;
-    shotO = o || NO; shotRate = shotO.speed || 1; fid = null;
+    shotO = o || NO; shotRate = shotO.speed || 1; shotOne = carry > 0.5; fid = null;
+    if (c.height && Number.isFinite(shotO.height) && shotO.height < LOW) shotRate /= 1.35;    // all the way down takes longer
     return c.dur / shotRate;
   }
   /** Get into (out = false) or out of a car; from now on update() moves the group, see boarding.js. */
@@ -472,6 +476,7 @@ export function createCharacter(look = {}, opts = {}) {
     get spraying() { return sprayOn; }, get polishing() { return polishOn; },
     /** Fully in the suit (dressing done). */ get suited() { return suitK >= 1; },
     /** Getting into or out of a car right now. */ get boarding() { return !!ride; },
+    debug() { return { shot: shot && shot.dur, shotT: +shotT.toFixed(2), carry: +carry.toFixed(2), sit: +sit.toFixed(2), wL: [rig.reachL.w, ...rig.reachL.p, ...rig.reachL.pole].map((x) => +x.toFixed(2)).join(), wR: [rig.reachR.w, ...rig.reachR.p, ...rig.reachR.pole].map((x) => +x.toFixed(2)).join(), layers: layers.map((l) => l.name + l.w.toFixed(2)).join() }; },
     /** A one-shot is running. */ get playing() { return !!shot; },
   };
   update(0, 0);

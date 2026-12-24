@@ -58,7 +58,7 @@ function handQuat(out, tx, ty, tz, fx, fy, fz) {
   return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
 }
 
-const _e = new THREE.Euler(), qH = new THREE.Quaternion(), qC = new THREE.Quaternion(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
+const _e = new THREE.Euler(), qH = new THREE.Quaternion(), qC = new THREE.Quaternion(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qT = new THREE.Quaternion(), qU = new THREE.Quaternion(), qE = new THREE.Quaternion(), qH2 = new THREE.Quaternion();
 const pH = new THREE.Vector3(), pC = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3(), D = new THREE.Vector3(), F = new THREE.Vector3();
 const X1 = new THREE.Vector3(1, 0, 0);
 
@@ -92,7 +92,8 @@ export class Rig {
   constructor(p, bones) {
     this.p = p; this.b = bones;
     this.reachL = new Reach(); this.reachR = new Reach();
-    this.lookYaw = 0; this.lookPitch = 0;
+    this.lookYaw = 0; this.lookPitch = 0; this.dt = 0;
+    this.elbowL = new THREE.Vector3(); this.elbowL.w = 0; this.elbowR = new THREE.Vector3(); this.elbowR.w = 0;      // where they point; w: known
     // what an action writes besides its pose: the pose array in use, where its tool works, a tool standing in the work,
     // how far the carried stack goes along, the face that belongs to it
     this.pose = null; this.tip = new THREE.Vector3(); this.place = { x: 0, y: 0, z: 0, turn: 0 }; this.load = new THREE.Vector3(); this.feel = 0;
@@ -126,6 +127,7 @@ export class Rig {
   /** Pose array -> bones. */
   apply(P, dt = 0) {
     const p = this.p, b = this.b;
+    this.dt = dt;
     b.root.position.y = P[CH.hop]; b.root.position.z = P[CH.rootZ]; b.root.position.x = 0;
     // trunk
     pH.set(P[CH.hipX], p.hipY + P[CH.hipY], P[CH.hipZ]);
@@ -154,16 +156,42 @@ export class Rig {
     euler(qB, P[c + 4], s * P[c + 5], s * P[c + 6], 'XYZ');              // hand, relative to the forearm
     if (r.w > 0.001) {
       S.set(s * p.shX, p.shY - p.chestY, 0).applyQuaternion(qC).add(pC);
+      const w = r.w > 0.999 ? 1 : r.w;
       // the wrist: palm target minus the palm's offset in the hand
       T.set(-s * 0.012, -p.palm, 0).applyQuaternion(r.q).negate().add(r.p);
-      N.copy(r.pole);
-      const k = solve2(p.upper, p.fore, 1);
-      qU.premultiply(qT.copy(qC).invert());                               // into chest space
-      if (r.w > 0.999) { qA.copy(qU); bend = k; } else { qA.slerp(qU, r.w); bend += (k - bend) * r.w; }
+      N.copy(r.pole).normalize();
+      qH2.copy(r.q);
+      if (w < 1) {
+        // half-way: from where the wrist and the elbow would be without the pull. Points are blended, not angles: two
+        // arm poses can be half a turn apart, and the shorter way round would flip from one frame to the next.
+        qU.multiplyQuaternions(qC, qA);                                   // upper arm in person space
+        qT.multiplyQuaternions(qU, qE.setFromAxisAngle(X1, -bend));       // forearm
+        F.set(0, -p.upper, 0).applyQuaternion(qU).add(S).add(_v0.set(0, -p.fore, 0).applyQuaternion(qT));
+        T.lerpVectors(F, T, w);
+        N.lerp(_v0.set(0, 0, -1).applyQuaternion(qU), 1 - w); N.x += s * 0.5 * w * (1 - w); N.y -= 0.3 * w * (1 - w);
+        qH2.multiplyQuaternions(qT, qB).slerp(r.q, r.wq);
+      }
+      const near = D.subVectors(T, S).length();                           // on its way the hand passes the shoulder in front, not through it
+      if (near < 0.2) { T.x += s * 0.6 * (0.2 - near); T.z += 1.4 * (0.2 - near); }
+      // the elbow swings round at a human speed, also where the asked direction flips (arm nearly in line with its pole)
+      D.subVectors(T, S).normalize(); N.addScaledVector(D, -N.dot(D));
+      const was = s > 0 ? this.elbowL : this.elbowR;
+      if (N.lengthSq() < 1e-6) N.copy(was);
+      N.normalize();
+      if (was.w > 0) {
+        F.copy(was).addScaledVector(D, -F.copy(was).dot(D));
+        if (F.lengthSq() > 1e-4) {
+          const a = F.normalize().angleTo(N), most = 13 * this.dt;
+          if (a > most + 1e-4) { const side = _v0.crossVectors(F, N); if (side.lengthSq() < 1e-6) side.copy(D); N.copy(F).applyAxisAngle(side.normalize(), most); }
+        }
+      }
+      was.copy(N); was.w = 1;
+      bend = solve2(p.upper, p.fore, 1);
+      qA.copy(qC).invert().multiply(qU);                                  // into chest space
       // the hand keeps its asked orientation in person space
-      qT.multiplyQuaternions(qC, qA).multiply(qU.setFromAxisAngle(X1, -bend)).invert().multiply(r.q);
-      if (r.wq > 0.999) qB.copy(qT); else qB.slerp(qT, r.wq);
+      qB.multiplyQuaternions(qC, qA).multiply(qE.setFromAxisAngle(X1, -bend)).invert().multiply(qH2);
     }
+    else (s > 0 ? this.elbowL : this.elbowR).w = 0;
     setQ(up, qA);
     setQ(fore, qT.setFromAxisAngle(X1, -bend));
     setQ(hand, qB);

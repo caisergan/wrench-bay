@@ -36,14 +36,14 @@ export const WORK = {
     r.tip.set(0, h, z);
     posture(h);
     const deep = ramp(h, 1.2, 0.95);
-    low(CH.hipY, -0.012 - 0.05 * deep); low(CH.hipRx, -0.05); add(CH.spRx, 0.04 * k); mix(CH.spRy, 0.12 - 0.2 * k); mix(CH.headRx, -0.3); add(CH.headRz, 0.07); add(CH.headRy, -0.05 + 0.1 * k);
+    low(CH.hipY, -0.012 - 0.14 * deep); low(CH.hipZ, 0.02); low(CH.hipRx, 0.02 + 0.08 * deep); low(CH.fRz, -0.13); low(CH.fLz, 0.1); add(CH.spRx, 0.06 + 0.04 * k); mix(CH.spRy, 0.12 - 0.2 * k); mix(CH.headRx, -0.3 - 0.42 * deep); add(CH.headRz, 0.1); add(CH.headRy, -0.05 + 0.1 * k);
   },
   /** Fresh oil from a can: up to the filler, a slow steady tilt, back upright, a look at the level. */
   pour(r, T, c) {
-    const h = Math.min(c.h ?? 0.72, 1.18), u = (T / 3.6) % 1, k = pulse(u, 0.06, 0.26, 0.68, 0.84), a = 0.1 + 0.95 * k, sip = 0.03 * Math.sin(T * 5) * k;
-    const cy = Math.cos(a + sip), sy = Math.sin(a + sip), z = handsZ(h) - 0.14, y = h + 0.13 + 0.03 * k;
-    r.reachR.to(1, -0.02, y, z, 0, -sy, cy, 0, -cy, -sy, -1, -0.2, -0.3);
-    r.reachL.to(c.free, 0.045, y - 0.2 * cy, z - 0.2 * sy + 0.02, -0.8, 0, 0.5, -0.6, 0.35, 0.7, 0.9, -0.7, -0.2);
+    const h = Math.min(c.h ?? 0.72, 1.18), u = (T / 3.6) % 1, k = pulse(u, 0.06, 0.26, 0.68, 0.84), a = 0.05 + 1.3 * k + 0.05 * Math.sin(T * 5) * k;
+    const co = Math.cos(a), s = Math.sin(a), z = handsZ(h) - 0.13 - 0.03 * k, y = h + 0.1 + 0.1 * k;
+    r.reachR.to(1, -0.02, y, z, 0, co, s, 0, -s, co, -1, -0.35, -0.3);                       // thumb = the can's top, fingers = its front
+    r.reachL.to(c.free, 0.055, y - 0.1 * co - 0.1 * s, z - 0.1 * s + 0.1 * co, -0.75, 0.2 * co, 0.3, -0.5, 0.5 * co, 0.6, 0.9, -0.7, -0.2);
     r.tip.set(-0.02, h, handsZ(h) + 0.06);
     posture(h + 0.1);
     add(CH.spRy, 0.05); add(CH.headRz, -0.16 * k); add(CH.headRx, 0.1 * (1 - k)); add(CH.spRz, 0.03 * k);

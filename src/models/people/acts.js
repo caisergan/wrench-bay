@@ -76,10 +76,10 @@ export const ACTS = {
   ...SOCIAL,
 };
 
-/** Both hands under the stack on the carry anchor at (0, y, z); one = 1: the left hand alone, under its middle. */
-export function carryHands(r, w, wR, y, z, one) {
-  r.reachR.to(wR, -0.15, y - 0.036, z - 0.055, -1, -0.05, 0.4, 0.4, 0, 1, -0.75, -1, -0.35);
-  r.reachL.to(w, lerp(0.15, 0.02, one), y - 0.036, z - 0.055 * (1 - one), 1, -0.05, 0.4, -0.4, 0, 1, 0.75, -1, -0.35);
+/** Both hands under the stack on the carry anchor at (x, y, z); one = 1: the left hand alone, under its middle. */
+export function carryHands(r, w, wR, x, y, z, one) {
+  r.reachR.to(wR, x - 0.15, y - 0.036, z - 0.055, -1, -0.05, 0.4, 0.4, 0, 1, -0.75, -1, -0.35);
+  r.reachL.to(w, x + lerp(0.15, 0.02, one), y - 0.036, z - 0.055 * (1 - one), 1, -0.05, 0.4, -0.4, 0, 1, 0.75, -1, -0.35);
 }
 
 /** Seconds down and up; the hips' height; how far the hips are ahead of the seat point; how far ahead of it the feet stand. */
@@ -92,10 +92,10 @@ export const SIT = { down: 0.6, up: 0.55, hips: 0.505, feet: 0.13, stand: 0.38 }
 export function sitPose(r, k, t, idle) {
   const p = r.p, P = r.pose, m = (c, v, w) => { P[c] += (v - P[c]) * w; };
   const drop = SIT.hips - 0.02 - p.shin * 0.97 - p.ankle, full = ramp(k, 0.72, 1), sw = Math.sin(t * 1.7) * 0.03 * full, sw2 = Math.sin(t * 1.7 + 2.4) * 0.03 * full;
-  const go = ramp(k, 0, 0.86), fall = ramp(k, 0.08, 0.94), bow = ramp(k, 0, 0.45) * (1 - ramp(k, 0.6, 1)), all = ramp(k, 0, 0.3);
+  const go = ramp(k, 0, 0.86), fall = ramp(k, 0.08, 0.94), bow = ramp(k, 0.04, 0.5) * (1 - ramp(k, 0.6, 1)), all = ramp(k, 0, 0.42);
   const z0 = P[CH.rootZ];
   m(CH.hipY, SIT.hips - p.hipY, fall); m(CH.hipZ, SIT.feet - z0, go); m(CH.hipX, 0, all); m(CH.hipRy, 0, all); m(CH.hipRz, 0, all);
-  m(CH.hipRx, -0.12 + 0.55 * bow, all); m(CH.spRx, 0.1 + 0.42 * bow, all); m(CH.spRy, 0.05 * Math.sin(t * 0.6), all); m(CH.spRz, 0, all); m(CH.headRx, -0.03 - 0.4 * bow, all);
+  m(CH.hipRx, -0.12 + 0.55 * bow, all); m(CH.spRx, 0.1 + 0.36 * bow, all); m(CH.spRy, 0.05 * Math.sin(t * 0.6), all); m(CH.spRz, 0, all); m(CH.headRx, -0.03 - 0.4 * bow, all);
   const fz = SIT.feet + p.thigh + 0.035 - z0, y = Math.max(0, drop), fa = ramp(k, 0.55, 1), fb = ramp(k, 0.4, 0.85), hang = ramp(k, 0.75, 1);
   const la = Math.min(0.03, Math.abs(P[CH.fLz] - fz) * 0.4), lb = Math.min(0.03, Math.abs(P[CH.fRz] - fz) * 0.4);
   m(CH.fLz, fz + sw, fa); m(CH.fRz, fz + sw2, fb);

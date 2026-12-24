@@ -3,6 +3,10 @@
 //   id=player                            only this one of the set
 //   act=<activity>|sit|carry|walk|suit, more than one with a comma; play=<one-shot> repeats it; v=<m/s> walks on a moving floor
 //   cam=front|side|back|top|threequarter|game, zoom=<k>, yaw=<deg>, t=<speed of time>, bare=1 hides the text
+//   strip=<activity or one-shot>         12 moments of one movement side by side (n=12, from=0 s, len= seconds, h= height,
+//                                        dir=yaw for pointing, per= columns, walk=1.4, seat=1, hold=1 with a stack);
+//   strip=a,b,c                          a row for each of them, one view
+//   strip=enter|exit                     the same for getting into a car (type=sedan, side=L|R, who=player)
 //   old=1                                the old game's people (needs the baseline server on 5209)
 import * as THREE from 'three';
 import * as PR from './props.js';
@@ -62,8 +66,11 @@ else if (set === 'peds') looks = Array.from({ length: n }, (_, i) => H.pedestria
 else looks = SETS[set].map((k) => NAMED[k]());
 
 const acts = (q.get('act') || '').split(',').filter(Boolean), play = q.get('play'), v = +(q.get('v') || 0), yaw = +(q.get('yaw') || 0) * Math.PI / 180;
-const per = +(q.get('per') || looks.length), gap = +(q.get('gap') || 0.95), rowGap = +(q.get('row') || 1.6);
-const people = looks.map((l, i) => {
+const CARS = /^(enter|exit)$/.test(q.get('strip') || '');
+const per = +(q.get('per') || (q.get('strip') ? (CARS ? 4 : 6) : 0) || (q.get('strip') ? +(q.get('n') || 12) : looks.length)), gap = +(q.get('gap') || (CARS ? 3.1 : 0.95)), rowGap = +(q.get('row') || (CARS ? 2.6 : 1.9));
+const STRIP = q.get('strip'), MOVES = (STRIP || '').split(','), NS = +(q.get('n') || 12);
+if (STRIP) { const n = NS * MOVES.length; looks = Array.from({ length: n }, () => (NAMED[q.get('who') || (/enter|exit/.test(STRIP) ? 'player' : 'mech0')])()); }
+const people = STRIP ? [] : looks.map((l, i) => {
   const c = H.createCharacter(l, { outfits: acts.includes('suit') });
   const r = Math.floor(i / per), k = i % per, w = Math.min(per, looks.length - r * per);
   c.group.position.set((k - (w - 1) / 2) * gap, 0, (r - (Math.ceil(looks.length / per) - 1) / 2) * rowGap);
@@ -92,6 +99,43 @@ if (acts.includes('sit')) for (const c of people) {        // the lounge sofa's 
   g.position.copy(c.group.position); g.rotation.y = yaw; scene.add(g);
 }
 
+if (STRIP) {
+  const all = looks.length, len = +(q.get('len') || 0), t0 = +(q.get('from') || 0), side = q.get('side') || 'L', at = q.get('dir') ? +q.get('dir') : undefined;
+  const { createCar } = await import('./cars.js');
+  looks.forEach((l, j) => {
+    seeded(4, () => {
+      const n = NS, i = j % n, STRIP = MOVES[Math.floor(j / n)];
+      const c = H.createCharacter(l), r = Math.floor(j / per), k = j % per, w = Math.min(per, all - r * per), g = c.group;
+      const X = (k - (w - 1) / 2) * gap, Z = (r - (Math.ceil(all / per) - 1) / 2) * rowGap;
+      scene.add(g); people.push(c); c.home = new THREE.Vector3(X, 0, Z);
+      let dur = 3; const run = (s, f) => { for (let a = 0; a < s - 1e-6; a += 1 / 60) { c.update(1 / 60, +(q.get('walk') || 0) / 2.4, +(q.get('walk') || 0) || undefined); f?.(1 / 60); } };
+      if (CARS) {
+        const car = createCar({ type: q.get('type') || 'sedan', color: 0x3b82c4 }), face = +(q.get('yaw') || (side === 'L' ? -90 : 90)) * Math.PI / 180;
+        car.group.position.set(X, +(q.get('y') || 0), Z); car.group.rotation.y = face; scene.add(car.group); car.update(0, 0);
+        const d = car.doorSpot(side), away = d.clone().sub(car.group.position).setY(0).normalize();
+        if (STRIP === 'enter') { g.position.copy(d).addScaledVector(away, +(q.get('far') || 0)); g.rotation.y = Math.atan2(-away.x, -away.z); run(0.5); dur = c.enterCar(car, { side, time: +q.get('time') || undefined, hide: false }); }
+        else { car.setDriver(0xf26b5b); run(0.2); dur = c.exitCar(car, { side, time: +q.get('time') || undefined }); }
+        run(t0 + (len || dur) * i / (n - 1), (dt) => car.update(dt, 0));
+        return;
+      }
+      g.position.set(X, 0, Z); g.rotation.y = yaw;
+      if (q.get('mood')) c.setMood(q.get('mood'));
+      if (q.get('seat')) { c.setSitting(true, { now: true }); const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.44, 0.6), new THREE.MeshLambertMaterial({ color: 0x3f7d86 })), h = new THREE.Group(); s.position.set(0, 0.22, 0.08); s.receiveShadow = true; h.add(s); h.position.copy(g.position); h.rotation.y = yaw; scene.add(h); }
+      if (q.get('hold')) { c.setCarrying(true, { heavy: +(q.get('heavy') || 0) }); for (let j = 0; j < +q.get('hold'); j++) { const p = PR.createPart(['tire', 'oil', 'battery', 'engine'][j % 4]); p.position.y = j * PR.PART_H; c.carryAnchor.add(p); } }
+      run(0.6);
+      const o = { height: q.get('h') ? +q.get('h') : undefined, yaw: at, up: !!q.get('up'), side: q.get('side') || undefined, prop: q.get('prop') || undefined };
+      if (STRIP === 'sit' || STRIP === 'stand') {                  // the seat is 0.45 m behind the place it stands on; the group is moved as the game does it
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.44, 0.6), new THREE.MeshLambertMaterial({ color: 0x3f7d86 })), h = new THREE.Group(); s.position.set(0, 0.22, 0.08 - 0.45); s.castShadow = s.receiveShadow = true; h.add(s); h.position.copy(g.position); h.rotation.y = yaw; scene.add(h);
+        const x0 = g.position.x, z0 = g.position.z, back = (k) => g.position.set(x0 - Math.sin(yaw) * 0.45 * k, 0, z0 - Math.cos(yaw) * 0.45 * k);
+        let m = 0; if (STRIP === 'stand') { c.setSitting(true); run(1.2, () => { m = Math.min(1, m + 1 / 30); back(m); }); }
+        c.setSitting(STRIP === 'sit'); m = 0; dur = 0.75; run(dur * i / (n - 1), (dt) => { m = Math.min(1, m + dt / 0.55); const e = m * m * (3 - 2 * m); back(STRIP === 'sit' ? e : 1 - e); });
+        return;
+      }
+      if (H.createCharacter.ACTIVITIES.includes(STRIP)) { c.setActivity(STRIP, o); dur = len || 3; } else if (STRIP !== 'idle') { dur = c.play(STRIP, o) + 0.15; } else dur = len || 3;
+      run(t0 + dur * i / (n - 1));
+    });
+  });
+}
 const zoom = +(q.get('zoom') || 1), W = Math.min(per, looks.length) * gap, rows = Math.ceil(looks.length / per);
 const cx = +(q.get('cx') || 0), cy = +(q.get('cy') || 0.78), cz = +(q.get('cz') || 0);
 function frameCam() {
@@ -111,7 +155,7 @@ function frameCam() {
 addEventListener('resize', frameCam); frameCam();
 
 const tip = new THREE.Vector3(), dir = new THREE.Vector3(), quat = new THREE.Quaternion();
-let rate = +(q.get('t') || 1), playT = 0, mist = 0, roll = 0, last = performance.now(), upd = 0;
+let rate = +(q.get('t') ?? (STRIP ? 0 : 1)), playT = 0, mist = 0, roll = 0, last = performance.now(), upd = 0;
 function step(dt) {
   const t0 = performance.now();
   for (const c of people) c.update(dt, v ? Math.min(1.2, v / (c.look.role === 'player' ? 4.8 : 2.4)) : 0, v || undefined);
@@ -121,9 +165,29 @@ function step(dt) {
   if (acts.includes('spray')) { mist += dt; if (mist > 0.08) { mist = 0; for (const c of people) { c.sprayTip.getWorldPosition(tip); c.sprayTip.getWorldQuaternion(quat); FX.mist(scene, tip, 0xe5484d, dir.set(0, 0, 1).applyQuaternion(quat)); } } }
   FX.updateFx(dt);
 }
+// strips are drawn as a sheet: one column a moment, one row a view (views=front,side,back,high,top), each cell framed on its own person
+const VIEW = { front: [0, 0.12, 1], side: [1, 0.12, 0.12], right: [-1, 0.12, 0.12], back: [0, 0.2, -1], high: [0.0, 1.55, 1], top: [0, 1, 0.02], quarter: [0.75, 0.55, 1], quarterR: [-0.75, 0.55, 1] };
+function sheet() {
+  const views = (q.get('views') || (CARS ? 'front' : MOVES.length > 1 ? 'quarter' : 'front,side,back,high')).split(','), n = people.length, cols = MOVES.length > 1 ? NS : views.length > 1 ? n : per, rows2 = MOVES.length > 1 ? MOVES.length : views.length > 1 ? views.length : Math.ceil(n / per);
+  const w = +(q.get('cw') || (CARS ? 300 : 118)), h = +(q.get('ch') || (CARS ? 230 : 178)), half = +(q.get('half') || (CARS ? 1.05 : 0.86)) / zoom, cam2 = new THREE.OrthographicCamera(-half * w / h, half * w / h, half, -half, 0.1, 60);
+  renderer.setPixelRatio(1); renderer.setSize(w * cols, h * rows2); renderer.setScissorTest(true);
+  const groups = scene.children.filter((o) => o.isGroup), of = people.map((c) => groups.filter((g) => (g === c.group ? true : !people.some((d) => d.group === g) && g.position.distanceTo(c.home) < 0.6)));
+  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 40 }); sun.shadow.camera.updateProjectionMatrix();
+  for (let j = 0; j < (views.length > 1 ? views.length : 1); j++) for (let i = 0; i < n; i++) {
+    const d = VIEW[views[j]], l = Math.hypot(...d), H0 = people[i].home, y = +(q.get('cy') || (CARS ? 0.62 : 0.74)), cx2 = CARS ? H0.x : H0.x, cz2 = H0.z;
+    for (const g of groups) g.visible = false;
+    for (const g of of[i]) g.visible = !(g === people[i].group && people[i].gone);
+    cam2.position.set(cx2 + d[0] / l * 12, y + d[1] / l * 12, cz2 + d[2] / l * 12); cam2.lookAt(cx2, y, cz2);
+    sun.position.set(cx2 - 5, 12, cz2 + 7); sun.target.position.set(cx2, 0, cz2); sun.target.updateMatrixWorld();
+    const c = MOVES.length > 1 ? i % NS : views.length > 1 ? i : i % per, r = MOVES.length > 1 ? Math.floor(i / NS) : views.length > 1 ? j : Math.floor(i / per);
+    renderer.setViewport(c * w, (rows2 - 1 - r) * h, w, h); renderer.setScissor(c * w, (rows2 - 1 - r) * h, w, h);
+    renderer.render(scene, cam2);
+  }
+}
 const info = document.getElementById('info');
 let k = 0;
 function frame(now) {
+  if (STRIP && !q.get('row')) { sheet(); return; }
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000) * rate; last = now;
   if (dt > 0) step(dt);
@@ -134,4 +198,4 @@ requestAnimationFrame(frame);
 document.getElementById('nav').innerHTML = [['main', 'set=main'], ['staff', 'set=staff'], ['customers', 'set=customers'], ['vips', 'set=vips'], ['peds', 'set=peds&n=24&per=12'], ['game cam', 'set=main&cam=game'],
   ['walk', 'set=main&v=1.4&cam=side&yaw=90'], ['run', 'id=player&v=4.8&cam=side'], ['work', 'set=main&act=work'], ['carry', 'set=main&act=carry'], ['sit', 'set=customers&act=sit']].map(([t, h]) => `<a href="?${h}">${t}</a>`).join('');
 /** Advance by hand: __pv.step(seconds) in 60 fps steps while time is stopped (t=0). */
-window.__pv = { THREE, scene, camera, renderer, people, H, tex, set rate(r) { rate = r; }, step(s, h = 1 / 60) { for (let a = 0; a < s - 1e-6; a += h) step(h); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render, geos: renderer.info.memory.geometries }) };
+window.__pv = { sheet, THREE, scene, camera, renderer, people, H, tex, set rate(r) { rate = r; }, step(s, h = 1 / 60) { for (let a = 0; a < s - 1e-6; a += h) step(h); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render, geos: renderer.info.memory.geometries }) };
