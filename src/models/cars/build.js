@@ -14,6 +14,8 @@ import { HOOD_OPEN, bust } from './kit-inside.js';
 import { paintDamage } from './kit-damage.js';
 import { Motion } from './kit-motion.js';
 import { Smoke, zap, sparkle, WARN } from './kit-fx.js';
+import { KIND, Town, townMat, dress, warm } from './kit-town.js';
+import { townStates } from './kit-states.js';
 import { leakDrop } from '../leak.js';
 
 /** Tyre-contact height of a towed car's front wheels at setTowed(1) (the same number as in legacy.js). */
@@ -31,7 +33,9 @@ export function typeKit(spec) {
   if (t) return t;
   const k = new Kit(), shape = new Shape(spec), outer = (x) => OUTER.has(x.part);
   spec.build(k, shape);
+  const bare = k.tris.length;
   spec.details?.(k, shape, new Sampler(k.finish().tris, outer));
+  for (let i = bare; i < k.tris.length; i++) k.tris[i].fit = true;      // fittings: what foam and paper leave out
   const skin = k.finish().setShadow(shape.shadowKit());
   const lazy = new Map();
   t = { spec, shape, skin, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
@@ -53,11 +57,23 @@ export function createCar(spec, look) {
   const group = new THREE.Group(), tow = new THREE.Group(), chassis = new THREE.Group();
   group.add(tow); tow.add(chassis);
   const add = (parent, geo, mat = carMat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; parent.add(m); return m; };
+  const town = new Town(s);
+  const addDressed = (parent, geo, mat, kind, cast = false) => dress(add(parent, geo, mat, cast), town, kind);
+  const opener = !warm.claimed;      // the first car of the game is drawn in townMat until its program is compiled
+  let cold = warm.claimed = true;
+  /** Put the material on every mesh that the car's states ask for: carMat, or townMat while there is something to show. */
+  function wear() {
+    const m = town.skin || (opener && cold) ? townMat : carMat, mw = town.wheels ? townMat : carMat;
+    body.material = m;
+    for (const n in panels) if (panels[n].mesh) panels[n].mesh.material = m;
+    for (const l of layers) if (l.kind === KIND.damage) for (const n in l.meshes) l.meshes[n].material = m;
+    for (const w of wheels) { w.spin.material = mw; if (w.flat) w.flat.m.material = mw; if (w.spare) w.spare.material = mw; }
+  }
 
   // ---- the body and its moving panels
-  const body = shadowMesh(add(chassis, T.skin.geometry(pal, ['body']), carMat, true));
+  const body = shadowMesh(addDressed(chassis, T.skin.geometry(pal, ['body']), carMat, KIND.skin, true));
   body.receiveShadow = true;
-  const layers = [];      // everything drawn on the skin: { skin, mat, pal, on, meshes: { body, hood, doorL, doorR } }
+  const layers = [];      // everything drawn on the skin: { skin, mat (null: like the body), kind, on, meshes: { body, hood, doorL, doorR } }
   const pivotOf = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); chassis.add(g); return g; };
   const hingeY = T.shape.lid(0, s.hood.z0) - 0.01, [dx, dz] = s.door.hinge;
   const panels = {
@@ -76,7 +92,7 @@ export function createCar(spec, look) {
     body.geometry = T.skin.geometry(pal, parts);
     for (const n in panels) {
       const p = panels[n];
-      if (p.moving && !p.mesh) { p.mesh = add(p.pivot, T.skin.geometry(pal, [n, p.extra]), carMat, true); p.mesh.position.set(-p.at[0], -p.at[1], -p.at[2]); }
+      if (p.moving && !p.mesh) { p.mesh = addDressed(p.pivot, T.skin.geometry(pal, [n, p.extra]), body.material, KIND.skin, true); p.mesh.position.set(-p.at[0], -p.at[1], -p.at[2]); }
       if (p.mesh) { p.mesh.visible = p.moving; if (p.moving) p.mesh.geometry = T.skin.geometry(pal, [n, p.extra]); }
     }
     for (const l of layers) layout(l);
@@ -91,13 +107,13 @@ export function createCar(spec, look) {
   function show(l, name, parts, parent) {
     let m = l.meshes[name];
     const on = l.on && parts.length > 0;
-    if (on && !m) { m = l.meshes[name] = add(parent, l.skin.geometry(l.pal ?? pal, parts), l.mat); if (parent !== chassis) { const a = panels[name].at; m.position.set(-a[0], -a[1], -a[2]); } }
+    if (on && !m) { m = l.meshes[name] = addDressed(parent, l.skin.geometry(pal, parts), l.mat ?? body.material, l.kind); if (parent !== chassis) { const a = panels[name].at; m.position.set(-a[0], -a[1], -a[2]); } }
     if (!m) return;
     m.visible = on;
-    if (on) m.geometry = l.skin.geometry(l.pal ?? pal, parts);
+    if (on) m.geometry = l.skin.geometry(pal, parts);
   }
   /** An overlay lying on the skin; it follows the hood and the doors. */
-  function layer(skin, mat = carMat, own = null) { const l = { skin, mat, pal: own, on: false, meshes: {} }; layers.push(l); return l; }
+  function layer(skin, { mat = null, kind = KIND.damage } = {}) { const l = { skin, mat, kind, on: false, meshes: {} }; layers.push(l); return l; }
   function setLayer(l, on) { if (l && l.on !== on) { l.on = on; layout(l); } }
 
   // ---- wheels
@@ -107,22 +123,30 @@ export function createCar(spec, look) {
     const pivot = new THREE.Group(), hold = new THREE.Group();
     pivot.position.set(sx * (front ? s.wxf ?? s.wx : s.wx), r, front ? s.ax : s.axR);
     pivot.add(hold); tow.add(pivot);
-    wheels.push({ pivot, hold, spin: add(hold, wheelGeo(r, wr, s.rim, s.hub, sx, { white: s.white })), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
-      def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, h: 0 });
+    wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, s.hub, sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
+      def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, h: 0 });
   }
+  let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down
   function applyLook(w) {
-    if (w.flatOn) {
-      if (!w.flat) { w.flat = ownFlat(w.r, w.wr, w.sx, s.white); w.flat.m = add(w.hold, w.flat.g); }
-      w.spin.geometry = rimGeo(w.r, w.wr, s.rim, s.hub, w.sx);
-    } else w.spin.geometry = wheelGeo(w.r, w.wr, s.rim, s.hub, w.sx, { worn: w.worn, white: s.white });
-    if (w.flat) w.flat.m.visible = w.flatOn && w.spin.visible;
+    const white = s.white, { rim, hub } = style;
+    if (w.flatOn && !w.flat) { w.flat = ownFlat(w.r, w.wr, w.sx, white); w.flat.m = addDressed(w.hold, w.flat.g, w.spin.material, KIND.wheel); }
+    w.spin.geometry = w.flatOn ? rimGeo(w.r, w.wr, rim, hub, w.sx) : wheelGeo(w.r, w.wr, rim, hub, w.sx, { worn: w.worn, white });
+    showWheel(w);
   }
   function setSpare(w, on) {
-    if (on && !w.spare) w.spare = add(w.hold, wheelGeo(+(w.r * SPARE_K).toFixed(3), +(w.wr * 0.62).toFixed(3), 'steel', SPARE_RIM, w.sx));
-    if (w.spare) w.spare.visible = on;
-    w.spin.visible = !on;
-    if (w.flat) w.flat.m.visible = w.flatOn && !on;
+    if (on && !w.spare) w.spare = addDressed(w.hold, wheelGeo(+(w.r * SPARE_K).toFixed(3), +(w.wr * 0.62).toFixed(3), 'steel', SPARE_RIM, w.sx), w.spin.material, KIND.wheel);
+    w.spareOn = on;
+    showWheel(w);
   }
+  /** One of: the paper bag of the paint booth, the spare, a flat tyre round its rim, the wheel. */
+  function showWheel(w) {
+    const bag = !!(town.mask && w.bag);
+    if (w.bag) w.bag.visible = bag;
+    if (w.spare) w.spare.visible = !bag && w.spareOn;
+    w.spin.visible = !bag && !w.spareOn;
+    if (w.flat) w.flat.m.visible = !bag && !w.spareOn && w.flatOn;
+  }
+  function setWheels(look2, flat) { style = look2 ?? s; allFlat = flat; for (const w of wheels) applyLook(w); applyTyres(); }
 
   // ---- problems. One bad wheel per 'tire' job; each car has one story for them: flat, flat with the first one already
   // swapped for the little yellow spare, or worn bald.
@@ -131,10 +155,10 @@ export function createCar(spec, look) {
   const rollY = (s.sill + 2 * s.r) / 2;      // the body leans about the middle of the wheel wells
   function applyTyres() {
     TIRE_ORDER.forEach((n, i) => {
-      const w = wheels[n], on = i < nTire, worn = on && story === 'worn';
+      const w = wheels[n], on = i < nTire || allFlat, worn = on && story === 'worn' && !allFlat;
       if (worn !== w.worn) { w.worn = worn; applyLook(w); }
-      if (i === 0 && story === 'spare') { setSpare(w, on); w.target = 0; }
-      else { if (w.spare) setSpare(w, false); w.target = on && !worn ? 1 : 0; }
+      if (i === 0 && story === 'spare' && !allFlat) { setSpare(w, on); w.target = 0; }
+      else { if (w.spareOn) setSpare(w, false); w.target = on && !worn ? 1 : 0; }
     });
   }
   function setTyreStory(st) { if (['flat', 'spare', 'worn'].includes(st)) { story = st; applyTyres(); } }
@@ -222,13 +246,9 @@ export function createCar(spec, look) {
     tow.position.set(0, rf + lift - (rf * c - s.ax * sn), s.ax - (rf * sn + s.ax * c));
   }
 
-  // ---- town states. Task 2 builds their looks; until then they are accepted and do the simplest correct thing.
-  function setColor(hex, k = 1) {
-    if (typeof hex !== 'number' || k < 0.5 || hex === look.color) return;   // no sweep yet: the new colour appears half way
-    look.color = hex; pal = s.palette(look);
-    compose();
-  }
-  const later = () => {};
+  // ---- wash, paint shop, gloss, restoration
+  const recolour = (hex) => { look.color = hex; pal = s.palette(look); compose(); };
+  const states = townStates({ s, T, look, group, chassis, wheels, town, layer, setLayer, wear, showWheel, setWheels, recolour, add: addDressed });
 
   // ---------------------------------------------------------------- per frame
   let t = Math.random() * 10, leakT = Math.random() * 0.5, leakD = 0, parkedT = 0, crankT = 0;
@@ -254,6 +274,7 @@ export function createCar(spec, look) {
       parkedT = 0;
     }
     const parked = parkedT > PARKED, mv = Math.min(1, av / 4);
+    if (cold && warm.done) { cold = false; if (opener) wear(); }
     M.update(dt, sp, group.position, group.rotation.y, towed || raised);
 
     // tyres: a flat one squashes against the floor and its rim sinks, the spare sits lower. The body settles onto the low
@@ -263,7 +284,7 @@ export function createCar(spec, look) {
       const hung = w.front && towed, roll = hung ? 0 : sp * dt / w.r;
       if (w.front) w.pivot.rotation.y = M.steer;
       let h;
-      if (w.spare?.visible) {
+      if (w.spareOn) {
         w.def = 0;
         if (w.flatOn) { w.flatOn = false; applyLook(w); }
         w.pivot.position.y = w.r * SPARE_K; w.spare.rotation.x += roll / SPARE_K;
@@ -275,6 +296,7 @@ export function createCar(spec, look) {
         if ((d > 0) !== w.flatOn) { w.flatOn = d > 0; applyLook(w); }
         w.pivot.position.y = w.r * (1 - FLAT_DROP * d); w.spin.rotation.x += roll;
         if (w.flatOn && (d !== w.flat.d || w.spin.rotation.x !== w.flat.a || towK !== w.flat.k)) { squashTyre(w, d, tow.rotation.x); w.flat.d = d; w.flat.a = w.spin.rotation.x; w.flat.k = towK; }
+        if (w.bag) { const f = 1 - FLAT_DROP * d; w.bag.scale.y = f; w.bag.position.y = -w.r * f; }
         h = w.r * FLAT_DROP * d;
         thump += d * Math.pow(Math.abs(Math.sin(w.spin.rotation.x)), 12);
       }
@@ -320,6 +342,7 @@ export function createCar(spec, look) {
     }
     if (changed) compose();
 
+    states.update(dt);
     lamp('brake', M.brake && !off);
     lamp('reverse', M.reverse && !off);
     if (hazard) { hazT += dt; lamp('hazard', hazT % 0.8 < 0.42); }
@@ -385,11 +408,13 @@ export function createCar(spec, look) {
   }
 
   compose();
+  wear();
   setProblems([]);
   update(0, 0);
   return {
-    group, look, setProblems, setTyreStory, setShine, update, setColor, setHazard, setTowed,
-    setStripe: later, setMasked: later, setDirt: later, setFoam: later, setWet: later, setGloss: later, setRestore: later,
+    group, look, setProblems, setTyreStory, setShine, update, setHazard, setTowed,
+    setColor: states.setColor, setStripe: states.setStripe, setMasked: states.setMasked, setDirt: states.setDirt, setFoam: states.setFoam,
+    setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
     setDoor, doorSpot, seatSpot, setDriver,
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */
     dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT },

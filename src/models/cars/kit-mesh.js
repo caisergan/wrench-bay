@@ -36,6 +36,9 @@ export const SURF = {
   chrome: [60, 190, 0], satin: [90, 70, 0], glow: [0, 0, 255],
 };
 const surfNames = Object.keys(SURF);
+/** aSurf.w, read by the town material (kit-town.js): how much of the car's paint a vertex shows. 0 = none (glass, chrome,
+ *  rubber), 18 = a factory stripe, 255 = plain paint, less = a darker shade of it (seams, arch lips). */
+const paintByte = (r) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -274,7 +277,7 @@ export class Skin {
         let v = seen.get(k);
         if (v === undefined) {
           v = pos.length / 3; seen.set(k, v);
-          pos.push(...t.p[i]); nor.push(...n); rol.push(t.r[i]); srf.push(s[0], s[1], s[2], 0);
+          pos.push(...t.p[i]); nor.push(...n); rol.push(t.r[i]); srf.push(s[0], s[1], s[2], paintByte(roles[t.r[i]]));
         }
         ix.push(v);
       }

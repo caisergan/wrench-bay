@@ -8,7 +8,7 @@
 // read, no per-car uniform, one shader program for all cars.
 import * as THREE from 'three';
 
-const SKY = /* glsl */`
+export const SKY = /* glsl */`
 varying vec4 vSurf;
 vec3 carSky(vec3 r) {
 	vec3 c = mix(vec3(0.20, 0.20, 0.21), vec3(0.98, 0.93, 0.86), smoothstep(-0.30, 0.06, r.y));
