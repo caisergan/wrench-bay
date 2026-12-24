@@ -1,5 +1,6 @@
 // The buildings of Main Street (buildings-main.js) for the lab and the checks, in the middle of the picture. Only the remade ones are listed.
-import { SERVICES, PROPERTIES } from '../../config.js';
+import { SERVICES, PROPERTIES, TOWN } from '../../config.js';
+import { createFiller, FILLERS } from '../world/fillers.js';
 const OLD = {
   diner: [[1232, 6, 820], [2080, 6, 1668], [2636, 11, 1908], [2828, 11, 2052], [3776, 11, 3000]],
   gas: [[1186, 8, 856], [1354, 8, 988], [1782, 8, 1368], [2046, 8, 1596], [2290, 8, 1792]],
@@ -16,6 +17,7 @@ export const MAIN = {
     [`gas-${n}`, [(I) => I.createGasStation(n), ...OLD.gas[n - 1], PROPERTIES.gas.plot]],
     [`quickfit-${n}`, [(I) => I.createQuickFit(n), ...OLD.quickfit[n - 1], PROPERTIES.quickfit.plot]],
   ])),
+  ...Object.fromEntries(FILLERS.map((id) => [`filler-${id}`, [() => createFiller(id), 3319, 2, 3319, TOWN.fillers.find((f) => (id.length === 2 ? f.maxZ < -24 : f.minZ > -20) && (/w/.test(id) ? f.maxX < 0 : f.minX > 0))]])),      // old numbers: a quarter of all four together (13,276, shadow 12,136)
   ferry: [(I) => I.createFerryTerminal(), 1046, 10, 968, PROPERTIES.ferry.plot],
 };
 export const mainBudget = (id) => { const [, tris, calls, shadow] = MAIN[id]; return { tris: Math.round(tris * 1.5), calls, shadow }; };

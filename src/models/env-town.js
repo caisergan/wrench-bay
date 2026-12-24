@@ -4,17 +4,14 @@
 import { PALETTE as P } from '../config.js';
 import { TOWN, PROPERTIES, SERVICES } from '../config.town.js';
 import {
-  PI, CREAM, NAVY, CORAL, Y, mix, pick, building, SHOP_STYLES, WALLS, ROOFS, tree, pine, bush, hedge, FLOWERS,
+  PI, CREAM, NAVY, CORAL, Y, mix, pick, building, WALLS, ROOFS, tree, pine, bush, hedge, FLOWERS,
   mailbox, trashCan, acUnit, meterBox,
 } from './env-kit.js';
 import { terrainH, CLIFF_X } from './env-terrain.js';
+import { createFiller, FILLERS } from './world/fillers.js';
 
-const F_ = TOWN.fillers;
-const fillerAt = (pred) => F_.find(pred);
-// the four filler blocks by position
-const NW = fillerAt((f) => f.maxX < 0 && f.maxZ < -24), NE = fillerAt((f) => f.minX > 0 && f.maxZ < -24);
-const WF = fillerAt((f) => f.maxX < 0 && f.minZ > -20), EF = fillerAt((f) => f.minX > 0 && f.minZ > -20);
-const SHOP_DEPTH = 2.2;                              // env-streets paves this strip in front of the corner shops
+/** The two corner blocks on Main Street, for the row of nooks below. */
+const NW = TOWN.fillers.find((f) => f.maxX < 0 && f.maxZ < -24), NE = TOWN.fillers.find((f) => f.minX > 0 && f.maxZ < -24);
 
 /** Picket fence (low, see-through) along x or z with optional gate gaps [a, b]. */
 export function picket(S, axis, c, from, to, gaps = [], col = CREAM) {
@@ -32,83 +29,8 @@ export function picket(S, axis, c, from, to, gaps = [], col = CREAM) {
   }
 }
 
-// invented shop names for the corner blocks (west -> east)
-const SHOPS_NW = [
-  { name: 'Salt & Crumb', prop: 'board', awning: [0xe58bb5, CREAM] },
-  { name: 'Seaside Grocer', prop: 'crates', awning: [0x3d7a5e, CREAM] },
-  { name: 'Bay Blooms', prop: 'flowers', awning: [CORAL, CREAM] },
-];
-const SHOPS_NE = [
-  { name: 'Tide Pool Cafe', prop: 'board', awning: [P.teal, CREAM] },
-  { name: 'Pier Books', prop: null, awning: [NAVY, P.accent] },
-  { name: 'Lucky Knot', prop: 'barber', awning: [0x3c6e9e, CREAM] },
-];
-
-/** A row of shops with flats above along the south edge of a corner filler, facing Main Street (south). */
-function cornerShops(S, F, G, signs, rnd, f, shops) {
-  const z1 = f.maxZ - SHOP_DEPTH, z0 = f.minZ + 1.6, d = z1 - z0;
-  const W = f.maxX - f.minX, ws = [0.32, 0.36, 0.32].map((k) => k * W);
-  let x = f.minX;
-  shops.forEach((sh, i) => {
-    const w = ws[i] - 0.12, cx = x + ws[i] / 2, h = 5.3 + rnd() * 1.6;
-    const style = SHOP_STYLES[(i * 2 + (f.minX > 0 ? 1 : 0)) % SHOP_STYLES.length];
-    building(S, G, signs, cx, z0 + d / 2, 0, w, d, h, {
-      rnd, shop: { name: sh.name, style, awning: sh.awning, prop: sh.prop === 'barber' ? null : sh.prop },
-      roofType: i === 1 ? 'flat' : pick(rnd, ['gable', 'gableFront']), wall: WALLS[(i * 3 + (f.minX > 0 ? 2 : 0)) % WALLS.length],
-      balcony: i === 1, sideWindows: i === 0 || i === 2,
-    });
-    if (sh.prop === 'barber') {                                        // barber pole beside the door
-      const px = cx + 0.75, pz = z1 + 0.18;
-      S.cyl(0.1, 0.1, 0.1, P.steel, px, 1.0, pz, 8);
-      for (let k = 0; k < 5; k++) S.cyl(0.085, 0.085, 0.14, k % 2 ? CREAM : (k % 4 ? 0x3c6e9e : 0xe5484d), px, 1.1 + k * 0.14, pz, 8);
-      S.cyl(0.11, 0.1, 0.08, P.steel, px, 1.8, pz, 8);
-    }
-    // cafe tables on the forecourt strip
-    if (sh.name.includes('Cafe')) for (const tx of [cx - w / 2 + 0.8, cx + w / 2 - 0.8]) {
-      S.cyl(0.03, 0.03, 0.72, P.steelDark, tx, 0, z1 + 1.35, 6); S.cyl(0.32, 0.32, 0.04, CREAM, tx, 0.72, z1 + 1.35, 10);
-      for (const s of [-1, 1]) { S.box(0.34, 0.04, 0.34, P.teal, tx + s * 0.5, 0.42, z1 + 1.35); S.box(0.34, 0.4, 0.04, P.teal, tx + s * 0.5, 0.44, z1 + 1.35 - 0.17); for (const t of [-0.14, 0.14]) S.box(0.03, 0.42, 0.03, P.steelDark, tx + s * 0.5 + t, 0, z1 + 1.35 + 0.12); }
-    }
-    x += ws[i];
-  });
-  // back yards (behind, mostly hidden): bins and a shed against the rear wall
-  for (let i = 0; i < 3; i++) trashCan(S, f.minX + 1.5 + i * (W - 3) / 2, f.minZ + 0.6, pick(rnd, [0x3d7a5e, 0x2f6fb5, P.steelDark]));
-}
-
-/** Two terraced houses on an avenue filler, fronts towards the avenue, a front garden behind a picket fence. */
-function avenueHouses(S, F, G, signs, rnd, f, side) {
-  // side = +1: avenue on the east (west filler); -1: avenue on the west (east filler)
-  const front = side > 0 ? f.maxX - 2.5 : f.minX + 2.5;          // facade line, 2.5 m front garden
-  const back = side > 0 ? f.minX + 0.4 : f.maxX - 0.4;
-  const d = Math.abs(front - back), cx = (front + back) / 2, ry = side > 0 ? PI / 2 : -PI / 2;
-  const houses = [{ z0: f.minZ + 0.5, z1: -13.0 }, { z0: -12.8, z1: f.maxZ - 0.6 }];
-  const fenceX = side > 0 ? f.maxX - 0.15 : f.minX + 0.15;
-  const gates = [];
-  houses.forEach((hs, i) => {
-    const w = hs.z1 - hs.z0, cz = (hs.z0 + hs.z1) / 2;
-    building(S, G, signs, cx, cz, ry, w, d, 5.2 + i * 0.9 + rnd() * 0.5, {
-      rnd, door: 'center', roofType: 'gable', wall: [0xf2cf7a, 0xa9c8e8, 0xe9a28e, 0xd9e4c4][(i + (side > 0 ? 0 : 2)) % 4],
-      chimney: true, shutters: i ? P.teal : null,
-    });
-    gates.push([cz - 0.55, cz + 0.55]);
-    // garden path, a bush either side, a mailbox at the gate
-    const gx0 = Math.min(front, fenceX), gx1 = Math.max(front, fenceX);
-    F.box(gx1 - gx0, 0.012, 0.9, 0xd2c3a6, (gx0 + gx1) / 2, Y.lot, cz);
-    for (const s of [-1, 1]) bush(S, (gx0 + gx1) / 2, cz + s * (0.9 + rnd() * 0.6), 0.75, rnd, pick(rnd, FLOWERS));
-    mailbox(S, fenceX - side * 0.25, cz + 0.85, side > 0 ? PI / 2 : -PI / 2);
-  });
-  // garden lawn strip + the fence along the sidewalk + a tree in the larger garden end
-  picket(S, 'z', fenceX, f.minZ + 0.2, f.maxZ - 0.2, gates);
-  tree(S, side > 0 ? f.maxX - 1.3 : f.minX + 1.3, f.maxZ - 1.0, 0.9, rnd);
-  // side fence towards the gas station / quick-fit plot (south end) and the Main St sidewalk (north end)
-  picket(S, 'x', f.maxZ - 0.1, f.minX + 0.2, f.maxX - 0.2, [], 0xe9e3d8);
-}
-
-export function buildFillers(root, { S, F, G }, signs, rnd) {
-  if (NW) cornerShops(S, F, G, signs, rnd, NW, SHOPS_NW);
-  if (NE) cornerShops(S, F, G, signs, rnd, NE, SHOPS_NE);
-  if (WF) avenueHouses(S, F, G, signs, rnd, WF, 1);
-  if (EF) avenueHouses(S, F, G, signs, rnd, EF, -1);
-}
+/** The four filler blocks: models in world/fillers.js. */
+export function buildFillers(root) { for (const id of FILLERS) root.add(createFiller(id)); }
 
 // ------------------------------------------------------------------ north backdrop (outside the bounds)
 const BRICK = [0xb8634a, 0xa95a43, 0xc0705a];

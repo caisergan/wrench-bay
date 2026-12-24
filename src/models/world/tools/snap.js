@@ -68,6 +68,7 @@ export const MAIN = {
   diner: { x: -0.5, z: -30 }, dinerc: { pos: [-0.5, 8, -16.5], look: [-0.5, 1.4, -30.5], fov: 46 },
   gas: { x: -54.6, z: 2 }, gasc: { pos: [-54.5, 9, 17], look: [-55.5, 1.2, 2], fov: 46 },
   quickfit: { x: 54.6, z: 2 }, quickfitc: { pos: [54.5, 9, 17], look: [55.5, 1.2, 2], fov: 46 },
+  shopsw: { x: -53, z: -29 }, shopse: { x: 53, z: -29 }, homesw: { x: -54, z: -12.5 }, homese: { x: 54, z: -12.5 },
   ferry: { x: 55, z: 19 }, ferryc: { pos: [55, 7, 31], look: [55.6, 1, 19], fov: 40 },
 };
 export async function sheet(prefix, keys = Object.keys(VIEWS)) {

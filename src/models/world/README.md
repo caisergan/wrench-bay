@@ -47,6 +47,7 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `gas.js` | five levels: kiosk with a giant fuel pump on its roof, glass canopy on the pump island, car wash bay, chargers; `gasSolids(level)` = boxes for the game, not used yet |
 | `quickfit.js` | five levels: workshop with an open tool room and a winged tyre on the roof, flat lifts (`LIFT_DECK` + `liftHeight(i)` = where a car stands), sparks, tyre tower, glass roof (`glassRoof` in `home-kit.js`); `quickfitSolids(level)` |
 | `ferry-terminal.js` | ticket house with a lighthouse and a real clock, glass waiting roof, barrier (`setOpen`) |
+| `fillers.js` | houses between the places: six shops with their trade as a giant thing on the roof, four family houses; two meshes a block |
 | `showroom.js` | Bay Classics: a giant car's face as the sign, collection wall (one canvas, redrawn by `setCollection`), painted floor with carpet and sunbursts, desk made of a car's front |
 | `junkyard.js` | salvage yard: gantry crane that moves one car body between two stacks, `hulk` (old car body), `bale` (pressed car), fence of car doors, caravan office; the stands are paint |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
