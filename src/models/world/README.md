@@ -1,0 +1,50 @@
+# World kit
+
+Everything static in the remake is built with this: soft rounded shapes, light baked into vertex colours, few draw calls.
+See it: `/src/models/lab.html?set=props&id=kit-walls` (also `kit-roofs`, `kit-openings`, `kit-fittings`, `kit-stuff`, `kit-plants`,
+`kit-ground`, and `garage`, the real thing). Code of these boards: `gallery.js`, the shortest way to learn the calls.
+
+## How a building is made
+```js
+const k = new Sculpt({ shades: outdoors() });   // solid, casts shadows
+const n = new Sculpt({ shades: outdoors() });   // detail, casts none
+const g = new Sculpt();                         // glows
+const sheet = new SignSheet(1024, 512);         // drawn faces
+k.at(0, 0, 3, 0, () => core(k, { x0: -4, x1: 4, y1: 3, c: TONE.navy }));   // wall frame: x along the wall, faces +z
+n.at(0, 0, 3, 0, () => { brickWall(n, { x0: -4, x1: 4, y1: 3 }); windowSet(n, { x: 1, y: 1 }); });
+k.build(group); n.build(group, softMat, { cast: false }); g.build(group, glowMat, { cast: false, receive: false }); sheet.build(group);
+```
+One mesh per layer, however much is on it. `new Sculpt({ chunk: 30 })` splits by 30 m world squares, for streets.
+Build each building around its own origin. `garage.js` and `garage-hall.js` are the worked example.
+
+| File | What |
+|---|---|
+| `sculpt.js` | `Sculpt`: `box cyl lathe drum ball extrude tube curtain mould sheet flat`, placing (`at push pop`), `shaded`, `build`, `geometry()` for cached props; `softMat` |
+| `outline.js` | 2D outlines with rounded corners (`outline rectPts ringPts`), `roundPath` for 3D lines |
+| `shade.js` | baked light: `ground undersides under corner contact lamp drift outdoors` |
+| `color.js` | `TONE` (the palette), `mix darker lighter css pick` |
+| `walls.js` | `plasterWall brickWall tileWall ribbedWall boardWall battenWall`, `core`, trims `plinth band coping cornice pilaster quoins` |
+| `roofs.js` | `flatRoof tileRoof seamRoof`, `skylight roofVent whirlyVent acUnit hatch chimney` |
+| `openings.js` | `windowSet doorSet shopfront rollerDoor awning canopy pane`: they sit on the wall, no holes needed |
+| `fittings.js` | `domeLamp globeLamp bulkheadLamp gutter downpipe pipeRun signBoard wrench`, `gearPts` |
+| `stuff.js` | `tyre tyreStack oilDrum carton crate shelfUnit toolChest workBench hoseReel extinguisher cone compressor pallet`, `castRound castBox` |
+| `plants.js` | `tree pine bush hedge planter flowers tuft`: another seed (or place) = another plant |
+| `ground.js` | `floorSheet` (one painted floor, a `Painter` in metres), `groundMat(kind)` (tiling: concrete asphalt paving timber lawn) |
+| `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
+
+## Rules that keep it good
+- **Round edges cost one segment.** The edge shares the normals of its flat neighbours. Use `n: 2` only for big radii.
+- **Leave out what nobody sees**: `open: 'y'` (bottom), `'z'` (against a wall).
+- **Few shadow casters.** The shadow pass costs more than the picture. Draw details in `n` and hide a plain `castBox` / `castRound`
+  inside them in `k`. The hall draws 24,000 triangles and casts 1,800.
+- **Gradients need vertices**: long walls want `step` and several `ys`, floors `nx` / `nz`. A shade works on positions of the sculpt,
+  not of the moved frame. `corner` darkens the wall it lies on completely: limit it with `from` / `to`.
+- **Nothing flush.** 4 mm between colours, 5 to 6 cm to clear the ribs of a `ribbedWall` (windows, boards), no pattern under 3 cm.
+- **Painted floors before geometry**: lines, numbers and soft shadows in a `floorSheet` are free and cannot flicker.
+- Seen from above, frames and sills of side walls look like combs: give them a quiet colour (`FRAME` in `garage-hall.js`).
+
+## Checks
+```
+node tools/asset-check/run.mjs props              # flicker, broken faces, budgets, leaks
+node src/models/world/tools/compare-old.mjs       # solids, prop sizes and API against the old game: must say "all identical"
+```

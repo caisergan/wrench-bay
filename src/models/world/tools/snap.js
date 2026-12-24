@@ -1,0 +1,60 @@
+// Same-view screenshots of the running game, old and new, without the UI. Start `node src/models/world/tools/shots.mjs`, then in the
+// page (dev server, any port):
+//   const s = await import('http://127.0.0.1:5215/snap.js');
+//   await s.preset('late', 'world-late');      // on a ?nogame&save=scratch page; then open ?autoplay&save=world-late
+//   s.freeze(); await s.sheet('new-late');     // writes new-late-left.jpg ... and returns draw calls and triangles per view
+// Tabs must be silent (the user's rule): on every port first open /package.json, run localStorage.setItem('wrench-bay-sound', 'off'),
+// and only then load the game. Close the tab when you are done.
+// Loading this from another port leaves one "Script error." in the console: that is this file, not the game.
+const E = () => window.__game.engine;
+function at(x, z) {
+  const e = E(), s = e.sun, off = s.position.clone().sub(s.target.position);
+  s.target.position.set(x, 0, z); s.position.copy(off).add(s.target.position); s.target.updateMatrixWorld(); s.updateMatrixWorld();
+}
+/** view: { x, z, k } game camera at a target, or { pos, look, fov } free. Renders the live scene once, posts a JPEG. */
+export async function shot(name, v, w = 430, h = 932, dpr = 2, q = 0.9) {
+  const e = E(), cam = e.camera.clone(), r = e.renderer, old = r.getSize(new (cam.position.constructor)()), pr = r.getPixelRatio();
+  if (v.pos) { cam.position.set(...v.pos); cam.fov = v.fov ?? 32; cam.aspect = w / h; cam.up.set(0, 1, 0); cam.lookAt(...v.look); at(v.look[0], v.look[2]); }
+  else { const k = v.k ?? 1; cam.fov = w / h < 0.5 ? 47 : 44; cam.aspect = w / h; cam.position.set(v.x, 29 * k, v.z + 17.3 * k); cam.lookAt(v.x, 0, v.z); at(v.x, v.z); }
+  cam.zoom = v.zoom ?? 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  r.setPixelRatio(dpr); r.setSize(w, h, false);
+  r.shadowMap.needsUpdate = true;
+  r.info.autoReset = false; r.info.reset(); r.render(e.scene, cam);
+  const all = { calls: r.info.render.calls, tris: r.info.render.triangles };
+  const url = await new Promise((ok) => r.domElement.toBlob(ok, 'image/jpeg', q));
+  const cs = e.sun.castShadow, au = r.shadowMap.enabled; 
+  r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.info.reset(); r.render(e.scene, cam);
+  const main = { calls: r.info.render.calls, tris: r.info.render.triangles };
+  r.shadowMap.autoUpdate = true; r.info.autoReset = true;
+  r.setPixelRatio(pr); r.setSize(old.x, old.y, false);
+  if (name) await fetch('http://127.0.0.1:5215/' + name + '.jpg', { method: 'POST', body: url });
+  return { all, main, shadow: { calls: all.calls - main.calls, tris: all.tris - main.tris } };
+}
+/** Write a preset save into a slot. Call it from a ?nogame page (a running game would save over it). */
+export async function preset(id, slot, patch = {}) {
+  const { PRESETS } = await import(location.origin + '/src/dev/actions.js');
+  const { state } = await import(location.origin + '/src/core/state.js');
+  const s = JSON.parse(JSON.stringify(state));
+  PRESETS.find((p) => p.id === id).build(s);
+  Object.assign(s, { tutorialDone: true, lastSeen: Date.now() }, patch);
+  localStorage.setItem('wrench-bay-save-v1:' + slot, JSON.stringify(s));
+  return s.unlocked.length;
+}
+/** Stop everything that moves so old and new show the same garage. */
+export function freeze() { const w = window.__game.world; if (w?.cars) w.cars.paused = true; return !!w; }
+/** The standard set of views. */
+export const VIEWS = {
+  back: { x: 0, z: -5 }, left: { x: -5.2, z: -4 }, right: { x: 5.2, z: -4 }, front: { x: 0, z: 2.4 }, lot: { x: 3, z: 7 },
+};
+export async function sheet(prefix, keys = Object.keys(VIEWS)) {
+  const out = {};
+  for (const k of keys) out[k] = await shot(prefix + '-' + k, VIEWS[k]);
+  return out;
+}
+/** Fill the lifts and the lane with fixed cars so both versions show the same busy garage. */
+export async function busy(seed = 5) {
+  let a = seed; const orig = Math.random; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { for (const p of [['tire'], ['oil'], ['tire', 'oil']]) window.__game.spawnCar?.({ problems: p }); } finally { Math.random = orig; }
+  return window.__game.cars.length;
+}
+export function speed(v) { window.__game.timeScale = v; }

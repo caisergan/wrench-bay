@@ -1,6 +1,6 @@
 // The whole static world of Wrench Bay + Harbor Town (TOWN.md section 8).
-// This file: the legacy garage lot (hall, forecourt, patio; from LAYOUT), the water, and the assembly of every
-// env-* module into per-area merged chunk meshes. Streets: env-streets.js. Terrain, quay, tunnels, backdrop:
+// This file: the forecourt and patio of the garage lot (from LAYOUT; the hall itself is world/garage.js), the water, and
+// the assembly of every env-* module into per-area merged chunk meshes. Streets: env-streets.js. Terrain, quay, tunnels, backdrop:
 // env-terrain.js. Filler buildings: env-town.js. Harbor dressing + street life: env-harbor.js / env-life.js (envdress).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -8,7 +8,7 @@ import { PALETTE as P, LAYOUT as L } from '../config.js';
 import { TOWN } from '../config.town.js';
 import { litMat, glowMat, mulberry32 } from './voxel.js';
 import {
-  PI, CREAM, PAINTW as PAINT, CORAL, NAVY, FONT, css, mixHex, canvasTex, waterTex, plane, flat, arrow,
+  PI, CREAM, PAINTW as PAINT, CORAL, FONT, css, mixHex, canvasTex, waterTex, plane, flat, arrow,
   tree, bush, tireStack, drum, layers, SignAtlas, solids, surface, flushSurfaces,
 } from './env-kit.js';
 import { buildStreets, streetGeo } from './env-streets.js';
@@ -61,7 +61,7 @@ function pickupTex() {
 export function buildEnvironment(scene) {
   const root = new THREE.Group();
   const rnd = mulberry32(2024);
-  const W = L.walls, F = L.forecourt, ST = L.street;
+  const W = L.walls, F = L.forecourt;
   const T = W.thickness;
 
   // Every area builds into the same three chunked layers (per ~30 m chunk one mesh each, so the frustum culls):
