@@ -11,6 +11,7 @@ import hatch from './cars/types/hatch.js';
 import muscle from './cars/types/muscle.js';
 import pickup from './cars/types/pickup.js';
 import rally from './cars/types/rally.js';
+import roadster from './cars/types/roadster.js';
 import sedan from './cars/types/sedan.js';
 import suv from './cars/types/suv.js';
 import van from './cars/types/van.js';
@@ -18,7 +19,7 @@ import { sports, sportsVip } from './cars/types/sports.js';
 import { SERVICE } from './cars/types/service.js';
 
 /** The types that have a new model. */
-const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch, suv, muscle, rally, camper };
+const NEW_TYPES = { compact, pickup, van, sedan, sports, hatch, suv, muscle, rally, camper, roadster };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 

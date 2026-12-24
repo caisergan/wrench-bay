@@ -400,8 +400,16 @@ export class Shape {
       const yr = this.lid(T.w0, (T.z0 + T.z1) / 2) - 0.03, h = yr - yb + 0.02, out = this.half((T.z0 + T.z1) / 2) - 0.06, w = Math.max(0.02, out - T.w0);
       k.mirror(() => k.box(w, h, zc - this.zr - 0.05, 0, T.w0 + w / 2 + 0.005, yr - h / 2, (zc + this.zr + 0.05) / 2));
       k.box(out * 2, h, 0.03, 0, 0, yr - h / 2, (T.z0 + this.zr) / 2);
+    } else if (s.open) {      // open car: hull before and behind the cockpit, its floor and thin doors, so the sun falls in
+      const K = s.cabin.cols, zA = K[0].base[1], zB = K[K.length - 1].base[1], X = Math.min(...[zA, zB, 0].map((z) => this.half(z))), y = s.inside.floor - 0.01, t = 0.09, top = this.lid(X - 0.1, (zA + zB) / 2) - 0.03;
+      const half = (h, list, end) => { const l = list.map((c) => pull(c, h(c), 0.045)); return end ? [...l, [0, l[l.length - 1][1], zA]] : [[0, l[0][1], zB], ...l]; };
+      const F = pick(this.cols.filter((c) => c.z > zA), 7), B = pick(this.cols.filter((c) => c.z < zB), 7), up = (c) => c.top - 0.03;
+      for (const [l, end] of [[F, true], [B, false]]) solid([half(() => low, l, end), half((c) => Math.max(low + 0.02, up(c)), l, end)]);
+      k.box(X * 2 - 0.1, 0.04, zA - zB, 0, 0, y, (zA + zB) / 2);
+      k.mirror(() => k.box(t, top - y, zA - zB + 0.04, 0, X - 0.045 - t / 2, (top + y) / 2, (zA + zB) / 2));
+      const [sx, sy, sz] = s.inside.seat; k.mirror(() => k.box(0.3, 0.36, 0.08, 0, sx, sy + 0.18, sz - 0.22));
     } else solid([cols.map((c) => pull(c, low, 0.03)), cols.map((c) => pull(c, Math.max(low + 0.02, c.top - 0.03), 0.045))]);
-    if (this.cabCols) {
+    if (this.cabCols && !s.open) {
       const cc = [0, ...this.cabCols.map((c, i) => (c.j === 0 && i ? i : 0)).filter(Boolean)].map((i) => this.cabCols[i]), n = this.nCab - 1;
       const inn = (p, c, dy) => [Math.max(0, p[0] - c.t.nx * 0.03), p[1] + dy, p[2] - c.t.nz * 0.03];
       solid([cc.map((c) => inn(c.pts[0], c, -0.05)), cc.map((c) => inn(c.pts[n], c, 0.012))]);

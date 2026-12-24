@@ -6,6 +6,19 @@ import { mid } from './kit-body.js';
 
 export const HOOD_OPEN = 0.95;   // how far the hood swings up (rad)
 
+/** Steering wheel at [x, y, z] with its column down to `foot`. */
+export function steeringWheel(k, [wx, wy, wz], foot, rim = 0x15181c) {
+  k.at(wx, wy, wz, 1.1, 0, 0, () => {
+    k.with({ surf: 'plastic' }, () => {
+      const R = 0.115, t = 0.016;
+      k.lathe([[R - t, 0], [R, -t], [R + t, 0], [R, t], [R - t, 0]], rim, 0, 0, 0, 'y', 14);
+      k.box(R * 2, 0.014, 0.03, 0x15181c); k.box(0.03, 0.014, R, 0x15181c, 0, 0, R / 2);
+    });
+    k.with({ surf: 'chrome' }, () => k.cyl(0.03, 0.026, 0.02, COL.chrome, 0, 0.012, 0, 'y', 8));
+  });
+  k.tube([[wx, wy - 0.005, wz + 0.01], foot], 0.018, 0x24282e, 5);
+}
+
 /** Dark tub with front seats, a rear bench, dash and steering wheel. s.inside: { floor, x (half width), z0 (firewall),
  *  z1 (rear), seat [x, y top of the cushion, z], rearSeat (z or null), col, wheelAt, top (height of the headliner if it is not just under s.top) }. */
 export function inside(k, shape) {
@@ -37,16 +50,8 @@ export function inside(k, shape) {
     k.box(0.13, 0.12, 0.6, W, 0, y0 + 0.1, I.seat[2] + 0.1, 0.02);                                     // tunnel, gear lever
     k.tube([[0, y0 + 0.15, I.seat[2] + 0.22], [0, y0 + 0.3, I.seat[2] + 0.18]], 0.014, COL.chrome, 5);
     k.box(Xf * 2 - 0.02, 0.16, 0.18, W, 0, belt - 0.045, Zf - 0.09, 0.035);                                      // dash
-    const [wx, wy, wz] = I.wheelAt;
-    k.at(wx, wy, wz, 1.1, 0, 0, () => {
-      k.with({ surf: 'plastic' }, () => {
-        const R = 0.115, t = 0.016;
-        k.lathe([[R - t, 0], [R, -t], [R + t, 0], [R, t], [R - t, 0]], 0x15181c, 0, 0, 0, 'y', 14);
-        k.box(R * 2, 0.014, 0.03, 0x15181c); k.box(0.03, 0.014, R, 0x15181c, 0, 0, R / 2);
-      });
-      k.with({ surf: 'chrome' }, () => k.cyl(0.03, 0.026, 0.02, COL.chrome, 0, 0.012, 0, 'y', 8));
-    });
-    k.tube([[wx, wy - 0.005, wz + 0.01], [wx, belt - 0.05, z0 - 0.14]], 0.018, W2, 5);
+    const [wx] = I.wheelAt;
+    steeringWheel(k, I.wheelAt, [wx, belt - 0.05, z0 - 0.14]);
     // side walls behind the front doors
     const zb = s.seams.find((d) => d.name === 'b')?.z ?? -0.1;
     k.mirror(() => { q([X, y0, z1], [X, y0, zb], [X, belt, zb], [X, belt, z1], W); q(rwB, [X - 0.02, belt, zb], [xt, yt, zb], rwT, sky); });

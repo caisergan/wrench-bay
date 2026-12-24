@@ -32,7 +32,7 @@ export function townStates(c) {
   }
   // the sheet of a type is made once, a slice per frame, as soon as a dirty car of it turns up: ready long before the wash
   function foamReady() {
-    const j = T.get('foam', (on, sp) => ({ job: foamJob(on, sp), skin: null }));
+    const j = T.get('foam', (on, sp) => ({ job: foamJob(T.up ?? on, sp), skin: null }));
     if (!j.skin) { const r = j.job.next(); if (r.done) { j.skin = r.value; j.job = null; } }
     return j.skin;
   }
@@ -76,7 +76,7 @@ export function townStates(c) {
     on = !!on;
     if (on === !!town.mask) return;
     town.mask = on ? 1 : 0;
-    if (on && !sheets) sheets = c.layer(T.get('mask', (o) => maskSheets(o)), { mat: townMat, kind: KIND.paper });
+    if (on && !sheets) sheets = c.layer(T.get('mask', (o) => maskSheets(T.up ?? o)), { mat: townMat, kind: KIND.paper });
     if (sheets) c.setLayer(sheets, on);
     if (!on && covered) { covered = false; town.sweep = Town.NOWHERE; }
     for (const w of wheels) {

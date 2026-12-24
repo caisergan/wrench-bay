@@ -40,7 +40,7 @@ const surfNames = Object.keys(SURF);
  *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 40 = a second paint colour
  *  (roles 'roof' and 'paint2': masked in the booth, but it rusts and takes racing stripes), 255 = plain paint, less = a darker
  *  shade of it (seams, arch lips). */
-const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR']);
+const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR', 'tub']);
 const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : r.base === 'roof' || r.base === 'paint2' ? 40 : INSIDE.has(part) ? 8 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

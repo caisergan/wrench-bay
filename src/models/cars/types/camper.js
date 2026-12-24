@@ -142,7 +142,7 @@ export default {
     k.with({ surf: 'plastic' }, () => { for (const z of [-0.84, -0.76, -0.68]) k.box(0.4, 0.012, 0.045, 0x5b646c, 0, y + 0.101, z); });
   },
   ladder(k) {
-    const z = B.zr - 0.023;
+    const z = B.zr - 0.021;
     k.with({ surf: 'satin' }, () => {      // ladder up to the roof
       for (const x of [0.34, 0.54]) k.tube([[x, 0.86, z], [x, 1.6, z], [x, 1.725, z + 0.075], [x, 1.725, z + 0.17]], 0.014, 0xaab2b9, 5);
       for (let i = 0; i < 5; i++) k.box(0.2, 0.022, 0.024, 0xaab2b9, 0.44, 0.92 + i * 0.165, z);

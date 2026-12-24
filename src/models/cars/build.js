@@ -11,6 +11,7 @@ import { Sampler } from './kit-skin.js';
 import { carMat, lampMat } from './kit-mat.js';
 import { wheelGeo, rimGeo, ownFlat, squashTyre, SPARE_K, FLAT_DROP } from './kit-wheel.js';
 import { HOOD_OPEN, bust } from './kit-inside.js';
+import { openBust } from './kit-open.js';
 import { paintDamage } from './kit-damage.js';
 import { Motion } from './kit-motion.js';
 import { Smoke, zap, sparkle, WARN } from './kit-fx.js';
@@ -25,6 +26,7 @@ const OUTER = new Set(['body', 'hood', 'doorL', 'doorR']);
 const LEAN_GIVE = 0.005;       // a corner may settle this much lower than its own flat wheel
 const TIRE_ORDER = [2, 0, 3, 1];   // the rear wheel on local -x goes first: it faces the camera in the lane and on a lift
 const DOOR_TIME = 0.18, SHINE_TIME = 3.2, PARKED = 0.6, CRANK = 0.55;
+const TOP_TIME = 0.45;            // an open car's soft top goes up or down
 const SPARE_RIM = 0xf6c453;
 
 const built = new Map();
@@ -42,6 +44,8 @@ export function typeKit(spec) {
   t = { spec, shape, skin, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
     /** A skin made on first use: get('paint', (on, spec, shape) => Skin). */
     get(key, fn) { let v = lazy.get(key); if (!v) lazy.set(key, v = fn(t.on, spec, shape)); return v; } };
+  // an open car with its top up: what foam and masking paper lie on
+  if (spec.open) t.up = new Sampler(skin.tris.map((x) => (x.part === 'top' ? { ...x, part: 'body' } : x)), (x) => outer(x) && !x.lay);
   built.set(spec.id, t);
   return t;
 }
@@ -67,6 +71,7 @@ export function createCar(spec, look) {
     const m = town.skin || (opener && cold) ? townMat : carMat, mw = town.wheels ? townMat : carMat;
     body.material = m;
     for (const n in panels) if (panels[n].mesh) panels[n].mesh.material = m;
+    if (topG) topG.m.material = m;
     for (const l of layers) if (l.kind === KIND.damage) for (const n in l.meshes) l.meshes[n].material = m;
     for (const w of wheels) { w.spin.material = mw; if (w.flat) w.flat.m.material = mw; if (w.spare) w.spare.material = mw; }
   }
@@ -83,13 +88,19 @@ export function createCar(spec, look) {
     doorR: { pivot: pivotOf(-dx, 0, dz), at: [-dx, 0, dz], extra: 'doorRX', open: 0, goal: 0, moving: false },
   };
   const { hood, doorL, doorR } = panels;
-  let rodUp = false, bustOn = false;
+  let rodUp = false, topK = 0, topG = null;      // topK: the soft top of an open car, 0 folded .. 1 up
   /** Body index list and panel meshes for what is open right now (all lists and geometries are cached). */
   function compose() {
     const parts = ['body'], doors = doorL.moving || doorR.moving;
     for (const n in panels) if (!panels[n].moving) parts.push(n);
     if (hood.moving) { parts.push('bay'); if (rodUp) parts.push('rod'); }
     if (doors) parts.push('cabin', doorL.moving ? 'frameL' : 'trimL', doorR.moving ? 'frameR' : 'trimR');
+    if (s.open) {
+      parts.push('tub', topK === 1 ? 'top' : 'fold');
+      const moving = topK > 0 && topK < 1;
+      if (moving && !topG) { const e = s.cabin.cols[s.cabin.cols.length - 1].base[1]; topG = pivotOf(0, s.belt, e); topG.m = addDressed(topG, T.skin.geometry(pal, ['top']), body.material, KIND.skin, true); topG.m.position.set(0, -s.belt, -e); }
+      if (topG) { topG.visible = moving; if (moving) topG.m.geometry = T.skin.geometry(pal, ['top']); }
+    }
     body.geometry = T.skin.geometry(pal, parts);
     for (const n in panels) {
       const p = panels[n];
@@ -241,11 +252,13 @@ export function createCar(spec, look) {
   }
   // Shut, the windows are opaque: the driver is a silhouette in the glass. With a door open the real bust sits inside.
   function placeDriver() {
-    const open = doorL.moving || doorR.moving, d = driver;
+    const open = s.open ? topK < 0.5 : doorL.moving || doorR.moving, d = driver;
     if (d.on) {
+      if (s.driver) {
       const g = T.get('driver', (o, sp) => { const k = new Kit(); sp.driver(k, o); return k.finish(); }).geometry(d.pal, ['body', 'doorL', 'doorR']);
       if (!d.glass) d.glass = add(chassis, g); else d.glass.geometry = g;
-      if (open) { const b = T.get('bust', (o, sp) => bust(sp)).geometry(d.pal, ['body']); if (!d.bust) d.bust = add(chassis, b); else d.bust.geometry = b; }
+      }
+      if (open) { const b = T.get('bust', (o, sp) => (sp.open ? openBust : bust)(sp)).geometry(d.pal, ['body']); if (!d.bust) d.bust = add(chassis, b); else d.bust.geometry = b; }
     }
     if (d.glass) d.glass.visible = d.on && !open;
     if (d.bust) d.bust.visible = d.on && open;
@@ -357,7 +370,16 @@ export function createCar(spec, look) {
       const e = p.open * p.open * (3 - 2 * p.open);
       changed = movePanel(p, n, e, (a) => { p.pivot.rotation.y = (n === 'doorL' ? -1 : 1) * s.door.open * a; }) || changed;
     }
+    if (s.open) {      // water, foam and paint must not get in: the top closes by itself and folds again when all is dry
+      const goal = town.foam.x > 0 || town.water.x > 0 || town.mask ? 1 : 0;
+      if (topK !== goal) {
+        const was = topK;
+        topK = town.mask ? 1 : goal ? Math.min(1, topK + dt / TOP_TIME) : Math.max(0, topK - dt / TOP_TIME);
+        changed ||= topK === 0 || topK === 1 || was === 0 || was === 1 || (was < 0.5) !== (topK < 0.5);
+      }
+    }
     if (changed) compose();
+    if (topG?.visible) { const e = topK * topK * (3 - 2 * topK); topG.scale.set(1, 0.08 + 0.92 * e, 0.12 + 0.88 * e); }      // it unfolds out of its roll
 
     states.update(dt);
     lamp('brake', M.brake && !off);
