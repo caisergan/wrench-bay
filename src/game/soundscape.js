@@ -132,9 +132,9 @@ registerSystem('soundscape', (ctx) => {
     list.sort((a, b) => (b.mine - a.mine) || b.vol - a.vol); const keep = new Set();
     for (const w of list.slice(0, WORKS)) {
       if (w.vol < 0.03) continue; keep.add(w.b); let o = works.get(w.b);
-      if (o && (o.j !== w.j || o.mine !== w.mine)) { o.h?.stop(0.04); o = null; }
+      if (o && o.j !== w.j) { o.h?.stop(0.04); o = null; }
       if (!o) { const bus = w.mine ? 'player' : 'world'; works.set(w.b, o = { ...w, h: audio.player.loop('work_' + w.j.type, { bus, vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos), rate: w.mine ? 1 : 0.95 + 0.03 * (w.b.index % 4), key: w.mine ? 'player' : 'crew' }) }); }
-      o.seen = w.seen; o.h?.set({ vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos) });
+      o.seen = w.seen; o.mine = w.mine; o.h?.set({ vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos) });
     }
     for (const [b, o] of works) if (!keep.has(b)) { o.h?.stop(0.05); works.delete(b); }
   }

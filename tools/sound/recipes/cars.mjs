@@ -7,6 +7,7 @@ const TAU = Math.PI * 2;
  * cyl     cylinders (one firing each per two turns); uneven = how strong each one is
  * pulse   ms one exhaust pulse lasts (short = sharp); pipe = ms to the end of the exhaust and back, back = how much returns
  * body    [Hz, Q, level] where muffler and body ring; top = where the highs stop
+ * skew    firings that come early or late (a V8 burbles), in parts of the gap between two
  * knock   the hard clatter of a diesel; tick = valve gear; air = intake noise
  * revs    idle / low / high loops
  */
@@ -14,7 +15,7 @@ const KIND = {
   compact: { cyl: 3, uneven: [1, 0.84, 1.08], pulse: 2.2, pipe: 3.1, back: 0.45, body: [[430, 1.8, 1], [900, 2.4, 0.75], [1850, 2, 0.35]], top: 4200, knock: 0, tick: 0.1, air: 0.22, drive: 1.5, revs: [950, 2000, 3800] },
   sedan: { cyl: 4, uneven: [1, 0.94, 1.04, 0.97], pulse: 2.9, pipe: 4.7, back: 0.5, body: [[320, 1.6, 1], [680, 1.8, 1.15], [1350, 2, 0.45]], top: 3000, knock: 0, tick: 0.06, air: 0.26, drive: 1.3, revs: [800, 1800, 3500] },
   van: { cyl: 4, uneven: [1.08, 0.9, 1, 0.95], pulse: 3.4, pipe: 5.6, back: 0.5, body: [[275, 1.6, 0.9], [560, 1.8, 1.25], [1120, 1.8, 0.7]], top: 3600, knock: 0.6, tick: 0.12, air: 0.2, drive: 1.6, revs: [750, 1500, 2700] },
-  sports: { cyl: 8, uneven: [1, 0.68, 0.94, 0.8, 1.06, 0.62, 0.9, 0.86], pulse: 1.5, pipe: 3.9, back: 0.62, body: [[340, 1.4, 1], [780, 1.8, 0.95], [1950, 1.5, 0.6]], top: 5600, knock: 0, tick: 0.05, air: 0.34, drive: 2.3, revs: [900, 2200, 4900] },
+  sports: { cyl: 8, uneven: [1, 0.68, 0.94, 0.8, 1.06, 0.62, 0.9, 0.86], pulse: 1.5, pipe: 3.9, back: 0.62, body: [[340, 1.4, 1], [780, 1.8, 0.95], [1950, 1.5, 0.6]], top: 5600, knock: 0, tick: 0.05, air: 0.4, drive: 2.3, skew: [0, 0.2, -0.1, 0.16, -0.04, -0.2, 0.1, -0.16], revs: [900, 2200, 4600] },
 };
 /** The sound of a list of firings [time, level, cylinder] on `b` (wrap = loop). load 0..1. */
 function fire(k, b, hits, r, wrap, load) {
@@ -45,7 +46,7 @@ const toPeakOf = (x) => { let s = 0; for (const v of x) s += v * v; return Math.
 function engineLoop(kind, step, r) {
   const k = KIND[kind], rpm = k.revs[step], want = [1.6, 1.15, 1.0][step], cycles = Math.max(6, Math.round(want * rpm / 120)), L = Math.round(cycles * 120 / rpm * SR / 1200) * 1200, T = L / SR, load = [0.12, 0.45, 0.9][step];
   const hits = [], loose = [0.1, 0.05, 0.03][step];
-  for (let c = 0; c < cycles; c++) for (let j = 0; j < k.cyl; j++) hits.push([(c + (j + r.in(-0.5, 0.5) * loose * 0.6) / k.cyl) / cycles * T, (1 + (k.uneven[j] - 1) * (step ? 0.75 : 1.1)) * r.pm(loose)]);
+  for (let c = 0; c < cycles; c++) for (let j = 0; j < k.cyl; j++) hits.push([(c + (j + (k.skew?.[j] || 0) + r.in(-0.5, 0.5) * loose * 0.6) / k.cyl) / cycles * T, (1 + (k.uneven[j] - 1) * (step ? 0.75 : 1.1)) * r.pm(loose)]);
   return fire(k, new Float64Array(L), hits, r, true, load);
 }
 /** Starter motor, two compressions, it catches, flares and settles. Ends at idle speed: the running loop takes over. */
