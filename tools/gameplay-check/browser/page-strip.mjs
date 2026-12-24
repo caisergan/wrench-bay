@@ -45,3 +45,27 @@ export async function strip(name, { every = 0.1, n = 12, cols = 6, at = null, k 
 }
 /** Load the bot too and stop the clock (waits for the frame that was already on its way: before it nothing would move): await ps.start({ paint: 'blue', sell: false }) */
 export async function start(opts = {}) { const pp = W.pp = await import('/tools/gameplay-check/browser/page-project.mjs'); await pp.ready(opts); hold(); while (!cb.length) await new Promise((ok) => setTimeout(ok, 30)); await run(1); return pp; }
+/**
+ * A film without sound, picture by picture: await ps.film('g2', { until: (s) => ..., max: 20, speed: 4, text: 'Tow it home' }). 30 pictures
+ * a second of film, speed = game seconds per film second (written into the corner), text: caption (default: the game's own next step). Calls
+ * go on where the last one stopped. Then: ffmpeg -framerate 30 -i g2-%05d.jpg -an -c:v libx264 -crf 27 -pix_fmt yuv420p out.mp4
+ */
+let shotNo = 0;
+export async function film(name, { until = null, max = 10, speed = 1, text = null, w = 430, h = 932, from = null } = {}) {
+  if (from !== null) shotNo = from;
+  const g = W.__game, src = g.engine.renderer.domElement, c = document.createElement('canvas'), k = c.getContext('2d'), wait = []; c.width = w; c.height = h;
+  let s = 0;
+  for (; s < max; s += speed / 30) {
+    const n = Math.max(1, Math.ceil(speed / 1.5)); for (let i = 0; i < n; i++) frame(speed / 30 / n, i === n - 1);
+    k.drawImage(src, 0, 0, w, h);
+    const say = typeof text === 'function' ? text() : text ?? g.projectSys?.next?.()?.text ?? '';
+    k.textAlign = 'center'; k.textBaseline = 'middle';
+    if (say) { k.font = '700 21px Fredoka, system-ui'; const tw = k.measureText(say).width + 34; k.fillStyle = '#1f3a4de6'; k.beginPath(); k.roundRect((w - tw) / 2, h - 104, tw, 42, 21); k.fill(); k.fillStyle = '#fff6e6'; k.fillText(say, w / 2, h - 82); }
+    if (speed > 1.2) { k.font = '700 17px Fredoka, system-ui'; k.fillStyle = '#1f3a4db0'; k.beginPath(); k.roundRect(w - 62, 18, 46, 28, 14); k.fill(); k.fillStyle = '#f6c453'; k.fillText('x' + Math.round(speed), w - 39, 33); }
+    const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+    wait.push(fetch(`http://127.0.0.1:5317/${name}-${String(++shotNo).padStart(5, '0')}.jpg`, { method: 'POST', body: b })); if (wait.length >= 8) await Promise.all(wait.splice(0));
+    if (until?.(g.project?.() || {}, g)) break;
+  }
+  await Promise.all(wait);
+  return `${shotNo} pictures (${(shotNo / 30).toFixed(0)} s), ${s.toFixed(1)} s of play, next: ${g.project?.()?.next}`;
+}

@@ -18,7 +18,13 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | projectRules, projectShare | offers, no loss, crew and customers first, a booth without a colour, the ferry, three cars in the showroom, a buyer, one truck for everything |
 
 `project-income.mjs [stage:car ...]` measures what a project brings a minute against an active player without one (half a minute).
-`lib/project-bot.mjs` takes a wreck the whole way, `browser/page-project.mjs` lets it play in the page.
+`lib/project-bot.mjs` takes a wreck the whole way, `browser/page-project.mjs` lets it play in the page. Without arguments the measurement ends with the time
+from "garage complete" to the ferry (`pace.mjs`, worked out from the measured rates).
+
+`thumb.mjs` and `thumb-drop.mjs`: the same with a person's stick (late, a few degrees off) for pushing the wreck and putting it down, 10 to 20 seconds each.
+The bot hides what is hard for a thumb: use these before you believe that something is easy. One process per run: a second game in the same process keeps the first one running.
+
+`browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 
 `lib/bot.mjs` is a player that steers the real joystick (repairs, drives, takes special jobs). `browser/page-bot.mjs` lets it play in the page.
 `node tools/gameplay-check/income.mjs [runs] [stage | player ...]` compares what four kinds of players earn and how fast they complete the garage.

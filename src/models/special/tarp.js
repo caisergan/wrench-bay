@@ -1,6 +1,6 @@
 // The tarp over a wreck in the salvage yard. Nothing here knows what a classic looks like: it is draped over whatever model it gets.
 // Under it the car's outline shows; pulled off it is a real cloth: somebody has an edge in both hands, the rest slides over the car,
-// follows through the air and ends as a heap on the ground. Small steps, positions only (Verlet), 375 points: about 0.1 ms a step.
+// follows through the air and ends as a heap on the ground. Small steps, positions only (Verlet), 375 points: 0.6 ms a step on a Mac (measured), only for the 3 s it falls; made in 13 ms, off the screen.
 import * as THREE from 'three';
 import { TONE, darker, lighter, mix } from '../world/color.js';
 

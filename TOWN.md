@@ -376,23 +376,26 @@ No fail: a slow or scratched job simply pays less.
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:
   panels fall away one after another, booms lift, ring traffic starts.
 - **Project cars (as built 2026-12-24, G2)**. Files: `game/project.js` (record, steps, what comes next), `project-car.js` (pushing, the car on a lift / in a
-  booth, cars that move by themselves), `project-steps.js` (colour, polish, sale), `yard.js`, `showroom.js`, props in `models/special/yard.js`, numbers in
+  booth, cars that move by themselves), `project-steps.js` (colour, polish, sale), `yard.js`, `showroom.js`, props in `models/special/` (`yard.js`, `tarp.js` = a real cloth, `smoke.js`), numbers in
   `CLASSICS` and `PROJECT`. One at a time, no clock, saved in `state.town.project` (fields at the top of `project.js`); a reload finds it at the last place.
   A chip, an edge pointer and one arrow show the next step (`ctx.project.next()`).
   1. *Find.* Three stands, a tarp draped over the real model (outline), price, a star if it is missing in the collection. One of three is always missing, one is
-     affordable (`chooseOffers`). Paid: the tarp flies off, the board shows the name. Stands change every `refresh` s and after a sale, only off the screen.
+     affordable (`chooseOffers`). The yard man comes to the stand you
+     look at; paid, he pulls the tarp off with both hands and the board shows the name. Stands change every `refresh` s and after a sale, only off the screen.
   2. *Home.* The yard man rolls it backwards out of the gate onto the kerb (`PROJECT.kerb`). Hook, towing and drop are the rescue's own code (`ctx.rescue.addHaul`);
-     it is put down on the marked place `PROJECT.lot`, a lay-by between two flower beds. No truck, or the hired driver is out with it: the yard's truck brings it.
-  3. *Make it run.* Walk against it and you push: the stick says where to, the player walks round to the end that has to be pushed. The valet keeps a lift free while you
-     stand at it. Mechanics help when no customer needs them; untouched for `crewAfter` s while cars wait, it comes first. Cough, cough, bang: it runs, everybody near
-     looks. Stand at it and you are in, else the crew parks it on the marked place after `hopIn` s.
+     it is put down on the marked place `PROJECT.lot`, a lay-by between two flower beds, from either end; over it the truck goes slower (`lot.care`), so a late thumb stops in time. No truck, or the hired driver is out with it: the yard's truck brings it.
+  3. *Make it run.* Walk against it and you push: the stick says where to, the player walks round to the end that has to be pushed. Customers waiting in the
+     drop-off lane back up and let it through (`cars.makeWay`). The valet keeps a lift free while you
+     stand at it. Mechanics help when no customer needs them; untouched for `crewAfter` s while cars wait, it comes first. Idle mechanics come over for the last part (`watchSpot`). Two tries, a bang, a black cloud, the car
+     jumps, then it runs: cheers, 3.4 s. Until it has a colour it smokes a little on the road. Stand at it and you are in, else the crew parks it on the marked place after `hopIn` s.
   4. *Drive it.* A player vehicle (4.4) that also parks on the marked place and on a free turntable.
   5. *Colour.* Into a free booth (the prep tech keeps one free); any first can decides the colour, then painters help. Nobody brings one while customers wait: it is parked
      outside. Without the Spray Bay the patched look stays, `noPaint` x the price.
-  6. *Polish by hand.* On a free turntable, else on the marked place: 3.4 s a side standing, 2 s walking along it, bars on the floor fill up. Then its moment: it turns once
+  6. *Polish by hand.* On a free turntable, else on the marked place: 3.4 s a side standing, 2 s walking along it, bars on the floor fill up. With the stick at rest the player steps up
+     to the panel; a glint runs along a finished side. Then its moment, camera closer: it turns once
      (on the lot it winks with its lights), glints, the collection, the bonus.
-  7. *Sell or keep.* Stop at the yard's kerb for 1.5 s: base price at once (never less than `minSale` x the wreck). Turntable: its sign says MY CAR; stand still at it for a second and
-     it turns to FOR SALE ($ x `showroomMult`); a buyer comes after `sellTime` of play, walks round it, nods, drives it away, the cash lies on the desk (saved).
+  7. *Sell or keep.* Stop at the yard's kerb for 1.5 s: base price at once (never less than `minSale` x the wreck), the yard man gets in and drives it away. Turntable: its sign says MY CAR; stand still at it for a second and
+     it turns to FOR SALE ($ x `showroomMult`); a buyer comes after `sellTime` of play, looks it over from all sides, nods, gets in and drives it away, the cash lies on the desk (saved).
      You can take the car back until the buyer sits in it. Kept cars keep their turntable while you drive them; each different one: garage customers come 2 % more often.
 - **Who waits**: a truck has one thing on the hook; while a wreck hangs on it no new call comes in. The hired driver leaves the truck alone for the first minute a wreck waits. Special
   jobs only come while the player is on foot on the lot, so never while they tow, push or drive.

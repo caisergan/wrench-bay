@@ -1,61 +1,65 @@
-STATUS: HANDOFF
+STATUS: DONE
 
 # G2: Rust & Gold Salvage, project cars, Bay Classics
 
-Branch `mc/agent-gameplay-1564524633482209`, not pushed. The whole way of the brief works, from the tarp to the sale. What is missing is the closer look in the browser, the ferry pace and the video.
+Branch `mc/agent-gameplay-1564524633482209`, not pushed. Points 1 to 6 of the hand-off are done. Session 1 built the way of a project car; session 2 looked at every moment frame by frame at 430x932 and rebuilt what was weak.
+Film of one whole project (73 s, silent, 6.8 MB): `/tmp/wb-assets/g2-project.mp4`. Pictures: `../pictures/g2-*.jpg`.
 
-## What is new
-- **Yard**: three wrecks under tarps that show the real outline, price and star. Paid: the tarp flies off, the board shows the name, the yard man rolls the wreck out to the kerb.
-- **Home**: the rescue's own hook and towing. It is put down in a marked lay-by on the lot. Without a truck, or while the hired driver is out with it, the yard's truck brings it.
-- **By hand**: you push it onto a lift, repair six parts, and it coughs, bangs and runs. Drive it anywhere, spray it in the colour of your first can, polish the four sides.
-- **Sell or keep**: base price at the yard's kerb, 1.6 x from a buyer in the showroom. The sign says MY CAR until you stand at it.
-- A chip, a pointer and one arrow always show the next step. Every step is saved.
+## What changed in how it looks and feels
 
-## Numbers
-Sale values changed because of the measurement, prices did not. The person's time is the bot's x 1.8, an estimate.
+| Moment | Before | Now |
+|---|---|---|
+| Tarp | flew off by itself | the yard man comes to the stand you look at and pulls it off with both hands; it is a real cloth and ends as a heap |
+| Roll-out | cut through the next stand's sign, waited for ever behind a standing player | goes straight first; "Mind your back!", then it moves you aside gently |
+| Yard's truck | drove over the flower beds | keeps off them |
+| Pushing | carrying arms | a `push` movement: palms on the car, leaning in, legs working |
+| First start | a small shake, you were in the car at once | idle mechanics come over, two tries, a bang, black cloud, the car jumps, it runs, cheers; smokes a little until it is painted |
+| Polishing | cloth in the air, side finished without a sign | you step up to the panel, a glint runs along each finished side, starts from fully dull |
+| Finished | turned next to you | you step back, the camera comes closer, it turns, you cheer |
+| Buyer | walked round, vanished into the car | crouches at a wheel, looks at the other side, nods, is delighted, gets in by the door |
+| Sale sign | hidden by your own head, price hard to read | you stand a step further back, dark price on cream; right way up |
+| Sale at the yard | the car drove off empty | the yard man waits in the gate, gets in, drives it away and walks back |
 
-| Car | Price | Value old -> new | One project | Together with the crew's work, against an active player |
-|---|---|---|---|---|
-| Bubble 58 | $2K | $9K -> $20K | 5.8 min | 1.29 x (old value: 0.93) |
-| Woody Wagon | $6K | $26K -> $34K | 5.3 min | 1.81 x |
-| Surf Bus | $15K | $62K, as it was | 4.8 min | 1.61 x |
-| Flame Rod | $40K | $160K -> $85K | 4.7 min | 2.20 x |
-| Finback Eight | $100K | $390K -> $145K | 5.0 min | 2.35 x |
-| Gran Corsa | $250K | $950K -> $215K | 5.0 min | 2.41 x |
+## Under a thumb
+The bot hid two real problems. Two new probes use a clumsy stick: late and a few degrees off.
+- **Pushing with a full drop-off lane**: 19 to 24 s before, **5.5 s now**, because the waiting drivers back up and let you through. 12 of 12 runs.
+- **Putting the wreck down**: **0 of 12 before, 12 of 12 on the first try now**, in about 5 s. The window is longer, the truck goes slower over it, and it works from both ends.
+- Polishing now starts 1.4 m from the car (1.05 m before: standing a natural step away did nothing).
 
-The last three count the showroom's price. A restored car never sells for less than 1.15 x its wreck.
+## Pace and money
+- "Garage complete" to the ferry: **3 h 12 min before, 3 h 03 to 3 h 14 min now**, depending on how much time goes into projects. Worked out from measured income and fame per minute, not played.
+- A project together with the crew's work earns 1.5 to 2.5 times what an active player earns (target 1.3 to 2.5). Prices and values are unchanged this session.
 
 ## Checks
-- `node tools/gameplay-check/run.mjs`: **695 ok, 0 failed, 62 s**. New: all six classics the whole way with the stick, in five mixes of truck, Spray Bay, crew and showroom (not every car with every mix); 14 reloads in one
-  project; no lift or booth stays blocked; crew, buyer, truck and ferry rules.
-- Production build works.
-- Browser at 430x932, sound off, played by the bot: tarp, roll-out, tow, drop, push, lift, first start, booth, polishing, three cars in the showroom.
+- `node tools/gameplay-check/run.mjs`: **695 ok, 0 failed** (full run). After it I added three checks (the lay-by from both ends, waiting drivers make room and close up again, the wreck waits for the truck); their job `projectRules` passes, 15 of 15.
+- `asset-check people`: 187 people, 0 failures. Production build works.
+- `people-test/moves.mjs`: feet, work, seat and walk are fine. **`cuts` fails once**: a hand jumps 24.2 cm (limit 22.7) after `polish > pick > holdUp > bow`. `push` is not in that chain; the new name only shifts the test's
+  random order. The unchanged code fails the same test with 3 of 4 other random seeds. For whoever owns `people`.
+- The cloth costs 0.6 ms a step on this Mac, for the 3 s it falls.
 
-## Who waits for whom
-A truck has one thing on the hook, and no new call comes while it is a wreck. The hired driver leaves the truck alone for the first minute a wreck waits. Special jobs only come while the player is on foot on the lot.
-On a lift customers come first; a wreck nobody touches for 60 s while cars wait is finished by the crew. In a booth without a colour it is parked outside.
+## Also new
+- Dev tool, Play tab: a "Project car" card (any classic at any step).
+- `browser/page-strip.mjs`: frame-by-frame sheets and silent films. `__game.timeScale` cannot slow the game down, it only knows whole numbers.
+- Fixed: loading another save while a wreck stood on the lot could write that wreck into the new save.
 
-## Found and fixed on the way
-- The yard's invisible fence stood 4 m east of the visible one and shut in the yard's own parking bay.
-- The mission "Restore a classic car" is given now that it can be done.
-
-## Not done or not verified
-- No person has played it and it was not on a phone. Pushing and polishing may need tuning.
-- Not looked at in the browser: the finished car's moment, polishing on the lot, the buyer, the sign turning over, the sale at the kerb, the yard's truck. They only ran in the headless check. The exhaust puffs were too small in
-  the one look I took; I made them bigger and have not looked again.
-- Time from garage complete to the ferry, before and after: not measured. The ferry now needs two more places ($98K together).
-- No video, no pictures, no card in the dev tool yet.
+## Not verified
+- No person has played it and it was not on a phone. The probes stand in for a thumb.
+- Judged with the old classics; the new ones have to be looked at once they are in, most of all dull against mirror while polishing.
+- Only silent: none of the sounds below exist yet.
+- The film shows the game's picture with its own captions, not the interface. It has two cuts: after the drop and at the sale sign.
 
 ## Needed from others
-- **`sound`** (all through `ctx.sfxAt`, silent until they exist):
+- **`sound`** (through `ctx.sfxAt`, silent until they exist):
 
   | Name | Moment | Wish |
   |---|---|---|
-  | `tarp` | the tarp flies off | big cloth flap |
-  | `classic-crank`, `classic-bang`, `classic-runs` | two tries; the bang; it runs | tired starter; soft backfire; old engine catching |
-  | `polish`, `polish-side` | every 0.28 s while polishing; one side done | cloth squeak; small shine |
-  | `classic-done`, `classic-sold` | finished; sold | proud little fanfare; till and handshake |
+  | `tarp` | he starts to pull, 1.2 s long | big cloth flap |
+  | `classic-crank` | twice, 0.75 and 0.95 s | tired starter |
+  | `classic-bang`, then `classic-runs` 0.55 s later | | soft backfire; old engine catching |
+  | `polish`, `polish-side` | every 0.28 s; one side done | cloth squeak; small shine |
+  | `classic-done`, `classic-sold` | finished; sold | proud little fanfare; till |
   | `sign-flip` | the sale sign turns over | wooden clack |
 
-- **`people`**: a `push` activity. The code uses it as soon as it exists; until then the player pushes with the carrying arms.
-- **`world`** (new yard and showroom): the red rope across the front of the showroom runs over the cars' way in.
+- **`cars` (classics)**: `tarpShape` is not used. The yard drapes its own cloth over any model, because it has to move.
+- **`world`** (new yard and showroom): keep the gaps between the stands free (x -39.4 and -34.4, z -30.4 to -33: the yard man works there); the red rope runs over the cars' way into the showroom; the scrap pile
+  reaches into the place behind the first stand where he pushes.

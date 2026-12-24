@@ -137,6 +137,12 @@ export async function projectRules(t) {
   t.ok('nobody loses money on a restored car, even without fame and colour', G.C.CLASSICS.every((c) => saleValue({ id: c.id }) > wreckPrice(c.id))); S.town.fameXp = fame;
   // on a lift: the crew serves customers first, but finishes it when it has been left alone while cars wait
   const garage = createBot(G), bot = createProjectBot(G, garage, { sell: false }); bot.want = 'bubble';
+  t.ok('the wreck waits for the truck', play(G, bot, () => P.haul?.state === 'waiting') > 0);
+  const LOT = G.C.PROJECT.lot, down = (h, x = LOT.x) => P.haul.haul.dropOk(null, { pos: { x, z: LOT.z }, h });
+  t.ok('its place takes it from both ends, not across and not from the next bed', down(LOT.yaw) && down(-LOT.yaw) && !down(0) && !down(LOT.yaw, LOT.x + 3));
+  const C0 = G.ctx.facilities.garage.cars, slots = G.C.LAYOUT.queueSlots; for (let i = 0; i < 3 && C0.lane.length < 3; i++) G.game.spawnCar();
+  C0.makeWay(1); const room = C0.lane.length > 1 && C0.lane.every((c, i) => c.slotX === slots[i].x - (i >= 1 ? 2.5 : 0));
+  C0.makeWay(null); t.ok('waiting drivers make room for a wreck and close up again', room && C0.lane.every((c, i) => c.slotX === slots[i].x), `${C0.lane.length} cars`);
   t.ok('a wreck gets onto a lift', play(G, bot, () => P.rec?.at === 'lift' && P.car.mode === 'lift') > 0);
   const away = (x, z) => { G.step(6, 1 / 30, () => { idle(); return G.ctx.player.onFoot; }); G.ctx.player.teleport(x, z); };
   const lift = P.car.lift; t.ok('the crew would rather serve customers', P.car.crewLast() > 0);
