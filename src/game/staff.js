@@ -108,7 +108,7 @@ export class Mechanic extends Walker {
       this.releaseClaims();
       this.lift = null;
       if (this.stack.items.length && this.hasUseless()) { this.toScrap(); return; }
-      const w = this.ctx.specials?.watchSpot?.(this);       // the boss is on a special job: stand by, arms folded
+      const w = this.ctx.specials?.watchSpot?.(this) || this.fac.id === 'garage' && this.ctx.project?.watchSpot?.(this);       // the boss is on a special job, or a wreck is about to start: stand by, arms folded
       if (w) { if (this.state !== 'watch') { this.state = 'watch'; this.goTo(w.x, w.z); this.idleYaw = w.yaw; this.foldT = 0; } return; }
       if (this.state !== 'home') { this.state = 'home'; this.goHome(); }
       return;

@@ -605,7 +605,7 @@ export const PROJECT = {
   crewAfter: 60,                // untouched on a lift or in a booth this long while customers wait: the crew takes over
   hopIn: 6,                     // it runs: seconds it waits on the lift for you to get in before the crew parks it
   speed: 9.4,                   // driving it (m/s)
-  polish: { dull: 0, time: 3.4, walk: 1.7, reach: 1.05, arm: 0.43 },    // gloss at the start, seconds a side standing still, x while walking, metres; arm: they stand this far from the panel
+  polish: { dull: 0, time: 3.4, walk: 1.7, reach: 1.4, arm: 0.43 },    // gloss at the start, seconds a side standing still, x while walking, metres; arm: they stand this far from the panel
   // showroom interior
   showroom: { walls: { minX: 25.0, maxX: 43.0, minZ: -37.0, maxZ: -27.6, height: 2.6 }, door: { minX: 31.0, maxX: 37.0 },
     turntables: [{ x: 28.5, z: -32.0 }, { x: 34.0, z: -32.0 }, { x: 39.5, z: -32.0 }], desk: { x: 41.5, z: -29.4 } },

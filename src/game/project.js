@@ -85,7 +85,7 @@ function createProject(ctx) {
     wantsBay: (bay) => steps.wantsBay(bay),
     /** The tow driver leaves the truck alone while your wreck waits for it, for the first minute. */
     wantsTruck: () => !!haul && haul.state === 'waiting' && wait < 60,
-    next,
+    next, watchSpot,
     jobDone(c, j) { dirty = true; const i = c.jobs.indexOf(j); if (c === car && sys.rec) steps.jobDone(c, j, i); },
     onPush(c, on) { pushing = on; if (!on) keep(); uiT = 0; },
     vehicleId: (r) => 'classic' + r.uid,
@@ -281,6 +281,16 @@ function createProject(ctx) {
     const go = (mine) => { if (backOut(start.bay, mine, { z: 3.2, pts: [{ x: Math.max(-8.6, start.bay.x - 2.2), z: 4.7 }, { x: -9.4, z: 5.2 }, { x: -10.2, z: 7.8 }, { x: -8.2, z: 9.7 }, { x: LOT.x - 2, z: LOT.z }, { x: LOT.x, z: LOT.z }], yaw: LOT.yaw, bay: 'lot' })) { start = null; events.emit('project:runs', { id: sys.rec.id }); } };
     if (start.in >= PLAYER.enterCarDelay) go(true);
     else if (start.t > FREE + PROJECT.hopIn) go(false);
+  }
+  /** The last part goes in, or it is being started: up to two mechanics with nothing to do come over to see it. */
+  const watchers = [];
+  function watchSpot(m) {
+    const bay = start ? start.bay : car?.fac === garage && car.lift, last = bay && (start ? start.t < 7 : car.jobs.filter((j) => j.state !== 'done').length === 1);
+    if (!last) { watchers.length = 0; return null; }
+    let i = watchers.indexOf(m);
+    if (i < 0) { if (watchers.length >= 2 || Math.abs(m.pos.x - bay.x) > 13) return null; i = watchers.push(m) - 1; }
+    const side = i ? 1 : -1, x = bay.x + side * 1.75, z = bay.z - 2.35;
+    return { x, z, yaw: Math.atan2(bay.x - x, bay.z - z) };
   }
   /** Until it has its colour the old engine smokes a little on the road. */
   let trail = 0;
