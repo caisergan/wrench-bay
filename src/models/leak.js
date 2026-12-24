@@ -114,6 +114,11 @@ function land(d) {
   });
 }
 
+/** Wipe the floor: stains within r of (x, z) start to shrink away now (a clue on the floor must come from the car above it). */
+export function wipeLeaks(x, z, r) {
+  for (const s of spots) if (Math.hypot(s.x - x, s.z - z) < r) s.life = Math.min(s.life, s.age);
+}
+
 export function updateLeaks(dt) {
   updateWater(dt);
   if (!dripMesh || (!spots.length && !drops.length && !dripMesh.count && !puddleMesh.count && !dropMesh.count)) return;

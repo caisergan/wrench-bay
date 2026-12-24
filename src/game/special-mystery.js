@@ -8,6 +8,7 @@ import { state, save, unlockedPartTypes } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { randomCarLook } from '../models/index.js';
 import { createSymptoms } from '../models/special/fx.js';
+import { wipeLeaks } from '../models/leak.js';
 import { createCheckSpot } from '../models/special/marks.js';
 import { registerSpecial, rewardFor } from './specials.js';
 import { hop } from './tween.js';
@@ -47,12 +48,11 @@ registerSpecial('mystery', {
     function stopShow() {
       sy?.show(null); showT = 0;
       if (bay) bay.dipTo = 0;
-      if (!known) car.model.setProblems([]);
     }
     function show(id) {
       const s = signs[id];
-      sy.show(s); showT = 0.5;
-      if (s === 'sag') { bay.dipTo = 1; car.model.setTyreStory?.('flat'); car.model.setProblems(['tire']); }   // let down onto its wheels it sinks on the soft one
+      sy.show(s, id); showT = 0.5;
+      bay.dipTo = M.lower[id] || 0;
     }
     function closeMarks() { if (marks) for (const id of SPOTS) marks[id].dispose(); marks = null; here = null; }
 
@@ -71,7 +71,7 @@ registerSpecial('mystery', {
             ctx.sfxAt(s === 'fine' ? 'check-fine' : 'check-found', car.pos, true);
             show(at);
           }
-        } else if (sy.name !== signs[at]) { prog += dt; if (prog > 0.2) show(at); } else showT = 0.5;
+        } else if (sy.spot !== at) { prog += dt; if (prog > 0.2) show(at); } else showT = 0.5;
       } else if (sy.name) { showT -= dt; if (showT <= 0) stopShow(); }
       for (const id of SPOTS) {
         const m = marks[id];
@@ -108,6 +108,7 @@ registerSpecial('mystery', {
       wants: () => (known || !car.bossOnly || job.state !== 'need' || job.incoming ? null : possible().filter((f) => !tried.has(f))),
       onLift(b) {
         bay = b;
+        wipeLeaks(b.x, b.z, 2.2);                       // no old stains: what lies on this floor comes from this car
         sy = createSymptoms(car.model);
         sy.beat = (name) => ctx.sfxAt('fault-' + name, car.pos);
         marks = {};

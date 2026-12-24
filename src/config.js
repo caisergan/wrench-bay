@@ -261,6 +261,8 @@ export const SPECIALS = {
     // check spots around a car on the lift, relative to the lift (the nose points to -z)
     spots: { nose: { x: -1.5, z: -1.75 }, wheel: { x: -1.5, z: 1.0 }, tail: { x: 0, z: 2.4 }, below: { x: 1.55, z: 1.0 } },
     radius: 0.55,
+    // how far the lift lets the car down for a look (1 = on its wheels): to spin the wheel by hand, to see whether it stands level
+    lower: { wheel: 0.75, tail: 1 },
     // what each fault shows: 'fine' or a sign (ui/icons-job.js has the same names). Never a lie: tick and knock are close on purpose.
     signs: {
       tire:    { nose: 'fine',  wheel: 'wobble', tail: 'sag',        below: 'fine' },
