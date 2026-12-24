@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 let fail = 0;
 for (const file of process.argv.slice(2)) {
-  const { log, from, to, state, dbg, ft, bot } = JSON.parse(readFileSync(file, 'utf8')), still = log.reduce((s, e, i) => (e.k === 'hush' ? s + ((log.slice(i).find((x) => x.k === 'wake')?.t ?? to) - Math.max(e.t, from)) : s), 0), T = to - from - Math.max(0, still), bad = [], per = {}, old = {}, on = new Map(), lives = [], lastUse = {}; let most = 0, repeat = 0, plays = 0, causeless = 0;
+  const { log, from, to, state, dbg, ft, bot } = JSON.parse(readFileSync(file, 'utf8')), still = log.reduce((s, e, i) => (e.k === 'hush' ? s + Math.max(0, Math.min(to, log.slice(i).find((x) => x.k === 'wake')?.t ?? to) - Math.max(e.t, from)) : s), 0), T = to - from - still, bad = [], per = {}, old = {}, on = new Map(), lives = [], lastUse = {}; let most = 0, repeat = 0, plays = 0, causeless = 0;
   const calls = log.filter((e) => e.k === 'call' && e.t >= from - 1), ends = [], hushed = [];
   for (const e of log) {
     if (e.t < from && ['play', 'old', 'call'].includes(e.k)) continue;

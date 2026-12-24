@@ -92,9 +92,10 @@ registerSystem('soundscape', (ctx) => {
       const acc = (sp - s.v) / dt; s.v = sp;
       if (s.gear === 0 && sp > GEARS[0] * 0.97) s.gear = 1; else if (s.gear === 1 && sp < GEARS[0] * 0.7) s.gear = 0;
       if (s.blip > 0) s.blip -= dt;
-      const want = s.blip > 0 ? 0.45 : sp < 0.15 ? 0 : (s.gear ? 0.12 : 0.14) + 0.72 * sp / GEARS[s.gear];
+      const calm = c === mine ? 1 : 0.7;                                           // the others drive like Sunday, so the street stays in the background
+      const want = s.blip > 0 ? 0.4 : sp < 0.15 ? 0 : calm * ((s.gear ? 0.12 : 0.14) + 0.72 * sp / GEARS[s.gear]);
       s.rpm += (want - s.rpm) * (1 - Math.exp(-(want > s.rpm ? 11 : 7) * dt));
-      const load = clamp(sp < 0.15 ? 0.1 : 0.34 + acc * 0.09, 0.06, 1); s.load += ((s.blip > 0 ? 0.8 : load) - s.load) * (1 - Math.exp(-9 * dt));
+      const load = clamp(sp < 0.15 ? 0.1 : calm * 0.34 + acc * 0.09 * calm, 0.06, 1); s.load += ((s.blip > 0 ? 0.8 : load) - s.load) * (1 - Math.exp(-9 * dt));
       s.vol = c === mine ? 1 : ctx.hearing(c.pos); s.score = c === mine ? 99 : s.vol * (sp > 0.25 ? 1 : 0.55) * (s.h ? 1.3 : 1);
       if (s.vol > 0.03) list.push([c, s]); else if (s.h) { s.h.stop(0.3); s.h = null; }
     };
@@ -105,7 +106,7 @@ registerSystem('soundscape', (ctx) => {
     for (const [c, s] of list.slice(0, ENGINES)) {
       const own = c === mine, bus = own ? 'player' : 'world';
       if (s.h && s.h.bus !== bus) { s.h.stop(0.2); s.h = null; }
-      if (!s.h) { const k = soundOf(c), wait = clock - s.start < 0.3 ? CRANK[k.kind] + 0.12 : 0; s.h = audio.player.engine(k.kind, { bus, tune: k.tune, vol: s.vol, pan: own ? 0 : pan(c.pos), gain: own ? 0 : -3, delay: wait, key: `${typeOf(c)} ${c.mode}` }); if (!s.h) continue; s.h.bus = bus; s.sent = 0; }
+      if (!s.h) { const k = soundOf(c), wait = clock - s.start < 0.3 ? CRANK[k.kind] + 0.12 : 0; s.h = audio.player.engine(k.kind, { bus, tune: k.tune, vol: s.vol, pan: own ? 0 : pan(c.pos), gain: own ? 0 : -6.5, delay: wait, key: `${typeOf(c)} ${c.mode}` }); if (!s.h) continue; s.h.bus = bus; s.sent = 0; }
       if (clock - s.sent > 0.045) { s.sent = clock; s.h.set({ rpm: s.rpm, load: s.load, vol: s.vol, pan: own ? 0 : pan(c.pos) }); }
       if (own) tyres(s.v);
     }

@@ -4,6 +4,7 @@
 import { createBank, noteFor } from './bank.js';
 import { MADE } from './sounds.js';
 
+const MASTER = -4.5;                                       // dB on everything
 const MAX = 16;                                             // sounds at once, loops included
 const BUSES = { ui: 1, player: 1, world: 0.8, ambience: 1, music: 1 };
 const DUCKED = ['world', 'ambience', 'music'];
@@ -20,7 +21,7 @@ export function createPlayer(ctx, opts = {}) {
   for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); }
   edge.curve = curve; edge.connect(opts.dest || ctx.destination);
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
-  const after = node(dB(-3.4), edge); lim.connect(after);          // a browser's compressor turns itself up by itself: turned back down here
+  const after = node(dB(-3.4 + MASTER), edge); lim.connect(after);          // a browser's compressor turns itself up by itself: turned back down here
   const volume = node(1, lim), scene = node(1, volume), duck = {}, bus = {};
   for (const k in BUSES) { const to = k === 'ui' ? volume : scene; if (DUCKED.includes(k)) duck[k] = node(1, to); bus[k] = node(BUSES[k], duck[k] || to); }
 
