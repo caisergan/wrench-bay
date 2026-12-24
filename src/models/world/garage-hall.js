@@ -67,7 +67,7 @@ const joint = (k, x, z, side) => k.box(side ? T + 0.2 : 0.12, 0.19, side ? 0.12 
 // ------------------------------------------------------------------ back wall
 function backWall(k, n, g, sheet, inFrame) {
   inFrame('back', () => {
-    gaps.forEach((x, i) => (i === 0 || i === 3 ? poster(n, sheet, x, 1.16, i ? 'oil' : 'tyres') : pegboard(n, x, 1.16, i === 1 ? 0 : 1)));
+    gaps.forEach((x, i) => (i === 0 || i === 3 ? poster(n, sheet, x, 1.16, i ? 'tyres' : 'oil') : pegboard(n, x, 1.16, i === 1 ? 0 : 1)));
     n.at(0, 1.95, 0, 0, () => { n.drum(0.34, 0.09, TONE.coral, 0, 0, 0.06, { axis: 'z', seg: 20, r: 0.025 }); sheet.face('clock', 0.54, 0.54, n, 0, 0, 0.112, { bright: 1.1 }); });
     for (const x of stX) if (x) domeLamp(n, g, { x, y: LAMP_Y, out: 0.55, r: 0.25 });
     for (const s of [-1, 1]) {

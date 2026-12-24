@@ -15,7 +15,7 @@ const REACH = Math.hypot(PIVOT.x - LIFT_PAD.x, LIFT_PAD.z - PIVOT.z), IN = Math.
 const TAKE = 0.08;                       // the part of the travel in which the arms swing in
 const RED = [0xd05a4a, 0xec7565], INK = 0x26313b;
 
-let base = null, arm = null, dome = null;
+let base = null, arm = null, dome = null, cast = null;
 function baseGeo() {
   if (base) return base;
   const k = new Sculpt({ shades: [undersides(), ground({ y0: 0, h: 0.5, k: 0.18 }), ...[-1, 1].map((s) => contact({ x: s * X, z: 0, rx: 0.34, k: 0.2 }))] });
@@ -46,6 +46,14 @@ function baseGeo() {
   k.cyl(0.085, 0.1, 0.05, INK, X, 0.145 + H, 0, { seg: 10, r: 0.012 });               // foot of the beacon
   return (base = k.geometry());
 }
+/** What throws the shadow: plain boxes hidden inside columns, head plates and motor (the shadow pass costs more than the picture). */
+function castGeo() {
+  if (cast) return cast;
+  const k = new Sculpt(), c = 0x2b3037, o = { r: 0, open: 'y', fade: 0 };
+  for (const s of [-1, 1]) { k.box(0.165, H, 0.28, c, s * (X + 0.06), 0.02, 0, o); k.box(0.34, 0.05, 0.34, c, s * X, 0.055 + H, 0, { r: 0, fade: 0 }); }
+  k.box(0.13, 0.6, 0.13, c, -X - 0.24, 1.09, 0, { r: 0, fade: 0 });
+  return (cast = k.geometry());
+}
 /** One arm: hinge at the origin, reaching along +z. Same shape for all four, so they are instances of one mesh. */
 function armGeo() {
   if (arm) return arm;
@@ -73,13 +81,14 @@ const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), sills = new Map();
 
 export function createLift() {
   const group = new THREE.Group();
-  const body = new THREE.Mesh(baseGeo(), softMat); body.castShadow = body.receiveShadow = true;
-  const arms = new THREE.InstancedMesh(armGeo(), softMat, 4); arms.castShadow = arms.receiveShadow = true;
+  const body = new THREE.Mesh(baseGeo(), softMat); body.receiveShadow = true;
+  const caster = new THREE.Mesh(castGeo(), softMat); caster.castShadow = true;
+  const arms = new THREE.InstancedMesh(armGeo(), softMat, 4); arms.receiveShadow = true;
   arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   arms.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.8); arms.boundingBox = new THREE.Box3(new THREE.Vector3(-1.1, 0, -0.8), new THREE.Vector3(1.1, 0.4 + LIFT_RISE, 0.8));
   const lamp = new THREE.Mesh(domeGeo(), LAMP.idle); lamp.position.set(X, 0.19 + H, 0);
   const platform = new THREE.Object3D();
-  group.add(body, arms, lamp, platform);
+  group.add(body, caster, arms, lamp, platform);
   let state = 'idle', t = 0, last = -1, sill = LIFT_PAD.y, lastSill = 0;
 
   function setHeight(h) {

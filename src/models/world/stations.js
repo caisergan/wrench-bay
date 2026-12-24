@@ -5,7 +5,7 @@ import { Sculpt } from './sculpt.js';
 import { undersides, ground, under } from './shade.js';
 import { rectPts } from './outline.js';
 import { TONE, darker, lighter } from './color.js';
-import { tyre, oilDrum } from './stuff.js';
+import { tyre, oilDrum, castBox, castRound } from './stuff.js';
 import { shape, solid, dropPts } from './parts.js';
 
 const R90 = Math.PI / 2;
@@ -65,6 +65,21 @@ const balancerWheel = (k) => { tyre(k, 0, 0, 0, { r: 0.25, w: 0.17, axis: 'x', r
 const pumpHandle = (k) => { k.tube([[0, 0, -0.03], [0, 0.02, 0.4]], 0.022, TONE.steelDark, 0, 0, 0, { sides: 6 }); k.ball(0.055, 0.055, 0.055, TONE.coral, 0, 0.02, 0.42, { detail: 1, fade: 0 }); };
 const drip = (k) => k.ball(0.022, 0.034, 0.022, 0xd9a23a, 0, 0, 0, { detail: 0, fade: 0 });
 
+// What throws the shadows: plain shapes hidden inside, the shadow pass costs more than the picture.
+const DARK = 0x2b3037, plain = { r: 0, fade: 0 };
+const CAST = {
+  tire(k) {
+    castBox(k, 0, 0.32, 0.96, 0.64, 0.46, 0.08); castRound(k, -0.81, 0.3, 0.24, 0.54); castBox(k, 0.92, 0.3, 0.32, 0.62, 0.4); k.box(0.2, 0.16, 0.03, DARK, 0.95, 1.04, 0.24, { ...plain, rx: -0.45 });
+    for (const y of [1.012, 1.622]) for (const x of [-0.78, -0.26, 0.26, 0.78]) k.drum(0.245, 0.14, DARK, x, y, -0.335, { axis: 'z', seg: 8, r: 0 });
+    for (const s of [-1, 1]) for (const z of [-0.54, -0.17]) k.box(0.06, 1.7, 0.06, DARK, s * 1.02, 0, z, { r: 0, open: 'y' });
+    for (const y of [0.735, 1.345]) k.box(2, 0.05, 0.03, DARK, 0, y, -0.14, plain);
+  },
+  oil(k) {
+    castBox(k, 0, 0.32, 0.96, 0.64, 0.46, 0.08); for (const s of [-1, 1]) castRound(k, s * 0.78, -0.24, 0.28, 0.92);
+    k.drum(0.295, 0.84, DARK, 0, 1.33, -0.36, { seg: 10, r: 0 }); for (const s of [-1, 1]) k.box(0.05, 1.0, 0.3, DARK, s * 0.33, 0, -0.36, plain);
+    k.box(0.09, 0.62, 0.09, DARK, 0.78, 0.92, -0.24, plain);
+  },
+};
 const DRAW = { tire: tireStation, oil: oilStation }, bodies = new Map();
 function body(type) {
   let g = bodies.get(type);
@@ -78,7 +93,7 @@ export function kitStation(type) {
   const group = new THREE.Group(), partAnchor = new THREE.Object3D(), bar = new THREE.Mesh(barGeo, barMat);
   partAnchor.position.set(0, 0.72, 0.32);
   bar.position.set(-0.4, 0.41, 0.582); bar.scale.set(0.001, 0.085, 0.02); bar.visible = false;
-  group.add(solid(body(type)), partAnchor, bar);
+  group.add(solid(body(type), { cast: false }), solid(shape('st-cast-' + type, CAST[type]), { receive: false }), partAnchor, bar);
   let t = Math.random() * 10, move;
   if (type === 'tire') {
     const wheel = solid(shape('st-wheel', balancerWheel)); wheel.position.set(0.655, 0.95, 0.3); group.add(wheel);
