@@ -7,10 +7,10 @@ import { mid } from './kit-body.js';
 export const HOOD_OPEN = 0.95;   // how far the hood swings up (rad)
 
 /** Dark tub with front seats, a rear bench, dash and steering wheel. s.inside: { floor, x (half width), z0 (firewall),
- *  z1 (rear), seat [x, y top of the cushion, z], rearSeat (z or null), col, wheelAt }. */
+ *  z1 (rear), seat [x, y top of the cushion, z], rearSeat (z or null), col, wheelAt, top (height of the headliner if it is not just under s.top) }. */
 export function inside(k, shape) {
   const s = shape.s, I = s.inside, { floor: y0, x: X, z0, z1 } = I, belt = s.belt, C = I.col, W = 0x30353c, W2 = 0x24282e, sky = 0x6f8d99;
-  const top = s.cabin.cols, yt = s.top - 0.07, xt = shape.cabTop.xMax - 0.04;
+  const top = s.cabin.cols, yt = I.top ?? s.top - 0.07, xt = shape.cabTop.xMax - 0.04;
   // the cabin's corners seen from inside: 3 cm in from the pillars
   const col = (n) => top.find((c) => c.name === n), foot = (c) => [Math.max(0, c.base[0] - 0.03), belt, c.base[1] - Math.sign(c.base[1]) * 0.03];
   const head = (c) => [Math.max(0, c.top[0] - 0.035), yt, c.top[1]], m = (p) => [-p[0], p[1], p[2]];

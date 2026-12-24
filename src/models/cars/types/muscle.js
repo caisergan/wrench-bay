@@ -29,7 +29,7 @@ export default {
   rows: [[0, 0, 0], [0.16, 0.26, 0.24], [0.42, 0.36, 0.42], [0.76, 0.86, 0.78], [1, 1, 1]],
   front: [0, 0.16, 0.32, 0.6], side: [0.0, -0.4], rear: [0, 0.2, 0.4, 0.6],
   seams: [{ name: 'a', z: DOOR[0] }, { name: 'b', z: DOOR[1] }],
-  wellF: 0.305, wellR: 0.415, archSeg: 7, lip: 0.026,
+  wellF: 0.305, wellR: 0.415, archSeg: 8, lip: 0.026,
   hood: { z0: 0.275, z1: 1.2, bow0: 0.08, bow1: 0.03, w0: 0.53, w1: 0.53, corner: 0.58, gutter: 0.02 },
   trunk: { z0: -1.25, z1: -1.16, bow0: -0.015, bow1: -0.03, w0: 0.56, w1: 0.56, corner: 0.6 },
   cabin: {
@@ -75,11 +75,12 @@ export default {
   pipe: [0.68, 0.17, -0.5],
   damage: { hood: [0, 0.66], roof: [0, -0.36], deck: null, doors: 0.48, size: 0.8, rustIn: 0.4 },
   glints: [[0.38, 1.1, -0.2], [-0.38, 1.1, -0.5], [0.1, 1.14, -0.35], [0.6, 0.72, 0.95], [-0.6, 0.72, 0.8], [0.62, 0.78, -0.9], [-0.7, 0.55, 0.1], [0.7, 0.55, -0.2], [0, 0.66, 1.3], [-0.4, 0.78, -1.25]],
-  stripeAt: [0.05, 0.2], foamOn: [[0.23, 0.45, 0.93, 0.012]],      // the scoop
+  stripeAt: [0.05, 0.2],      // under the stripes of its own
   smoke: { y: 0.7, z: 0.8 }, sump: 1.04,
   build(k, shape) {
     shape.buildWall(k, this.wall).buildCabin(k, this.cab).buildCowl(k);
     shape.buildPanel(k, this.hood, { part: 'hood', nx: 6, nz: 4 });
+    this.scoop(k, shape);      // part of the shell: stripes, foam and scratches run over it
     shape.buildPanel(k, this.trunk, { nx: 4, nz: 1 });
     shape.buildDoorInside(k, { card: 0x7d3328 });
     inside(k, shape); engineBay(k, shape);
@@ -101,15 +102,14 @@ export default {
       const door = sx > 0 ? 'doorL' : 'doorR';
       F.roundLamp(k, on.hit('front', 0.5, 0.505), 0.062, { depth: 0.045 }); F.disc(k, on.hit('front', 0.355, 0.505), 0.05, COL.head, 0.052);
       F.chip(k, on.hit('front', 0.46, 0.385), 0.11, 0.035, COL.amber, { depth: 0.01 });
-      for (const x of [0.3, 0.39, 0.48]) F.chip(k, on.hit('rear', x, 0.53), 0.066, 0.1, COL.tail, { depth: 0.014, r: 0.15 });      // three upright lamps a side
-      F.chip(k, on.hit('rear', 0.56, 0.53), 0.045, 0.065, COL.white, { depth: 0.014, r: 0.15 });
+      for (const x of [0.3, 0.39, 0.48]) bar(k, on.hit('rear', x, 0.53), 0.066, 0.1, COL.tail);      // three upright lamps a side
+      bar(k, on.hit('rear', 0.56, 0.53), 0.045, 0.065, COL.white);
       F.chip(k, on.hit('rear', 0.46, 0.4), 0.11, 0.035, COL.amber, { depth: 0.01 });
       on.decal(k, 'top', [[0.05, -1.4], [0.2, -1.4], [0.2, 1.4], [0.05, 1.4]], stripe);
       k.with({ part: door }, () => { F.handle(k, on.hit('left', -0.25, 0.56)); F.mirror(k, [0.565, 0.7, 0.06], { size: 0.95 }); });
       // side pipe under the door
       k.with({ surf: 'chrome' }, () => k.lathe([[0.024, -0.4], [0.04, -0.37], [0.04, 0.34]].reverse().map(([a, b]) => [a, -b]), COL.chrome, 0.662, 0.2, -0.02, 'z', 7));
     });
-    this.scoop(k, shape);
     F.slats(k, -0.28, 0.28, [0.48, 0.535], (x) => on.hit('front', x, 0.5).p[2] + 0.014, { n: 2, h: 0.022 });
     F.plate(k, on.hit('front', 0, 0.3), { w: 0.28, ht: 0.075 });
     F.plate(k, on.hit('rear', 0, 0.535), { w: 0.28 });
@@ -119,13 +119,13 @@ export default {
     band([[-0.35, 0.25], [-0.24, 0.25], [-0.11, -0.15], [-0.19, -0.15]]); band([[-0.18, 0.26], [-0.14, 0.26], [-0.03, -0.15], [-0.065, -0.15]]);
     F.wipers(k, (u, v) => on.hit('top', u, v), [[-0.33, 0.21, 0.0, 0.165], [0.06, 0.24, 0.37, 0.16]]);
   },
-  /** The scoop on the hood: a low wedge, open to the front, in body colour with the stripes on it. */
+  /** The scoop on the hood: a low wedge, open to the front, in body colour. */
   scoop(k, shape) {
     const z0 = 0.46, z1 = 0.92, h = 0.085, w = 0.22, y = (x, z) => shape.lid(x, z);
     k.with({ part: 'hood' }, () => {
-      const top = (x, t) => [x * lerpW(t), y(x, z0 + (z1 - z0) * t) + 0.004 + h * Math.sin(Math.min(1, t * 1.25) * Math.PI / 2), z0 + (z1 - z0) * t], N = 4;
-      const X = [-w, -0.2, -0.05, 0.05, 0.2, w];
-      for (let i = 0; i < N; i++) for (let j = 0; j + 1 < X.length; j++) k.quad(top(X[j], i / N), top(X[j], (i + 1) / N), top(X[j + 1], (i + 1) / N), top(X[j + 1], i / N), j === 1 || j === 3 ? 'stripe' : 'paint');
+      const top = (x, t) => [x * lerpW(t), y(x, z0 + (z1 - z0) * t) + 0.004 + h * Math.sin(Math.min(1, t * 1.25) * Math.PI / 2), z0 + (z1 - z0) * t], N = 3;
+      const X = [-w, 0, w];
+      for (let i = 0; i < N; i++) for (let j = 0; j + 1 < X.length; j++) k.quad(top(X[j], i / N), top(X[j], (i + 1) / N), top(X[j + 1], (i + 1) / N), top(X[j + 1], i / N), 'paint');
       k.mirror(() => {
         for (let i = 0; i < N; i++) {      // side, leaning out to its foot
           const a = top(w, i / N), b = top(w, (i + 1) / N), f = (p) => [p[0] + 0.03, y(p[0] + 0.03, p[2]) - 0.004, p[2]];
@@ -138,4 +138,6 @@ export default {
     });
   },
 };
+/** A square lens with sharp corners. */
+function bar(k, h, w, ht, col) { k.onto(h.p, h.n, () => k.with({ surf: 'lens' }, () => k.puck([[-w / 2, -ht / 2], [w / 2, -ht / 2], [w / 2, ht / 2], [-w / 2, ht / 2]], 0.014, col, { z: -0.004 }))); }
 const lerpW = (t) => 0.86 + 0.14 * t;

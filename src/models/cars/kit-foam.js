@@ -50,9 +50,9 @@ export function* foamJob(on, s) {
     return best;
   };
   const half = (z) => { for (let x = 0.76; x > 0.3; x -= 0.012) if (on.hit('top', x, z, shell)) return x; return 0.3; };      // the car's half width seen from above
-  // how far down the suds hang at z on a flank: ragged tongues, and never within 4 cm of a wheel arch
+  // how far down the suds hang at z on a flank: ragged tongues, and never within 4 cm of a wheel arch. foamSeed: other tongues
   const hem = (z, sx) => {
-    let y = s.sill + 0.05 + 0.3 * Math.pow(noise(z * 5.2 + 7 * sx, 2, 5), 1.3);
+    let y = s.sill + 0.05 + 0.3 * Math.pow(noise(z * 5.2 + 7 * sx, 2 + (s.foamSeed ?? 0), 5), 1.3);
     for (const [az, r] of arches) { const R = r + 0.1, d = Math.abs(z - az); if (d < R + 0.02) y = Math.max(y, r + Math.sqrt(Math.max(0, R * R - d * d)) + 0.01); }
     return y;
   };

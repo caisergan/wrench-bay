@@ -406,6 +406,7 @@ export class Shape {
       const inn = (p, c, dy) => [Math.max(0, p[0] - c.t.nx * 0.03), p[1] + dy, p[2] - c.t.nz * 0.03];
       solid([cc.map((c) => inn(c.pts[0], c, -0.05)), cc.map((c) => inn(c.pts[n], c, 0.012))]);
     }
+    s.shadow?.(k, this);      // what the type adds to the body itself (a living box)
     if (wheels) for (const sx of [1, -1]) for (const [z, r, w, x] of [[s.ax, s.rf ?? s.r, s.wrf ?? s.wr, s.wxf ?? s.wx], [s.axR, s.r, s.wr, s.wx]]) k.cyl(r - 0.012, r - 0.012, w - 0.03, 0, sx * x, r, z, 'x', 10);
     return k;
   }
