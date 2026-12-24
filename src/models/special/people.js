@@ -29,7 +29,7 @@ ONE_SHOTS.foldArms ||= clip(4, [[0, fold], [1.6, { ...fold, headRz: 0.1 }], [2.8
 const GOLD = new THREE.MeshLambertMaterial({ color: 0xffc93a, emissive: 0x7a4a00, emissiveIntensity: 0.75 });
 /** The golden wrench: in the right hand while walking, and it takes the place of the steel one at work. */
 export function createGoldInHand(ch) {
-  const m = new THREE.Mesh(toolGeometry('wrench'), GOLD); m.scale.setScalar(1.35); m.castShadow = true; m.visible = false; m.name = 'gold-wrench';
+  const m = new THREE.Mesh(toolGeometry('wrench'), GOLD); m.scale.setScalar(2.1); m.castShadow = true; m.visible = false; m.name = 'gold-wrench';
   ch.sockets?.handR.add(m);
   let steel = null, was = null;
   return {
