@@ -186,7 +186,7 @@ const FRAG_COLOR = /* glsl */`
 
 	if (uDirt > 0.0 && !foam && !wrapped) {
 		float D = uDirt, r1 = noise(vCar * 7.0 + 2.0), r2 = noise(vCar * 19.0), n = r1 * 0.65 + r2 * 0.35;
-		float mud, dust, film = 0.12 + 0.2 * D;
+		float mud, dust, film = 0.06 + 0.1 * D;
 		if (wheel) { mud = clamp(D * (0.25 + 1.1 * n), 0.0, 0.92); dust = 0.3 * D; }
 		else {
 			// how high the road film reaches: up behind the wheels and on the tail, a little on the nose
@@ -200,7 +200,7 @@ const FRAG_COLOR = /* glsl */`
 			float line = 0.74 - 0.05 * D - 0.1 * thrown;
 			float splash = smoothstep(line, line + 0.05, noise(vCar * 15.0 + 7.0) * 0.8 + r2 * 0.2) * (1.0 - smoothstep(0.02, 0.26, over));
 			mud = max(mud, splash * 0.85 * (1.0 - up)) * (1.0 - 0.75 * up);
-			dust = up * smoothstep(0.05, 0.95, D) * (0.42 + 0.42 * smoothstep(0.2, 0.8, n));
+			dust = up * smoothstep(0.05, 0.95, D) * (0.1 + 0.62 * smoothstep(0.44, 0.7, n));   // patches: an even coat would only make the car pale
 			if (glass) {                         // the wipers kept two fans of the windshield clear
 				dust = max(dust * 1.1, 0.42 * smoothstep(0.3, 1.0, D) * n);
 				float arm = uLines.w * 0.98;
@@ -211,7 +211,7 @@ const FRAG_COLOR = /* glsl */`
 			}
 		}
 		if (inside) { mud = 0.0; dust = 0.0; film *= 0.5; }
-		diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0xbda27a)}, max(dust, film));
+		diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0xa07f52)}, max(dust, film));
 		diffuseColor.rgb = mix(diffuseColor.rgb, mix(${lin(0x5d4530)}, ${lin(0x94764f)}, r2 * 0.7 + 0.3 * r1), mud);
 		float keep = 1.0 - clamp(mud * 1.05 + dust + film, 0.0, 1.0);
 		S.xyz *= keep; shine *= keep;
