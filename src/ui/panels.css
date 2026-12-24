@@ -1,0 +1,45 @@
+/* Panels in the new material (theme.css: .kit-panel). modal.js builds the shell, each panel its content. */
+
+/* ---------- the shell inside the dimmed backdrop: hangs from its tab, swings in like a pack on a peg */
+.backdrop > .kit-panel { display: flex; flex-direction: column; max-height: calc(100% - 12px); transform-origin: 50% 0; transform: translateY(-26px) rotate(-5deg) scale(.93); transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); }
+.backdrop.open > .kit-panel { transform: none; }
+.kit-panel > .kit-tab, .kit-panel > .kit-head { flex: none; }
+.kit-panel > .kit-body { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.kit-body::-webkit-scrollbar { display: none; }
+#ui .kit-head .art svg.ico { width: 60px; height: 60px; }
+.kit-head .kit-key { margin: 0 0 1px; }
+
+/* ---------- daily missions: a stamp card. A row you can claim lifts off the card, a claimed one is stamped. */
+.missions .kit-body { padding: 6px 12px 12px; }
+.mi { position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 7px 6px 7px 4px; }
+.mi + .mi::before { content: ''; position: absolute; left: 6px; right: 6px; top: -1px; border-top: 2px dashed var(--k-paper-edge); opacity: .75; }
+.mi-pic { flex: none; display: grid; place-items: center; width: 52px; height: 44px; }
+.mi-pic .pic { width: 60px; height: auto; }
+#ui .mi-pic svg.ico { width: 38px; height: 38px; }
+.mi-mid { flex: 1; min-width: 0; }
+.mi-t { font-size: var(--k-t4); font-weight: 700; line-height: 1.12; }
+.mi-p { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.mi-p .kit-bar { flex: 1; }
+.mi-n { flex: none; min-width: 50px; color: var(--k-ink-2); font-size: var(--k-t2); font-weight: 700; line-height: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.mi-r { flex: none; display: flex; align-items: center; justify-content: center; width: 70px; }
+.mi-g { display: flex; align-items: center; gap: 4px; color: var(--k-ink-2); font-size: 17px; font-weight: 700; }
+#ui .mi-g svg.ico { width: 22px; height: 22px; }
+.mi .kit-key { min-width: 70px; margin-right: -2px; font-size: 18px; }
+.mi .kit-key > span { padding: 0 9px; gap: 5px; }
+#ui .mi .kit-key svg.ico { width: 23px; height: 23px; }
+.mi-s { display: none; padding: 3px 7px 4px; border: 2.5px solid currentColor; border-radius: 8px; color: var(--k-go); font-size: 14.5px; font-weight: 700; line-height: 1; letter-spacing: .07em; transform: rotate(-9deg); }
+
+.mi[data-s='done'] { z-index: 1; margin: 3px 0; padding: 8px 8px 9px 6px; border-radius: var(--k-r3); background: var(--k-gold-pale); box-shadow: 0 4px 0 #e0b14a, 0 8px 14px rgba(31,51,64,.16); }
+.mi[data-s='done']::before, .mi[data-s='done'] + .mi::before { display: none; }
+.mi[data-s='done'] .kit-bar { background: rgba(185,126,27,.24); }
+.mi[data-s='done'] .mi-n { color: var(--k-ink); }
+.mi[data-s='claimed'] .mi-pic, .mi[data-s='claimed'] .mi-mid { opacity: .45; }
+.mi[data-s='claimed'] .mi-s { display: block; }
+.mi.stamped .mi-s { animation: stampIn .34s cubic-bezier(.3, 0, .3, 1) both; }
+@keyframes stampIn { 0% { opacity: 0; transform: rotate(6deg) scale(2.6); } 60% { opacity: 1; transform: rotate(-11deg) scale(.9); } 100% { transform: rotate(-9deg) scale(1); } }
+
+@media (max-height: 740px) {
+  .mi { min-height: 55px; padding-top: 5px; padding-bottom: 5px; } .mi-t { font-size: 15px; } .mi-p { margin-top: 3px; } .mi-pic { height: 38px; }
+  .kit-head { min-height: 60px; padding-top: 6px; } .kit-tab { height: 27px; }
+}
+@media (prefers-reduced-motion: reduce) { .backdrop > .kit-panel { transition-duration: .01s; } .mi.stamped .mi-s { animation: none; } }

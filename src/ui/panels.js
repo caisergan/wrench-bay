@@ -10,6 +10,8 @@ import { sfx, isMuted, setMuted, unlockAudio } from './audio.js';
 import { toast } from './toast.js';
 import { flags, pauseGame, refreshInput } from './uistate.js';
 import { makeModal } from './modal.js';
+import { barHtml, setBar, makeKey } from './kit.js';
+import { pic } from './pics/index.js';
 import { buildTownPanels } from './panels-town.js';
 import { buildBoard } from './board.js';
 import { buildViewPick } from './title.js';
@@ -19,12 +21,12 @@ import { T } from './townstate.js';
 
 export function buildPanels(root, hud) {
   // ================= MISSIONS =================
-  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard });
+  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard, cls: 'missions', tone: 'gold', sub: 'Resets every day. Rewards: gems.' });
   const MDEFS = [
-    { id: 'repair', stat: 'repaired', icon: ICON.car, target: () => 15, text: () => 'Repair 15 cars' },
+    { id: 'repair', stat: 'repaired', icon: pic('sedan') || ICON.car, target: () => 15, text: () => 'Repair 15 cars' },
     { id: 'earn', stat: 'cashEarned', icon: ICON.cash, target: () => 500 * shopMult(), text: () => `Earn $${fmt(500 * shopMult())}` },
-    { id: 'unlock', stat: 'unlocks', icon: ICON.arrowUp, target: () => 2, text: () => 'Unlock 2 things' },
-    { id: 'vip', stat: 'vips', icon: ICON.crown, target: () => 2, text: () => 'Repair 2 VIP cars' },
+    { id: 'unlock', stat: 'unlocks', icon: pic('lift') || ICON.lock, target: () => 2, text: () => 'Unlock 2 things' },
+    { id: 'vip', stat: 'vips', icon: pic('vip') || ICON.crown, target: () => 2, text: () => 'Repair 2 VIP cars' },
     { id: 'streak', stat: 'dayStreak', icon: ICON.flame, target: () => 5, text: () => 'Reach a streak of 5' },
   ];
   const MISSION_GEMS = 10;
@@ -90,35 +92,49 @@ export function buildPanels(root, hud) {
     if (e.streak > (m.dayStreak || 0)) { m.dayStreak = e.streak; kickMissions(); }
   });
 
+  // Rows are built once and then only updated: the numbers move while the panel is open, and a row that is replaced under
+  // the finger would swallow the tap on its Claim key.
+  const rows = new Map();   // mission id -> { el, bar, num, state }
+  function missionRow(d) {
+    const el = html(`
+      <div class="mi"><span class="mi-pic">${d.icon}</span>
+        <div class="mi-mid"><div class="mi-t"></div><div class="mi-p">${barHtml(0)}<span class="mi-n"></span></div></div>
+        <div class="mi-r"></div></div>`);
+    const q = (s) => el.querySelector(s);
+    return { el, bar: q('.kit-bar'), num: q('.mi-n'), text: q('.mi-t'), right: q('.mi-r'), state: '' };
+  }
+  function claimMission(d) {
+    const mm = ensureDay();
+    if (mm.claimed.includes(d.id) || prog(d) < d.target()) return;
+    mm.claimed.push(d.id);
+    const g = d.gems || MISSION_GEMS;
+    addGems(g); save(); sfx('unlock');
+    toast(`+${g} gems!`);
+    renderMissions(); updateBadge();
+    rows.get(d.id)?.el.classList.add('stamped');
+  }
   function renderMissions() {
-    const m = ensureDay();
-    const frag = document.createDocumentFragment();
-    let claimable = false;
-    for (const d of allDefs()) {
-      const p = prog(d), t = d.target();
-      const done = p >= t, claimed = m.claimed.includes(d.id);
-      if (done && !claimed) claimable = true;
-      const row = html(`
-        <div class="mrow ${claimed ? 'claimed' : done ? 'done' : ''}">
-          <span class="m-ico">${d.icon}</span>
-          <div class="m-mid"><div class="m-text">${d.text()}</div>
-            <div class="m-bar"><i style="transform:scaleX(${t ? p / t : 0})"></i><span>${fmt(p)}/${fmt(t)}</span></div></div>
-          <button class="btn claim pressable" data-ui ${done && !claimed ? '' : 'disabled'}>
-            ${claimed ? ICON.check : `${ICON.gem}<b>${d.gems || MISSION_GEMS}</b>`}</button>
-        </div>`);
-      row.querySelector('.claim').addEventListener('click', () => {
-        const mm = ensureDay();
-        if (mm.claimed.includes(d.id) || prog(d) < d.target()) return;
-        mm.claimed.push(d.id);
-        const g = d.gems || MISSION_GEMS;
-        addGems(g); save(); sfx('unlock');
-        toast(`+${g} gems!`);
-        renderMissions(); updateBadge();
-      });
-      frag.appendChild(row);
+    const m = ensureDay(), defs = allDefs();
+    if (defs.length !== rows.size || defs.some((d) => !rows.has(d.id))) {
+      rows.clear();
+      for (const d of defs) rows.set(d.id, missionRow(d));
+      missions.body.replaceChildren(...[...rows.values()].map((r) => r.el));
     }
-    missions.body.replaceChildren(frag, html('<p class="hint">Resets every day. Rewards: gems.</p>'));
-    return claimable;
+    for (const d of defs) {
+      const r = rows.get(d.id), p = prog(d), t = d.target(), gems = d.gems || MISSION_GEMS;
+      const st = m.claimed.includes(d.id) ? 'claimed' : p >= t ? 'done' : 'open';
+      const num = `${fmt(p)}/${fmt(t)}`, text = d.text();
+      if (r.text.textContent !== text) r.text.textContent = text;
+      if (r.num.textContent !== num) { r.num.textContent = num; setBar(r.bar, t ? p / t : 0); }
+      if (r.state === st) continue;
+      r.state = r.el.dataset.s = st;
+      r.el.classList.remove('stamped');
+      if (st === 'done') {
+        const key = makeKey(`${ICON.gem}<b>${gems}</b>`, { tone: 'go', cls: 'claim', attr: `aria-label="Claim ${gems} gems"` });
+        key.addEventListener('click', () => claimMission(d));
+        r.right.replaceChildren(key);
+      } else r.right.innerHTML = st === 'claimed' ? '<span class="mi-s">DONE</span>' : `<span class="mi-g">${ICON.gem}<b>${gems}</b></span>`;
+    }
   }
   function updateBadge() {
     const m = ensureDay();

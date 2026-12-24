@@ -1,5 +1,6 @@
 @import './theme.css';
 @import './hud.css';
+@import './panels.css';
 
 :root {
   --navy: #2f4858; --navy-d: #1f3340; --navy-l: #3d5b6d;
@@ -237,7 +238,7 @@ button:disabled { cursor: default; }
 .panel-body { display: flex; flex-direction: column; gap: 10px; }
 .hint { margin: 2px 0 0; text-align: center; font-size: 13px; color: #7d8d95; font-weight: 500; }
 
-.mrow, .srow, .urow {
+.srow, .urow {
   display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 18px; background: #fff;
   border: 2.5px solid #e3d3b4; box-shadow: 0 3px 0 #e3d3b4;
 }
@@ -248,12 +249,8 @@ button:disabled { cursor: default; }
 .m-bar { position: relative; margin-top: 5px; height: 16px; border-radius: 8px; background: #e9dcc0; overflow: hidden; box-shadow: inset 0 2px 3px rgba(0,0,0,.12); }
 .m-bar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#4bc4b4, var(--teal)); border-radius: 8px; }
 .m-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--navy); text-shadow: 0 0 3px #fff6e6, 0 0 3px #fff6e6; }
-.mrow.done { border-color: var(--mustard-d); background: #fff9e0; box-shadow: 0 3px 0 var(--mustard-d); }
-.mrow.claimed { opacity: .65; }
-.claim, .buy { min-width: 74px; padding: 8px 10px; font-size: 17px; }
-.claim svg, .buy svg { width: 22px; height: 22px; }
-.claimed .claim { background: #8fb7a0; box-shadow: 0 4px 0 #6f9580; }
-.mrow.done .claim { background: var(--coral); box-shadow: 0 4px 0 var(--coral-d), 0 8px 14px rgba(0,0,0,.2); animation: pulse 1s ease-in-out infinite; }
+.buy { min-width: 74px; padding: 8px 10px; font-size: 17px; }
+.buy svg { width: 22px; height: 22px; }
 .shop-gems { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 22px; padding: 4px 0 2px; }
 .shop-gems svg { width: 30px; height: 30px; }
 .shop-gems span { font-size: 15px; color: #6d7f88; font-weight: 500; }
@@ -623,16 +620,16 @@ button:disabled { cursor: default; }
 .pt[data-k='sale'] { --c1: var(--mustard); }
 .pt[data-k='cash'] { --c1: #7fdc86; }
 .pt[data-k='alert'] { --c1: #ef4b3b; }
-.pt[data-k='goal'] { --c1: var(--cream); }
+.pt[data-k='goal'] { --c1: var(--k-shell); }
 .pt-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: rotate(var(--a, 0deg)); }
 .pt-arrow i {
-  position: absolute; left: 10px; top: -10px; width: 20px; height: 20px; background: var(--c1); border-top: 3px solid var(--navy); border-right: 3px solid var(--navy);
+  position: absolute; left: 10px; top: -10px; width: 20px; height: 20px; background: var(--c1); border-top: 3px solid var(--k-paper); border-right: 3px solid var(--k-paper);
   border-radius: 0 6px 0 0; transform: rotate(45deg); animation: ptNudge 1.3s ease-in-out infinite;
 }
 @keyframes ptNudge { 50% { translate: 3px 0; } }
 .pt-chip {
   position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--c1);
-  border: 3px solid var(--navy); box-shadow: 0 3px 0 var(--navy-d), 0 6px 10px rgba(0,0,0,.28);
+  border: 3px solid var(--k-paper); box-shadow: var(--k-mid); --ico: var(--k-ink);
 }
 .pt-chip s { display: contents; }
 #ui .pt-chip svg.ico { width: 25px; height: 25px; }
@@ -640,7 +637,7 @@ button:disabled { cursor: default; }
 @keyframes ptAlert { 50% { transform: scale(1.1); } }
 .pt-text {
   position: absolute; display: none; max-width: 116px; padding: 1px 9px 2px; border-radius: 11px; background: var(--navy); color: var(--cream);
-  font-size: 12.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 0 var(--navy-d);
+  font-size: 12.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--k-low);
 }
 .pt[data-k='alert'] .pt-text { background: #c4483a; }
 .pt[data-e='l'] .pt-text { display: block; left: 26px; top: -11px; }
