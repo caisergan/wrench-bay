@@ -118,11 +118,11 @@ registerSystem('soundscape', (ctx) => {
     list.sort((a, b) => b[1].score - a[1].score);
     list.forEach(([c, s], i) => { if (i >= ENGINES && s.h) { s.h.stop(0.3); s.h = null; } });
     for (const [c, s] of list.slice(0, ENGINES)) {
-      const own = c === mine, bus = own ? 'player' : 'world';
+      const own = c === mine || s.idling, bus = own ? 'player' : 'world';
       if (s.h && s.h.bus !== bus) { s.h.stop(0.2); s.h = null; }
       if (!s.h) { const k = soundOf(c), wait = clock - s.start < 0.3 ? (s.idling ? 1.05 : CRANK[k.kind] / k.tune + 0.12) : 0; s.h = audio.player.engine(k.kind, { bus, tune: k.tune, tone: k.tone, valves: k.valves, vol: s.vol, pan: own ? 0 : pan(c.pos), gain: own ? 0 : -6.5, delay: wait, key: `${typeOf(c)} ${c.mode}` }); if (!s.h) continue; s.h.bus = bus; s.sent = 0; }
       if (clock - s.sent > 0.045) { s.sent = clock; s.h.set({ rpm: s.rpm, load: s.load, vol: s.vol, pan: own ? 0 : pan(c.pos) }); }
-      if (own) tyres(s.v);
+      if (c === mine) tyres(s.v);
     }
     if (!mine) tyres(0);
   }

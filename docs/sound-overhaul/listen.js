@@ -153,7 +153,7 @@ async function playFile(btn) {
   await wake(); say(files[id] ? '' : 'Kayıt yükleniyor…');
   try { files[id] ||= await ctx.decodeAudioData(await (await fetch(`./audio/${id}.m4a`)).arrayBuffer()); } catch { return say('Bu kayıt açılamadı. Sayfayı yenile.'); }
   say(''); const buf = files[id], bar = document.querySelector(`[data-bar="${id.replace(/-(old|new)$/, '')}"]`), run = begin(btn, buf.duration, { bar }), s = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime;
-  s.buffer = buf; g.gain.value = 10 ** (({ 'garage-old': 4.5, 'wash-old': 4.5, 'booth-old': 4.5, 'harbour-old': 4.5, 'radio-a': -5, 'radio-b': -5 }[id] || 0) / 20); s.connect(g); g.connect(fileOut); s.start(); run.stops.push(() => { try { s.stop(); } catch { /* ended */ } }); if (TEST) log.push({ t: t0, k: 'file', name: id, sec: buf.duration });
+  s.buffer = buf; g.gain.value = 10 ** (({ 'garage-old': 4.2, 'wash-old': 2.3, 'booth-old': 3, 'harbour-old': 1.4, 'radio-a': -5, 'radio-b': -5 }[id] || 0) / 20); s.connect(g); g.connect(fileOut); s.start(); run.stops.push(() => { try { s.stop(); } catch { /* ended */ } }); if (TEST) log.push({ t: t0, k: 'file', name: id, sec: buf.duration });
   const draw = () => { if (now !== run) return; bar.style.width = Math.min(100, (ctx.currentTime - t0) / buf.duration * 100) + '%'; run.raf = requestAnimationFrame(draw); }; draw();
 }
 
