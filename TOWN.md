@@ -64,8 +64,8 @@ town (the old 3x reset, now earned).
 ## 2. Progression
 Fame levels (section 4.2) and cash gate things together. Prices are base prices (x `shopMult()` like the rest).
 
-**Opening soon (2026-12-24)**: `vip`, `junkyard`, `diner`, `showroom`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
-their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, garage complete, fame 20.
+**Opening soon (2026-12-24)**: `vip`, `diner`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
+their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, salvage yard, Bay Classics, garage complete, fame 20.
 
 | When | New goal | What changes for the player |
 |---|---|---|
@@ -375,21 +375,28 @@ No fail: a slow or scratched job simply pays less.
 ### 4.11 Main Street, salvage yard, project cars, showroom
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:
   panels fall away one after another, booms lift, ring traffic starts.
-- **Salvage yard**: three stands, each with a wreck (`CLASSICS`, price tag, pay pad). Buying one makes it yours.
-- **Project car** (one at a time, no timers, saved in the state):
-  0. Wreck at the yard. Hook it with the tow truck, tow it home, drop it in the drop zone: instead of joining
-     the customer lane it takes the first free garage lift (or waits on the apron for one).
-  1. Mechanical: `PROJECT.mechJobs` on a garage lift, like a customer car but without patience. Mechanics help.
-     Done: it runs. From now on it is a **player vehicle** (4.4).
-  2. Paint (if Spray Bay is owned): drive it into a free booth. The first colour you deliver decides its
-     colour; needs `paintCans` canisters of that colour. Cure, done.
-  3. Polish (if Platinum Club is owned): park it on the free turntable, walk the lap.
-  4. Sell: drive it to the yard office (base value), or onto a free showroom turntable (x`showroomMult`,
-     a buyer NPC walks in after `sellTime` and drives it away; cash on the showroom desk).
-  Each stage visibly changes the car (`setRestore`): rust and missing trim -> sound but dull -> painted ->
-  gleaming. Stages for facilities you do not own are skipped.
-- **Collection**: the first time each classic is restored it goes on the collection wall (showroom, and the
-  Fame panel): +`collectionBonus` on every payout forever, also after the ferry.
+- **Project cars (as built 2026-12-24, G2)**. Files: `game/project.js` (record, steps, what comes next), `project-car.js` (pushing, the car on a lift / in a
+  booth, cars that move by themselves), `project-steps.js` (colour, polish, sale), `yard.js`, `showroom.js`, props in `models/special/yard.js`, numbers in
+  `CLASSICS` and `PROJECT`. One at a time, no clock, saved in `state.town.project` (fields at the top of `project.js`); a reload finds it at the last place.
+  A chip, an edge pointer and one arrow show the next step (`ctx.project.next()`).
+  1. *Find.* Three stands, a tarp draped over the real model (outline), price, a star if it is missing in the collection. One of three is always missing, one is
+     affordable (`chooseOffers`). Paid: the tarp flies off, the board shows the name. Stands change every `refresh` s and after a sale, only off the screen.
+  2. *Home.* The yard man rolls it backwards out of the gate onto the kerb (`PROJECT.kerb`). Hook, towing and drop are the rescue's own code (`ctx.rescue.addHaul`);
+     it is put down on the marked place `PROJECT.lot`, a lay-by between two flower beds. No truck, or the hired driver is out with it: the yard's truck brings it.
+  3. *Make it run.* Walk against it and you push: the stick says where to, the player walks round to the end that has to be pushed. The valet keeps a lift free while you
+     stand at it. Mechanics help when no customer needs them; untouched for `crewAfter` s while cars wait, it comes first. Cough, cough, bang: it runs, everybody near
+     looks. Stand at it and you are in, else the crew parks it on the marked place after `hopIn` s.
+  4. *Drive it.* A player vehicle (4.4) that also parks on the marked place and on a free turntable.
+  5. *Colour.* Into a free booth (the prep tech keeps one free); any first can decides the colour, then painters help. Nobody brings one while customers wait: it is parked
+     outside. Without the Spray Bay the patched look stays, `noPaint` x the price.
+  6. *Polish by hand.* On a free turntable, else on the marked place: 3.4 s a side standing, 2 s walking along it, bars on the floor fill up. Then its moment: it turns once
+     (on the lot it winks with its lights), glints, the collection, the bonus.
+  7. *Sell or keep.* Stop at the yard's kerb for 1.5 s: base price at once (never less than `minSale` x the wreck). Turntable: its sign says MY CAR; stand still at it for a second and
+     it turns to FOR SALE ($ x `showroomMult`); a buyer comes after `sellTime` of play, walks round it, nods, drives it away, the cash lies on the desk (saved).
+     You can take the car back until the buyer sits in it. Kept cars keep their turntable while you drive them; each different one: garage customers come 2 % more often.
+- **Who waits**: a truck has one thing on the hook; while a wreck hangs on it no new call comes in. The hired driver leaves the truck alone for the first minute a wreck waits. Special
+  jobs only come while the player is on foot on the lot, so never while they tow, push or drive.
+- **Ferry**: the project and the showroom's cars come along and wait until the next town has a yard / a showroom.
 
 ### 4.12 Side businesses and the lunch run
 - Diner, gas station, Quick-Fit (`BUSINESS`): once bought they earn `income` per minute into a till (a growing
@@ -936,7 +943,5 @@ Special jobs: `special('express' | 'mystery', { service, fault, hide })`, `speci
 ### 6a.11 Differences from the contract, open points
 - Parking bays are painted by the environment; gameplay does not spawn `createParkingBay()`.
 - Building sites have no collision; the wash site is two scaffold towers beside the exit lane, so the lane stays open.
-- Junkyard default solids (fence round the plot) do not match the `bmain` model (fence x -44.5..-29.6); the model
-  should set `group.userData.solids`, or `defaultSolids('junkyard')` in `town.js` needs fixing.
 - Still open in core: old-save and `shop:changed` checks with the town open, walking all of `TOWN.bounds`, all
   properties bought through their pads, the truck on the ring road, and a performance comparison.

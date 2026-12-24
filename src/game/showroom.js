@@ -20,7 +20,7 @@ import { hop, tween, ease } from './tween.js';
 import { damp, detach, fmt, rand, Emote } from './util.js';
 
 const R = PROJECT.showroom, DOOR = { x: (R.door.minX + R.door.maxX) / 2, z: R.walls.maxZ };
-const SIGN_Z = 2.75, SIGN_REACH = 0.8, SIGN_TIME = 0.7;
+const SIGN_Z = 2.6, SIGN_REACH = 0.65, SIGN_TIME = 1;      // the middle one stands in the doorway: only a deliberate stop counts
 const _v = new THREE.Vector3();
 
 registerPropertySystem('showroom', (ctx, prop) => {
@@ -139,7 +139,7 @@ registerPropertySystem('showroom', (ctx, prop) => {
         s.sign.group.visible = there;
         if (!there) { s.on = 0; continue; }
         const near = pl.onFoot && Math.hypot(pl.pos.x - s.x, pl.pos.z - (s.z + SIGN_Z + 0.35)) < SIGN_REACH;
-        if (!near) { s.on = 0; s.armed = true; } else if (s.armed && pl.speed < 1) s.on += dt;
+        if (!near) { s.on = 0; s.armed = true; } else if (s.armed) s.on = pl.speed < 0.5 ? s.on + dt : 0;
         if (s.on >= SIGN_TIME) {
           s.on = 0; s.armed = false;
           c.r.sell = !c.r.sell; c.r.t = c.r.sell ? rand(...PROJECT.sellTime) : 0;

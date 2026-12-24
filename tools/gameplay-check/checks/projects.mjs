@@ -69,7 +69,7 @@ async function way(t, id, opts) {
     if (id === 'finback') t.row('PROPERTIES.showroom.1', 'three turntables, 1.6 x the price, more visitors for cars you keep', `$${want} -> $${price}; customers come ${((1 / G.ctx.facilities.garage.mods.spawn.show - 1) * 100).toFixed(0)} % more often with one car in it`, price > want * 1.59 && G.ctx.facilities.garage.mods.spawn.show < 1);
     t.ok(`${name}: the showroom asks 1.6 times as much`, Math.abs(price - want * 1.6) <= 1);
     G.step(100, 1 / 20); t.ok(`${name}: nobody buys a car that is not for sale`, G.ctx.showroom.cars.length === 1);
-    const s = G.ctx.showroom.slots[c.r.slot]; G.ctx.player.teleport(s.x, s.z + 3.1); G.step(1.2, 1 / 30, () => { G.stick.mag = 0; });
+    const s = G.ctx.showroom.slots[c.r.slot]; G.ctx.player.teleport(s.x, s.z + 3); G.step(1.6, 1 / 30, () => { G.stick.mag = 0; });
     t.ok(`${name}: the sign says for sale`, c.r.sell === true);
     G.ctx.player.teleport(0, 2.4);
     const sold = play(G, null, () => !G.ctx.showroom.cars.length, 150);

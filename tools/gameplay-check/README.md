@@ -13,6 +13,12 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | offersCrew, offersGarage, offersTown (2), offersLate (2) | 200 special jobs, 50 at each of four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
 | specialJobs | the clues never lie and always solve the fault, every check spot can be reached between full lifts, the express time against a real way, honours |
+| projectBubble, Woody, Surfvan, Hotrod, Finback, Gt | each classic from the pad to the money with the stick, with and without truck, Spray Bay, crew and showroom; no lift or booth stays blocked |
+| projectReload | the save is loaded into a new world at 14 moments of the way: nothing lost, there is a next step, it can be finished |
+| projectRules, projectShare | offers, no loss, crew and customers first, a booth without a colour, the ferry, three cars in the showroom, a buyer, one truck for everything |
+
+`project-income.mjs [stage:car ...]` measures what a project brings a minute against an active player without one (half a minute).
+`lib/project-bot.mjs` takes a wreck the whole way, `browser/page-project.mjs` lets it play in the page.
 
 `lib/bot.mjs` is a player that steers the real joystick (repairs, drives, takes special jobs). `browser/page-bot.mjs` lets it play in the page.
 `node tools/gameplay-check/income.mjs [runs] [stage | player ...]` compares what four kinds of players earn and how fast they complete the garage.
