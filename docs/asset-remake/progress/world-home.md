@@ -2,7 +2,7 @@
 
 Order of the task: 1 car wash, 2 Spray Bay, 3 lounge, 4 tow shed, 5 turntable. **1 to 3 are done and committed. 4 and 5 are not started: still the old models.**
 
-## Done and checked (`run.mjs home`: all ok but the old tow shed; `compare-old.mjs`: "all identical"; build works)
+## Done and checked (`run.mjs home`: all ok, `leaks` too, but the old tow shed fails; `compare-old.mjs`: "all identical"; build works)
 | Piece | Files in `src/models/world/` | Triangles old / new | Draw calls | Shadow triangles | Picture |
 |---|---|---|---|---|---|
 | Wash level 1, 2, 3 | `wash.js` | 3,864 / 5,457, 4,276 / 6,381, 4,740 / 6,762 | 19 / 17, 20 / 18, 22 / 20 | about 4,000 / 1,200 to 1,900 | `img/world-home-wash.jpg` |
@@ -30,7 +30,7 @@ Used in the running game: cars through the wash (level 3: curtain, foam arch, br
 ## Not verified so far
 - Nothing on an iPhone. The camper in the wash or in a booth was not watched (by measure it fits: it is 1.82 m tall, the lowest thing over the lane hangs at 1.86 m; a van was painted in booth 2).
 - Wash levels 1 and 2 and the kiosk levels 1 and 2 only in the lab. A new customer job by the player's own hands (loading canisters, spraying) was not played, only the staff's.
-- The toned-down glow of the curing lamps was changed after the last look at a curing car. The `leaks` check does not run with `--type`; I did not read its result for the set `home`.
+- The toned-down glow of the curing lamps was changed after the last look at a curing car.
 
 ## Decisions
 - Wash: no roof bar along the south side any more (it crossed the car), roof glass only over the north half. The brushes hang west of their arch, the roller east of it, so the pipe hides neither.
