@@ -27,16 +27,16 @@ export function level(wide = 0.0, drop = 0, yaw = 0.14) {
 // the toes at the top. Arms are only 0.44 m long, so the body does the work, as it does in a real workshop.
 const AT = [0.12, 0.35, 0.55, 0.75, 1.0, 1.2, 1.32];
 const POSTURE = {
-  hipY: [-0.28, -0.24, -0.17, -0.07, -0.022, -0.012, 0.03],
+  hipY: [-0.264, -0.224, -0.17, -0.07, -0.022, -0.012, 0.03],
   hipRx: [0.42, 0.3, 0.3, 0.26, 0.05, 0.05, 0.05],
   spRx: [0.68, 0.46, 0.38, 0.27, 0.13, 0.1, 0.09],
   hipZ: [0.0, -0.02, -0.07, -0.07, -0.02, 0.04, 0.07],
   headRx: [-0.48, -0.42, -0.38, -0.34, -0.1, -0.22, -0.34],
   kneel: [1, 1, 0.3, 0, 0, 0, 0],
   toes: [0, 0, 0, 0, 0, 0.05, 0.42],
-  z: [0.4, 0.42, 0.44, 0.44, 0.425, 0.375, 0.31],
+  z: [0.4, 0.42, 0.44, 0.44, 0.425, 0.35, 0.29],
 };
-export const H_MIN = AT[0], H_MAX = AT[AT.length - 1];
+export const H_MIN = AT[0];
 function at(row, h) {
   if (h <= AT[0]) return row[0];
   let i = 1; while (i < AT.length - 1 && AT[i] < h) i++;

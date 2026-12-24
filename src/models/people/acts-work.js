@@ -40,7 +40,7 @@ export const WORK = {
   },
   /** Fresh oil from a can: up to the filler, a slow steady tilt, back upright, a look at the level. */
   pour(r, T, c) {
-    const h = Math.min(c.h ?? 0.72, 1.18), u = (T / 3.6) % 1, k = pulse(u, 0.06, 0.26, 0.68, 0.84), a = 0.05 + 1.3 * k + 0.05 * Math.sin(T * 5) * k;
+    const h = Math.min(c.h ?? 0.72, 1.0), u = (T / 3.6) % 1, k = pulse(u, 0.06, 0.26, 0.68, 0.84), a = 0.05 + 1.3 * k + 0.05 * Math.sin(T * 5) * k;
     const co = Math.cos(a), s = Math.sin(a), z = handsZ(h) - 0.13 - 0.03 * k, y = h + 0.1 + 0.1 * k;
     r.reachR.to(1, -0.02, y, z, 0, co, s, 0, -s, co, -1, -0.35, -0.3);                       // thumb = the can's top, fingers = its front
     r.reachL.to(c.free, 0.055, y - 0.1 * co - 0.1 * s, z - 0.1 * s + 0.1 * co, -0.75, 0.2 * co, 0.3, -0.5, 0.5 * co, 0.6, 0.9, -0.7, -0.2);
@@ -50,7 +50,7 @@ export const WORK = {
   },
   /** Bent over the bay: red clamp on, black clamp on, a wriggle on each until it sits. */
   battery(r, T, c) {
-    const h = Math.min(c.h ?? 0.64, 1.2), z = handsZ(h) + 0.02, u = (T / 2.8) % 1, a = 1 - pulse(u, 0.0, 0.1, 0.12, 0.26), b = 1 - pulse(u, 0.42, 0.54, 0.58, 0.7);
+    const h = Math.min(c.h ?? 0.64, 1.02), z = handsZ(h) + 0.02, u = (T / 2.8) % 1, a = 1 - pulse(u, 0.0, 0.1, 0.12, 0.26), b = 1 - pulse(u, 0.42, 0.54, 0.58, 0.7);
     const wa = Math.sin(T * 17) * 0.12 * pulse(u, 0.24, 0.28, 0.38, 0.44), wb = Math.sin(T * 17) * 0.12 * pulse(u, 0.68, 0.72, 0.84, 0.9);
     r.reachR.to(1, -0.085, h + 0.1 + 0.11 * (1 - a), z - 0.03 - 0.05 * (1 - a), 0.55 + wa, 0.1, 0.8, 0.1, -1, 0.25, -0.9, -0.25, -0.5);
     r.reachL.to(c.free, 0.085, h + 0.1 + 0.11 * (1 - b), z - 0.03 - 0.05 * (1 - b), -0.55 + wb, 0.1, 0.8, -0.1, -1, 0.25, 0.9, -0.25, -0.5);
@@ -64,7 +64,7 @@ export const WORK = {
     const a = 0.1 + 1.1 * k, z = handsZ(h) + 0.03, x = -0.2 * Math.cos(a), dz = -0.2 * Math.sin(a), p = r.p, hy = lerp(h, 1.02, wipe);
     r.reachR.to(1, lerp(x, -0.2, wipe), lerp(h + 0.03, p.t(0.72), wipe), lerp(z + dz, 0.24, wipe), lerp(-x, 0.25, wipe), lerp(-0.08, 0.9, wipe), lerp(-dz, 0.4, wipe), 0.3, -1 + wipe, 0.6, -1, lerp(0.1, -0.7, wipe), -0.4);
     const s = Math.sin((t - 4.5) * 6.5) * 0.07 * wipe, kh = p.headH / 0.227;
-    r.reachL.to(c.free, lerp(0.17, (0.09 + s) * kh, wipe), lerp(h - 0.01, p.headC + 0.075 * kh, wipe), lerp(z - 0.09, 0.262 * kh, wipe), lerp(-0.9, 0.1, wipe), lerp(0, 0.45, wipe), lerp(0.4, -0.7, wipe), lerp(-0.2, -1, wipe), lerp(-1, 0.25, wipe), lerp(0.3, 0.2, wipe), 1, lerp(0.05, -0.1, wipe), -0.2);
+    r.reachL.to(c.free, lerp(0.17, (0.09 + s) * kh, wipe), lerp(h - 0.01, p.headC + 0.03 * kh, wipe), lerp(z - 0.09, 0.25 * kh, wipe), lerp(-0.9, 0.1, wipe), lerp(0, 0.45, wipe), lerp(0.4, -0.7, wipe), lerp(-0.2, -1, wipe), lerp(-1, 0.25, wipe), lerp(0.3, 0.2, wipe), 1, lerp(0.05, -0.1, wipe), -0.2);
     r.tip.set(0, h, z);
     posture(hy);
     add(CH.spRy, (0.1 - 0.22 * k) * (1 - wipe)); add(CH.spRx, 0.05 * k); add(CH.headRx, -0.12 * wipe); add(CH.headRy, 0.08 * wipe + (0.05 - 0.1 * k) * (1 - wipe)); add(CH.spRz, 0.05 * k);

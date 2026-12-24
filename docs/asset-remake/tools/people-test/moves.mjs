@@ -3,6 +3,8 @@
 //   feet     every action and one-shot from standing and back: feet on the floor may not glide
 //   car      getting in and out, every new car type, both sides, on the floor and on the lift: hand on the handle, door and body, roof, feet
 //            (type=sedan: only that one; the parts can run side by side)
+//   walk     planted feet while walking in every mood and with a heavy load
+//   work     hands and tools at the wheel, below, over the bonnet of real cars, on the floor and lifted
 //   seat     sitting down and getting up while the root is moved as the game does it: feet stay on their spot
 import { loadModels, REPO } from '../../../../tools/asset-check/lib/load.mjs';
 const M = await loadModels(REPO), { THREE, H, C } = M, V = THREE.Vector3, args = process.argv.slice(2), parts = args.filter((a) => !a.startsWith('type=')), ONLY = args.find((a) => a.startsWith('type='))?.slice(5), want = (n) => !parts.length || parts.includes(n);
@@ -61,6 +63,39 @@ if (want('feet')) {
     if (g > 0.08) fail(`feet: ${n}${h ? ' at 0.3 m' : ''}: a foot glides ${cm(g)} over the floor in ${T.toFixed(1)} s`);
   }
   console.log(`feet: ${list.length} movements, at most ${cm(most)} of gliding (${who})`);
+}
+
+if (want('walk')) {
+  const dt = 1 / 60;
+  for (const [n, set] of [['neutral', () => {}], ['happy', (p) => p.setMood('happy')], ['angry', (p) => p.setMood('angry')], ['heavy load', (p) => p.setCarrying(true, { heavy: 1 })]]) for (const v of [1, 2.4]) {
+    seed = 7; const p = H.createCharacter(H.pedestrianLook(12)); set(p); let last = null, sum = 0, k = 0;
+    for (let i = 0; i < 600; i++) {
+      p.group.position.z += v * dt; p.update(dt, 0, v); p.group.updateMatrixWorld(true); const now = soles(p);
+      if (last && i > 90) { let best = null; now.forEach((f, q) => { for (let j = 0; j < 2; j++) if (f[j].y < 0.012 && last[q][j].y < 0.012) { const g = Math.hypot(f[j].x - last[q][j].x, f[j].z - last[q][j].z) / dt; if (best === null || g < best) best = g; } }); if (best !== null) { sum += best; k++; } }
+      last = now;
+    }
+    const g = sum / k; if (g > 0.12) fail(`walk: ${n} at ${v} m/s glides ${(g * 100).toFixed(0)} cm/s`); else console.log(`walk: ${n} at ${v} m/s: the planted foot glides ${(g * 100).toFixed(1)} cm/s`);
+  }
+}
+
+if (want('work')) {
+  const v = new V(), box = new THREE.Box3();
+  for (const type of ['sedan', 'sports']) for (const y of [0, 0.9]) for (const job of ['tyre', 'drain', 'battery', 'engine', 'pour', 'sand', 'touchUp']) for (const o of job === 'tyre' ? [{ wheel: 'FL' }, { wheel: 'RR' }] : [{ side: 'R' }]) {
+    if (job === 'drain' && !y) continue;                          // nobody lies under a car on its wheels
+    const car = C.createCar({ type }), p = H.createCharacter(H.mechanicLook(0)); car.group.position.set(2, y, -1); car.group.rotation.y = 0.6; car.update(0, 0);
+    const s = H.workSpot(car, job, o); p.group.position.set(s.x, 0, s.z); p.group.rotation.y = s.yaw; p.setActivity(job, { height: s.height });
+    for (let i = 0; i < 90; i++) p.update(1 / 60, 0);
+    let far = 0, stretch = 9, inside = 0;
+    for (let i = 0; i < 240; i++) {
+      p.update(1 / 60, 0); p.group.updateMatrixWorld(true);
+      // hands: how far from where they were asked to be (the arm is too short)
+      for (const [r, sock] of [[p.rig.reachR, 'handR'], [p.rig.reachL, 'handL']]) if (r.w > 0.99) far = Math.max(far, p.group.worldToLocal(p.sockets[sock].getWorldPosition(v)).distanceTo(r.p));
+      // the trunk stays out of the car's body (its box, sides and nose)
+      for (const n of ['hips', 'spine']) { v.setFromMatrixPosition(p.bones[n].matrixWorld); car.group.worldToLocal(v); const m = Math.min(car.dims.width / 2 + 0.05 - Math.abs(v.x), car.dims.length / 2 - Math.abs(v.z)); if (v.y > 0.15 && v.y < 0.6) inside = Math.max(inside, m); }
+    }
+    const tip = car.group.worldToLocal(p.workPoint(v)), line = `work: ${job}${o.wheel ? ' ' + o.wheel : ''} on ${type} at ${y} m: hands at ${s.height.toFixed(2)} m${s.ok ? '' : ' (OUT OF REACH, nearest)'}, ${cm(far)} short, works at x ${tip.x.toFixed(2)} y ${tip.y.toFixed(2)} z ${tip.z.toFixed(2)} of the car`;
+    console.log(line); if (far > 0.05) fail(line); if (inside > 0.02) fail(`work: ${job} on ${type}: the body is ${cm(inside)} inside the car`);
+  }
 }
 
 if (want('seat')) {

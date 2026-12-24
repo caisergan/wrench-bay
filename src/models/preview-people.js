@@ -6,6 +6,7 @@
 //   strip=<activity or one-shot>         12 moments of one movement side by side (n=12, from=0 s, len= seconds, h= height,
 //                                        dir=yaw for pointing, per= columns, walk=1.4, seat=1, hold=1 with a stack);
 //   strip=a,b,c                          a row for each of them, one view
+//   strip=tyre&car=sedan&y=0.9           the job at a real car, y = how high it is lifted (wheel=FL, side=L)
 //   strip=enter|exit                     the same for getting into a car (type=sedan, side=L|R, who=player)
 //   old=1                                the old game's people (needs the baseline server on 5209)
 import * as THREE from 'three';
@@ -67,7 +68,8 @@ else looks = SETS[set].map((k) => NAMED[k]());
 
 const acts = (q.get('act') || '').split(',').filter(Boolean), play = q.get('play'), v = +(q.get('v') || 0), yaw = +(q.get('yaw') || 0) * Math.PI / 180;
 const CARS = /^(enter|exit)$/.test(q.get('strip') || '');
-const per = +(q.get('per') || (q.get('strip') ? (CARS ? 4 : 6) : 0) || (q.get('strip') ? +(q.get('n') || 12) : looks.length)), gap = +(q.get('gap') || (CARS ? 3.1 : 0.95)), rowGap = +(q.get('row') || (CARS ? 2.6 : 1.9));
+const WCAR = !!q.get('car');
+const per = +(q.get('per') || (q.get('strip') ? (CARS ? 4 : 6) : 0) || (q.get('strip') ? +(q.get('n') || 12) : looks.length)), gap = +(q.get('gap') || (CARS || WCAR ? 4 : 0.95)), rowGap = +(q.get('row') || (CARS || WCAR ? 4 : 1.9));
 const STRIP = q.get('strip'), MOVES = (STRIP || '').split(','), NS = +(q.get('n') || 12);
 if (STRIP) { const n = NS * MOVES.length; looks = Array.from({ length: n }, () => (NAMED[q.get('who') || (/enter|exit/.test(STRIP) ? 'player' : 'mech0')])()); }
 const people = STRIP ? [] : looks.map((l, i) => {
@@ -119,11 +121,17 @@ if (STRIP) {
         return;
       }
       g.position.set(X, 0, Z); g.rotation.y = yaw;
+      let spot = null;
+      if (q.get('car')) {
+        const car = createCar({ type: q.get('car'), color: 0x3b82c4, problems: /battery/.test(STRIP) ? ['battery'] : [] }), y = +(q.get('y') || 0); car.group.rotation.y = yaw; car.group.position.y = y;
+        spot = H.workSpot(car, STRIP, { side: q.get('side') || undefined, wheel: q.get('wheel') || 'FL' });       // the person stays in the middle of the picture, the car comes to it
+        car.group.position.set(X - spot.x, y, Z - spot.z); g.rotation.y = spot.yaw; scene.add(car.group); c.car = car.group; if (/battery/.test(STRIP)) for (let a = 0; a < 90; a++) car.update(1 / 60, 0); else car.update(0, 0);
+      }
       if (q.get('mood')) c.setMood(q.get('mood'));
       if (q.get('seat')) { c.setSitting(true, { now: true }); const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.44, 0.6), new THREE.MeshLambertMaterial({ color: 0x3f7d86 })), h = new THREE.Group(); s.position.set(0, 0.22, 0.08); s.receiveShadow = true; h.add(s); h.position.copy(g.position); h.rotation.y = yaw; scene.add(h); }
       if (q.get('hold')) { c.setCarrying(true, { heavy: +(q.get('heavy') || 0) }); for (let j = 0; j < +q.get('hold'); j++) { const p = PR.createPart(['tire', 'oil', 'battery', 'engine'][j % 4]); p.position.y = j * PR.PART_H; c.carryAnchor.add(p); } }
       run(0.6);
-      const o = { height: q.get('h') ? +q.get('h') : undefined, yaw: at, up: !!q.get('up'), side: q.get('side') || undefined, prop: q.get('prop') || undefined };
+      const o = { height: q.get('h') ? +q.get('h') : spot?.height, yaw: at, up: !!q.get('up'), side: q.get('side') || undefined, prop: q.get('prop') || undefined };
       if (STRIP === 'sit' || STRIP === 'stand') {                  // the seat is 0.45 m behind the place it stands on; the group is moved as the game does it
         const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.44, 0.6), new THREE.MeshLambertMaterial({ color: 0x3f7d86 })), h = new THREE.Group(); s.position.set(0, 0.22, 0.08 - 0.45); s.castShadow = s.receiveShadow = true; h.add(s); h.position.copy(g.position); h.rotation.y = yaw; scene.add(h);
         const x0 = g.position.x, z0 = g.position.z, back = (k) => g.position.set(x0 - Math.sin(yaw) * 0.45 * k, 0, z0 - Math.cos(yaw) * 0.45 * k);
@@ -166,12 +174,12 @@ function step(dt) {
   FX.updateFx(dt);
 }
 // strips are drawn as a sheet: one column a moment, one row a view (views=front,side,back,high,top), each cell framed on its own person
-const VIEW = { front: [0, 0.12, 1], side: [1, 0.12, 0.12], right: [-1, 0.12, 0.12], back: [0, 0.2, -1], high: [0.0, 1.55, 1], top: [0, 1, 0.02], quarter: [0.75, 0.55, 1], quarterR: [-0.75, 0.55, 1] };
+const VIEW = { wide: [1.0, 0.7, 0.55], below: [0.8, -0.12, 0.9], front: [0, 0.12, 1], side: [1, 0.12, 0.12], right: [-1, 0.12, 0.12], back: [0, 0.2, -1], high: [0.0, 1.55, 1], top: [0, 1, 0.02], quarter: [0.75, 0.55, 1], quarterR: [-0.75, 0.55, 1] };
 function sheet() {
   const views = (q.get('views') || (CARS ? 'front' : MOVES.length > 1 ? 'quarter' : 'front,side,back,high')).split(','), n = people.length, cols = MOVES.length > 1 ? NS : views.length > 1 ? n : per, rows2 = MOVES.length > 1 ? MOVES.length : views.length > 1 ? views.length : Math.ceil(n / per);
   const w = +(q.get('cw') || (CARS ? 300 : 118)), h = +(q.get('ch') || (CARS ? 230 : 178)), half = +(q.get('half') || (CARS ? 1.05 : 0.86)) / zoom, cam2 = new THREE.OrthographicCamera(-half * w / h, half * w / h, half, -half, 0.1, 60);
   renderer.setPixelRatio(1); renderer.setSize(w * cols, h * rows2); renderer.setScissorTest(true);
-  const groups = scene.children.filter((o) => o.isGroup), of = people.map((c) => groups.filter((g) => (g === c.group ? true : !people.some((d) => d.group === g) && g.position.distanceTo(c.home) < 0.6)));
+  const groups = scene.children.filter((o) => o.isGroup), of = people.map((c) => groups.filter((g) => (g === c.group || g === c.car ? true : !people.some((d) => d.group === g) && !people.some((d) => d.car === g) && g.position.distanceTo(c.home) < 0.6)));
   Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 40 }); sun.shadow.camera.updateProjectionMatrix();
   for (let j = 0; j < (views.length > 1 ? views.length : 1); j++) for (let i = 0; i < n; i++) {
     const d = VIEW[views[j]], l = Math.hypot(...d), H0 = people[i].home, y = +(q.get('cy') || (CARS ? 0.62 : 0.74)), cx2 = CARS ? H0.x : H0.x, cz2 = H0.z;

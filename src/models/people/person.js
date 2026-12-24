@@ -9,6 +9,7 @@ import { ACTS, SIT, akimbo, carryHands, sitPose } from './acts.js';
 import { CONTACT } from './shots.js';
 import { begin, blend } from './pose.js';
 import { boarding } from './boarding.js';
+import { MOVES } from './moves.js';
 import { NOZZLE, TIPS, toolGeometry, toolMesh } from './tools.js';
 import { angDiff, clamp, damp, lerp, ramp, smooth } from './util.js';
 
@@ -327,6 +328,7 @@ export function createCharacter(look = {}, opts = {}) {
 
     if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0, ride.feet); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     gaze(dt);
+    rig.follow = ride ? 0 : ctx.legs * (1 - carry);
     rig.apply(P, dt);
     face(dt);
     applySuit();
@@ -439,7 +441,7 @@ export function createCharacter(look = {}, opts = {}) {
   }
 
   const api = {
-    group, carryAnchor, update, sprayTip, polishTip, look: l, sockets, bones,
+    group, carryAnchor, update, sprayTip, polishTip, look: l, sockets, bones, rig,
     /** opts.heavy 0..1: how much the load weighs (leaning back, short steps). */
     setCarrying(o, opts) { carryOn = !!o; heavyOn = clamp(opts?.heavy || 0, 0, 1); },
     /** Down onto a seat 0.44 m high / up again, 0.6 s / 0.55 s; opts.now: at once. The group stands 0.45 m in front of the seat and is moved
@@ -484,3 +486,4 @@ export function createCharacter(look = {}, opts = {}) {
 }
 createCharacter.ACTIVITIES = ACTIVITIES;
 createCharacter.ONE_SHOTS = ONE_SHOT_NAMES;
+createCharacter.MOVES = MOVES;

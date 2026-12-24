@@ -92,7 +92,7 @@ export class Rig {
   constructor(p, bones) {
     this.p = p; this.b = bones;
     this.reachL = new Reach(); this.reachR = new Reach();
-    this.lookYaw = 0; this.lookPitch = 0; this.dt = 0;
+    this.lookYaw = 0; this.lookPitch = 0; this.dt = 0; this.follow = 0;                // follow 0..1: may the hips move to help the hands
     this.elbowL = new THREE.Vector3(); this.elbowL.w = 0; this.elbowR = new THREE.Vector3(); this.elbowR.w = 0;      // where they point; w: known
     // what an action writes besides its pose: the pose array in use, where its tool works, a tool standing in the work,
     // how far the carried stack goes along, the face that belongs to it
@@ -137,6 +137,21 @@ export class Rig {
     qT.multiplyQuaternions(qH, qA);
     pC.set(0, p.spineY - p.hipY, 0).applyQuaternion(qH).add(pH).add(_v0.set(0, p.chestY - p.spineY, 0).applyQuaternion(qT));
     qC.multiplyQuaternions(qT, qA);
+    // hands that would not get there: the body goes along, from the hips, a few centimetres (arms are never stretched)
+    if (this.follow > 0.01) {
+      for (let k = 0; k < 2; k++) {
+        const r = k ? this.reachL : this.reachR, s = k ? 1 : -1;
+        if (r.w < 0.05) continue;
+        S.set(s * p.shX, p.shY - p.chestY, 0).applyQuaternion(qC).add(pC);
+        D.set(-s * 0.012, -p.palm, 0).applyQuaternion(r.q).negate().add(r.p).sub(S);
+        const d = D.length(), miss = d - (p.upper + p.fore) * 0.985;
+        if (miss <= 0) continue;
+        D.multiplyScalar((r.w * this.follow * 0.16 * (1 - Math.exp(-miss / 0.13))) / d);
+        if (D.y > 0.012) D.y = 0.012;
+        pH.add(D); pC.add(D);
+      }
+      b.hips.position.copy(pH);
+    }
     this.chestQ.copy(qC); this.chestP.copy(pC);
     const hx = P[CH.headRx] + this.lookPitch, hy = P[CH.headRy] + this.lookYaw, hz = P[CH.headRz];
     euler(qA, hx * 0.35, hy * 0.4, hz * 0.4, 'YXZ'); setQ(b.neck, qA);
