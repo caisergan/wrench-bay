@@ -277,7 +277,7 @@ which carry `data-ui`). Exports `ui`:
   "Speedy!", "Fixed!"), `ui.fmt(n)` (950, 1.2K, 3.4M).
 - Sound lives in `src/audio/` (files baked from code by `tools/sound/`, player, buses; design `docs/sound-overhaul/DESIGN.md`). Running engines,
   repairs, steps and the garage's air come from `src/game/soundscape.js`, which also tells one-shots what they are about.
-- `ui.sfx(name)`: plays one sound, mute toggle respected; names not baked yet use the old synthesised ones: `pickup`, `drop`, `cash`, `coin`,
+- `ui.sfx(name)`: plays one sound, mute toggle respected. `node tools/sound/names.mjs` lists names the game calls that have no sound: `pickup`, `drop`, `cash`, `coin`,
   `unlock`, `pay`, `click`, `upgrade`, `error` (existing) plus `engine` (short car start / rev), `honk` (cute
   double beep, a car arrived), `lift` (hydraulic whirr ~0.5 s), `wrench` (one ratchet click; called ~6x per second
   while working), `fix` (bright ding: one job done), `done` (little success jingle: car finished), `vip`

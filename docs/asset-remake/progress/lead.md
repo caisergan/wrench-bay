@@ -12,7 +12,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | `mc-agent-world-2971029662677688` | `world-main` | 5214 | `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free | 5211 | - |
-| `mc-agent-sound-2792774610211050` | `sound` S2 | 5213 | - |
+| `mc-agent-sound-2792774610211050` | free | 5213 | - |
 | `mc-agent-people-2184531450597340` | free | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
@@ -22,3 +22,4 @@ A usage limit stopped all agents once (07:50 they went on by themselves, nothing
 Menu pictures: `cars-classics` is in, not baked yet (do it together with `vehicles`, `cars-club` and `world-home`).
 Next free slot: `world-main` if `world-home` did not start it, then `wiring` as soon as `gameplay` G2 is done (brief to write: movements into the game, boarding for all cars, wash roller line, soon-sign, G5a gestures).
 For `world-main` (from G2's report): keep the gaps between the yard's stands free, the scrap pile out of the spot where the yard man pushes, the red rope out of the cars' way into the showroom.
+Gulls at the quay: `createSeagull` (`src/models/critters.js`) has no caller; belongs to step G4b "Town life".

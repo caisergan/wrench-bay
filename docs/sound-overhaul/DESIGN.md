@@ -54,5 +54,5 @@ with old and new next to each other. First a pilot of the most heard sounds, the
 |---|---|---|
 | S1 | engine for playback, bake tool, pilot set, running engines, garage ambience, listening page, two music sketches | **done**, integrated (af8a183). Report `reports/sound.md`, commands `tools/sound/README.md` |
 | checkpoint | the user listens at http://127.0.0.1:5210/docs/sound-overhaul/listen.html: style, engines, music yes or no | asked 2026-12-24; S2 does not wait for it |
-| S2 | everything else in town: wash, spray booth, tow truck, patio, ferry, harbour, night, owners' voices, sounds for the new gameplay (G2 to G5) | after gameplay G5a, whose sounds it includes |
+| S2 | everything else in town: wash, spray booth, tow truck, patio, ferry, harbour, night, owners' voices, sounds for the new gameplay (G2 to G5) | **done**, integrated. Report `reports/sound-2.md`. 3.35 of 3.5 MB and 19.6 of 20 MB decoded are used: more sounds (G3, G4, G5b, G5c) need a higher limit or shorter files |
 | S3 | mix on a real iPhone together with `finish` | last |
