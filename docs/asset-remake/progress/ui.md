@@ -1,29 +1,42 @@
 # Role `ui`: progress and hand-off
 
-Task 1 is done (two sessions): see `../reports/ui.md` for what was built, checked and left open. Next is task 2, in a fresh session.
+Tasks 1 and 2 are done: `../reports/ui.md`, `../reports/ui2.md`. Nothing is half-done.
 
-## Task 2, in order
-1. Upgrades board (`board.js`, rules in `ui.css`): **the user likes its layout, keep it**; only new material (cards, hold keys, chips) and everything about buying stays.
-2. Pay dock, pad tags (`.wl-tag`) and the other labels (`.wl-station`, `.wl-till`, `.wl-timer`, `.wl-stars`, `.wl-call`, `.wl-emote`), banners ("Grand Lounge!").
-3. Shop, Fame, Map, Pause, Pro Gear, Academy, welcome back, garage complete. "Soon" places (`soon: true`, gameplay step G1) when they are merged.
-4. The old line icons left in `icons.js`; bake more pictures when `world` and `people` are in.
+## What is left (small, each waits for another task)
+1. **Pictures** when models change: `node src/ui/pics/bake.mjs http://127.0.0.1:<port>`, open the printed link once. Needed after `cars-town`, `cars-club`,
+   `cars-classics` (Fame panel, collection wall, "New in town"), `world2` (battery, engine and paint shelves, coffee cart, billboard).
+2. **Buildings**: 13 lines in `src/ui/pics/shots.js` carry `wait: '<task>'` (12 places on the map and the spray booth). When the model is in: take the
+   word away, look at it in `studio.html?only=all`, bake. The map's card and the Fame panel then use `b-<place>` by themselves.
+3. `src/dev/dev.css` still uses the old look and the old colour names; `ui.css` keeps those names, `.ph-icon`, `.x-btn`, `.pips` and `pulse` for it.
 
-## Where things are
-`theme.css` tokens and parts, `kit.js` helpers, `hud.css`, `panels.css` (Missions), `title.css`, `job.css`; `icons-toy.js` family, `icons-job.js` special jobs, `logo.js`.
-`ui.css` holds only old material now, plus shared keyframes (`urgent`, `facePulse`, `bubblePop`).
+## Where things are (`src/ui`)
+| File | What |
+|---|---|
+| `theme.css`, `kit.js` | the system: tokens, sticker, key, hold key, bar, card, blister, panel; `paintHold`, `bindHold`, `burst`, `popWord`, `confettiHtml` |
+| `board.css`, `board.js` | Upgrades board; `.bst` rows, `.bc` cards and `.bd-head` are shared with the sheets |
+| `labels.css`, `job.css` | world labels; the job bubble |
+| `dock.css` | pay dock |
+| `moments.css` | banner, fame level, Perfect!, confetti |
+| `map.css`, `fame.css`, `menus.css`, `panels.css` | town map; Fame; shop, pause, welcome, complete, ferry, Pro Gear, Academy; Missions |
+| `icons-toy.js`, `icons-things.js`, `icons-job.js` | the icon family; `icons.js` puts them together and centres them (`LOW`) |
+| `ui.css` | page, joystick, backdrop, stacking, edge pointers |
 
 ## Decisions
 - One meaning per colour: teal = do it, claim, progress; coral = needs you, spend, close; gold = reward, fame, VIP, can afford.
-- Icons for ideas (cash, streak), pictures for things (cars, lift). A mission you can not claim yet shows its reward as plain text.
-- Class names other code reads stay: `.hud-top .cash-pill .card .fame-badge .map-btn .stack .col-left .col-right`, `.title .play`.
+- Cream rim on a world label = something for you to do there; no rim = information.
+- **Every purchase in a menu is a hold** (board, Pro Gear, Academy, Shop, "Double" in welcome back). Free keys stay taps.
+- Card or tag turns gold = you can pay it now. Pictures in cards never move.
+- Icons for ideas and small sizes, photographs for things (crew, shelves, cars). Buildings are icons until their models are new.
+
+## Tools
+`docs/asset-remake/ui/drive.js`, in the page: `const d = await import('/docs/asset-remake/ui/drive.js')`, then `d.show('map')` (build boost spray map fame shop pause
+pro academy welcome ferry gdone missions level perfect), `d.hold(key)`, `d.cash(n)`, `d.labels()` (all world labels in all states), `d.dock('buy' | 'up' |
+'broke' | 'lock' | 'pic')`, `d.overflow()` (cut-off text), `d.cost()`. Centring: `centre-check.js`, `report({ root })`.
 
 ## Traps
-- **Sound (user rule): tabs make no sound.** `wrench-bay-sound` = `off` is set on 127.0.0.1:5225 and :5209. Set it first on any other port, close tabs when done.
-- Port 5225 is mine, 5215 is taken. Another session or the user may close your tab: open a new one, never use theirs.
-- Test saves on 5225: `ui-b1` (early garage, $59K), `ui-b2` (town), `ui-b3` (late, 888B). The first `.backdrop.open .btn` closes the welcome-back panel.
-- `?uitest` and `?uitest=job` spawn labels only after a real PLAY press, so use a new save slot and no `autoplay`.
-- Editing a file reloads the page: wait a second before you navigate, or the reload wins.
-- Centring: `const { check } = await import('/docs/asset-remake/ui/centre-check.js'); await check()`. It can not see `::before` / `::after` pictures; look at those enlarged.
-- New icons that sit off-centre: add them to `LOW` in `icons.js`.
-- `src/models/index.js` starts the engine, so the picture studio imports the model files one by one.
-- Short class names clash with old rules: grep `ui.css` first.
+- **Sound (user rule): tabs make no sound.** `wrench-bay-sound` = `off` is set on 127.0.0.1:5225 and :5209.
+- "Script error." in the console comes from the browser tool itself, whenever its script uses `await`, also on a page without the game.
+- The Upgrades board only opens under a walking player: `d.show('build')` walks there.
+- A panel that is drawn again under a finger breaks a hold: build rows once, then only paint them.
+- Never write into `src/` while the picture studio is open: Vite loads the page again (`bake.mjs` therefore saves everything at the end).
+- Short class names clash: grep all css files first.
