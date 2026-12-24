@@ -30,7 +30,7 @@ export function vehicleKit(spec) {
   spec.details?.(k, shape, on);
   if (spec.driver) tagged('driver', () => spec.driver(k, on));
   if (spec.inside && spec.door) tagged('bust', () => { for (const x of bust(spec).tris) k.tris.push(x); });
-  for (const n in spec.lit) tagged(n, () => k.with({ surf: 'glow' }, () => spec.lit[n](k, on, shape)));
+  for (const n in spec.lit) { const from = k.tris.length; tagged(n, () => spec.lit[n](k, on, shape)); for (let i = from; i < k.tris.length; i++) k.tris[i].surf = 'glow'; }
   t = { spec, shape, skin: k.finish().setShadow(shape.shadowKit()) };
   built.set(spec.id, t);
   return t;
