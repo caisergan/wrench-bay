@@ -1,15 +1,16 @@
 // Tests of the movements the asset-check does not have. About 25 s. node docs/asset-remake/tools/people-test/moves.mjs [part ...]
 //   cuts     random actions, one-shots, sitting, walking, carrying, moods, cut off at any moment: nothing may jump
 //   feet     every action and one-shot from standing and back: feet on the floor may not glide
-//   car      getting in and out, every new car type, both sides, on the floor and on the lift: hand on the handle, door and body, roof, feet
-//            (type=sedan: only that one; the parts can run side by side)
+//   doors    src/models/people/doors.js against the models: hinge, handle, edge, seat of every vehicle
+//   car      getting in and out of every car type and tow truck, both sides, sound and as a wreck: hand on the handle, door and body, roof, feet
+//            (type=sedan: only that one; LIST=1: every line; the parts can run side by side)
 //   walk     planted feet while walking in every mood and with a heavy load
 //   work     hands and tools at the wheel, below, over the bonnet of real cars, on the floor and lifted
 //   seat     sitting down and getting up while the root is moved as the game does it: feet stay on their spot
 import { loadModels, REPO } from '../../../../tools/asset-check/lib/load.mjs';
 const M = await loadModels(REPO), { THREE, H, C } = M, V = THREE.Vector3, args = process.argv.slice(2), parts = args.filter((a) => !a.startsWith('type=')), ONLY = args.find((a) => a.startsWith('type='))?.slice(5), want = (n) => !parts.length || parts.includes(n);
 let bad = 0; const fail = (s) => { bad++; console.log('FAIL ' + s); }, cm = (v) => (v * 100).toFixed(1) + ' cm';
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; Math.random = rnd;
+let seed = +(process.env.SEED || 7); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; Math.random = rnd;
 const CORE = ['hips', 'spine', 'chest', 'neck', 'head', 'headTop'], LIMB = ['foreArmL', 'handL', 'foreArmR', 'handR', 'shinL', 'footL', 'shinR', 'footR'];
 const pos = (p) => { p.group.updateMatrixWorld(true); const o = {}; for (const n of [...CORE, ...LIMB]) o[n] = new V().setFromMatrixPosition(p.bones[n].matrixWorld); return o; };
 /** Sole points (toe, heel) of both feet in the world. */
@@ -107,42 +108,68 @@ if (want('seat')) {
   if (slide > 0.16) fail('seat: the feet glide');
 }
 
+// every vehicle people get into: the 21 types of car and the three trucks
+const { DOORS, doorOf } = await import('../../../../src/models/people/doors.js'), { truckSpec } = await import('../../../../src/models/vehicles/tow-shape.js');
+const spec = {}; for (const t of Object.keys(DOORS)) if (!t.startsWith('tow')) spec[t] = (await import(`../../../../src/models/cars/types/${t}.js`)).default;
+for (const l of [1, 2, 3]) spec['tow' + l] = truckSpec(l);
+const make = (t) => (t.startsWith('tow') ? M.V.createTowTruck(+t[3]) : C.createCar({ type: t, color: 0x3366aa })), rearOf = (s) => (s.seams ? s.seams.find((e) => e.name === 'b').z : s.S.door[1]);
+const TYPES = Object.keys(spec).filter((t) => !ONLY || ONLY === t);
+
+if (want('doors')) {
+  const { readFileSync, readdirSync } = await import('node:fs'), dir = new URL('../../../../src/models/cars/types/', import.meta.url);
+  for (const f of readdirSync(dir)) if (f !== 'service.js' && !DOORS[f.slice(0, -3)]) fail(`doors: ${f} is not in src/models/people/doors.js`);
+  for (const t of TYPES) {
+    const car = make(t), s = spec[t], K = doorOf(car); car.update(0, 0); car.group.updateMatrixWorld(true);
+    if (!K) { fail(`doors: ${t} has no door`); continue; }
+    const say = (n, a, b, tol) => { if (!(Math.abs(a - b) <= tol)) fail(`doors: ${t}: ${n} is ${b?.toFixed?.(3)} on the model, ${a} in doors.js`); };
+    say('hinge x', K.hx, s.door.hinge[0], 0.002); say('hinge z', K.hz, s.door.hinge[1], 0.002); say('opening', K.open, s.door.open, 0.01); say('rear edge', K.rear, rearOf(s), 0.006); say('seat', K.seatY, s.inside.seat[1], 0.002);
+    const src = s.S ? null : readFileSync(new URL(t + '.js', dir), 'utf8').match(/part: door \}, \(\) => \{[\s\S]{0,60}?on\.hit\('left', (-?[\d.]+), (-?[\d.]+)\)/);
+    if (src) { say('handle z', K.z, +src[1], 0.004); say('handle y', K.y, +src[2], 0.004); }
+    const at = (y) => new THREE.Raycaster(new V(3, y, K.z), new V(-1, 0, 0)).intersectObject(car.group, true).filter((h) => h.object.visible)[0]?.point.x ?? 0;
+    say('handle x', K.x, Math.max(at(K.y), at(K.y + 0.006), at(K.y + 0.012)), 0.012);
+  }
+  console.log(`doors: ${TYPES.length} vehicles compared with their models`);
+}
+
 if (want('car')) {
-  const spec = {}; for (const t of ['sedan', 'sports', 'compact', 'pickup', 'van']) if (!ONLY || ONLY === t) try { spec[t] = (await import(`../../../../src/models/cars/types/${t}.js`)).default; } catch { /* not made yet */ }
-  const ray = new THREE.Raycaster(), dt = 1 / 120;
-  for (const type of Object.keys(spec)) for (const side of ['L', 'R']) for (const out of [false, true]) for (const y of [0, 0.9]) for (const who of ['player', 'other']) {
-    if (y && !out) continue;                                       // nobody climbs into a car on the lift
-    if (y) continue;
-    seed = 7; const car = C.createCar({ type }), p = H.createCharacter(who === 'player' ? H.playerLook() : H.valetLook()), q = side === 'L' ? 1 : -1, name = `${type} ${side} ${out ? 'out' : 'in'} ${who}`;
-    car.group.position.set(3, 0, 2); car.group.rotation.y = 0.7; car.group.updateMatrixWorld(true); car.update(0, 0);
-    const toCar = (v) => car.group.worldToLocal(v), s = spec[type], [hx, hz] = s.door.hinge, rear = s.seams.find((e) => e.name === 'b').z;
+  const dt = 1 / 120, worst = {}, note = (k, v, who) => { if (!(worst[k]?.[0] >= v)) worst[k] = [v, who]; };
+  let n = 0;
+  for (const type of TYPES) for (const wreck of [false, true]) for (const side of ['L', 'R']) for (const out of [false, true]) for (const who of ['player', 'other']) {
+    if (wreck && side === 'R') continue;
+    n++; seed = 7; const car = make(type), p = H.createCharacter(who === 'player' ? H.playerLook() : H.valetLook()), q = side === 'L' ? 1 : -1, name = `${type}${wreck ? ' wreck' : ''} ${side} ${out ? 'out' : 'in'} ${who}`;
+    if (wreck) { if (type.startsWith('tow')) car.setLoad?.(true); else { car.setTyreStory('flat'); car.setProblems(['tire', 'tire', 'tire', 'tire', 'oil', 'battery', 'engine', 'paint']); if (['bubble', 'finback', 'gt', 'hotrod', 'surfvan', 'woody'].includes(type)) car.setRestore(0); } }
+    car.group.position.set(3, 0, 2); car.group.rotation.y = 0.7; car.group.updateMatrixWorld(true); car.update(0, 0); if (wreck) for (let i = 0; i < 60; i++) car.update(1 / 60, 0);
+    const toCar = (v) => car.group.worldToLocal(v), s = spec[type], K = DOORS[type] ?? DOORS[type === 'tow1' ? 'tow1' : 'tow2'], hx = K.hx, hz = K.hz, sag = car.group.worldToLocal(car.seatSpot(new V())).y - K.seatY;
     p.group.position.copy(car.doorSpot(side)); p.group.rotation.y = 0.7 - q * Math.PI / 2; p.update(dt, 0);
-    if (out) { car.setDriver(0xff0000); car.update(dt, 0); }
+    if (out) { car.setDriver(0xff0000); car.update(dt, 0); p.group.visible = false; }
     const total = out ? p.exitCar(car, { side }) : p.enterCar(car, { side, hide: false });
-    let hand = 9, slide = 0, last = null, doorHit = 0, roof = 0, jump = 0, was = null, held = 0, doorT = null, handAt = null;
-    const pivot = car.group.getObjectByProperty('name', 'x') ?? null;
-    for (let t = 0, open = 0; t < total + 0.25; t += dt) {
+    let slide = 0, last = null, doorHit = 0, roof = 0, jump = 0, was = null, held = 0, doorT = null;
+    for (let t = 0; t < total + 0.25; t += dt) {
       if (p.group.visible && t < total) p.update(dt, 0); else if (out) p.update(dt, 0);
       car.update(dt, 0); p.group.updateMatrixWorld(true); car.group.updateMatrixWorld(true);
       // the door's angle, read off the car
-      let a = 0; car.group.traverse((o) => { if (Math.abs(o.position.x - q * hx) < 1e-4 && Math.abs(o.position.z - hz) < 1e-4 && Math.abs(o.rotation.y) > 1e-4) a = Math.abs(o.rotation.y); });
+      let a = 0; car.group.traverse((o) => { if (Math.abs(o.position.x - q * hx) < 1e-4 && Math.abs(o.position.z - hz) < 1e-3 && Math.abs(o.rotation.y) > 1e-4) a = Math.abs(o.rotation.y); });
       if (a > 0 && doorT === null) doorT = t;
-      const R = hz - rear, edge = (k) => [q * (hx + Math.sin(a) * R * k), hz - Math.cos(a) * R * k];
+      const R = hz - K.rear, edge = (k) => [q * (hx + Math.sin(a) * R * k), hz - Math.cos(a) * R * k];
       const palm = toCar(p.sockets[q > 0 ? 'handL' : 'handR'].getWorldPosition(new V()));
-      if (!out && a > 0 && a < 0.35 && t < total * 0.6) { const [e0, z0] = edge(0.82), ex = e0 + q * Math.cos(a) * 0.065, ez = z0 + Math.sin(a) * 0.065; const d = Math.hypot(Math.max(0, Math.abs(palm.x - ex) - 0.03), Math.max(0, Math.abs(palm.z - ez) - 0.08)); held = Math.max(held, d); }
-      const sc = p.group.scale.x;
-      const b = pos(p);
+      if (!out && a > 0 && a < 0.35 && t < total * 0.6) {
+        const r = hz - K.z, ex = q * (hx + Math.sin(a) * r + Math.cos(a) * (K.x - hx)), ez = hz - Math.cos(a) * r + Math.sin(a) * (K.x - hx);
+        if (process.env.HAND) console.log(name, t.toFixed(3), 'angle', a.toFixed(2), 'hand off by', [palm.x - ex, palm.y - K.y - sag, palm.z - ez].map((v) => v.toFixed(3)).join(' '));
+        held = Math.max(held, Math.hypot(Math.max(0, Math.abs(palm.x - ex) - 0.03), Math.max(0, Math.abs(palm.z - ez) - 0.06), Math.max(0, Math.abs(palm.y - K.y - sag) - 0.05)));
+      }
+      const sc = p.group.scale.x, b = pos(p);
       // body against the door panel: hips, chest and head keep their radius from it
       if (a > 0.02) for (const [n, r0] of [['hips', 0.13], ['chest', 0.13]]) { const c = toCar(b[n].clone()); let d = 9; for (let k = 0; k <= 1; k += 0.1) { const [ex, ez] = edge(k); d = Math.min(d, Math.hypot(c.x - ex, c.z - ez)); } doorHit = Math.max(doorHit, r0 * sc - d); }
-      // the head under the roof once it is inside the cabin's outline
-      if (process.env.TRACE && jump > 8 && was) { const v = Math.max(...CORE.map((n) => b[n].distanceTo(was[n]) / dt)); if (v > 7) console.log('   ', t.toFixed(3), v.toFixed(1)); }
-      const h = toCar(b.head.clone().lerp(b.headTop, 0.5)), rz = s.cabin.roof; if (Math.abs(h.x) < 0.45 && h.z < rz[rz.length - 1][0] && h.z > rz[0][0]) roof = Math.max(roof, h.y + 0.227 * sc - s.top);
+      // the head under the roof once it is inside the cabin's outline (an open car has none)
+      const h = toCar(b.head.clone().lerp(b.headTop, 0.5)), rz = s.cabin?.roof ?? s.S.roof; if (!s.open && Math.abs(h.x) < 0.45 && h.z < rz[rz.length - 1][0] && h.z > rz[0][0]) roof = Math.max(roof, h.y + 0.227 * sc - s.top);
       const f = soles(p); if (last) f.forEach((e, k) => { for (let j = 0; j < 2; j++) if (e[j].y < 0.008 && last[k][j].y < 0.008) { slide += Math.hypot(e[j].x - last[k][j].x, e[j].z - last[k][j].z); break; } }); last = f;
       if (was) for (const n of CORE) jump = Math.max(jump, b[n].distanceTo(was[n]) / dt); was = b;
     }
-    const line = `${name}: ${total.toFixed(2)} s, door starts at ${doorT?.toFixed(2)}, hand from the handle ${cm(held)}, body into the door ${cm(Math.max(0, doorHit))}, head through the roof ${cm(Math.max(0, roof))}, feet glide ${cm(slide)}, trunk up to ${jump.toFixed(1)} m/s`;
-    console.log(line);
-    if (held > 0.06) fail(name + ': the hand is not on the handle while the door starts to move'); if (doorHit > 0.02) fail(name + ': body in the door'); if (roof > 0.02) fail(name + ': head through the roof'); if (slide > (who === 'player' ? 0.12 : 0.08)) fail(name + ': feet glide'); if (jump > (who === 'player' ? 11 : 8)) fail(name + ': trunk too fast');
+    if (process.env.LIST) console.log(`${name}: ${total.toFixed(2)} s, door starts at ${doorT?.toFixed(2)}, hand from the handle ${cm(held)}, body into the door ${cm(Math.max(0, doorHit))}, head through the roof ${cm(Math.max(0, roof))}, feet glide ${cm(slide)}, trunk up to ${jump.toFixed(1)} m/s`);
+    note('hand from the handle', held, name); note('body into the door', Math.max(0, doorHit), name); note('head through the roof', Math.max(0, roof), name); note('feet glide', slide, name); note('m/s of the trunk / 100', jump / 100, name);
+    if (doorT === null) fail(name + ': the door never opens');
+    if (held > 0.06) fail(`${name}: the hand is ${cm(held)} from the handle while the door starts to move`); if (doorHit > 0.02) fail(`${name}: body ${cm(doorHit)} in the door`); if (roof > 0.02) fail(`${name}: head ${cm(roof)} through the roof`); if (slide > (who === 'player' ? 0.12 : 0.08)) fail(`${name}: feet glide ${cm(slide)}`); if (jump > (who === 'player' ? 11 : 8)) fail(`${name}: trunk too fast, ${jump.toFixed(1)} m/s`);
   }
+  console.log(`car: ${n} times in or out of ${TYPES.length} vehicles, worst: ` + Object.entries(worst).map(([k, [v, w]]) => `${k} ${cm(v)} (${w})`).join(', '));
 }
 console.log(bad ? `${bad} failures` : 'all fine'); process.exit(bad ? 1 : 0);

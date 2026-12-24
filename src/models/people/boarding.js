@@ -10,11 +10,12 @@ import { CH } from './rig.js';
 import { SIT } from './acts.js';
 import { clamp, lerp, ramp } from './util.js';
 import { begin, posture } from './pose.js';
+import { doorOf } from './doors.js';
 
 export const FIT = 0.64;                                  // size of a person behind the wheel
 export const TIME = { player: 0.45, other: 0.8, playerOut: 0.5, otherOut: 0.8, truck: 1.3 };
-const DOOR_R = 0.44, SWING = 1.05, DOOR_T = 0.18;         // the hand follows the handle round the hinge
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+const DOOR_T = 0.18, CLEAR = 0.16;                        // the door takes this long (all models); how far the body keeps from its swinging edge
+const _e = { x: 0, z: 0 }, _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
 
 /**
@@ -32,10 +33,18 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   const D = (at.doorSpot ? at.doorSpot(side, _d.clone()).applyMatrix4(inv) : new THREE.Vector3(q * (wide + 0.48), 0, -0.14));
   const S = (at.seatSpot ? at.seatSpot(_s.clone()).applyMatrix4(inv) : new THREE.Vector3(q * 0.27, 0.44, -0.04)), floor = -cg.matrixWorld.elements[13];
   if (Math.sign(S.x) !== q && Math.abs(S.x) > 0.05) S.x = -S.x;                       // the other seat
-  const hull = wide + 0.07, high = S.y - floor > 0.75;
-  const H = { x: q * (hull + 0.015), y: S.y + (high ? 0.1 : 0.135), z: S.z - 0.03 }, hinge = { x: q * (hull - 0.05), z: H.z + DOOR_R };
-  const A = { x: q * (hull + 0.33), z: Math.min(H.z, D.z) - 0.24 }, B = { x: q * Math.min(Math.abs(D.x), hull + 0.29), z: D.z + 0.02 };
-  const seatRoot = { x: S.x, y: S.y - 0.44 * FIT, z: S.z - SIT.feet * FIT }, foot = S.y - 0.17, wheel = { x: S.x, y: S.y + 0.27, z: S.z + 0.2 };
+  const K = o.spots ? null : doorOf(car), high = S.y - floor > 0.75, hull = K ? K.x - 0.015 : wide + 0.07;
+  // the handle (it sinks with the body on a flat tyre), the hinge, and how far from the hinge the hand and the door's edge are
+  const H = K ? { x: q * K.x, y: K.y + S.y - K.seatY, z: K.z } : { x: q * (hull + 0.015), y: S.y + (high ? 0.1 : 0.135), z: S.z - 0.03 };
+  const hinge = K ? { x: q * K.hx, z: K.hz } : { x: q * (hull - 0.05), z: H.z + 0.44 }, SWING = K ? K.open : 1.05, handR = hinge.z - H.z, handX = Math.abs(H.x - hinge.x), edgeR = K ? K.hz - K.rear : handR + 0.09;
+  // A: beside the handle, out of the reach of the door's edge, clear of the rear wheel; B: in the opening
+  const ax = Math.max(hull + 0.33, 0.95), clear = edgeR + CLEAR, dx = ax - Math.abs(hinge.x);
+  const A = { x: q * ax, z: Math.min(H.z, D.z, hinge.z - Math.sqrt(Math.max(0, clear * clear - dx * dx)) + 0.24) - 0.24 }, bx = Math.min(Math.abs(D.x), hull + 0.26);
+  const B = { x: q * bx, z: Math.min(D.z + 0.02, A.z + 0.33, hinge.z - (0.2 + (bx - Math.abs(hinge.x)) * Math.cos(SWING)) / Math.sin(SWING)) };       // 20 cm behind the open door
+  /** The handle's place (or `far` metres nearer to the edge) when the door is open by angle a. */
+  const onDoor = (a, far = 0) => { const R1 = handR + far, c = Math.cos(a), sn = Math.sin(a); _e.x = hinge.x + q * (sn * R1 + c * handX); _e.z = hinge.z - c * R1 + sn * handX; return _e; };
+  const swung = (k) => { k = clamp(k, 0, 1); return SWING * k * k * (3 - 2 * k); };
+  const seatRoot = { x: S.x, y: S.y - 0.44 * FIT, z: S.z - SIT.feet * FIT }, foot = Math.max(S.y - 0.17, floor + 0.08), wheel = { x: S.x, y: S.y + 0.27, z: S.z + 0.2 };
   const step = { x: q * (hull + 0.05), y: floor + (S.y - floor) * 0.42, z: D.z + 0.04, yaw: 0 };
   const yawA = Math.atan2(-q, 0.42), yawOut = Number.isFinite(o.yaw) ? Math.atan2(Math.sin(o.yaw - cYaw), Math.cos(o.yaw - cYaw)) : q * 1.35;
   const dur = (o.time ?? (out ? (isPlayer ? TIME.playerOut : TIME.otherOut) : isPlayer ? TIME.player : TIME.other)) * (high && !o.time ? TIME.truck : 1);
@@ -67,7 +76,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   const face = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function rootAt(w) {
     if (!out) {
-      const ab = ramp(w, isPlayer ? 0.3 : 0.24, isPlayer ? 0.66 : 0.6), a0 = near ? 1 : ramp(w, 0, 0.2), ax = lerp(from.x, A.x, a0), az = lerp(from.z, A.z, a0), bc = ramp(w, 0.46, 0.98), up = ramp(w, high ? 0.42 : 0.54, 0.96);
+      const ab = ramp(w, isPlayer ? 0.26 : 0.24, isPlayer ? 0.68 : 0.6), a0 = near ? 1 : ramp(w, 0, isPlayer ? 0.23 : 0.2), ax = lerp(from.x, A.x, a0), az = lerp(from.z, A.z, a0), bc = ramp(w, 0.46, 0.98), up = ramp(w, high ? 0.42 : 0.54, 0.96);
       R.x = lerp(lerp(ax, B.x, ab), seatRoot.x, bc); R.z = lerp(lerp(az, B.z, ab), seatRoot.z, bc); R.y = lerp(floor, seatRoot.y, up);
       R.yaw = face(face(near ? yawA : face(from.yaw, yawA, a0), yB, ramp(w, 0.24, 0.66)), 0, ramp(w, 0.6, 0.95)); R.k = lerp(1, FIT, ramp(w, 0.46, 0.94));
     } else {
@@ -126,7 +135,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
       P[CH.headRx] = -0.05; P[CH.hipY] = -0.015;
       if (!out && u < 0.64) {                                               // beside the handle: bent as far as it asks
         const k = 1 - ramp(u, 0.3, 0.64), save = [P[CH.hipY], P[CH.hipRx], P[CH.spRx], P[CH.hipZ], P[CH.headRx]], pull = ramp(u, OPEN, OPEN + 0.2);
-        posture(Math.max(0.42, H.y - floor + 0.02));
+        posture(Math.max(0.46, H.y - floor + 0.02));
         const ch = [CH.hipY, CH.hipRx, CH.spRx, CH.hipZ, CH.headRx];
         for (let i = 0; i < 5; i++) P[ch[i]] = lerp(save[i], P[ch[i]], k);
         P[CH.hipZ] -= 0.07 * pull * k; P[CH.spRx] -= 0.16 * pull * k; P[CH.spRy] = -q * 0.25 * pull * k;
@@ -149,14 +158,13 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
       // hands: the one next to the hinge works the door, later both go to the wheel
       const near1 = q > 0 ? r.reachL : r.reachR, both = out ? 1 - ramp(u, 0.02, 0.14) : ramp(u, 0.7, 0.95);
       if (!out) {
-        const open = clamp((u - OPEN) * dur / DOOR_T, 0, 1) * SWING, w = ramp(u, 0, 0.12) * (1 - ramp(u, 0.36, 0.48)), a = Math.min(open, 0.62);
-        const l = local(hinge.x + q * Math.sin(a) * DOOR_R + q * 0.02 * Math.cos(a), H.y, hinge.z - Math.cos(a) * DOOR_R);
+        const w = ramp(u, 0, 0.12) * (1 - ramp(u, 0.36, 0.48)), e = onDoor(Math.min(swung((u - OPEN) * dur / DOOR_T), 0.62)), l = local(e.x, H.y, e.z);
         near1.to(w, l.x, l.y, l.z, -q * 0.9, 0.35, 0, 0, -0.15, 1, q * 0.8, -0.7, -0.1);
         if (high) { const l2 = local(q * hull, S.y + 0.42, D.z + 0.26), w2 = pulse(u, 0.34, 0.46, 0.68, 0.8); near1.to(w2, l2.x, l2.y, l2.z, 0, 1, 0, 0, 0, 1, q, -0.3, -0.3); }
       } else {
         const l0 = local(q * (hull - 0.05), S.y + (high ? 0.42 : 0.2), D.z + 0.24), w0 = pulse(u, 0.1, 0.2, 0.36, 0.5); near1.to(w0, l0.x, l0.y, l0.z, 0, 1, 0, -q * 0.3, 0, 1, q, -0.4, -0.2);
         // a push at the door's edge while stepping back
-        const a = SWING * (1 - clamp((u - 0.74) * dur / DOOR_T, 0, 1)), l = local(hinge.x + q * (Math.sin(a) * (DOOR_R + 0.04) + 0.03), H.y + 0.03, hinge.z - Math.cos(a) * (DOOR_R + 0.04)), w = pulse(u, 0.6, 0.72, 0.82, 0.94);
+        const e = onDoor(swung(1 - (u - 0.74) * dur / DOOR_T), 0.04), l = local(e.x, H.y + 0.03, e.z), w = pulse(u, 0.6, 0.72, 0.82, 0.94);
         near1.to(w, l.x, l.y, l.z, 0, 1, 0, -q * 0.5, 0.2, 1, q, -0.6, 0);
       }
       if (both > 0) for (const s of [1, -1]) { const l = local(wheel.x + s * 0.085, wheel.y, wheel.z); (s > 0 ? r.reachL : r.reachR).to(both, l.x, l.y, l.z, -s * 0.8, 0.5, 0.2, 0, -0.3, 1, s, -0.7, -0.2); }

@@ -438,7 +438,8 @@ export function createCharacter(look = {}, opts = {}) {
   }
   /** Get into (out = false) or out of a car; from now on update() moves the group, see boarding.js. */
   function board(car, out, o) {
-    rig.bridge(0.16); shot = null;
+    if (!out || group.visible) rig.bridge(0.16);                            // out of hiding there is nothing to blend from
+    shot = null;
     ride = boarding(api, car, p, out, o || NO, l.role === 'player', P);
     return ride.total;
   }
