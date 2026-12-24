@@ -124,6 +124,8 @@ export function createLift() {
 /** Lowest point of the car's body above a lift pad, from the ground its wheels stand on. */
 export function sillOf(car) {
   const type = car.look?.type ?? car.look?.id, g = car.group;
+  const known = (car.dims ?? car.model?.dims)?.padY;          // new cars say it themselves, whatever state they are in
+  if (known > 0) return known;
   if (type && sills.has(type)) return sills.get(type);
   g.updateWorldMatrix(true, true);
   let y = Infinity;

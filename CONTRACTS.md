@@ -175,6 +175,8 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   `randomCarLook({ vip = false }) -> { type, color, vip }` (`type` in `CAR_TYPES`, weighted by `weight`).
   Service cars of the express job: `createCar({ service })`, one of `SERVICE_IDS` (`ambulance`, `chief`, `police`, `race`), sets type,
   colour and livery; `setBeacon(on)` flashes the light bar (exists on every new car, does nothing without one).
+  `dims.padY` = height of the sill where a lift pad meets it. `tarpShape(type)` (cars.js) -> `{ geometry, width, length, height }` of a
+  cloth over that car; the first call per type takes 0.1 to 0.2 s. `setRestore(0..3)` also sets the gloss: call `setGloss` after it.
   Open cars (roadster) raise their soft top by themselves for foam, water and masking and fold it away afterwards; nothing to call.
   Five distinct chunky body types (compact, sedan, pickup, van, sports) in a curated palette; all fit inside
   `CAR` (1.5 wide x 2.8 long), ~1.1-1.5 tall, windows, lights, bumpers, 4 separate wheels that spin in `update`
