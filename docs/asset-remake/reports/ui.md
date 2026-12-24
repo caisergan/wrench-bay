@@ -33,7 +33,7 @@ Session 2:
 | Title | PLAY by click, by Enter; arrow key and tap switch the view; CONTINUE for a returning player |
 | Sizes | title, HUD and board at 430x932, 375x667 and 1280x800; job bubbles in the game at 430x932 and 1280x800 |
 | Reused bubble | after mystery, express, VIP and ribbon it comes back plain |
-| Centring | board: nothing more than 0.6 px off. HUD: only what is raised on purpose (icons above a name plate, flame, star). Plan ticks looked at 2.6 times enlarged: centred |
+| Centring | board: nothing more than 0.6 px off. HUD: what is left is raised on purpose (icons above a name plate, flame, star), plus the cash toast (0.8 px high). Plan ticks looked at 2.6 times enlarged: centred |
 | Cost of 10 job bubbles, all changing every frame, on the Mac | best run 0.26 ms new, 0.24 ms old. Medians were 0.84 and 0.59 ms, but both jumped by more than that between runs |
 | Production build | passes; one warning about `hireManager` in `townstate.js`, older than the remake |
 
@@ -43,6 +43,7 @@ The console showed "Script error." twice in the browser view, without a source. 
 - Nothing on an iPhone: no frame time, no notch, no touch feel. The cost above leaves out painting.
 - Buying was done with scripted pointer events, not a finger. Claiming a mission was tested in session 1 only.
 - No game code calls the mystery and express looks yet; I saw them only in the samples.
+- The last two nudges ("FULL" on the shelves, the text in the pay dock, 0.7 and 0.8 px low before) were not measured again.
 - After the last centring fixes the Shop, Fame and Map panels were not measured again. In Fame a few texts are still 0.7 to 1.7 px low (old panel, comes with task 2).
 
 ## Decisions
