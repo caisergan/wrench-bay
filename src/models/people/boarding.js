@@ -18,7 +18,7 @@ const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3
 const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
 
 /**
- * car: { group, doorSpot, seatSpot, setDoor?, setDriver?, dims? }. opts: side 'L' | 'R'; time (seconds at the door);
+ * car: { group, doorSpot, seatSpot, setDoor?, setDriver?, dims? }; opts.spots = { doorSpot, seatSpot } instead of the car's own. opts: side 'L' | 'R'; time (seconds at the door);
  * onDone(); driver: colour for car.setDriver (false = leave it alone); hide = false: stay visible in the seat;
  * yaw: where to look after getting out (world, default away from the car).
  */
@@ -27,9 +27,12 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   const side = o.side === 'R' ? 'R' : 'L', q = side === 'L' ? 1 : -1, g = who.group, cg = car.group;
   cg.updateWorldMatrix(true, false);
   const inv = _m.copy(cg.matrixWorld).invert(), cYaw = Math.atan2(cg.matrixWorld.elements[8], cg.matrixWorld.elements[10]);
-  const D = car.doorSpot(side, _d.clone()).applyMatrix4(inv), S = car.seatSpot(_s.clone()).applyMatrix4(inv), floor = -cg.matrixWorld.elements[13];
+  // a vehicle that does not say where its door and seat are (the models from before the remake): the usual place, from its size
+  const at = o.spots || car, wide = (car.dims?.width ?? 1.28) / 2;
+  const D = (at.doorSpot ? at.doorSpot(side, _d.clone()).applyMatrix4(inv) : new THREE.Vector3(q * (wide + 0.48), 0, -0.14));
+  const S = (at.seatSpot ? at.seatSpot(_s.clone()).applyMatrix4(inv) : new THREE.Vector3(q * 0.27, 0.44, -0.04)), floor = -cg.matrixWorld.elements[13];
   if (Math.sign(S.x) !== q && Math.abs(S.x) > 0.05) S.x = -S.x;                       // the other seat
-  const hull = (car.dims?.width ?? 1.28) / 2 + 0.07, high = S.y - floor > 0.75;
+  const hull = wide + 0.07, high = S.y - floor > 0.75;
   const H = { x: q * (hull + 0.015), y: S.y + (high ? 0.1 : 0.135), z: S.z - 0.03 }, hinge = { x: q * (hull - 0.05), z: H.z + DOOR_R };
   const A = { x: q * (hull + 0.33), z: Math.min(H.z, D.z) - 0.24 }, B = { x: q * Math.min(Math.abs(D.x), hull + 0.29), z: D.z + 0.02 };
   const seatRoot = { x: S.x, y: S.y - 0.44 * FIT, z: S.z - SIT.feet * FIT }, foot = S.y - 0.17, wheel = { x: S.x, y: S.y + 0.27, z: S.z + 0.2 };

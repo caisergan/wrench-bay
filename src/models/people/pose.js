@@ -48,7 +48,7 @@ export const handsZ = (h) => at(POSTURE.z, h);
 export function posture(h, wide = 0.03) {
   const k = at(POSTURE.kneel, h), t = at(POSTURE.toes, h);
   low(CH.fRz, -(0.1 + 0.17 * k)); low(CH.fLz, 0.07 + 0.11 * k); low(CH.fRx, wide + 0.02 * k); low(CH.fLx, wide + 0.03 * k); low(CH.fRyaw, lerp(0.4, 0.1, k)); low(CH.fLyaw, 0.12);
-  low(CH.fRy, 0); low(CH.fLy, 0); low(CH.fRpitch, Math.max(1.12 * k, t)); low(CH.fLpitch, t); low(CH.kneeOut, 0.12 * k);
+  low(CH.fRy, 0.014 * k); low(CH.fLy, 0); low(CH.fRpitch, Math.max(1.12 * k, t)); low(CH.fLpitch, t); low(CH.kneeOut, 0.12 * k);
   low(CH.hipY, at(POSTURE.hipY, h)); low(CH.hipZ, at(POSTURE.hipZ, h)); low(CH.hipRx, at(POSTURE.hipRx, h)); low(CH.hipX, 0); low(CH.hipRy, 0); low(CH.hipRz, 0);
   mix(CH.spRx, at(POSTURE.spRx, h)); mix(CH.spRy, 0); mix(CH.spRz, 0); mix(CH.headRx, at(POSTURE.headRx, h)); mix(CH.headRy, 0); mix(CH.headRz, 0);
 }

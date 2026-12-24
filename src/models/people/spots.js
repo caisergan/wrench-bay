@@ -20,7 +20,7 @@ export function workSpot(car, job, o = {}) {
   else if (job === 'drain') want = lift + 0.12;
   else if (job === 'battery' || job === 'engine' || job === 'pour') want = lift + 0.64;
   else want = o.height ?? lift + 0.52;
-  const h = clamp(want, H_MIN, job === 'pour' ? 1.0 : job === 'battery' ? 1.02 : job === 'engine' ? 1.2 : 1.25), reach = handsZ(h);
+  const h = clamp(want, H_MIN, job === 'pour' ? 1.0 : job === 'battery' ? 1.02 : job === 'engine' ? 1.1 : 1.25), reach = handsZ(h);
   if (job === 'tyre') { z = o.wheel?.[0] === 'R' ? d.axR : d.ax; x = side * (TYRE_X + CROSS + reach + 0.01); }
   else if (job === 'drain') { z = d.ax - 0.42; x = side * (w / 2 + 0.05 + reach - 0.12); }
   else if (job === 'battery' || job === 'engine' || job === 'pour') { x = o.at ?? 0; z = d.length / 2 + reach - 0.24; dx = 0; dz = -1; }

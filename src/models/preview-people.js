@@ -103,7 +103,7 @@ if (acts.includes('sit')) for (const c of people) {        // the lounge sofa's 
 
 if (STRIP) {
   const all = looks.length, len = +(q.get('len') || 0), t0 = +(q.get('from') || 0), side = q.get('side') || 'L', at = q.get('dir') ? +q.get('dir') : undefined;
-  const { createCar } = await import('./cars.js');
+  const { createCar } = await import('./cars.js'), await0 = await import('./vehicles.js');
   looks.forEach((l, j) => {
     seeded(4, () => {
       const n = NS, i = j % n, STRIP = MOVES[Math.floor(j / n)];
@@ -112,11 +112,14 @@ if (STRIP) {
       scene.add(g); people.push(c); c.home = new THREE.Vector3(X, 0, Z);
       let dur = 3; const run = (s, f) => { for (let a = 0; a < s - 1e-6; a += 1 / 60) { c.update(1 / 60, +(q.get('walk') || 0) / 2.4, +(q.get('walk') || 0) || undefined); f?.(1 / 60); } };
       if (CARS) {
-        const car = createCar({ type: q.get('type') || 'sedan', color: 0x3b82c4 }), face = +(q.get('yaw') || (side === 'L' ? -90 : 90)) * Math.PI / 180;
+        const TRUCK = q.get('type') === 'truck', car = TRUCK ? (await0.createTowTruck(1)) : createCar({ type: q.get('type') || 'sedan', color: 0x3b82c4 }), face = +(q.get('yaw') || (side === 'L' ? -90 : 90)) * Math.PI / 180;
         car.group.position.set(X, +(q.get('y') || 0), Z); car.group.rotation.y = face; scene.add(car.group); car.update(0, 0);
-        const d = car.doorSpot(side), away = d.clone().sub(car.group.position).setY(0).normalize();
-        if (STRIP === 'enter') { g.position.copy(d).addScaledVector(away, +(q.get('far') || 0)); g.rotation.y = Math.atan2(-away.x, -away.z); run(0.5); dur = c.enterCar(car, { side, time: +q.get('time') || undefined, hide: false }); }
-        else { car.setDriver(0xf26b5b); run(0.2); dur = c.exitCar(car, { side, time: +q.get('time') || undefined }); }
+        // today's tow truck has no doors yet: door and seat by hand
+        const spots = TRUCK ? { doorSpot: (sd, o) => car.group.localToWorld(o.set((sd === 'R' ? -1 : 1) * 1.3, 0, 0.5)), seatSpot: (o) => car.group.localToWorld(o.set(0.36, 0.98, 0.5)) } : undefined;
+        if (TRUCK) car.dims = { ...car.dims, width: 1.56 };
+        const d = (spots || car).doorSpot(side, new THREE.Vector3()), away = d.clone().sub(car.group.position).setY(0).normalize();
+        if (STRIP === 'enter') { g.position.copy(d).addScaledVector(away, +(q.get('far') || 0)); g.rotation.y = Math.atan2(-away.x, -away.z); run(0.5); dur = c.enterCar(car, { side, spots, time: +q.get('time') || undefined, hide: false }); }
+        else { car.setDriver?.(0xf26b5b); run(0.2); dur = c.exitCar(car, { side, spots, time: +q.get('time') || undefined }); }
         run(t0 + (len || dur) * i / (n - 1), (dt) => car.update(dt, 0));
         return;
       }

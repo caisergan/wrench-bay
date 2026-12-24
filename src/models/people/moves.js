@@ -17,7 +17,7 @@ export const MOVES = {
   drain: loop(1.05, 'drain plug below the raised car', { height: [0.9, 1.02, 1.15] }),
   pour: loop(3.6, 'fresh oil; it runs from 0.9 to 2.4 s of the cycle', { height: [0.5, 0.72, 1.0] }),
   battery: loop(2.8, 'clamps on; they bite at 0.7 and 1.95 s', { height: [0.5, 0.64, 1.02] }),
-  engine: loop(6, 'wrench in the bay, wipes the forehead at 4.5 s', { height: [0.5, 0.66, 1.2] }),
+  engine: loop(6, 'wrench in the bay, wipes the forehead at 4.5 s', { height: [0.5, 0.66, 1.1] }),
   spray: loop(2.99, 'spray gun; the mist comes from sprayTip', { height: [0.35, 0.97, 1.25] }),
   sand: loop(4.2, 'sanding block, a feel with the hand at 3.3 s', { height: [0.35, 0.8, 1.25] }),
   touchUp: loop(3.4, 'small brush, dips at 2.7 s', { height: [0.35, 0.8, 1.25] }),

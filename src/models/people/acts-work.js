@@ -60,7 +60,7 @@ export const WORK = {
   },
   /** Leaning into the bay with a wrench; every few seconds up again and the back of the hand over the forehead. */
   engine(r, T, c) {
-    const h = Math.min(c.h ?? 0.66, 1.2), t = T % 6, wipe = pulse(t, 4.1, 4.55, 5.35, 5.8), v = (t / 0.82) % 1, k = ramp(v, 0.05, 0.5) * (1 - ramp(v, 0.58, 0.95)) * (1 - wipe);
+    const h = Math.min(c.h ?? 0.66, 1.1), t = T % 6, wipe = pulse(t, 4.1, 4.55, 5.35, 5.8), v = (t / 0.82) % 1, k = ramp(v, 0.05, 0.5) * (1 - ramp(v, 0.58, 0.95)) * (1 - wipe);
     const a = 0.1 + 1.1 * k, z = handsZ(h) + 0.03, x = -0.2 * Math.cos(a), dz = -0.2 * Math.sin(a), p = r.p, hy = lerp(h, 1.02, wipe);
     r.reachR.to(1, lerp(x, -0.2, wipe), lerp(h + 0.03, p.t(0.72), wipe), lerp(z + dz, 0.24, wipe), lerp(-x, 0.25, wipe), lerp(-0.08, 0.9, wipe), lerp(-dz, 0.4, wipe), 0.3, -1 + wipe, 0.6, -1, lerp(0.1, -0.7, wipe), -0.4);
     const s = Math.sin((t - 4.5) * 6.5) * 0.07 * wipe, kh = p.headH / 0.227;
