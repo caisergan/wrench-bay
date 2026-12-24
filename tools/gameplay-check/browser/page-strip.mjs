@@ -43,5 +43,5 @@ export async function strip(name, { every = 0.1, n = 12, cols = 6, at = null, k 
   await post(name, out);
   return JSON.stringify(g.project?.());
 }
-/** Load the bot too and stop the clock: await ps.start({ paint: 'blue', sell: false }) */
-export async function start(opts = {}) { const pp = W.pp = await import('/tools/gameplay-check/browser/page-project.mjs'); await pp.ready(opts); hold(); await run(1); return pp; }
+/** Load the bot too and stop the clock (waits for the frame that was already on its way: before it nothing would move): await ps.start({ paint: 'blue', sell: false }) */
+export async function start(opts = {}) { const pp = W.pp = await import('/tools/gameplay-check/browser/page-project.mjs'); await pp.ready(opts); hold(); while (!cb.length) await new Promise((ok) => setTimeout(ok, 30)); await run(1); return pp; }

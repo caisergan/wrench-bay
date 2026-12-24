@@ -91,8 +91,7 @@ registerPropertySystem('junkyard', (ctx) => {
     Y.stands[i] = null; Y.t = PROJECT.refresh;
     show = { s, c, model, tarp, star: !state.town.classics.includes(c.id), phase: 'come', t: 0 };
     man.busy = true;
-    if (atStand !== i) { atStand = i; man.path = wayTo(i); }
-    man.speed = 4.4;
+    if (!trip) { if (atStand !== i) { atStand = i; man.path = wayTo(i); } man.speed = 4.4; }
     ctx.project.take({ id: c.id, hex: offer.hex, model, x: s.x, z: s.z });
     ctx.project.closeUp({ x: s.x + PULL[i].side * 0.6, z: s.z + 0.9 }, 6);
     events.emit('project:bought', { id: c.id });
@@ -106,6 +105,7 @@ registerPropertySystem('junkyard', (ctx) => {
   function attend(dt) {
     const pl = ctx.player, can = !!ctx.project?.can;
     let i = -1; if (can && pl.onFoot) for (const s of stands) if (s.id && Math.hypot(pl.pos.x - s.x, pl.pos.z - (s.z + PROJECT.standPadOffsetZ)) < 2.3) i = s.i;
+    if (atStand === 9) { atStand = -1; man.idleYaw = null; man.path = [{ ...HOME }]; }
     if (i >= 0) { if (atStand !== i) { atStand = i; greeted = -1; man.path = wayTo(i); man.idleYaw = null; man.speed = 3.4; } gone = 0; }
     else if (atStand >= 0 && (gone += dt) > 2.5) { atStand = -1; man.idleYaw = null; man.speed = 2.4; man.path = [...wayOut(), { ...HOME }]; }
     if (atStand >= 0 && man.arrived) {
@@ -144,6 +144,33 @@ registerPropertySystem('junkyard', (ctx) => {
       tarp.drop(); man.ch.setCarrying(false); man.push = false; q.phase = 'look'; q.t = 0;
     } else if (q.t > 0.55) { show = null; atStand = -1; man.speed = 2.6; man.idleYaw = null; }
   }
+  // ---- a classic is sold at the kerb: he waits in the gate, gets in and drives it away, and walks back along the pavement
+  const K = PROJECT.kerb, GATE = { x: -36.4, z: -26.4 }, FAR = -60;
+  let met = 0, trip = null;
+  function fetch(model, done) {
+    const D = model.dims, x0 = K.x - D.length / 2 - 0.55, z1 = K.z + D.width / 2 + 0.5;
+    trip = { model, done, phase: 'walk', t: 0 }; man.busy = true; man.idleYaw = null; man.speed = 3.2;
+    man.path = [...wayOut(), { ...GATE }, { x: x0, z: -25.2 }, { x: x0 + 0.1, z: z1 }, { x: K.x - 0.1, z: z1 }];
+  }
+  function drive(dt) {
+    const q = trip; q.t += dt;
+    if (q.phase === 'walk') {
+      if (!man.arrived && q.t < 7) return;
+      q.phase = 'board'; q.t = 0; man.push = true; man.path = [];
+      if (man.ch.enterCar) man.ch.enterCar(q.model, { side: 'L', driver: 0x7c5a3b, onDone: () => { q.in = true; } }); else q.in = true;
+    } else if (q.phase === 'board') {
+      man.ch.update(dt, 0);
+      if (!q.in && q.t < 3) return;
+      q.phase = 'away'; q.t = 0; man.group.visible = false; q.done();
+    } else if (q.phase === 'away') {                       // the car is gone by then
+      let x = K.x - 13; while (x > FAR && ctx.near({ x, z: -25 }, 2)) x -= 3;
+      if (q.t < (show ? 3 : 6)) return;
+      man.pos.set(x, 0, -25.1); man.group.rotation.set(0, Math.PI / 2, 0); man.group.scale.setScalar(1); man.group.visible = true; man.yaw = man.targetYaw = Math.PI / 2;
+      man.push = man.busy = false; man.speed = show ? 4.4 : 2.4; trip = null; atStand = -1;
+      man.path = [{ x: GATE.x, z: -25.1 }, { x: -35.6, z: -27.4 }, { ...HOME }];
+      if (show) { man.busy = true; atStand = show.s.i; man.path = [{ x: GATE.x, z: -25.1 }, { ...GATE }, ...wayTo(show.s.i)]; show.t = -6; }
+    }
+  }
   const dusts = [];
   const setDust = (s, t, k) => dusts.push({ t, x: s.x + (k % 2 ? 0.7 : -0.7), z: s.z + (k < 2 ? 0.9 : -0.9) });
 
@@ -167,13 +194,16 @@ registerPropertySystem('junkyard', (ctx) => {
 
   for (const s of stands) if (Y.stands[s.i]) put(s, Y.stands[s.i]);
   refill(true);
-  const sys = { man, stands, refill, change, home: HOME, wayOut, get unveiling() { return !!show; } };
+  const sys = { man, stands, refill, change, fetch, meet: () => { met = 0.6; }, get unveiling() { return !!show; } };
   ctx.yard = sys;
   return {
     update(dt) {
-      if (show) unveil(dt);
+      met -= dt;
+      if (trip) drive(dt);
+      if (show) { if (!trip) unveil(dt); }
       else if (!man.busy) {
-        attend(dt);
+        if (met > 0) { if (atStand !== 9) { atStand = 9; man.idleYaw = null; man.speed = 3.2; man.path = [...wayOut(), { ...GATE }]; } else if (man.arrived) man.idleYaw = Math.PI * 0.35; }
+        else attend(dt);
         if (atStand < 0 && man.arrived && Math.hypot(man.pos.x - HOME.x, man.pos.z - HOME.z) > 0.3) man.path = [...wayOut(), { x: -35.6, z: -27.2 }, { ...HOME }];
       } else atStand = -1;
       for (const s of stands) if (s.heap?.moving && !(show?.s === s && show.phase !== 'look')) s.heap.pull(dt);

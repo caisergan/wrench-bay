@@ -208,13 +208,14 @@ export class ProjectSteps {
       this.sellTag ||= new Tag({ kind: 'info', text: '' }, 1.9);
       this.sellTag.setText(at ? (this.sellT > 0 ? 'Sold in a moment ...' : 'Stop here to sell') : `Sell here: $${fmt(saleValue(r))}`);
       this.sellTag.setVisible(true).place(KERB.x, 0, KERB.z);
+      ctx.yard?.meet?.();                                // the yard man comes to the gate
     } else this.sellTag?.setVisible(false);
     if (this.sellT >= 1.5) { this.sellT = 0; this.sellAtYard(r, v); }
   }
   sellAtYard(r, v) {
     const { sys, ctx } = this, value = saleValue(r), own = v === sys.v;
     this.sellTag?.setVisible(false);
-    // out you hop, the money is yours, and the car drives off by the west tunnel
+    // out you hop, the money is yours, the yard man gets in and drives it off by the west tunnel
     v.mode = 'auto'; v.speed = 0; v.driver = { buyer: true };
     ui.hint?.(null); ctx.cam?.reset?.();
     ctx.player.exitVehicle(_v.set(v.pos.x, 0, v.pos.z - 1.5).clone());
@@ -223,7 +224,8 @@ export class ProjectSteps {
     ui.floatText(_v.set(v.pos.x, 2.6, v.pos.z), '+$' + fmt(value), 'cash');
     const model = own ? sys.model : v.model;
     if (own) sys.end(); else this.show?.forget(r);
-    this.driveOff(model, 0.9);
+    const out = this.driveOff(model, 9);                  // 9 s: only if he never gets there
+    ctx.yard?.fetch?.(model, () => { out.wait = 0.3; sys.react('goodbye', out.ghost.pos); });
     events.emit('classic:sold', { id: r.id, value, showroom: false });
   }
   /** A sold car leaves town (its record is gone already: nothing of this is saved). */
@@ -233,7 +235,9 @@ export class ProjectSteps {
     const z = ghost.pos.z, pts = z < -26 ? [{ x: Math.min(36.4, Math.max(31.6, ghost.pos.x)), z: -27.4 }, { x: ghost.pos.x - 1.5, z: -23.6 }] : [];
     ghost.mover = { pos: ghost.pos, radius: model.dims.length / 2, hidden: false, owner: ghost };
     ctx.movers.push(ghost.mover);
-    this.out.push({ ghost, model, wait, step: cruiseStep(ctx, [...pts, { x: Math.max(-66, ghost.pos.x - 6), z: -22.8 }, { x: -68, z: -22.8 }], { speed: 7.5 }) });
+    const o = { ghost, model, wait, step: cruiseStep(ctx, [...pts, { x: Math.max(-66, ghost.pos.x - 6), z: -22.8 }, { x: -68, z: -22.8 }], { speed: 7.5 }) };
+    this.out.push(o);
+    return o;
   }
   updateOut(dt) {
     for (let i = this.out.length - 1; i >= 0; i--) {

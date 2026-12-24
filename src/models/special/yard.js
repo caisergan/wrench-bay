@@ -88,10 +88,13 @@ export function createSaleSign() {
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), post); p.position.set(s * 0.72, 0.35, -0.08); p.castShadow = true; group.add(p); }
   const paint = (f, bg, a, b) => {
     const { g, w, h } = f;
-    g.fillStyle = css(bg); g.fillRect(0, 0, w, h); g.lineWidth = 9; g.strokeStyle = css(TONE.cream); rr(g, 9, 9, w - 18, h - 18, 18); g.stroke();
-    g.fillStyle = css(TONE.cream); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${b ? 50 : 62}px ${FONT}`; g.fillText(a, w / 2, b ? 58 : h / 2 + 3);
-    if (b) { g.font = `700 64px ${FONT}`; g.fillStyle = css(TONE.mustard); g.fillText(b, w / 2, 122); }
+    g.fillStyle = css(bg); g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (b) {                                               // coral head, the price dark on cream: readable from the game's camera
+      g.fillStyle = css(TONE.cream); rr(g, 9, 62, w - 18, h - 71, 14); g.fill();
+      g.font = `700 44px ${FONT}`; g.fillText(a, w / 2, 35);
+      let size = 96; do { g.font = `700 ${size}px ${FONT}`; size -= 3; } while (g.measureText(b).width > w - 40 && size > 30);
+      g.fillStyle = css(TONE.navy); g.fillText(b, w / 2, 119);
+    } else { g.lineWidth = 9; g.strokeStyle = css(TONE.cream); rr(g, 9, 9, w - 18, h - 18, 18); g.stroke(); g.fillStyle = css(TONE.cream); g.font = `700 72px ${FONT}`; g.fillText(a, w / 2, h / 2 + 3); }
     f.tex.needsUpdate = true;
   };
   paint(mine, TONE.navy, 'MY CAR'); let price = null, want = 0, cur = 0;
