@@ -172,7 +172,6 @@ export function createPlayer(ctx) {
       if (!car?.pushStart || player.mode !== 'driving') return;
       player.car = null; player.mode = 'foot'; vel.set(0, 0, 0);
       follow(group);
-      events.emit('drive:end', { facility: car.fac.id });
     },
     /** From the seat of a vehicle into the same car as a facility's car (a booth or a lift takes it over). */
     vehicleToCar(car) { player.vehicle = null; player.car = car; player.mode = 'driving'; car.claim = 'player'; car.mode = 'driven'; },
@@ -223,8 +222,7 @@ export function createPlayer(ctx) {
     vel.set(0, 0, 0); setWorking(false);
     drv.dSpeed = 0; drv.vYaw = car.yaw;
     follow(car.group);
-    car.pushStart(ch);
-    events.emit('drive:start', { facility: car.fac.id });
+    car.pushStart(ch);                 // (no drive:start: that is the hint line for cars that drive)
     return true;
   }
 

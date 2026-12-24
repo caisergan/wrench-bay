@@ -47,7 +47,7 @@ registerPropertySystem('junkyard', (ctx) => {
   if (!(Y.t > 0)) Y.t = PROJECT.refresh;
   const man = new YardMan(ctx, HOME.x, HOME.z);
   const stands = PROJECT.stands.map((p, i) => ({ i, x: p.x, z: p.z, id: null, model: null, tarp: null, pad: null, board: createStandBoard(), box: null }));
-  for (const s of stands) { s.board.group.position.set(s.x - 1.72, 0, s.z + 2.0); ctx.root.add(s.board.group); }
+  for (const s of stands) { s.board.group.position.set(s.x - 1.9, 0, s.z + 2.0); ctx.root.add(s.board.group); }
 
   function put(s, offer) {
     clear(s);
@@ -95,7 +95,6 @@ registerPropertySystem('junkyard', (ctx) => {
     tween({ duration: TARP_TIME, ease: ease.linear, onUpdate: (e) => tarp.fly(e), onComplete: () => tarp.dispose() });
     for (let k = 0; k < 4; k++) setDust(s, 0.12 + k * 0.16, k);
     ctx.project.take({ id: c.id, hex: offer.hex, model, x: s.x, z: s.z });
-    ui.toast(`${c.name}! Now bring it home`);
     ui.sfx('unlock');
     events.emit('project:bought', { id: c.id });
   }
@@ -128,7 +127,7 @@ registerPropertySystem('junkyard', (ctx) => {
     update(dt) {
       if (!man.busy) { if (man.arrived && Math.hypot(man.pos.x - HOME.x, man.pos.z - HOME.z) > 0.3) man.path = [{ x: -35.6, z: -27.2 }, { ...HOME }]; }
       if (!man.push && ctx.near(man.pos, 4)) man.update(dt); else if (!man.push) man.step(dt);
-      for (let i = dusts.length - 1; i >= 0; i--) { const d = dusts[i]; if ((d.t -= dt) <= 0) { dusts.splice(i, 1); ctx.fx.dust?.(_v.set(d.x, 0.15, d.z)); } }
+      for (let i = dusts.length - 1; i >= 0; i--) { const d = dusts[i]; if ((d.t -= dt) <= 0) { dusts.splice(i, 1); ctx.fx.poof(_v.set(d.x, 0.2, d.z), 0xc9b48c); } }
       const can = !!ctx.project?.can;
       for (const s of stands) {
         if (s.sold > 0) { s.sold -= dt; if (s.sold <= 0) s.sold = ctx.near(s, 3) || ctx.project?.haulNear?.(s) ? 0.5 : 0; if (!(s.sold > 0)) s.board.set(null, false); continue; }

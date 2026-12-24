@@ -1,7 +1,7 @@
 // Props of the salvage yard and the project car: the tarp over a wreck, the star and the name board of a stand, the painted
 // place on the lot. Nothing here knows what a classic looks like: the tarp is draped over whatever model it gets.
 import * as THREE from 'three';
-import { TONE, css, darker, lighter } from '../world/color.js';
+import { TONE, css, darker, lighter, mix } from '../world/color.js';
 import { drawSign, INK } from './draw.js';
 
 const FONT = '"Fredoka", "Arial Rounded MT Bold", system-ui, sans-serif';
@@ -53,21 +53,20 @@ export function createTarp(model, color = TONE.teal) {
   }
   for (let pass = 0; pass < 2; pass++) { const N = H.slice(); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) N[j * (nx + 1) + i] = Math.max(H[j * (nx + 1) + i] * 0.96, (at(H, i, j) * 4 + at(H, i - 1, j) + at(H, i + 1, j) + at(H, i, j - 1) + at(H, i, j + 1)) / 8); H = N; }
   const geo = new THREE.PlaneGeometry(2 * hw, 2 * hl, nx, nz); geo.rotateX(-Math.PI / 2);
-  const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color(), lo = darker(color, 0.22), hi = lighter(color, 0.12);
+  const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color(), lo = darker(color, 0.34), hi = lighter(color, 0.3), top = Math.max(...H);
   for (let k = 0; k < P.count; k++) {
     const i = Math.round((P.getX(k) + hw) / (2 * hw) * nx), j = Math.round((P.getZ(k) + hl) / (2 * hl) * nz);
     const edge = i === 0 || i === nx || j === 0 || j === nz, fold = Math.sin(i * 2.1 + j * 1.7) * 0.5 + Math.sin(j * 2.9) * 0.5;
+    const h = at(H, i, j), k0 = Math.min(1, Math.max(0, h / Math.max(0.5, top)));        // lighter the higher: hood, cabin and boot read from above
     P.setY(k, edge ? 0.03 : Math.max(0.05, at(H, i, j) + 0.05 + fold * 0.012));
     if (!edge && at(H, i, j) < 0.6) { P.setX(k, P.getX(k) * (1 + fold * 0.03)); P.setZ(k, P.getZ(k) * (1 + fold * 0.02)); }
-    c.set(edge ? lo : fold > 0.35 ? hi : fold < -0.55 ? lo : color); c.toArray(col, k * 3);
+    c.set(edge ? lo : mix(lo, hi, k0 * k0 * 0.95 + (fold > 0.6 ? 0.12 : 0))); c.toArray(col, k * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true;
-  const rope = new THREE.Mesh(new THREE.BoxGeometry(2 * hw * 0.98, 0.03, 0.05), new THREE.MeshLambertMaterial({ color: 0xf4e6c8 }));
   const group = new THREE.Group(); group.add(mesh);
-  rope.position.set(0, 0, 0); rope.visible = false; group.add(rope);
-  const rest = P.array.slice(), top = Math.max(...H);
+  const rest = P.array.slice();
   return {
     group, top,
     /** 0 = lies over the car, 1 = gone. A wave runs through the cloth from tail to nose, it lifts, sails over the nose and drops. */
@@ -81,25 +80,25 @@ export function createTarp(model, color = TONE.teal) {
       const s = k > 0.82 ? Math.max(0.001, 1 - (k - 0.82) / 0.18) : 1;
       mesh.scale.set(1, s, 1); mesh.visible = k < 0.995;
     },
-    dispose() { group.removeFromParent(); geo.dispose(); mat.dispose(); rope.geometry.dispose(); rope.material.dispose(); },
+    dispose() { group.removeFromParent(); geo.dispose(); mat.dispose(); },
   };
 }
 
 /** Board at a stand: "?" and a gold star while the car is under its tarp, then its name. setName(text | null), setStar(bool). */
 export function createStandBoard() {
   const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: TONE.woodDark });
-  const { g, tex, w, h } = canvas(384, 128);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 0.06), [wood, wood, wood, wood, new THREE.MeshLambertMaterial({ map: tex }), wood]);
-  board.position.set(0, 0.62, 0); board.rotation.x = -0.45; board.castShadow = true; group.add(board);
+  const { g, tex, w, h } = canvas(400, 160);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.84, 0.06), [wood, wood, wood, wood, new THREE.MeshLambertMaterial({ map: tex }), wood]);
+  board.position.set(0, 0.66, 0); board.rotation.x = -0.45; board.castShadow = true; group.add(board);
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), wood); p.position.set(s * 0.6, 0.3, -0.1); p.castShadow = true; group.add(p); }
   let name, star;
   function draw() {
     g.fillStyle = css(TONE.navy); g.fillRect(0, 0, w, h);
     g.lineWidth = 7; g.strokeStyle = css(TONE.mustard); rr(g, 8, 8, w - 16, h - 16, 16); g.stroke();
-    const x0 = star ? 104 : 24;
-    if (star) drawSign(g, 'star', 62, h / 2 + 2, 74);
+    const x0 = star ? 138 : 24;
+    if (star) drawSign(g, 'star', 78, h / 2 + 4, 118);
     g.fillStyle = css(TONE.cream); g.textAlign = 'center'; g.textBaseline = 'middle';
-    let size = 58; do { g.font = `700 ${size}px ${FONT}`; size -= 3; } while (g.measureText(name || '?').width > w - x0 - 28 && size > 20);
+    let size = 78; do { g.font = `700 ${size}px ${FONT}`; size -= 3; } while (g.measureText(name || '?').width > w - x0 - 28 && size > 20);
     g.fillText(name || '?', (x0 + w - 24) / 2, h / 2 + 4);
     tex.needsUpdate = true;
   }

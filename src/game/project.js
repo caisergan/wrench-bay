@@ -182,9 +182,9 @@ function createProject(ctx) {
   // cough ... cough ... a bang and a puff, and it runs. [time, what]
   const BEATS = [
     [0.5, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.5; }],
-    [1.35, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.6; ctx.fx.dust?.(tail()); }],
-    [2.3, () => { ctx.sfxAt('classic-bang', car.pos, true); ctx.fx.poof(tail(0.35), 0x4a4f55); start.shake = 1; }],
-    [2.45, () => { model.setRestore(1); ctx.sfxAt('classic-runs', car.pos, true); ctx.sfxAt('engine', car.pos); ctx.fx.poof(_v.set(car.pos.x, 0.5, car.pos.z), 0xf6c453); everybody(true); ui.toast('It runs!'); ui.floatText(_v.set(car.pos.x, 2.4, car.pos.z), 'It runs!', 'good'); }],
+    [1.35, () => { ctx.sfxAt('classic-crank', car.pos); start.shake = 0.6; puffs.push({ t: 0.1, c: 0x9aa0a6, y: 0, s: 0.1 }); }],
+    [2.3, () => { ctx.sfxAt('classic-bang', car.pos, true); start.shake = 1; for (let i = 0; i < 4; i++) puffs.push({ t: i * 0.09, c: i < 2 ? 0x3a3f45 : 0x7d848a, y: 0.05 + i * 0.22, s: i * 0.3 }); }],
+    [2.45, () => { model.setRestore(1); ctx.sfxAt('classic-runs', car.pos, true); ctx.sfxAt('engine', car.pos); ctx.fx.poof(_v.set(car.pos.x, 0.5, car.pos.z), 0xf6c453); everybody(true); ui.floatText(_v.set(car.pos.x, 2.4, car.pos.z), 'It runs!', 'good'); }],
     [5.4, () => everybody(false)],
   ];
   /** Everybody near turns to look. */
@@ -195,8 +195,11 @@ function createProject(ctx) {
     for (const m of [...garage.staff.mechanics, garage.staff.valet]) if (near(m) && m.ch) { m.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(m); if (!m.path?.length && !m.stack?.count) m.applaud?.(2.2, car.pos); }
     for (const o of garage.owners.list) if (near(o) && o.ch) { o.ch.lookAt?.(car.pos.clone().setY(0.8)); look.push(o); o.emote?.('star', 2); }
   }
+  const puffs = [];                          // out of the exhaust: { t, c, y, s: how far behind }
   function updateStart(dt) {
     if (!start.down || !car) return;
+    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; if ((p.t -= dt) > 0) continue; puffs.splice(i, 1); const q = tail(p.y), g = model.group.rotation.y; q.x -= Math.sin(g) * p.s; q.z -= Math.cos(g) * p.s; ctx.fx.poof(q, p.c); }
+    if (start.t > 2.9 && Math.floor(start.t / 0.7) !== Math.floor((start.t - dt) / 0.7)) puffs.push({ t: 0, c: 0xb9bec2, y: -0.25, s: 0.15 });
     start.t += dt;
     while (start.i < BEATS.length && start.t >= BEATS[start.i][0]) BEATS[start.i++][1]();
     start.shake = Math.max(0, (start.shake || 0) - dt * 1.3);

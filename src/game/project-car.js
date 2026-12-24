@@ -48,6 +48,13 @@ export function projectCarClass(Base = Car) {
       this.jobsDirty = true;
       this.project.jobDone(this, j);
     }
+    /** The bubble holds four pictures and this one needs six: it shows what is still open. */
+    updateTag() {
+      if (!this.tag.visible || Base !== Car) { super.updateTag(); return; }
+      if (this.jobsDirty) this.open = null;
+      super.updateTag();
+      if (!this.open) { this.open = this.jobs.filter((j) => j.state !== 'done').slice(0, 4); this.tag.setJobs(this.open); }
+    }
     /** How much a mechanic should rather do something else: customers first, until this one has waited too long. */
     crewLast() { return this.untouched > PROJECT.crewAfter ? -70 : 100; }
 
