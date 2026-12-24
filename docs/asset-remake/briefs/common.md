@@ -28,6 +28,11 @@ Page: `/src/models/lab.html` (`ab=1` = old | new). Do not weaken a check; if one
 share this Mac), check only the ids you changed while you work and everything once at the end. A script you write should finish
 in about a minute, unless a reliable answer needs longer. Never skip a check to save time.
 
+**No sound (the user's rule)**: tabs you open must be silent. Search has no mute tool, so the game's own sound setting is switched off on
+`127.0.0.1` ports 5209-5214, 5216-5219 and 5225 (`localhost` too for the ones in use). Never switch it on. On any other port, or in a private
+tab, first open `/package.json` there and run `localStorage.setItem('wrench-bay-sound', 'off')`, then load the game. On other websites run
+`document.querySelectorAll('video,audio').forEach((m) => { m.muted = true; m.pause(); })`. Close tabs as soon as you are done with them.
+
 **Do not**: build or open the iOS app, start or create simulators, push, open PRs, touch other worktrees or branches, edit
 files outside your ownership list. The disk is nearly full (about 7 GB free): no big files, no video dumps in the repo.
 
