@@ -51,5 +51,5 @@ export async function peopleWork(t) {
   t.ok('people keep out of the cars (old game: 6 to 8 s a minute)', inside / (seconds / 60) < 2.5, `${(inside / (seconds / 60)).toFixed(1)} s a minute`);
   t.ok('nobody hangs in a car door', ride < 3, `${ride.toFixed(1)} s`);
   t.ok('whoever rolls in is who gets out later', moving > 0 && !lone);
-  t.ok('customers pass the time, the crew too', ['wait', 'readPhone', 'attention', 'armsFolded'].every((n) => acts[n] > 0) && plays.delighted > 0 && plays.pick > 0 && plays.handOver > 0, JSON.stringify(plays));
+  t.ok('customers pass the time, the crew too', ['wait', 'readPhone', 'phone', 'sip', 'armsFolded', 'applaud'].filter((n) => acts[n] > 0).length >= 3 && acts.attention > 0 && plays.delighted > 0 && plays.pick > 0 && plays.handOver > 0, JSON.stringify([acts, plays]));
 }

@@ -97,11 +97,12 @@ export function createPlayer(ctx) {
       resolveCircle(group.position, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
     },
 
-    /** Seconds beside a car's door before the player gets in. Whoever stops there or walks at the car means it: they start sooner, so with
+    /** Seconds beside a car's door before the player gets in. Whoever stops there or walks straight at the car means it: they start sooner, so with
      *  the time at the door they drive off PLAYER.enterCarDelay + 0.3 s after stepping up, as ever. Passing by takes the full time. */
     enterDelay(p) {
+      if (ctx.project?.pushing?.()) return PLAYER.enterCarDelay;      // on the way to the wreck behind the lane: not into somebody's car by accident
       const v = input.vector, dx = p.x - group.position.x, dz = p.z - group.position.z;
-      return v.mag < 0.1 || v.x * dx + v.z * dz > 0.6 * Math.hypot(v.x, v.z) * Math.hypot(dx, dz) ? PLAYER.enterCarDelay - (DOOR.player - 0.3) : PLAYER.enterCarDelay;
+      return v.mag < 0.1 || v.x * dx + v.z * dz > 0.87 * Math.hypot(v.x, v.z) * Math.hypot(dx, dz) ? PLAYER.enterCarDelay - (DOOR.player - 0.3) : PLAYER.enterCarDelay;
     },
 
     /** Get into a waiting customer car (cars.js decides when). */

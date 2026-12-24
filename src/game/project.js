@@ -82,6 +82,8 @@ function createProject(ctx) {
     /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one),
      *  or a booth while the player drives it over for its colour. */
     holdBay: (fac) => (fac === garage ? !!car && !car.lift && car.mode === 'parked' && !!car.beside : steps.holdBooth(fac)),
+/** A wreck stands on the lot and waits to be pushed. */
+    pushing: () => !!car && car.mode === 'parked' && !car.lift && !!car.pushStart,
     wantsBay: (bay) => steps.wantsBay(bay),
     /** The tow driver leaves the truck alone while your wreck waits for it, for the first minute. */
     wantsTruck: () => !!haul && haul.state === 'waiting' && wait < 60,
