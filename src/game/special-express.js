@@ -3,17 +3,17 @@
 import { SPECIALS, PLAYER, PROBLEMS, ECONOMY, LAYOUT } from '../config.js';
 import { state, unlockedPartTypes, upgradeValue, speedBoostActive } from '../core/state.js';
 import { ui } from '../ui/index.js';
-import { createBeacon } from '../models/special/fx.js';
 import { createTimeRing } from '../models/special/marks.js';
 import { serviceLook } from '../models/special/people.js';
 import { registerSpecial, rewardFor } from './specials.js';
 
 const X = SPECIALS.express;
+/** look.service (models/cars.js SERVICE_IDS): its body type, for the price, and the colour of its lights on the bubble. */
 export const SERVICES = {
-  ambulance: { type: 'van', color: 0xfff6e6, beacon: '#ff4a3c' },
-  chief: { type: 'pickup', color: 0xd23c30, beacon: '#ff4a3c' },
-  police: { type: 'sedan', color: 0x3f6fa8, beacon: '#3f8cff' },
-  race: { type: 'sports', color: 0xf6c453, beacon: '#f2a03a' },
+  ambulance: { type: 'van', beacon: '#ff4a3c' },
+  chief: { type: 'pickup', beacon: '#ff4a3c' },
+  police: { type: 'sedan', beacon: '#3f8cff' },
+  race: { type: 'sports', beacon: '#f2a03a' },
 };
 const IDS = Object.keys(SERVICES);
 
@@ -42,7 +42,7 @@ registerSpecial('express', {
     // never the same one twice in a row
     const last = state.specials.service, list = IDS.filter((s) => s !== last), id = SERVICES[service] ? service : list[Math.floor(Math.random() * list.length)];
     state.specials.service = id;
-    return { type: SERVICES[id].type, color: SERVICES[id].color, service: id };
+    return { type: SERVICES[id].type, service: id };
   },
   driver: (look) => serviceLook(look.service),
   types(ctx) {
@@ -54,10 +54,8 @@ registerSpecial('express', {
   },
   begin(car, ctx, sys) {
     const look = car.look, S = SERVICES[look.service], m = car.model;
-    // a service car brings its own light bar (setBeacon); until it does, a plain car wears ours, the race car flashes its hazards
-    const own = !m.setBeacon && look.service !== 'race' ? createBeacon(look.service, look.type) : null;
-    if (own) m.group.add(own.group);
-    const lights = (on) => { if (m.setBeacon) m.setBeacon(on); else if (own) own.set(on); else m.setHazard?.(on); };
+    // the light bar comes with the service car (models/cars/types/service.js); the race car has none and flashes its hazards
+    const lights = (on) => (look.service === 'race' ? m.setHazard(on) : m.setBeacon(on));
     lights(true);
     car.maxSpeed = 8;
     car.promise(rewardFor(X.mult));        // until the time is up
@@ -76,7 +74,6 @@ registerSpecial('express', {
         ctx.sfxAt('express-go', car.pos, true);
       },
       update(dt) {
-        own?.update(dt);
         if (['offerIn', 'exiting', 'toPickup'].includes(car.mode) && (car.mode === 'offerIn' || car.wonOut)) {
           siren -= dt; if (siren <= 0) { siren = 1.6; ctx.sfxAt('siren', car.pos); }
         }

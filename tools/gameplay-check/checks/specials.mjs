@@ -158,7 +158,7 @@ export async function specialJobs(t) {
     t.ok(`express, ${name}: tight but fair`, wonAll && avg(lim) > avg(took) * 1.6 && avg(lim) < avg(took) * 3.6, `the shortest way took ${avg(took).toFixed(1)} s (formula ${avg(est).toFixed(1)}), the ring runs ${avg(lim).toFixed(1)} s`);
   }
   // ---- honours
-  await load(G, 'garage'); G.log.toasts.length = 0;
+  await load(G, 'garage'); G.state.byHand = { count: 0, best: 0 }; G.log.toasts.length = 0;      // presets keep the count of the rounds before
   const fac = G.ctx.facilities.garage, finish = (o) => G.events.emit('car:repaired', { facility: 'garage', speedy: true, total: 1, car: { pos: { x: 0, y: 0, z: 0 }, ...o }, ...(o.speedy === false ? { speedy: false } : {}) });
   finish({}); t.ok('a car of the crew does not count', G.state.byHand.count === 0);
   finish({ handJobs: 1 }); finish({ won: true, special: 'express' }); t.ok('one by hand counts 1, a special job won 3', G.state.byHand.count === 1 + BY_HAND.special, G.state.byHand.count);

@@ -1,4 +1,4 @@
-// What a car with a mystery fault shows at its check spots, and the beacon of a service car. Everything here moves with
+// What a car with a mystery fault shows at its check spots. Everything here moves with
 // the car (added to its group: the nose is +z) and is made when first needed.
 //   const sy = createSymptoms(model); sy.show('tick' | ... | null, spot); sy.update(dt)      names and spots: SPECIALS.mystery
 //   sy.beat = fn(name)      called on every tick, knock, click ... so the game can play its sound in time
@@ -147,31 +147,4 @@ export function createSymptoms(model) {
     dispose() { hideAll(); root.removeFromParent(); for (const k in made) if (made[k] instanceof Puffs) made[k].mesh.dispose(); },
   };
   return api;
-}
-
-const ROOF = { van: [1.52, -0.05], pickup: [1.5, 0.12], sedan: [1.21, -0.25], sports: [1.03, -0.3], compact: [1.33, -0.4] };
-const BEACON = { ambulance: [0xff4a3c, 0x4aa8ff], chief: [0xff4a3c, 0xffb02e], police: [0x3f8cff, 0xff4a3c] };
-/**
- * A light bar for a car whose model brings none of its own (model.setBeacon). set(on), update(dt). Two domes, lit in turn,
- * with a soft glow round the one that is on, so it also reads from the high camera.
- */
-export function createBeacon(service, type) {
-  const [y, z] = ROOF[type] || ROOF.sedan, cols = BEACON[service] || BEACON.chief, group = new THREE.Group();
-  const bar = new THREE.Mesh(once('bar', () => new THREE.BoxGeometry(0.8, 0.07, 0.2)), once('barMat', () => new THREE.MeshLambertMaterial({ color: 0x26323c })));
-  bar.position.y = 0.035; bar.castShadow = true; group.add(bar);
-  const dome = once('dome', () => new THREE.CapsuleGeometry(0.085, 0.13, 3, 8).rotateZ(Math.PI / 2));
-  const lamps = cols.map((c, i) => {
-    const m = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ color: c })), s = i ? 1 : -1; m.position.set(s * 0.22, 0.12, 0); group.add(m);
-    const h = new THREE.Mesh(once('halo', () => new THREE.PlaneGeometry(1.5, 1.5)), flatMat(c, { map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); h.rotation.x = -Math.PI / 2; h.position.set(s * 0.3, 0.24, 0); h.renderOrder = 6; group.add(h);
-    return { m, h, c: new THREE.Color(c), dark: new THREE.Color(c).multiplyScalar(0.35) };
-  });
-  group.position.set(0, y, z);
-  let on = false, t = 0;
-  const show = (i, lit) => { const l = lamps[i]; l.m.material.color.copy(lit ? l.c : l.dark); l.h.visible = lit; };
-  show(0, false); show(1, false);
-  return {
-    group, color: '#' + cols[0].toString(16).padStart(6, '0'),
-    set(v) { on = !!v; if (!on) { show(0, false); show(1, false); } },
-    update(dt) { if (!on) return; t += dt; const u = (t * 2.2) % 1, blink = (u * 6) % 1 < 0.6; show(0, u < 0.5 && blink); show(1, u >= 0.5 && blink); },
-  };
 }
