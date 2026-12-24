@@ -11,7 +11,7 @@ import { sfx, isMuted, setMuted, unlockAudio } from './audio.js';
 import { toast } from './toast.js';
 import { flags, pauseGame, refreshInput } from './uistate.js';
 import { makeModal } from './modal.js';
-import { barHtml, setBar, makeKey } from './kit.js';
+import { barHtml, bindHold, burst, cancelHold, confettiHtml, holdHtml, makeKey, nudge, paintHold, setBar } from './kit.js';
 import { pic } from './pics/index.js';
 import { buildTownPanels } from './panels-town.js';
 import { buildBoard } from './board.js';
@@ -92,8 +92,9 @@ export function buildPanels(root, hud) {
     'till:changed', 'upgrades:changed', 'townunlock', 'manager:hired', 'wash:done', 'missions:changed'].forEach((e) => events.on(e, kickMissions));
   updateBadge();
 
-  // ================= SHOP =================
-  const shop = makeModal({ title: 'Shop', icon: ICON.bag });
+  // ================= SHOP: four packs on a rack, paid with gems =================
+  const shop = makeModal({ title: 'Shop', icon: ICON.bag, cls: 'shop', extra: `<span class="sh-gems">${ICON.gem}<b></b></span>` });
+  const shopGems = shop.el.querySelector('.sh-gems b');
   function giveBoost(kind) {
     const b = state.boosts, cfg = BOOSTS[kind], now = Date.now();
     const until = Math.max(now, b[kind + 'Until']) + cfg.duration * 1000;
@@ -111,94 +112,91 @@ export function buildPanels(root, hud) {
       { icon: ICON.bolt, name: 'Speed boost', sub: `Instant, ${BOOSTS.speed.duration}s`, cost: 10, give: () => giveBoost('speed'), msg: 'Speed boost active!' },
     ];
   };
-  function renderShop() {
-    const frag = document.createDocumentFragment();
-    frag.appendChild(html(`<div class="shop-gems">${ICON.gem}<b>${fmt(state.gems)}</b><span>gems</span></div>`));
-    for (const it of SHOP()) {
-      const can = state.gems >= it.cost;
-      const row = html(`
-        <div class="srow"><span class="m-ico">${it.icon}</span>
-          <div class="m-mid"><div class="m-text">${it.name}</div><div class="m-sub">${it.sub}</div></div>
-          <button class="btn buy pressable" data-ui ${can ? '' : 'disabled'}>${ICON.gem}<b>${it.cost}</b></button></div>`);
-      row.querySelector('.buy').addEventListener('click', () => {
-        if (state.gems < it.cost) { sfx('error'); return; }
-        addGems(-it.cost); it.give(); sfx('cash'); toast(it.msg); save();
-        renderShop();
-      });
-      frag.appendChild(row);
+  const paintShop = () => {
+    shopGems.textContent = fmt(state.gems);
+    for (const c of shop.body.querySelectorAll('.sh-pack')) {
+      paintHold(c.querySelector('.kit-hold'), +c.dataset.cost, state.gems, { sign: ICON.gem });
+      c.toggleAttribute('data-can', state.gems >= +c.dataset.cost);
     }
-    shop.body.replaceChildren(frag);
+  };
+  // Built when it opens, after that only painted: a pack that is replaced under the finger would break the hold.
+  function renderShop() {
+    shop.body.replaceChildren(...SHOP().map((it) => {
+      const c = html(`<div class="sh-pack kit-card" data-cost="${it.cost}"><span class="kit-blister">${it.icon}</span><b class="sh-name">${it.name}</b><span class="sh-sub">${it.sub}</span>${holdHtml()}</div>`);
+      bindHold(c.querySelector('.kit-hold'), (key) => {
+        if (state.gems < it.cost) { sfx('error'); nudge(key); return; }
+        addGems(-it.cost); it.give(); sfx('cash'); toast(it.msg); save();
+        burst(shop.fx, key, 18);
+        c.classList.remove('bought'); void c.offsetWidth; c.classList.add('bought');
+        key.style.setProperty('--h2', 0); delete key.dataset.sig;
+        paintShop();
+      });
+      return c;
+    }));
+    paintShop();
   }
+  shop.fx = html('<div class="kit-fx"></div>');
+  shop.el.querySelector('.kit-panel').append(shop.fx);
   shop.onOpen = renderShop;
-  events.on('gems:changed', () => { if (shop.isOpen) renderShop(); });
+  shop.onClose = cancelHold;
+  events.on('gems:changed', () => { if (shop.isOpen) paintShop(); });
 
   // ================= UPGRADE BOARD (Wrench Bay's teal pad, the Spray Bay office: game/board.js) =================
   const board = buildBoard(root);
 
   // ================= PAUSE =================
-  const pause = makeModal({ title: 'Paused', icon: ICON.pause, cls: 'pause' });
+  const pause = makeModal({ title: 'Paused', icon: ICON.pause, cls: 'pause', tone: 'shell' });
   pause.keep = true;
   let confirming = false;
   let viewPick = null;
+  const big = (inner, tone, onClick, size = 'l') => { const k = makeKey(inner, { tone, size }); k.addEventListener('click', onClick); return k; };
+  /** A setting: a key with a switch on it. */
+  const toggle = (icon, name, on, onClick) => {
+    const k = makeKey(`${icon}<b>${name}</b><i class="sw${on ? ' on' : ''}"></i>`, { tone: 'paper', cls: 'pz-set', attr: `role="switch" aria-checked="${on}" aria-label="${name}: ${on ? 'On' : 'Off'}"` });
+    k.addEventListener('click', onClick);
+    return k;
+  };
   function renderPause() {
-    const frag = document.createDocumentFragment();
     viewPick?.dispose(); viewPick = null;
-    if (!confirming) {
-      const resume = html(`<button class="btn big teal pressable" data-ui>${ICON.play}<span>Resume</span></button>`);
-      resume.addEventListener('click', () => pause.close());
-      const snd = html(`<button class="btn big cream pressable" data-ui>${isMuted() ? ICON.mute : ICON.sound}<span>Sound: ${isMuted() ? 'Off' : 'On'}</span></button>`);
-      snd.addEventListener('click', () => { setMuted(!isMuted()); unlockAudio(); sfx('click'); renderPause(); });
-      const reset = html(`<button class="btn big coral pressable" data-ui>${ICON.x}<span>Reset progress</span></button>`);
-      reset.addEventListener('click', () => { confirming = true; renderPause(); });
-      if (canVibrate) {
-        // Sound | Vibration side by side (vibration only exists in the iOS app)
-        const on = vibrationOn();
-        const vib = html(`<button class="btn big cream pressable" data-ui>${on ? ICON.vibrate : ICON.vibrateOff}<span>Vibration: ${on ? 'On' : 'Off'}</span></button>`);
-        vib.addEventListener('click', () => { setVibration(!vibrationOn()); sfx('click'); renderPause(); });
-        const pair = html('<div class="pause-pair" data-ui></div>');
-        pair.append(snd, vib);
-        frag.append(resume, pair);
-      } else frag.append(resume, snd);
-      // Mobile / Browser view (browser only; the iOS app is always the phone view)
-      if (canChooseView) { viewPick = buildViewPick({ compact: true }); frag.append(viewPick.el); }
-      frag.append(reset);
-    } else {
-      const q = html('<p class="confirm-q">Erase all progress and start over?</p>');
-      const yes = html('<button class="btn big coral pressable" data-ui><span>Yes, reset</span></button>');
-      yes.addEventListener('click', () => { resetSave(); save(); location.reload(); });
-      const no = html('<button class="btn big cream pressable" data-ui><span>Keep playing</span></button>');
-      no.addEventListener('click', () => { confirming = false; renderPause(); });
-      frag.append(q, yes, no);
+    if (confirming) {
+      pause.body.replaceChildren(html('<p class="confirm-q">Erase all progress and start over?</p>'),
+        big('Yes, reset', 'hot', () => { resetSave(); save(); location.reload(); }),
+        big('Keep playing', 'go', () => { confirming = false; renderPause(); }));
+      return;
     }
-    pause.body.replaceChildren(frag);
+    const out = [big(`${ICON.play}Resume`, 'go', () => pause.close())];
+    out.push(toggle(isMuted() ? ICON.mute : ICON.sound, 'Sound', !isMuted(), () => { setMuted(!isMuted()); unlockAudio(); sfx('click'); renderPause(); }));
+    if (canVibrate) {                       // vibration only exists in the iOS app
+      const on = vibrationOn();
+      out.push(toggle(on ? ICON.vibrate : ICON.vibrateOff, 'Vibration', on, () => { setVibration(!vibrationOn()); sfx('click'); renderPause(); }));
+    }
+    // Mobile / Browser view (browser only; the iOS app is always the phone view)
+    if (canChooseView) { viewPick = buildViewPick({ compact: true }); out.push(viewPick.el); }
+    out.push(big('Reset progress', 'paper', () => { confirming = true; renderPause(); }, ''));
+    out.at(-1).classList.add('pz-reset');
+    pause.body.replaceChildren(...out);
   }
   pause.onOpen = () => { confirming = false; renderPause(); pauseGame(true); };
   pause.onClose = () => pauseGame(false);
 
   // ================= GARAGE COMPLETE =================
-  const done = makeModal({ title: 'Garage complete!', icon: ICON.star, cls: 'complete', sticky: true });
+  const done = makeModal({ title: 'Garage complete!', icon: ICON.trophy, cls: 'complete', tone: 'gold', sticky: true });
   done.keep = true;
-  done.el.querySelector('.x-btn').remove();
   let onNextCb = null;
   function showComplete(onNext) {
     onNextCb = onNext;
     const p = progress();
     const nextName = SHOP_NAMES[(p.level + 1) % SHOP_NAMES.length];
     const ratio = ECONOMY.shopMultiplier;
-    const confetti = Array.from({ length: 26 }, (_, i) => {
-      const c = ['#f26b5b', '#f6c453', '#2a9d8f', '#fff6e6'][i % 4];
-      return `<s style="left:${Math.random() * 100}%;background:${c};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2 + Math.random() * 1.5).toFixed(2)}s"></s>`;
-    }).join('');
     const body = html(`
-      <div class="celebrate"><div class="confetti">${confetti}</div>
-        <div class="big-star">${ICON.star}</div>
+      <div class="celebrate">${confettiHtml()}
+        <div class="big-star">${ICON.starGold}</div>
         <p class="c-name">${p.name}</p>
         <p class="c-sub">Everything is unlocked. Next up:</p>
         <p class="c-next">${nextName}</p>
         <p class="c-mult">Prices and income x${ratio}</p>
       </div>`);
-    const go = html('<button class="btn big teal pressable pulse" data-ui><span>Open next garage</span></button>');
-    go.addEventListener('click', () => {
+    const go = big('Open next garage', 'go', () => {
       done.close();
       const cb = onNextCb; onNextCb = null;
       sfx('unlock');
@@ -211,9 +209,8 @@ export function buildPanels(root, hud) {
   done.onOpen = () => { flags.complete = true; refreshInput(); };
   done.onClose = () => { flags.complete = false; refreshInput(); };
   // ================= WELCOME BACK (offline earnings) =================
-  const welcome = makeModal({ title: 'Welcome back!', icon: ICON.wrench, cls: 'welcome', sticky: true });
+  const welcome = makeModal({ title: 'Welcome back!', icon: pic('valet') || ICON.wrench, cls: 'welcome', sticky: true });
   welcome.keep = true;
-  welcome.el.querySelector('.x-btn').remove();
   const DOUBLE_GEMS = 10;
   const away = (sec) => {
     const h = Math.floor(sec / 3600), m = Math.max(1, Math.round((sec % 3600) / 60));
@@ -230,16 +227,19 @@ export function buildPanels(root, hud) {
         <div class="wb-amt">${ICON.cash}<b>$${fmt(info.amount)}</b></div>
         <p class="wb-away">Away for ${away(info.seconds)}</p>
       </div>`);
-    const take = html(`<button class="btn big teal pressable pulse" data-ui>${ICON.cash}<span>Collect</span></button>`);
-    const dbl = html(`<button class="btn big coral pressable" data-ui><span>Double for</span>${ICON.gem}<b>${DOUBLE_GEMS}</b></button>`);
-    dbl.disabled = state.gems < DOUBLE_GEMS;
     const pay = (mult) => {
       const amt = preview ? (addCash(Math.round(info.amount * mult)), Math.round(info.amount * mult)) : claimOffline(mult);
       welcome.close();
       sfx('cash'); toast(`+$${fmt(amt)}`);
     };
-    take.addEventListener('click', () => pay(1));
-    dbl.addEventListener('click', () => {
+    const take = big(`${ICON.cash}Collect`, 'go', () => pay(1));
+    const dbl = html(holdHtml('wb-dbl'));
+    const paintDbl = () => {
+      paintHold(dbl, DOUBLE_GEMS, state.gems, { sign: ICON.gem });
+      dbl.querySelector('.p').innerHTML = `Double for ${ICON.gem}${DOUBLE_GEMS}`;
+    };
+    paintDbl();
+    bindHold(dbl, () => {
       if (state.gems < DOUBLE_GEMS) { sfx('error'); return; }
       addGems(-DOUBLE_GEMS); pay(2);
     });

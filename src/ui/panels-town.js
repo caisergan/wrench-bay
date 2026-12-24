@@ -12,7 +12,7 @@ import { toast } from './toast.js';
 import { makeModal } from './modal.js';
 import { T } from './townstate.js';
 import { flags, refreshInput } from './uistate.js';
-import { barHtml, keyHtml } from './kit.js';
+import { barHtml, bindHold, burst, cancelHold, confettiHtml, holdHtml, keyHtml, makeKey, nudge, paintHold, popWord } from './kit.js';
 import { pic } from './pics/index.js';
 
 const { state } = S;
@@ -66,23 +66,24 @@ function lockReason(n) {
 }
 const PLACE_IDS = () => ['garage', ...Object.keys(C.PROPERTIES), ...Object.keys(C.SERVICES)];
 
-// ------------------------------------------------------------------ bottom sheets (Pro Gear, Academy)
-function makeSheet(title, icon, cls = '') {
+// ------------------------------------------------------------------ bottom sheets (Pro Gear, Academy): the Upgrades board's
+// material (board.css). build() makes the rows; paint() only moves numbers and colours, so a hold survives a cash tick.
+function makeSheet(title, icon, cls, tone) {
   const el = html(`
-    <div class="sheet ${cls}" data-ui>
-      <div class="sheet-grab"></div>
-      <div class="sheet-head"><span class="ph-icon">${icon}</span><h2>${title}</h2>
-        <button class="x-btn pressable" data-ui aria-label="Close">${ICON.x}</button></div>
-      <div class="sheet-body"></div>
+    <div class="sheet ${cls}" data-ui data-tone="${tone}">
+      <div class="bd-head"><i class="bd-grab"></i><span class="bd-ph">${icon}</span><div class="bd-ttl"><h2>${title}</h2></div>
+        ${keyHtml(ICON.x, { tone: 'hot', size: 'i', cls: 'x', attr: 'aria-label="Close" style="--ico:#fffaf0"' })}</div>
+      <div class="sheet-body"></div><div class="kit-fx"></div>
     </div>`);
   document.getElementById('ui').appendChild(el);
   const ctl = {
-    el, body: el.querySelector('.sheet-body'), render: () => {},
+    el, body: el.querySelector('.sheet-body'), fx: el.querySelector('.kit-fx'), build: () => {}, paint: () => {},
+    render() { ctl.build(); ctl.paint(); },
     open() { ctl.render(); el.classList.add('open'); },
-    close() { el.classList.remove('open'); },
+    close() { cancelHold(); el.classList.remove('open'); },
     get isOpen() { return el.classList.contains('open'); },
   };
-  el.querySelector('.x-btn').addEventListener('click', () => ctl.close());
+  el.querySelector('.kit-key.x').addEventListener('click', () => ctl.close());
   return ctl;
 }
 
@@ -284,7 +285,7 @@ export function buildTownPanels(hud) {
   ['rescue:hooked', 'rescue:delivered', 'shop:changed'].forEach((e) => events.on(e, () => { callSpot = null; kickMap(); }));
 
   // ================= PRO GEAR sheet =================
-  const pro = makeSheet('Pro Gear', ICON.depot, 'pro');
+  const pro = makeSheet('Pro Gear', ICON.depot, 'pro', 'go');
   const PRO_ICON = { stock: ICON.crate, crew: ICON.wrench, tips: ICON.coins, truck: ICON.tow, renown: ICON.star };
   const PRO_SUB = {
     stock: 'more parts on each shelf and paint tank', crew: 'your crew works and walks faster', tips: 'on every payout',
@@ -294,83 +295,111 @@ export function buildTownPanels(hud) {
     const u = C.PRO_UPGRADES[key];
     return key === 'stock' ? `+${l * u.per} per shelf` : `+${Math.round(l * u.per * 100)}%`;
   };
-  pro.render = () => {
-    const frag = document.createDocumentFragment();
-    for (const key of Object.keys(C.PRO_UPGRADES)) {
-      const u = C.PRO_UPGRADES[key], l = T.proLevel(key), maxed = l >= u.max, cost = T.proCost(key);
+  function buyPro(k) {
+    const key = k.closest('.bst').dataset.k;
+    if (!T.buyPro(key)) { sfx('error'); nudge(k); return; }
+    sfx('upgrade');
+    burst(pro.fx, k, 14);
+    pro.render();
+    const row = pro.body.querySelector(`.bst[data-k="${key}"]`), l = T.proLevel(key);
+    row.classList.add('flash');
+    row.querySelectorAll('.kit-pips i')[l - 1]?.classList.add('pop');
+    popWord(pro.fx, row.querySelector('.kit-hold'), `Lv ${l}!`);
+  }
+  pro.build = () => {
+    pro.body.replaceChildren(...Object.keys(C.PRO_UPGRADES).map((key) => {
+      const u = C.PRO_UPGRADES[key], l = T.proLevel(key), maxed = l >= u.max;
       const row = html(`
-        <div class="urow"><span class="m-ico">${PRO_ICON[key] || ICON.star}</span>
-          <div class="m-mid"><div class="m-text">${u.label}</div>
-            <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>
-            <div class="m-sub"><span class="u-fx">${maxed ? proEffect(key, l) + ' (max)' : `${proEffect(key, l)} → ${proEffect(key, l + 1)}`}</span> <em>${PRO_SUB[key] || ''}</em></div></div>
-          <button class="btn buy pressable" data-ui ${maxed || state.cash < cost ? 'disabled' : ''}>${maxed ? '<b>MAX</b>' : `<span class="b-lbl">BUY</span><b>${fmt(cost)}</b>`}</button></div>`);
-      row.querySelector('.buy').addEventListener('click', () => {
-        if (T.buyPro(key)) { sfx('upgrade'); pro.render(); const r = pro.body.children[Object.keys(C.PRO_UPGRADES).indexOf(key)]; r && r.classList.add('flash'); } else sfx('error');
-      });
-      frag.appendChild(row);
-    }
-    pro.body.replaceChildren(frag);
+        <div class="bst kit-card${maxed ? ' maxed' : ''}" data-k="${key}"><span class="bst-ic kit-blister">${PRO_ICON[key] || ICON.star}</span>
+          <div class="bst-mid"><div class="bst-name">${u.label}</div>
+            <div class="kit-pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>
+            <div class="bst-fx">${maxed ? `<b>${proEffect(key, l)}</b> (max)` : `<s>${proEffect(key, l)}</s> → <b>${proEffect(key, l + 1)}</b>`}</div>
+            <div class="bst-sub">${PRO_SUB[key] || ''}</div></div>${holdHtml('bkey')}</div>`);
+      bindHold(row.querySelector('.kit-hold'), buyPro);
+      return row;
+    }));
   };
-  ['cash:changed', 'upgrades:changed', 'shop:changed'].forEach((e) => events.on(e, () => { if (pro.isOpen) pro.render(); }));
+  pro.paint = () => {
+    for (const row of pro.body.children) {
+      const key = row.dataset.k, maxed = T.proLevel(key) >= C.PRO_UPGRADES[key].max, cost = T.proCost(key);
+      paintHold(row.querySelector('.kit-hold'), cost, state.cash, { maxed });
+      row.toggleAttribute('data-can', !maxed && state.cash >= cost);
+    }
+  };
+  events.on('cash:changed', () => { if (pro.isOpen) pro.paint(); });
+  ['upgrades:changed', 'shop:changed'].forEach((e) => events.on(e, () => { if (pro.isOpen) pro.render(); }));
   events.on('townpad:enter', (e) => { if (e && e.kind === 'pro') pro.open(); });
   events.on('townpad:exit', (e) => { if (e && e.kind === 'pro') pro.close(); });
 
   // ================= ACADEMY sheet (floor managers) =================
-  const academy = makeSheet('Wrench Academy', ICON.academy, 'academy');
+  const academy = makeSheet('Wrench Academy', ICON.academy, 'academy', 'shell');
   const MGR = {
     garage: { name: 'Garage manager', sub: 'Carries the cash from every lift to one safe by the back wall' },
     paint: { name: 'Spray Bay manager', sub: 'Carries the cash from both booths to one safe. Full income while you are away (half without)' },
     vip: { name: 'Club manager', sub: 'Runs the Platinum Club, safe by the door' },
   };
-  academy.render = () => {
-    const frag = document.createDocumentFragment();
-    frag.appendChild(html('<p class="hint ac-note">A manager walks the floor and brings the cash to one safe. You collect it there, all at once.</p>'));
-    const hired = T.managers(), lvl = T.fameLevel();
+  const mgrPrice = (id) => Math.round(C.MANAGERS[id].price * (S.shopMult ? S.shopMult() : 1));
+  let stamping = 0;                         // while the "Hired!" stamp is up the rows stay as they are
+  function hire(k) {
+    const row = k.closest('.ac-row'), id = row.dataset.id;
+    if (!T.hireManager(id)) { sfx('error'); nudge(k); return; }
+    sfx('unlock');
+    toast(C.MANAGERS[id].label || 'Manager hired!');
+    burst(academy.fx, k, 22);
+    k.dataset.s = 'done'; k.firstElementChild.innerHTML = ICON.check;
+    row.removeAttribute('data-can');
+    row.classList.add('stamp');
+    clearTimeout(stamping);
+    stamping = setTimeout(() => { stamping = 0; if (academy.isOpen) academy.render(); }, 1500);
+  }
+  academy.build = () => {
+    if (stamping) return;
+    const rows = [], hired = T.managers(), lvl = T.fameLevel();
     for (const id of Object.keys(C.MANAGERS)) {
       const m = C.MANAGERS[id], d = MGR[id] || { name: id, sub: '' }, place = C.PROPERTIES[m.property];
       if (place?.soon && !hired.includes(id)) continue;          // their place opens soon: nobody to hire yet
-      const price = Math.round(m.price * (S.shopMult ? S.shopMult() : 1));
-      const isHired = hired.includes(id);
-      const missing = place && !T.owns(m.property);
-      const lowFame = lvl < m.fame;
-      const why = isHired ? '' : missing ? `Build ${place.name} first` : lowFame ? `Fame ${m.fame} needed` : '';
+      const isHired = hired.includes(id), missing = place && !T.owns(m.property);
+      const why = isHired ? '' : missing ? `Build ${place.name} first` : lvl < m.fame ? `Fame ${m.fame} needed` : '';
       const row = html(`
-        <div class="urow acrow ${isHired ? 'hired' : ''}"><span class="m-ico">${ICON.academy}</span>
-          <div class="m-mid"><div class="m-text">${d.name}</div><div class="m-sub">${why ? `<span class="why">${why}</span>` : place?.soon ? `Starts when ${place.name} opens` : d.sub}</div></div>
-          <button class="btn buy pressable ${isHired || why ? 'hi' : ''}" data-ui ${isHired || why || state.cash < price ? 'disabled' : ''}>${
-            isHired ? `${ICON.check}<b>HIRED</b>` : why ? `${ICON.lock}<b>${missing ? 'Locked' : 'Fame ' + m.fame}</b>` : `<span class="b-lbl">HIRE</span><b>${fmt(price)}</b>`}</button></div>`);
-      row.querySelector('.buy').addEventListener('click', () => {
-        if (T.hireManager(id)) { sfx('unlock'); toast(m.label || 'Manager hired!'); academy.render(); } else sfx('error');
-      });
-      frag.appendChild(row);
+        <div class="ac-row bc kit-card${isHired ? ' hired' : ''}" data-id="${id}" data-done="Hired!"><span class="bc-pic kit-blister">${pic('mgr-' + id) || ICON.academy}</span>
+          <div class="bc-mid"><div class="bc-name">${d.name}</div>
+            <div class="bc-what">${why ? `<b class="ac-why">${why}</b>` : place?.soon ? `Starts when ${place.name} opens` : d.sub}</div></div>
+          ${isHired ? `<span class="mp-st" data-s="own">${ICON.check}Hired</span>` : why ? `<span class="mp-st" data-s="lock">${ICON.lock}${missing ? 'Locked' : 'Fame ' + m.fame}</span>` : holdHtml('bkey')}</div>`);
+      const k = row.querySelector('.kit-hold');
+      if (k) bindHold(k, hire);
+      rows.push(row);
     }
-    academy.body.replaceChildren(frag);
+    academy.body.replaceChildren(html('<p class="ac-note">A manager walks the floor and brings the cash to one safe. You collect it there, all at once.</p>'), ...rows);
   };
-  ['cash:changed', 'fame:changed', 'manager:hired', 'shop:changed'].forEach((e) => events.on(e, () => { if (academy.isOpen) academy.render(); }));
+  academy.paint = () => {
+    for (const row of academy.body.querySelectorAll('.ac-row')) {
+      const k = row.querySelector('.kit-hold'), price = mgrPrice(row.dataset.id);
+      if (!k || k.dataset.s === 'done') continue;
+      paintHold(k, price, state.cash, { word: 'HOLD TO HIRE' });
+      row.toggleAttribute('data-can', state.cash >= price);
+    }
+  };
+  events.on('cash:changed', () => { if (academy.isOpen) academy.paint(); });
+  ['fame:changed', 'manager:hired', 'shop:changed'].forEach((e) => events.on(e, () => { if (academy.isOpen) setTimeout(academy.render); }));
   events.on('townpad:enter', (e) => { if (e && e.kind === 'academy') academy.open(); });
   events.on('townpad:exit', (e) => { if (e && e.kind === 'academy') academy.close(); });
 
   // ================= GARAGE COMPLETE (celebration, nothing resets) =================
-  const gdone = makeModal({ title: 'Garage complete!', icon: ICON.star, cls: 'complete garage-done', sticky: true });
+  const gdone = makeModal({ title: 'Garage complete!', icon: ICON.trophy, cls: 'complete garage-done', tone: 'gold', sticky: true });
   gdone.keep = true;
-  gdone.el.querySelector('.x-btn').remove();
-  const confettiHtml = (n = 26) => Array.from({ length: n }, (_, i) => {
-    const c = ['#f26b5b', '#f6c453', '#2a9d8f', '#fff6e6'][i % 4];
-    return `<s style="left:${Math.random() * 100}%;background:${c};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2 + Math.random() * 1.5).toFixed(2)}s"></s>`;
-  }).join('');
   function showGarageComplete() {
     if (gdone.isOpen) return;
     const tp = T.townProgress();
     const nx = tp.next && tp.next.name;
     const body = html(`
-      <div class="celebrate"><div class="confetti">${confettiHtml()}</div>
-        <div class="big-star">${ICON.star}</div>
+      <div class="celebrate">${confettiHtml()}
+        <div class="big-star">${ICON.starGold}</div>
         <p class="c-name">${S.shopName ? S.shopName() : 'Your garage'}</p>
         <p class="c-sub">Every bay is open and your crew runs the shop.</p>
         <p class="c-next">Harbor Town is waiting</p>
         <p class="c-mult">${nx ? `Next goal: ${nx}` : 'Buy buildings, earn fame, sail to the next town'}</p>
       </div>`);
-    const go = html(`<button class="btn big teal pressable pulse" data-ui>${ICON.map}<span>Explore the town</span></button>`);
+    const go = makeKey(`${ICON.map}Explore the town`, { size: 'l' });
     go.addEventListener('click', () => { gdone.close(); sfx('unlock'); events.emit('ui:garageCompleteClosed'); });
     gdone.body.replaceChildren(body, go);
     gdone.open();
@@ -380,7 +409,7 @@ export function buildTownPanels(hud) {
   gdone.onClose = () => { flags.complete = false; refreshInput(); };
 
   // ================= FERRY (confirm, then the next town) =================
-  const ferry = makeModal({ title: 'The ferry', icon: ICON.ferry, cls: 'ferry', sticky: false });
+  const ferry = makeModal({ title: 'The ferry', icon: ICON.ferry, cls: 'ferry', tone: 'shell' });
   function showFerry(onSail) {
     const n = C.SHOP_NAMES;
     const nextName = n[((state.shopLevel || 0) + 1) % n.length];
@@ -390,13 +419,11 @@ export function buildTownPanels(hud) {
     const lose = [`${ICON.lock}<span>Buildings, fame and Pro Gear</span>`, `${ICON.cash}<span>Cash, garage unlocks and upgrades</span>`];
     const body = html(`
       <div class="fy">
-        <div class="fy-art">${ICON.ferry}</div>
-        <p class="fy-to">Next stop</p><p class="fy-name">${nextName}</p>
+        <div class="fy-ticket"><span>Next stop</span><b>${nextName}</b></div>
         <div class="fy-col keep"><h3>You keep</h3>${keep.map((t) => `<div>${t}</div>`).join('')}</div>
         <div class="fy-col lose"><h3>You start over with</h3>${lose.map((t) => `<div>${t}</div>`).join('')}</div>
       </div>`);
-    const go = html(`<button class="btn big teal pressable pulse" data-ui>${ICON.ferry}<span>Set sail!</span></button>`);
-    const no = html('<button class="btn big cream pressable" data-ui><span>Not yet</span></button>');
+    const go = makeKey(`${ICON.ferry}Set sail!`, { size: 'l' }), no = makeKey('Not yet', { tone: 'paper', size: 'l' });
     go.addEventListener('click', () => { ferry.close(); sfx('ferry'); try { onSail && onSail(); } finally { events.emit('ui:sail'); } });
     no.addEventListener('click', () => ferry.close());
     ferry.body.replaceChildren(body, go, no);
@@ -425,14 +452,14 @@ export function buildTownPanels(hud) {
     if (dedupe('lvl' + level)) return;
     const lines = unlocks.map((u) => {
       if (typeof u === 'string') return u;
-      if (u.kind === 'car') return `New in town: ${u.label}!`;
+      if (u.kind === 'car') return `New in town: ${u.label}!${pic(u.id)}`;
       if (u.kind === 'district') return `${u.label} can be opened`;
       if (u.kind === 'property') return u.level > 1 ? `${u.label} upgrade available` : `${u.label} can be bought`;
       return u.label || u.text || u.name || '';
     }).filter(Boolean).slice(0, 4);
     lines.push(`+${Math.round(C.FAME.pricePerLevel * 100)}% payouts, +${C.FAME.gemsPerLevel} gems`);
     const el = html(`
-      <div class="moment lvlup"><div class="mm-rays"></div><div class="confetti">${confettiHtml(30)}</div>
+      <div class="moment lvlup"><div class="mm-rays"></div>${confettiHtml(30)}
         <div class="mm-star">${ICON.star}<b>${level}</b></div>
         <div class="mm-title">Fame level ${level}!</div>
         <div class="mm-lines">${lines.map((t) => `<span>${t}</span>`).join('')}</div>

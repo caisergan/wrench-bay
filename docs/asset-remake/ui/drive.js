@@ -8,7 +8,7 @@ const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, 
 
 export async function closeAll() {
   ui.closeProGear(); ui.closeAcademy();
-  for (const b of document.querySelectorAll('.backdrop.open')) (b.querySelector('.x-btn, .kit-head .x') || b.querySelector('.btn, .kit-body .kit-key'))?.click();
+  for (const b of document.querySelectorAll('.backdrop.open')) (b.querySelector(".x-btn, .kit-head .x") || b.querySelector(".btn, .kit-body .kit-key"))?.click();
   if ($('.board.open')) $('.board .bd-x').click();
   await sl(450);
 }

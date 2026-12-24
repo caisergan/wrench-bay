@@ -131,7 +131,8 @@ button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
 .kit-panel[data-tone='shell'] { --f: var(--k-shell); --w: var(--k-shell-d); --h: var(--k-shell-hi); }
 .kit-tab { display: block; width: 116px; height: 31px; margin: 0 auto -1px; color: var(--f); }
 .kit-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px 14px 92px; border-radius: var(--k-r4) var(--k-r4) 0 0; background: var(--f); color: #fffaf0; }
-.kit-panel[data-tone='gold'] .kit-head { color: var(--k-ink); }
+.kit-head { --ico: #fffaf0; }
+.kit-panel[data-tone='gold'] .kit-head { color: var(--k-ink); --ico: var(--k-ink); }
 .kit-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--k-paper); box-shadow: 0 -5px 0 var(--w); }
 .kit-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 25px; font-weight: 700; line-height: 1.02; letter-spacing: -.01em; }
 .kit-head small { display: block; margin-top: 3px; font-size: var(--k-t2); font-weight: 600; line-height: 1.15; letter-spacing: 0; opacity: .86; }

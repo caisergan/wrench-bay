@@ -51,3 +51,4 @@
 .moment .confetti s { animation-name: fallFar; }
 @keyframes fallFar { to { transform: translateY(100vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .mm-rays, #ui .mm-star svg.ico, .confetti s { animation: none; } .confetti { display: none; } }
+.mm-lines .pic { width: 58px; height: auto; margin: -7px -8px -7px 2px; }

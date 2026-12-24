@@ -121,3 +121,6 @@ export function popWord(fx, key, text) {
   fx.appendChild(pop);
   setTimeout(() => pop.remove(), 1000);
 }
+/** Falling confetti for a panel or a moment (moments.css). */
+export const confettiHtml = (n = 26) => `<div class="confetti">${Array.from({ length: n }, (_, i) => `<s style="left:${(Math.random() * 100).toFixed(1)}%;background:${
+  ['#de5443', '#f6c453', '#2a9d8f', '#fffdf8'][i % 4]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2 + Math.random() * 1.5).toFixed(2)}s"></s>`).join('')}</div>`;
