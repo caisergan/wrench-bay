@@ -16,7 +16,7 @@ export default {
 
   // ---- shape
   y0: { side: 0.36, front: 0.36, rear: 0.36 },
-  plan: [[0, 1.348], [0.35, 1.34], [0.57, 1.31], [0.68, 1.235], [0.708, 1.1], [0.711, 0.9], [0.703, 0.5], [0.698, 0], [0.703, -0.5], [0.711, -0.9], [0.709, -1.13], [0.695, -1.245], [0.645, -1.312], [0.48, -1.334], [0.25, -1.344], [0, -1.345]],
+  plan: [[0, 1.36], [0.35, 1.354], [0.575, 1.328], [0.682, 1.245], [0.708, 1.1], [0.711, 0.9], [0.703, 0.5], [0.698, 0], [0.703, -0.5], [0.711, -0.9], [0.709, -1.13], [0.695, -1.245], [0.645, -1.312], [0.48, -1.334], [0.25, -1.344], [0, -1.345]],
   lid: [[-1.345, 0.96], [-0.4, 0.955], [0.1, 0.948], [0.55, 0.94], [0.9, 0.918], [1.16, 0.885], [1.34, 0.81]],
   crown: 0.022, humps: [],
   lidExtra: (x, z) => (z > 0.55 ? 0.016 * Math.max(0, 1 - (Math.abs(x) / 0.36) ** 6) * Math.min(1, (z - 0.55) * 5) : 0),
@@ -56,7 +56,7 @@ export default {
     if (c.zone === 'side') {
       if (c.seam && !c.arch) return { col: SEAM, surf: 'matte' };
       const door = !c.arch && c.z < DOOR[0] && c.z > DOOR[1], part = door ? (c.sx > 0 ? 'doorL' : 'doorR') : 'body';
-      if ((c.wall === 0 || (c.wall === 1 && Math.abs(c.z) > 1.2)) && !c.arch) return { ...dark, part };                                          // cladding
+      if ((c.wall === 0 && !c.arch) || (c.wall <= 1 && c.wall >= 0 && c.z < -1.22 && c.y < 0.56)) return { ...dark, part };                                          // cladding
       return { col: 'paint', part };
     }
     if (c.wall === 0) return ax < 0.37 ? { col: STEEL, surf: 'satin' } : dark;                            // skid plate
@@ -80,7 +80,7 @@ export default {
   pipe: [-0.33, 0.35, -1.34],
   damage: { hood: [0, 0.88], roof: [0, -0.72], deck: null, doors: 0.72, size: 0.95, rustOut: 0.075 },
   glints: [[0.45, 1.58, 0.05], [-0.45, 1.58, -0.6], [0.4, 1.6, -0.95], [0.55, 1.0, 1.0], [-0.55, 1.0, 0.8], [0.72, 0.8, -0.3], [-0.72, 0.8, 0.2], [0, 0.92, 1.24], [-0.4, 0.9, -1.27]],
-  sway: 0.88, foamSide: [1.1, 1.42],
+  sway: 0.88, foamSide: [1.12, 1.47],
   smoke: { y: 0.93, z: 0.9 }, sump: 1.0,
   build(k, shape) {
     shape.buildWall(k, this.wall).buildCabin(k, this.cab).buildCowl(k);
