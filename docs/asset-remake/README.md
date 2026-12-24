@@ -9,7 +9,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars` 1: kit, sedan, sports, gold VIP | Opus 5.6, xhigh | **done**, integrated (53c04e1). Report `reports/cars.md`. Town states still empty on these three. **User approved the style 2026-12-24** |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | **done**, integrated (64f21f0). 187 looks, 0 failures. Report `reports/people.md`. **User approved the style 2026-12-24** |
 | `world` 1: kit, garage hall, forecourt, lift, two stations | Opus 5.6, xhigh | kit and hall **integrated** (5d06388); second session running: lot, lift, stations, parts, cash (`progress/world.md`) |
-| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | running (2026-12-24) |
+| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | system, HUD, Missions **integrated** (b2a9b10); left: title screen, job bubble (`progress/ui.md`, port 5225). Next free slot. The user sees the style first |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | running (2026-12-24) |
 | `cars3`: compact, pickup, van (makes the kit ready for the rest) | Opus 5.6, high | brief `cars-types.md`; next free slot after `cars2` |
@@ -23,7 +23,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | waits for the map decision |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
-| `gameplay`: overhaul of the weak points found by the user's session "Gameplay design considerations" (MonoCode fa501400-9e1e-40fa-9fc0-d6919cd1f350) | Opus 5.6, xhigh | user asked for it on 2026-12-24. Waits for that session's findings; the lead then writes `briefs/gameplay-1.md` |
+| `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; step G1 running (2026-12-24) |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
