@@ -24,6 +24,8 @@ type file instead of the kit. `cars3` goes first and alone: make the kit ready f
    mid engines smoke and drip there), doors, driver, steering, and the wash, paint and restore states from `cars2`. Open cars show the interior and the driver.
 3. Same sizes as today (`dims`, axles, wheels, height within 2 cm), inside 1.5 x 2.8 m. Works in every `CAR_COLORS` colour, club cars in `VIP_COLORS`.
 4. `cars-classics` only: `setRestore` 0-3 is the point of these cars: 0 a sad but charming wreck, 1 patched with primer, 2 fresh paint, 3 show car.
+5. `cars3` only: **service cars** for the express job (`docs/gameplay-overhaul/briefs/gameplay-5a.md`). `look.service`: `ambulance` (van), `chief` (pickup), `police` (sedan), `race` (sports): own livery without any real emblem or text of a
+   real service, a small light bar with `setBeacon(on)` (flashes in `update`), the race car with a number roundel and stripes instead. Same body and budget as the normal type, at most 1 draw call more. Pictures of all four.
 
 ## Check
 `node tools/asset-check/run.mjs --type <ids>` and `docs/asset-remake/tools/cars-test/run.sh <ids>` side by side, clean for your types; full runs at the end.

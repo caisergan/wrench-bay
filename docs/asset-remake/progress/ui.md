@@ -60,3 +60,8 @@ Skip: `panels-town.js`, `board.js`, `paydock.js`, `audio.js`, the rest of `ui.cs
 ## From the lead, 2026-12-24
 - The user approved the style. They looked at the Upgrades board and liked its layout: **keep that layout**, only give it the new material (cards, keys, chips), and keep everything about buying.
 - Their one complaint: the ticks in the plan strip sat too low. Fixed (`.pl-t.own::after` in `ui.css`: a centred picture). Check every tick, icon and number for optical centring, zoomed in, before you hand over.
+- The job bubble needs two more looks for the special jobs (`docs/gameplay-overhaul/ONLY-YOU.md` 1 and 2, `briefs/gameplay-5a.md`): **mystery** (one "?" tile; up to four small signs of what was seen, next to it) and **express** (a beacon-coloured
+  head, the bar is the time left for the job). Add setters for them and samples in `?uitest`; the gameplay agent calls them later.
+- New since your session: places can be "Soon" (`soon: true`, step G1). Look how the map and lists show it and give it the new material when you get to the panels.
+- `src/ui/audio.js` belongs to the `sound` agent now. Keep calling `sfx(name)`; wishes for new sounds go into your report.
+- This session: points 1 to 4 of "Next", then `STATUS: DONE`. All other panels, boards and labels come after that as task 2 in a fresh session.
