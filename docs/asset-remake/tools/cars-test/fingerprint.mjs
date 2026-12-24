@@ -7,6 +7,7 @@ const STATES = {
   rest() {}, open(c) { c.setProblems(['battery']); c.setDoor('L', true); c.setDoor('R', true); c.setDriver(0xf26b5b); }, damage(c) { c.setProblems(['paint', 'tire', 'tire', 'oil', 'engine']); c.setTyreStory('flat'); },
   driver(c) { c.setDriver(0xf26b5b); c.setHazard(true); }, foam(c) { c.setFoam(1); }, dirt(c) { c.setDirt(1); c.setWet(true); }, masked(c) { c.setMasked(true); }, wreck(c) { c.setRestore(0); }, towed(c) { c.setTowed(1); c.setBeacon(true); },
 };
+C.createCar({ type: 'sedan', color: 0x5aa9e6 });      // the first car of a page is drawn differently (build.js, opener): not one of ours
 for (const id of process.argv.slice(3)) for (const [n, f] of Object.entries(STATES)) {
   seed = 7;
   const look = id === 'vip' ? { type: 'sports', color: 0xf0b429, vip: true } : C.SERVICE_IDS.includes(id) ? { service: id } : { type: id, color: 0x5aa9e6 };
