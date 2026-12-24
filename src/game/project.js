@@ -10,7 +10,7 @@
 // ctx.project: rec, take(offer) (yard.js), can (a new one may be bought), next() -> { text, at }, holdBay(fac), wantsBay(bay), wantsTruck(), state().
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { PROJECT, CLASSICS, RESCUE, PLAYER } from '../config.js';
+import { PROJECT, CLASSICS, RESCUE, PLAYER, LAYOUT } from '../config.js';
 import { state, save, propLevel, placeWorks, isUnlocked } from '../core/state.js';
 import { events } from '../core/events.js';
 import { camera } from '../core/engine.js';
@@ -28,7 +28,7 @@ import { tween } from './tween.js';
 import { damp, detach, makeArrow } from './util.js';
 
 const _v = new THREE.Vector3();
-const LOT = PROJECT.lot, KERB = PROJECT.kerb;
+const LOT = PROJECT.lot, KERB = PROJECT.kerb, IN = LAYOUT.carEntry[1].x;       // IN: the driveway from Harbor Street
 export const classicOf = (id) => CLASSICS.find((c) => c.id === id);
 /** What the classic looks like at this point of its way. */
 export const stageOf = (r) => (r.done ? (r.paint ? 3 : 1) : r.paint ? 2 : r.runs ? 1 : 0);
@@ -157,14 +157,14 @@ function createProject(ctx) {
     truck = { v: tv, phase: 'come' };
     const go = (pts, o) => { tv.mode = 'auto'; tv.script = [cruiseStep(ctx, pts, o)]; };
     const S = ctx.rescue.hookPose(haul);
-    const leave = () => { truck.phase = 'leave'; tv.model.setBeacon?.(false); go([{ x: tv.pos.x + 4, z: 10.4 }, { x: tv.pos.x + 9, z: 12.8 }, { x: 68, z: 12.8 }], { speed: 8, onDone: () => { ctx.vehicles.remove(tv); truck = null; } }); };
+    const leave = () => { truck.phase = 'leave'; tv.model.setBeacon?.(false); go([{ x: 5.4, z: LOT.truckZ }, { x: 7.5, z: 10.9 }, { x: 10, z: 12.8 }, { x: 68, z: 12.8 }], { speed: 8, onDone: () => { ctx.vehicles.remove(tv); truck = null; } }); };
     const bring = () => {
       truck.phase = 'bring';
       const tow = haul.tow, hz = hitchLocal(tv.model, TOW_BOOM).z;
       tv.pos.set(-68, 0, 12.8); tv.yaw = Math.PI / 2;
       tow.place(-68 + hz - tow.ax, 12.8, Math.PI / 2); tow.update(0);
       const sx = LOT.x + tow.ax - hz;
-      go([{ x: -13, z: 12.8 }, { x: -6.2, z: 11.2 }, { x: -2.6, z: LOT.z }, { x: sx, z: LOT.z }], { speed: 8, restYaw: Math.PI / 2, onDone: () => { if (!ctx.rescue.drop(tv, { onDone: leave })) leave(); } });
+      go([{ x: IN - 2.6, z: 12.8 }, { x: IN, z: 10.9 }, { x: IN + 2.6, z: LOT.truckZ }, { x: sx, z: LOT.truckZ }], { speed: 8, restYaw: Math.PI / 2, onDone: () => { if (!ctx.rescue.drop(tv, { onDone: leave })) leave(); } });
     };
     go([{ x: KERB.x + 8, z: -22.8 }, { x: S.x + 2.2, z: -23.6 }, { x: S.x, z: S.z }], {
       speed: 8, restYaw: S.yaw,
@@ -182,7 +182,7 @@ function createProject(ctx) {
     c.pos.set(p.x, 0, p.z); c.yaw = LOT.yaw + dy;
     garage.cars.add(c);
     r.at = 'lot';
-    if (from) tween({ duration: 0.45, onUpdate: (e) => { if (c.mode !== 'parked') return; c.pos.x = p.x + (LOT.x - p.x) * e; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + dy * (1 - e); } });
+    if (from) tween({ duration: 0.7, onUpdate: (e) => { if (c.mode !== 'parked') return; c.pos.x = p.x + (LOT.x - p.x) * e; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + dy * (1 - e); } });
     keep();
   }
   function hookUp(c) {

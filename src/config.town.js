@@ -597,8 +597,8 @@ export const PROJECT = {
   kerb: { x: -33.4, z: -24.6, yaw: -Math.PI / 2, gateX: -35.8, turnR: 2.2, speed: 1.7 },
   // The marked place on the lot (game/project.js): the wreck is put down here, the running car stands here, without a showroom it is
   // polished here. Between two flower beds on the south edge: the lane ends at z 8.35, the beds start at 10.25. x -2.5 .. 1.3 is the
-  // only place on the lot no lane, no way to the lounge and no truck needs, and it can be left to the west when the lane is full.
-  lot: { x: -0.6, z: 9.85, yaw: Math.PI / 2, w: 3.7, d: 1.95, along: 1.5, side: 1.1, angle: 0.7 },
+  // only place on the lot no lane, no way to the lounge and no truck needs, with room to walk round the car, and it can be left to the west when the lane is full.
+  lot: { x: -0.6, z: 9.65, yaw: Math.PI / 2, w: 3.7, d: 1.95, along: 1.5, side: 1.1, angle: 0.7, truckZ: 9.27 },     // truckZ: the yard's truck passes the beds here
   visitors: 0.02,               // every different classic in the showroom: the garage's customers come this much more often (+6 % at most)
   yardTruck: 20,                // no truck of your own: seconds until the yard's truck comes for it
   push: { speed: 2.35, accel: 2.6, turn: 1.5, reach: 0.75 },            // m/s, rad/s at that speed; how close you stand to grab it
