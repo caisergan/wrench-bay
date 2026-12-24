@@ -7,7 +7,9 @@ import { mulberry32 } from '../voxel.js';
 
 const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST = 0xa8552e, RUST_D = 0x6e3218, METAL = 0xe9ebec;
 
-/** spots: { hood: [x, z], roof: [x, z], deck: [x, z] | null, doors: y of the scratches }. */
+/** spots: { hood: [x, z], roof: [x, z], deck: [x, z] | null, doors: y of the scratches,
+ *  size: of the patch on the hood, rustFace: only where the skin faces the side this squarely (short round corners),
+ *  roofCol: colour role of a roof that is not 'paint' }. */
 export function paintDamage(on, s, seed = 7) {
   const k = new Kit(), rnd = mulberry32(seed), paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
   const cut = (dir, poly, col, off, o) => on.decal(k, dir, poly, { col, off, filter: paint, ...o });
@@ -15,7 +17,7 @@ export function paintDamage(on, s, seed = 7) {
   const patch = (dir, u, v, ru, rv, o) => {
     const grow = (l, c, g) => l.map(([p, q]) => { const d = Math.hypot(p - c[0], q - c[1]) || 1; return [p + (p - c[0]) / d * g, q + (q - c[1]) / d * g]; });
     const c1 = [u - ru * 0.25, v], c2 = [u + ru * 0.42, v + rv * 0.3], b1 = blob(...c1, ru * 0.75, rv, rnd, 9, 0.32), b2 = blob(...c2, ru * 0.55, rv * 0.62, rnd, 8, 0.3);
-    cut(dir, grow(b1, c1, 0.012), EDGE, 0.008, o); cut(dir, grow(b2, c2, 0.012), EDGE, 0.008, o);
+    const E = o.edge ?? EDGE; cut(dir, grow(b1, c1, 0.012), E, 0.008, o); cut(dir, grow(b2, c2, 0.012), E, 0.008, o);
     cut(dir, b1, PRIMER, 0.0118, o); cut(dir, b2, PRIMER, 0.0118, o);
     cut(dir, blob(u - ru * 0.5, v - rv * 0.38, ru * 0.3, rv * 0.34, rnd, 7), PRIMER_D, 0.0156, { surf: 'matte', ...o });
     for (let i = 0; i < 3; i++) { const an = rnd() * 6.28; cut(dir, blob(u + Math.cos(an) * ru * 1.35, v + Math.sin(an) * rv * 1.4, 0.022 + rnd() * 0.014, 0.018 + rnd() * 0.01, rnd, 6), PRIMER, 0.0118, o); }
@@ -42,7 +44,7 @@ export function paintDamage(on, s, seed = 7) {
   const D = s.damage, [hx, hz] = D.hood, [rx, rz] = D.roof, y = D.doors, low = { max: s.top - 0.2 }, high = { min: s.top - 0.12 };
   const Z = D.size ?? 1; patch('top', hx + 0.17, hz, 0.21 * Z, 0.15 * Z, low); dent('top', hx - 0.2, hz + 0.1, 0.13, low);
   scratch('top', hx - 0.36, hz - 0.2, hx + 0.02, hz + 0.16, 0.022, low); scratch('top', hx - 0.28, hz - 0.22, hx + 0.08, hz + 0.1, 0.018, low);
-  patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high);
+  patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, D.roofCol ? { ...high, edge: role(D.roofCol, 0.45) } : high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high);
   if (D.deck) patch('top', D.deck[0], D.deck[1], 0.17, 0.09, low);
   for (const dir of ['left', 'right']) {
     const f = dir === 'left' ? 1 : -1, o = { max: undefined };
@@ -53,7 +55,7 @@ export function paintDamage(on, s, seed = 7) {
       const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066;
       for (let i = 0; i < 4; i++) {
         const a = a0 + i * 0.15, size = [0.034, 0.046, 0.038, 0.026][i], u = z + Math.cos(a) * (R + size * 0.35), v = r + Math.sin(a) * (R + size * 0.35);
-        cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, [0.008, 0.0118, 0.0156, 0.008][i], { surf: 'matte' });
+        cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, [0.008, 0.0118, 0.0156, 0.008][i], { surf: 'matte', face: D.rustFace });
       }
     }
   }

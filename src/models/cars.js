@@ -5,11 +5,12 @@
 //   cars/legacy.js       the old box cars, still used by every type that has no new spec yet
 import * as legacy from './cars/legacy.js';
 import * as build from './cars/build.js';
+import compact from './cars/types/compact.js';
 import sedan from './cars/types/sedan.js';
 import { sports, sportsVip } from './cars/types/sports.js';
 
 /** The types that have a new model. */
-const NEW_TYPES = { sedan, sports };
+const NEW_TYPES = { compact, sedan, sports };
 /** Their look as a gold VIP car. */
 const VIP_TYPES = { sports: sportsVip };
 

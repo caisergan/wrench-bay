@@ -177,8 +177,12 @@ export class Shape {
       if (c.s >= s1 - 1e-6) { const z = lerp(T.z1, T.z0, (c.s - s1) / (sc - s1)); return [P.hw(z), z]; }
     }
     // beside the cabin: a little inside its foot, so the cabin wall stands on the ring without a slit
-    const sf = H ? this._sOf(cab, s.cabin.cols[1].base) : 0;
-    c.cabS = clamp(cab.sAtZ(clamp(c.z, cab.tab[cab.tab.length - 1][1], cab.tab[0][1])), sf, 1);
+    const sf = H ? this._sOf(cab, s.cabin.cols[1].base) : 0, tail = !T && s.tail;
+    // a cabin that reaches the tail (hatchback, van): behind the corner the columns run along its rear face.
+    // tail: [|x| of the corner on the body, on the foot of the cabin]
+    const s2 = tail ? (this.sTail ??= plan.sAtX(tail[0], true)) : 2;
+    if (c.s >= s2) c.cabS = cab.sAtX(tail[1] * c.x / plan.at(s2).x, true);
+    else c.cabS = clamp(cab.sAtZ(clamp(c.z, cab.tab[cab.tab.length - 1][1], cab.tab[0][1])), sf, tail ? cab.sAtX(tail[1], true) : 1);
     const q = cab.at(c.cabS);
     return [Math.max(0, q.x - q.nx * 0.02), q.z - q.nz * 0.02];
   }

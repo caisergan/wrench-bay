@@ -20,6 +20,10 @@ export function roundLamp(k, h, r, { bezel = COL.chrome, lens = COL.head, depth 
 export function chip(k, h, w, ht, col, { surf = 'lens', depth = 0.014, r = 0.3, roll = 0 } = {}) {
   k.onto(h.p, h.n, () => k.with({ surf }, () => k.puck(rrect(w, ht, Math.min(w, ht) * r, 1), depth, col, { z: -0.004 })), roll);
 }
+/** A small round button on the skin: indicators, badges, round tail lamps. */
+export function disc(k, h, r, col, depth = 0.016, surf = 'lens') {
+  k.onto(h.p, h.n, () => k.with({ surf }, () => k.lathe([[r, -0.01], [r, depth * 0.6], [r * 0.7, depth], [0, depth * 1.1]], col, 0, 0, 0, 'z', 10)));
+}
 const flat = (k, x, w, h, z, col) => k.quad([x - w / 2, -h / 2, z], [x + w / 2, -h / 2, z], [x + w / 2, h / 2, z], [x - w / 2, h / 2, z], col);
 /** Number plate with three dark blocks for its characters (an invented code, too small to read). */
 export function plate(k, h, { w = 0.3, ht = 0.085, code = [0.05, 0.05, 0.075], frame = COL.dark } = {}) {
@@ -68,5 +72,23 @@ export function slats(k, x0, x1, ys, zAt, { h = 0.02, col = COL.chrome, surf = '
       k.quad([a, y + h / 2, za], [b, y + h / 2, zb], [b, y + h / 2, zb - depth], [a, y + h / 2, za - depth], col);
     }
   });
+}
+/** The driver as seen through the (opaque) windows: hair, face, shoulders cut into the glass. For spec.driver.
+ *  o: { front | left | right | rear: [u, y of the head, half width of the shoulders] or null, foot: y of the glass's lower edge }. */
+export function driverGlass(k, on, o) {
+  const glass = { surf: 'glass', filter: (t) => t.surf === 'glass', face: 0.05 }, egg = (u, v, a, b) => Array.from({ length: 10 }, (_, i) => [u + Math.cos(i * 0.6283) * a, v + Math.sin(i * 0.6283) * b]);
+  const cut = (dir, poly, col, off) => on.decal(k, dir, poly, { ...glass, col: role(col, 0.8, 0.25, GLASS.mid), off });
+  for (const dir of ['front', 'left', 'rear']) {
+    if (!o[dir]) continue;
+    const [u, y, w] = o[dir], f = dir === 'left' ? 1 : o.squash ?? 0.8;      // a raked pane is seen foreshortened
+    cut(dir, [[u - w, o.foot], [u + w, o.foot], [u + w * 0.8, y - 0.09], [u - w * 0.8, y - 0.09]], 'shirt', 0.0085);
+    cut(dir, egg(u, y + 0.012, 0.09, 0.1 * f), 'hair', 0.0125);
+    cut(dir, egg(dir === 'left' ? u + 0.02 : u, y - 0.014 * f, 0.077, 0.078 * f), dir === 'rear' ? 'hair' : 'skin', 0.0165);
+  }
+}
+/** The sky mirrored in a windshield: two slanted bands from z0 (foot) to z1 (roof), w = half width at the foot. */
+export function skyBands(k, on, z0, z1, w = 0.36) {
+  const band = (poly) => on.decal(k, 'top', poly, { col: COL.streak, surf: 'glass', off: 0.004, face: 0.1, filter: (t) => t.surf === 'glass' });
+  band([[-w, z0], [-w + 0.12, z0], [-w + 0.28, z1], [-w + 0.19, z1]]); band([[-w + 0.18, z0], [-w + 0.22, z0], [-w + 0.36, z1], [-w + 0.325, z1]]);
 }
 export { rrect, ngon };

@@ -37,10 +37,11 @@ export const SURF = {
 };
 const surfNames = Object.keys(SURF);
 /** aSurf.w, read by the town material (kit-town.js): how much of the car's paint a vertex shows. 0 = none (glass, chrome,
- *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 255 = plain paint, less = a darker
+ *  rubber), 8 = behind a door or the hood (no mud, no paper), 18 = a factory stripe, 40 = a second paint colour
+ *  (roles 'roof' and 'paint2': masked in the booth, but it rusts and takes racing stripes), 255 = plain paint, less = a darker
  *  shade of it (seams, arch lips). */
 const INSIDE = new Set(['cabin', 'bay', 'rod', 'hoodX', 'doorLX', 'doorRX', 'trimL', 'trimR']);
-const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : INSIDE.has(part) ? 8 : 0);
+const paintByte = (r, part) => (r.base === 'paint' ? Math.round(255 * Math.min(1, r.mul)) : r.base === 'stripe' ? 18 : r.base === 'roof' || r.base === 'paint2' ? 40 : INSIDE.has(part) ? 8 : 0);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
