@@ -17,6 +17,7 @@ import { kitPart, createCashStack } from './parts.js';
 import { kitStation } from './stations.js';
 import { createUnlockPad, createUpgradePad, createZoneRing } from './pads.js';
 import * as PT from '../props-town.js';
+import * as PR from '../props-rescue.js';
 import * as X from './extras.js';
 import { createFloorMat } from '../mats.js';
 import * as E from './effects.js';
@@ -42,6 +43,7 @@ export const BOARDS = {
   ...Object.fromEntries([[6, 6], [10, 9], [14, 12]].map(([w, d]) => [`site-${w}x${d}`, () => { const o = PT.createConstructionSite(w, d); o.setProgress(0.7); return o; }])),
   hoarding: PT.createHoardingPanel, 'boom-gate': PT.createBoomGate, 'chain-barrier': () => PT.createChainBarrier(4), 'parking-bay': PT.createParkingBay, 'drop-ring': PT.createDropRing, 'golden-wrench': PT.createGoldenWrench,
   'tip-tray': PT.createTipTray, coins: PT.createCoinStack, safe: PT.createSafe, 'crew-table': PT.createCrewTable, 'bus-stop': PT.createBusStop,
+  'warning-triangle': PR.createWarningTriangle, 'tow-zone': () => { const z = PR.createTowZone(); z.setActive(true); return z; }, phone: PR.createPhone,
   // needs a browser: the icons are pictures
   ...(typeof Image === 'undefined' ? {} : { mats: () => { const g = new THREE.Group(); [['tire', 'idle'], ['oil', 'want', 0.4], ['battery', 'on', 0.7, true], ['engine', 'empty'], ['wrench', 'want', 0, false, 'lift'], ['spray', 'on', 0, true]].forEach(([icon, st, ring, tick, kind], i) => { const m = createFloorMat(kind ? 1.5 : 1.3, kind ? 1 : 0.95, { icon, kind: kind ?? 'station', tint: '#2a9d8f' }); m.set(st, ring, tick); m.group.position.set((i % 3) * 1.7 - 1.7, 0.012, i < 3 ? -0.6 : 0.7); g.add(m.group); }); return g; } }),
   // all effects side by side, again and again: poof, dust, foam, splash in front, confetti, sparkle, sparks, mist behind

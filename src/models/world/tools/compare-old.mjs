@@ -16,16 +16,17 @@ globalThis.document ??= { documentElement: any, body: any, createElement: () => 
 const { loadModels } = await import(pathToFileURL(join(A, 'tools/asset-check/lib/load.mjs')).href);
 /** Not through models/index.js: its fx.js starts the engine. */
 async function read(root) {
-  const M = await loadModels(root), T = M.THREE, at = (f) => import(pathToFileURL(join(root, f)).href), I = { ...await at('src/models/environment.js'), ...await at('src/models/props.js') }, t = await import(pathToFileURL(join(root, 'src/config.town.js')).href), c = await import(pathToFileURL(join(root, 'src/config.js')).href);
+  const M = await loadModels(root), T = M.THREE, at = (f) => import(pathToFileURL(join(root, f)).href), I = { ...await at('src/models/environment.js'), ...await at('src/models/props.js'), ...await at('src/models/props-town.js'), ...await at('src/models/props-rescue.js') }, t = await import(pathToFileURL(join(root, 'src/config.town.js')).href), c = await import(pathToFileURL(join(root, 'src/config.js')).href);
   const scene = new T.Scene(); I.buildEnvironment(scene);
   const out = { town: I.townSolids(), plots: {}, props: {} };
   for (const id of [...Object.keys(t.PROPERTIES ?? {}), ...Object.keys(t.SERVICES ?? {})]) out.plots[id] = I.plotSolids(id) ?? null;
-  const ud = (o) => { const r = []; o.traverse((x) => { for (const [k, v] of Object.entries(x.userData ?? {})) if (/solid|obstacle|footprint|bounds/i.test(k)) r.push([k, v]); }); return r; };
+  const ud = (o) => { const r = []; o.traverse((x) => { for (const [k, v] of Object.entries(x.userData ?? {})) if (/solid|obstacle|footprint|bounds|seats/i.test(k)) r.push([k, v]); else if (k === 'anchor') r.push([k, v.position.toArray()]); else if (typeof v === 'function') r.push([k, 'function']); }); return r; };
   const size = (o) => { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); return [b.min, b.max].flatMap((v) => v.toArray().map((q) => +q.toFixed(3))); };
   const orig = Math.random; Math.random = () => 0.5;
   const P = { lift: () => I.createLift(), cash: () => I.createCashStack(), scrap: () => I.createScrapBin(), cart: () => I.createCoffeeCart(), board: () => I.createBillboard(), valet: () => I.createValetStand(), toolbox: () => I.createToolbox(), pad: () => I.createUnlockPad(), up: () => I.createUpgradePad() };
   for (const p of c.PART_TYPES) { P['part-' + p] = () => I.createPart(p); P['station-' + p] = () => I.createPartStation(p); }
   for (const p of ['premium', 'lunch', 'spray:red', 'spray:white']) P['part-' + p] = () => I.createPart(p);
+  Object.assign(P, { sale: () => I.createForSaleSign(), site: () => I.createConstructionSite(6, 6), 'site-big': () => I.createConstructionSite(14, 12), hoarding: () => I.createHoardingPanel(), boom: () => I.createBoomGate(), chain: () => I.createChainBarrier(4), bay: () => I.createParkingBay(), drop: () => I.createDropRing(), wrench: () => I.createGoldenWrench(), tray: () => I.createTipTray(), coins: () => I.createCoinStack(), safe: () => I.createSafe(), crew: () => I.createCrewTable(), bus: () => I.createBusStop(), triangle: () => I.createWarningTriangle(), tow: () => I.createTowZone(), phone: () => I.createPhone(), ring: () => I.createZoneRing(0.9) });
   for (const [n, f] of Object.entries(P)) { const r = f(), o = r.group ?? r; out.props[n] = { size: size(o), solids: ud(o), api: r.group ? Object.keys(r).sort() : [], anchor: r.partAnchor?.position.toArray(), platform: r.platform?.position.toArray() }; }
   out.numbers = [I.PART_H, I.CASH_H, I.LIFT_RISE]; Math.random = orig;
   return out;
