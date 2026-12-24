@@ -13,7 +13,6 @@ import { begin, posture } from './pose.js';
 
 export const FIT = 0.64;                                  // size of a person behind the wheel
 export const TIME = { player: 0.45, other: 0.8, playerOut: 0.5, otherOut: 0.8, truck: 1.3 };
-const OPEN = 0.19;                                        // the door starts to move at this share of the time
 const DOOR_R = 0.44, SWING = 1.05, DOOR_T = 0.18;         // the hand follows the handle round the hinge
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
@@ -23,7 +22,8 @@ const pulse = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
  * onDone(); driver: colour for car.setDriver (false = leave it alone); hide = false: stay visible in the seat;
  * yaw: where to look after getting out (world, default away from the car).
  */
-export function boarding(who, car, p, out, o, isPlayer) {
+export function boarding(who, car, p, out, o, isPlayer, now) {
+  const OPEN = isPlayer ? 0.15 : 0.19;                    // the door starts to move at this share of the time
   const side = o.side === 'R' ? 'R' : 'L', q = side === 'L' ? 1 : -1, g = who.group, cg = car.group;
   cg.updateWorldMatrix(true, false);
   const inv = _m.copy(cg.matrixWorld).invert(), cYaw = Math.atan2(cg.matrixWorld.elements[8], cg.matrixWorld.elements[10]);
@@ -53,14 +53,18 @@ export function boarding(who, car, p, out, o, isPlayer) {
   if (out) { plant(A, yawOut, q, F.a.o); plant(A, yawOut, -q, F.a.i); plant(B, q * 0.9, q, F.b.o); plant(B, q * 0.9, -q, F.b.i); }
   else { plant(A, yawA, q, F.a.o); plant(A, yawA, -q, F.a.i); plant(B, yB * 0.4, q, F.b.o); plant(B, yB * 0.4, -q, F.b.i); }
   const F0 = { o: {}, i: {} };                                                         // where the feet are now
-  if (!out) { const at = near ? A : from, yw = near ? yawA : from.yaw; plant(at, yw, q, F0.o); plant(at, yw, -q, F0.i); }
+  if (near) { plant(A, yawA, q, F0.o); plant(A, yawA, -q, F0.i); }
+  else if (!out) for (const [f, s] of [[F0.o, q], [F0.i, -q]]) {
+    const c = s > 0 ? CH.fLx : CH.fRx, x = s * (legX + now[c]), z = now[c + 2], co = Math.cos(from.yaw), si = Math.sin(from.yaw);
+    f.x = from.x + x * co + z * si; f.z = from.z - x * si + z * co; f.y = floor; f.yaw = from.yaw + s * now[c + 4];
+  }
   Object.assign(F.c.o, { x: S.x + q * 0.055, y: foot, z: S.z + 0.27, yaw: 0 }); Object.assign(F.c.i, { x: S.x - q * 0.055, y: foot, z: S.z + 0.29, yaw: 0 });
 
   let u = 0, t = 0, opened = false, shut = false, finished = false;
   const face = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function rootAt(w) {
     if (!out) {
-      const ab = ramp(w, 0.24, 0.6), a0 = near ? 1 : ramp(w, 0, 0.2), ax = lerp(from.x, A.x, a0), az = lerp(from.z, A.z, a0), bc = ramp(w, 0.46, 0.98), up = ramp(w, high ? 0.42 : 0.54, 0.96);
+      const ab = ramp(w, isPlayer ? 0.3 : 0.24, isPlayer ? 0.66 : 0.6), a0 = near ? 1 : ramp(w, 0, 0.2), ax = lerp(from.x, A.x, a0), az = lerp(from.z, A.z, a0), bc = ramp(w, 0.46, 0.98), up = ramp(w, high ? 0.42 : 0.54, 0.96);
       R.x = lerp(lerp(ax, B.x, ab), seatRoot.x, bc); R.z = lerp(lerp(az, B.z, ab), seatRoot.z, bc); R.y = lerp(floor, seatRoot.y, up);
       R.yaw = face(face(near ? yawA : face(from.yaw, yawA, a0), yB, ramp(w, 0.24, 0.66)), 0, ramp(w, 0.6, 0.95)); R.k = lerp(1, FIT, ramp(w, 0.46, 0.94));
     } else {
@@ -78,13 +82,13 @@ export function boarding(who, car, p, out, o, isPlayer) {
   const local = (x, y, z) => { const c = Math.cos(R.yaw), s = Math.sin(R.yaw), dx = x - R.x, dz = z - R.z; return _v.set((dx * c - dz * s) / R.k, (y - R.y) / R.k, (dx * s + dz * c) / R.k); };
   function setFoot(P, s, f, lift, pitch) {
     const c = s > 0 ? CH.fLx : CH.fRx, l = local(f.x, f.y, f.z);
-    P[c] = s * l.x - legX; P[c + 1] = Math.max(l.y + lift, (0 + floor - R.y) / R.k); P[c + 2] = l.z; P[c + 3] = pitch; P[c + 4] = clamp(s * (f.yaw - R.yaw), -0.6, 0.9);
+    P[c] = s * l.x - legX; P[c + 1] = Math.max(l.y + lift, (0 + floor - R.y) / R.k); P[c + 2] = l.z; P[c + 3] = pitch; P[c + 4] = clamp(s * Math.atan2(Math.sin(f.yaw - R.yaw), Math.cos(f.yaw - R.yaw)), -0.7, 1);
   }
   const m = {}, mixFoot = (a, b, k) => { m.x = lerp(a.x, b.x, k); m.y = lerp(a.y, b.y, k); m.z = lerp(a.z, b.z, k); m.yaw = lerp(a.yaw, b.yaw, k); return m; };
   const n = {}, swing = (a, b, k, h) => { mixFoot(a, b, ramp(k, 0.07, 0.93)); m.y += h * Math.sin(Math.PI * k); return Object.assign(n, m); };
 
   const ride = {
-    total: near + dur, k: 0, over: false,
+    total: near + dur, k: 0, feet: near ? -1 : 1, over: false,
     /** Seconds from the call until the door starts to move. */ door: near + (out ? 0 : dur * OPEN),
     move(dt) {
       t += dt; u = clamp((t - near) / dur, 0, 1);
@@ -94,6 +98,7 @@ export function boarding(who, car, p, out, o, isPlayer) {
         ride.k = 0; put();
         return Math.hypot(dx, dz) / near;
       }
+      if (out) ride.feet = -1;
       ride.k = out ? 1 - ramp(u, 0.86, 1) : ramp(u, 0, 0.18);
       if (!opened && u >= (out ? 0 : OPEN)) { opened = true; car.setDoor?.(side, true); if (out) car.setDriver?.(null); }
       if (out && !shut && u >= 0.74) { shut = true; car.setDoor?.(side, false); }

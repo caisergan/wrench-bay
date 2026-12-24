@@ -325,7 +325,7 @@ export function createCharacter(look = {}, opts = {}) {
       carryHands(rig, k, k * (1 - smooth(one)), dx, carryAnchor.position.y, carryAnchor.position.z, one);
     } else if (carryAnchor.position.y !== ANCHOR_Y || carryAnchor.position.z !== ANCHOR_Z) { carryAnchor.position.set(0, ANCHOR_Y, ANCHOR_Z); carryAnchor.rotation.set(0, 0, 0); }
 
-    if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0); rig.reachL.copy(rl); rig.reachR.copy(rr); }
+    if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0, ride.feet); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     gaze(dt);
     rig.apply(P, dt);
     face(dt);
@@ -428,7 +428,7 @@ export function createCharacter(look = {}, opts = {}) {
   /** Get into (out = false) or out of a car; from now on update() moves the group, see boarding.js. */
   function board(car, out, o) {
     rig.bridge(0.16); shot = null;
-    ride = boarding(api, car, p, out, o || NO, l.role === 'player');
+    ride = boarding(api, car, p, out, o || NO, l.role === 'player', P);
     return ride.total;
   }
   function setSuit(onOff, suitLook, animate = true) {

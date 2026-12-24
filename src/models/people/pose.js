@@ -55,13 +55,13 @@ export function posture(h, wide = 0.03) {
 
 /**
  * Blend pose Q (with pulls ql, qr) into pose P (pulls pl, pr), k = 0..1. Feet that change place do it as steps, the left
- * one first, instead of gliding over the floor; legs 0..1 as in begin().
+ * one first, instead of gliding over the floor; legs 0..1 as in begin(). feet: a weight of their own (-1: none).
  */
 const FL = CH.fLx, FR = CH.fRx;
-export function blend(P, pl, pr, Q, ql, qr, k, legs) {
+export function blend(P, pl, pr, Q, ql, qr, k, legs, feet = -1) {
   if (k <= 0) return;
   if (k >= 1) { P.set(Q); pl.copy(ql); pr.copy(qr); return; }
-  const kl = lerp(k, ramp(k, 0, 0.6), legs), kr = lerp(k, ramp(k, 0.4, 1), legs);
+  const kl = feet >= 0 ? feet : lerp(k, ramp(k, 0, 0.6), legs), kr = feet >= 0 ? feet : lerp(k, ramp(k, 0.4, 1), legs);
   const dl = Math.hypot(Q[FL] - P[FL], Q[FL + 2] - P[FL + 2]), dr = Math.hypot(Q[FR] - P[FR], Q[FR + 2] - P[FR + 2]);
   for (let i = 0; i < NCH; i++) P[i] += (Q[i] - P[i]) * (i >= FL && i < FL + 5 ? kl : i >= FR && i < FR + 5 ? kr : k);
   P[FL + 1] += Math.sin(Math.PI * kl) * clamp(dl * 0.4, 0, 0.05) * legs;

@@ -94,7 +94,7 @@ if (want('car')) {
       if (a > 0 && doorT === null) doorT = t;
       const R = hz - rear, edge = (k) => [q * (hx + Math.sin(a) * R * k), hz - Math.cos(a) * R * k];
       const palm = toCar(p.sockets[q > 0 ? 'handL' : 'handR'].getWorldPosition(new V()));
-      if (!out && a > 0 && a < 0.35 && t < total * 0.6) { const [ex, ez] = edge(0.8); const d = Math.hypot(Math.max(0, Math.abs(palm.x - ex) - 0.05), Math.max(0, Math.abs(palm.z - ez) - 0.14)); held = Math.max(held, d); }
+      if (!out && a > 0 && a < 0.35 && t < total * 0.6) { const [e0, z0] = edge(0.82), ex = e0 + q * Math.cos(a) * 0.065, ez = z0 + Math.sin(a) * 0.065; const d = Math.hypot(Math.max(0, Math.abs(palm.x - ex) - 0.03), Math.max(0, Math.abs(palm.z - ez) - 0.08)); held = Math.max(held, d); }
       const sc = p.group.scale.x;
       const b = pos(p);
       // body against the door panel: hips, chest and head keep their radius from it
