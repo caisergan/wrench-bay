@@ -1,6 +1,6 @@
 // Open cars. The type's `cabin` is its RAISED soft top (or hood of any kind); the car normally drives with it folded away.
 //
-//   spec.open = { card, leather, piping, canvas, screen (colour of the windshield's frame), hoops (true: roll hoops), floor is inside.floor }
+//   spec.open = { card, leather, piping, canvas, screen (colour of the windshield's frame), hoops (true: roll hoops), elbow (how far the driver's elbows stand out, for a narrow cockpit), floor is inside.floor }
 //   cab(c): cells of the windshield (columns 'ws' and 'pa', rows below the round) are part 'body', everything else is part 'top'
 //   build(): buildWall, buildCabin, buildCowl, buildPanel ... as ever, then openCar(k, shape) instead of buildDoorInside and inside
 //
@@ -139,7 +139,7 @@ export function openBust(s) {
       k.with({ surf: 'lens' }, () => k.box(0.022, 0.032, 0.012, 0x20252b, x + d * 0.046, hy + 0.0, hz + 0.122, 0.005));
       k.box(0.024, 0.045, 0.03, S, x + d * 0.13, hy - 0.01, hz, 0.008);                                               // ears
       const gx = wx + d * 0.098, gy = wy + 0.02, gz = wz + 0.012;
-      k.tube([[x + d * 0.15, y + 0.29, z - 0.07], [x + d * 0.215, y + 0.17, lerp(z, wz, 0.35)], [gx + d * 0.012, gy + 0.004, gz - 0.05]], 0.045, 'shirt', 6);
+      k.tube([[x + d * 0.15, y + 0.29, z - 0.07], [x + d * (s.open?.elbow ?? 0.215), y + 0.17, lerp(z, wz, 0.35)], [gx + d * 0.012, gy + 0.004, gz - 0.05]], 0.045, 'shirt', 6);
       k.box(0.06, 0.055, 0.07, S, gx, gy, gz - 0.012, 0.02);
     }
     k.box(0.03, 0.028, 0.03, S, x, hy - 0.03, hz + 0.132, 0.01);

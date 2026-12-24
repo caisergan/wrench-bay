@@ -19,7 +19,7 @@ export default {
   L: 2.8, W: 1.28, r: 0.3, wr: 0.2, ax: 0.98, axR: -0.86, yb: 0.66, sill: 0.33, top: 1.21,
   wx: 0.6, wxf: 0.61, rim: 'wire', hub: 0xe2e6ea, white: true, openWheels: true,
   palette: (look) => ({ paint: look.color, paint2: SECOND[look.color] ?? 0xe0d4b4 }),
-  open: { card: 0x7a2824, leather: LEATHER, piping: 0xf0e2c6, canvas: CANVAS, screen: 0xd9dee2, hoops: false, seatW: 0.33, foldReach: 0.17 },
+  open: { card: 0x7a2824, leather: LEATHER, piping: 0xf0e2c6, canvas: CANVAS, screen: 0xd9dee2, hoops: false, seatW: 0.33, elbow: 0.145, foldReach: 0.17 },
 
   // ---- shape: the narrow body
   y0: { side: 0.31, front: 0.36, rear: 0.4 },
