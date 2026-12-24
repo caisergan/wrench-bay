@@ -17,7 +17,8 @@ corner), `img/classics-old-new.jpg` and `img/classics-tarps.jpg`.
 
 - 5 draw calls in every stage. A mirror finish adds up to 2 for its sparkles, as on every new car. Shadow triangles 272 to 328.
 - **A wreck is over the 5,000 budget.** Its four flat tyres alone take about 2,500 triangles. The finished compact as a wreck has 5,766.
-- Every wreck also has rust, faded paint, four flat tyres, a lost hub cap and a hanging front bumper (on the GT, one hanging quarter bumper).
+- Every wreck also has rust, faded paint, four flat tyres, a bad lamp and wheels that no longer match. The front bumper hangs down at one end,
+  on the GT only its left quarter. The hot rod has no bumper.
 
 ## Checks
 - `asset-check`, full run: all six classics are clean, and so are the finished cars. The failures are old models without a new version, plus `leaks` for "all car".
