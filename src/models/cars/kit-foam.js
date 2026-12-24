@@ -59,6 +59,8 @@ export function* foamJob(on, s) {
 
   // one wrap per station along the car: up the right flank, over the hood / glass / roof / deck, down the left flank
   const NZ = 25, TOP = 13, FL = 5, Z = L - 0.045, g = [];
+  // across the car: evenly, but over an open bed one row of points lies on the edge of each rail
+  const X = s.trunk?.bed ? [-1, -0.915, -0.84, -0.725, -0.48, -0.24, 0, 0.24, 0.48, 0.725, 0.84, 0.915, 1] : Array.from({ length: TOP }, (_, k) => k / (TOP - 1) * 2 - 1);
   for (let i = 0; i < NZ; i++) {
     const z = lerp(-Z, Z, i / (NZ - 1)), w = half(z) - 0.045, row = [];
     const flank = (sx, k) => {      // k: 0 = the hem .. FL - 1 = just under the shoulder
@@ -69,7 +71,7 @@ export function* foamJob(on, s) {
     };
     for (let k = 0; k < FL; k++) row.push(flank(-1, k));
     for (let k = 0; k < TOP; k++) {
-      const h = at('top', lerp(-w, w, k / (TOP - 1)), z), flat = h ? smooth(0.35, 0.9, h.n[1]) : 0;
+      const h = at('top', X[k] * w, z), flat = h ? smooth(0.35, 0.9, h.n[1]) : 0;
       row.push(h && put(h, 1, [0.038 - 0.006 * flat, 0.07 + 0.035 * flat]));
     }
     for (let k = FL - 1; k >= 0; k--) row.push(flank(1, k));
@@ -83,7 +85,7 @@ export function* foamJob(on, s) {
     for (let r = 1; r <= FL; r++, yield) rows.push(Array.from({ length: TOP }, (_, k) => {
       if (k === 0) return row[FL - r];
       if (k === TOP - 1) return row[FL + TOP - 1 + r];
-      const u = lerp(-1, 1, k / (TOP - 1)), low = s.sill + 0.09 + 0.24 * noise(u * 3.4 + 11, dir === 'front' ? 1 : 6, 3), h = at(dir, u * w, r === FL ? low : lerp(y1, low + 0.045, (r - 1) / (FL - 2)));
+      const u = X[k], low = s.sill + 0.09 + 0.24 * noise(u * 3.4 + 11, dir === 'front' ? 1 : 6, 3), h = at(dir, u * w, r === FL ? low : lerp(y1, low + 0.045, (r - 1) / (FL - 2)));
       return h && Math.abs(h.p[2]) > L - 0.3 ? put(h, r === FL ? 0 : 1, r === FL - 1 ? [0.028, 0.045] : [0.02, 0.05]) : null;
     }));
     mesh(rows, dir === 'rear');

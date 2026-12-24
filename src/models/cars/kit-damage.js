@@ -9,6 +9,7 @@ const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST =
 
 /** spots: { hood: [x, z], roof: [x, z], deck: [x, z] | null, doors: y of the scratches,
  *  size: of the patch on the hood, rustFace: only where the skin faces the side this squarely (short round corners),
+ *  rustOut: how much further from the wheel it starts (outside a trim round the arch),
  *  roofCol: colour role of a roof that is not 'paint' }. */
 export function paintDamage(on, s, seed = 7) {
   const k = new Kit(), rnd = mulberry32(seed), paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
@@ -52,7 +53,7 @@ export function paintDamage(on, s, seed = 7) {
     dent(dir, -0.3 * f, y - 0.015, 0.09, o);
     for (let i = 0; i < 3; i++) scratch(dir, -0.42 + i * 0.05, y + 0.045 - i * 0.04, 0.3 - i * 0.06, y + 0.07 - i * 0.046, 0.02, o);
     for (const [z, r] of [[s.ax, s.rf ?? s.r], [s.axR, s.r]]) {      // rust creeping along the arch lip, thinning out upwards
-      const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066;
+      const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066 + (D.rustOut ?? 0);
       for (let i = 0; i < 4; i++) {
         const a = a0 + i * 0.15, size = [0.034, 0.046, 0.038, 0.026][i], u = z + Math.cos(a) * (R + size * 0.35), v = r + Math.sin(a) * (R + size * 0.35);
         cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, [0.008, 0.0118, 0.0156, 0.008][i], { surf: 'matte', face: D.rustFace });

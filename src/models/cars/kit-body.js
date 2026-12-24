@@ -32,6 +32,8 @@ const subv = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export function emitGrid(kit, P, tag) {
   const C = P.length, R = P[0].length;
   const N = P.map((col, c) => col.map((p, r) => crossN(subv(P[Math.min(C - 1, c + 1)][r], P[Math.max(0, c - 1)][r]), subv(P[c][Math.min(R - 1, r + 1)], P[c][Math.max(0, r - 1)]))));
+  // on the centre line the normal has no sideways part, or the two halves of a sunken pane would part there by a hair
+  for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) { const n = N[c][r]; if (P[c][r][0] < 1e-6 && Math.abs(n[0]) < 0.6) { const l = Math.hypot(n[1], n[2]) || 1; N[c][r] = [0, n[1] / l, n[2] / l]; } }
   const T = [];
   for (let c = 0; c + 1 < C; c++) { T[c] = []; for (let r = 0; r + 1 < R; r++) T[c][r] = tag(c, r) || null; }
   const off = (c, r, d) => (d ? add(P[c][r], N[c][r], -d) : P[c][r]);
@@ -141,7 +143,7 @@ export class Shape {
       c.at = at;
       const y0 = c.bottom ?? base, o = at(y0);
       // the lip: arches turn in straight towards the wheel (at a rounded corner the normal would point into the tyre)
-      const pts = [c.arch ? [o[0] - (s.lip ?? LIP), y0, o[2]] : [Math.max(0, o[0] - p.nx * LIP), y0 + 0.004, o[2] - p.nz * LIP]];
+      const pts = [c.arch ? [o[0] - (s.lip ?? LIP), y0, o[2]] : [Math.max(0, o[0] - p.nx * (s.lipIn ?? LIP)), y0 + 0.004, o[2] - p.nz * (s.lipIn ?? LIP)]];
       for (const fr of f) pts.push(at(lerp(y0, yt, Array.isArray(fr) ? fr[0] * (1 - c.wf - c.wr) + fr[1] * c.wf + fr[2] * c.wr : fr)));
       for (const a of [Math.PI / 4, Math.PI / 2]) {
         const i = iTop + rho * (1 - Math.cos(a));
@@ -251,7 +253,7 @@ export class Shape {
     const [F, B] = this.arches, y = this._blend(this.s.y0, 0, 0) + 0.004, X = this.half(0) - 0.08;
     const zone = (z0, z1, x0, x1) => kit.quad([x0, y, z0], [-x0, y, z0], [-x1, y, z1], [x1, y, z1], WELL);
     kit.with({ surf: 'matte', part: 'body' }, () => {
-      zone(this.zf - 0.1, F.z + F.R, X * 0.8, X); zone(F.z + F.R, F.z - F.R, F.xi, F.xi); zone(F.z - F.R, B.z + B.R, X, X);
+      zone(Math.max(this.zf - 0.1, F.z + F.R + 0.02), F.z + F.R, X * 0.8, X); zone(F.z + F.R, F.z - F.R, F.xi, F.xi); zone(F.z - F.R, B.z + B.R, X, X);
       zone(B.z + B.R, B.z - B.R, B.xi, B.xi); zone(B.z - B.R, this.zr + 0.1, X, X * 0.8);
     });
     return this;
@@ -301,6 +303,52 @@ export class Shape {
     return this;
   }
 
+  /**
+   * An open load bed in the lid instead of a boot lid. Its outline is spec.trunk (z0 rear, z1 front edge, w0 / w1 half
+   * widths) with trunk.bed = height of the floor. Walls, ribbed floor and the boxes over the wheels.
+   */
+  buildBed(kit, { wall = role('paint', 0.72), liner = 0x3b4148, rib = 0x4d545c, floor = 0x434950, ribs = [0, 0.22, 0.44], ribW = 0.07 } = {}) {
+    const T = this.s.trunk, y0 = T.bed, P = (this.trunkP ??= Shape.panel(T)), a = this.arches[1], IN = 0.012, CUT = 0.05;
+    const x1 = a.xi - 0.022, top = a.cy + a.R + 0.022, zb = [a.z - a.R - 0.03, a.z + a.R + 0.03];      // box over the wheel
+    const mid0 = (y) => Math.max(top > y0 ? top + 0.02 : 0, lerp(y0, y, 0.55));
+    kit.with({ part: 'body', surf: 'plastic' }, () => kit.mirror(() => {
+      const O = [];      // the opening's edge from the front centre round the side to the rear centre
+      for (let i = 0; i <= 3; i++) { const x = T.w1 * i / 3; O.push([x, P.z1(x)]); }
+      const box = top > y0, side = [lerp(T.z1, zb[1], 0.5), ...(box ? [zb[1], zb[1] - CUT, zb[0] + CUT, zb[0]] : [a.z]), lerp(zb[0], T.z0, 0.5), T.z0];
+      for (const z of side) O.push([P.hw(z), z]);
+      for (let i = 2; i >= 0; i--) { const x = T.w0 * i / 3; O.push([x, P.z0(x)]); }
+      const edge = (z) => (z > zb[1] - 0.001 || z < zb[0] + 0.001 ? y0 : top - 0.004);      // down to the floor where the box begins, its ends are slanted
+      const at = ([x, z], y) => [Math.max(0, x - (y < y0 + 0.01 ? IN : 0)), y, z];
+      for (let i = 0; i + 1 < O.length; i++) {
+        const p = O[i], q = O[i + 1], yp = this.lid(...p), yq = this.lid(...q), mp = mid0(yp), mq = mid0(yq);
+        kit.with({ surf: 'paint' }, () => kit.quad([p[0], yp, p[1]], [q[0], yq, q[1]], [q[0], mq, q[1]], [p[0], mp, p[1]], wall));
+        const over = box && p[1] < zb[1] + 0.001 && q[1] > zb[0] - 0.001 && p[0] > x1;      // over the wheel the wall ends on its box
+        if (over) kit.quad([p[0], mp, p[1]], [q[0], mq, q[1]], [q[0], edge(q[1]), q[1]], [p[0], edge(p[1]), p[1]], liner);
+        else kit.quad([p[0], mp, p[1]], [q[0], mq, q[1]], at(q, y0), at(p, y0), liner);
+      }
+      for (const [f, b, x] of box ? [[T.z1, zb[1], T.w1], [zb[1], zb[0], x1], [zb[0], T.z0, T.w0]] : [[T.z1, T.z0, T.w1]]) kit.quad([x, y0, f], [x, y0, b], [0, y0, b], [0, y0, f], floor);
+      for (const x of ribs) {
+        const l = Math.max(0, x - ribW / 2), h = x + ribW / 2, y = y0 + 0.012, [f, b] = [T.z1 - 0.03, T.z0 + 0.03];
+        const f2 = h > x1 ? zb[1] + 0.02 : f;
+        for (const [za, zc] of h > x1 ? [[f, f2]] : [[f, b]]) {
+          kit.quad([h, y, za], [h, y, zc], [l, y, zc], [l, y, za], rib);
+          kit.quad([h, y0, za], [h, y0, zc], [h, y, zc], [h, y, za], liner); if (l) kit.quad([l, y, za], [l, y, zc], [l, y0, zc], [l, y0, za], liner);
+        }
+      }
+      if (top > y0) {
+        const X = T.w1 + 0.01, c = CUT, q = (...v) => kit.quad(...v, liner), [r, f] = zb;
+        const L = [[x1, y0], [x1, top - c], [x1 + c, top], [X, top]];      // inner side, cut edge, top
+        for (let i = 0; i < 3; i++) q([L[i][0], L[i][1], r + c * (i > 0)], [L[i][0], L[i][1], f - c * (i > 0)], [L[i + 1][0], L[i + 1][1], f - c], [L[i + 1][0], L[i + 1][1], r + c]);
+        for (const [z, d] of [[f, -1], [r, 1]]) {
+          const v = [[X, y0, z], [x1, y0, z], [x1, top - c, z + d * c], [X, top - c, z + d * c * 0.6]], e = [[X, top - c, z + d * c * 0.6], [x1, top - c, z + d * c], [x1 + c, top, z + d * c], [X, top, z + d * c]];
+          if (d < 0) { v.reverse(); e.reverse(); }
+          q(...v); q(...e);
+        }
+      }
+    }));
+    return this;
+  }
+
   /** A strip across the car between two edges A(a), B(a) -> [x, z], a in -1..1; A is the front one. */
   buildStrip(kit, A, B, { nx = 6, col = 'paint', surf = 'paint', part = 'body', dy = 0 } = {}) {
     kit.with({ part, surf }, () => {
@@ -345,7 +393,14 @@ export class Shape {
     };
     const cols = pick(this.cols, hull), pull = (c, y, d) => { const p = c.at(y); return [Math.max(0, p[0] - c.nx * d), y, p[2] - c.nz * d]; };
     const low = Math.max(...this.arches.map((a) => a.cy));
-    solid([cols.map((c) => pull(c, low, 0.03)), cols.map((c) => pull(c, Math.max(low + 0.02, c.top - 0.03), 0.045))]);
+    if (s.trunk?.bed) {      // open bed: the cab's hull, a floor behind it and thin walls, so the sun falls into the bed
+      const T = s.trunk, zc = T.z1 + 0.02, yb = T.bed - 0.02, lo = Math.min(low, yb - 0.1), half = (y, list, end) => { const l = list.map((c) => pull(c, y(c), 0.045)); return end ? [...l, [0, l[l.length - 1][1], zc]] : [[0, l[0][1], zc], ...l]; };
+      const F = pick(this.cols.filter((c) => c.z > zc), 7), B = pick(this.cols.filter((c) => c.z <= zc), 6), top = (c) => c.top - 0.03;
+      solid([half(() => lo, F, true), half(top, F, true)]); solid([half(() => lo, B, false), half(() => yb, B, false)]);
+      const yr = this.lid(T.w0, (T.z0 + T.z1) / 2) - 0.03, h = yr - yb + 0.02, out = this.half((T.z0 + T.z1) / 2) - 0.06, w = Math.max(0.02, out - T.w0);
+      k.mirror(() => k.box(w, h, zc - this.zr - 0.05, 0, T.w0 + w / 2 + 0.005, yr - h / 2, (zc + this.zr + 0.05) / 2));
+      k.box(out * 2, h, 0.03, 0, 0, yr - h / 2, (T.z0 + this.zr) / 2);
+    } else solid([cols.map((c) => pull(c, low, 0.03)), cols.map((c) => pull(c, Math.max(low + 0.02, c.top - 0.03), 0.045))]);
     if (this.cabCols) {
       const cc = [0, ...this.cabCols.map((c, i) => (c.j === 0 && i ? i : 0)).filter(Boolean)].map((i) => this.cabCols[i]), n = this.nCab - 1;
       const inn = (p, c, dy) => [Math.max(0, p[0] - c.t.nx * 0.03), p[1] + dy, p[2] - c.t.nz * 0.03];
