@@ -106,7 +106,7 @@ function patio(k, n) {
 /** Round planter with a flowering bush. */
 function pot(k, n, x, z, w, c, flower) {
   planter(n, x, z, { w, h: 0.4, c, flower });
-  castRound(k, x, z, w * 0.48, 0.38); castPlant(k, x, z, { s: w * 1.05, y: 0.3 });
+  castRound(k, x, z, w * 0.48, 0.32); castPlant(k, x, z, { s: w * 1.05, y: 0.3 });
 }
 
 function planting(k, n) {
