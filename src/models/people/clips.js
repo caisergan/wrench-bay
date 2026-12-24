@@ -48,11 +48,12 @@ export const FIDGETS = {
   lookAround: clip(3.2, [[0, { headRy: 0, spRy: 0 }], [0.5, { headRy: 0.75, spRy: 0.1, headRx: -0.1 }], [1.2, { headRy: 0.8, spRy: 0.1 }], [1.85, { headRy: -0.7, spRy: -0.1 }], [2.6, { headRy: -0.75, spRy: -0.1 }], [3.2, { headRy: 0, spRy: 0 }]], { fadeIn: 0.3, fadeOut: 0.4 }),
   stretch: clip(2.6, [
     [0, { ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3 }), spRx: 0, hipY: 0 }],
-    [0.28, both({ 'a*lift': 0.05, 'a*out': 0.12, 'a*bend': 2.35 })],      // (elbows bent first: nobody gets poked)
-    [0.8, { ...both({ 'a*lift': 2.7, 'a*out': 0.02, 'a*bend': 0.9 }), spRx: -0.03, headRx: -0.22, hipY: 0.004 }],
-    [1.35, { ...both({ 'a*lift': 2.95, 'a*out': 0.03, 'a*bend': 0.12 }), spRx: -0.03, headRx: -0.22, spRz: 0.05 }],
-    [1.8, { ...both({ 'a*lift': 2.7, 'a*out': 0.04, 'a*bend': 0.3 }), spRz: -0.04, spRx: -0.02 }],
-    [2.28, both({ 'a*lift': 0.05, 'a*out': 0.12, 'a*bend': 2.35 })],
+    [0.28, both({ 'a*lift': 0.05, 'a*out': 0.06, 'a*bend': 2.4 })], [0.5, both({ 'a*lift': 1.5, 'a*bend': 2.4 })],      // (elbows bent first: nobody gets poked)
+    [0.8, { ...both({ 'a*lift': 2.8, 'a*out': 0.0, 'a*bend': 0.8 }), spRx: 0, headRx: -0.18, hipY: 0.004 }],
+    [1.35, { ...both({ 'a*lift': 3.05, 'a*out': 0.0, 'a*bend': 0.12 }), spRx: 0.02, headRx: -0.18, spRz: 0.05 }],
+    [1.75, { ...both({ 'a*lift': 2.95, 'a*out': 0.0, 'a*bend': 0.2 }), spRz: -0.04, spRx: 0 }],
+    [2.0, both({ 'a*lift': 2.0, 'a*out': 0.05, 'a*bend': 2.0 })],
+    [2.3, both({ 'a*lift': 0.05, 'a*out': 0.06, 'a*bend': 2.35 })],
     [2.6, { ...both({ 'a*lift': 0.1, 'a*out': 0.1, 'a*bend': 0.3 }), spRx: 0, headRx: 0, spRz: 0, hipY: 0 }]], { fadeIn: 0.25, fadeOut: 0.35 }),
   tapFoot: clip(1.9, [[0, { fRz: 0, fRpitch: 0 }], [0.2, { fRz: 0.05, fRy: 0.02, fRpitch: 0 }], [0.32, { fRy: 0, fRpitch: -0.35 }], [0.48, { fRpitch: 0 }], [0.66, { fRpitch: -0.35 }], [0.82, { fRpitch: 0 }], [1.0, { fRpitch: -0.35 }], [1.16, { fRpitch: 0 }], [1.34, { fRpitch: -0.35 }], [1.5, { fRpitch: 0, fRy: 0, fRz: 0.05 }], [1.68, { fRy: 0.025, fRz: 0.02 }], [1.9, { fRy: 0, fRz: 0 }]], { fadeIn: 0.12, fadeOut: 0.12 }),
   scratch: clip(2.1, [[0, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, aLtwist: 0.2, headRz: 0 }], [0.25, { aLlift: 0.05, aLbend: 2.35 }], [0.5, { aLlift: 2.35, aLout: 0.02, aLbend: 1.6, aLtwist: 0.35, headRz: -0.1, headRx: 0.06 }], [0.65, { aLbend: 1.85 }], [0.85, { aLbend: 1.55 }], [1.05, { aLbend: 1.85 }], [1.25, { aLbend: 1.55 }], [1.45, { aLbend: 1.65, aLlift: 2.35, aLout: 0.02, headRz: -0.1 }], [1.8, { aLlift: 0.05, aLbend: 2.35 }], [2.1, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, headRz: 0, headRx: 0 }]], { fadeIn: 0.2, fadeOut: 0.3 }),

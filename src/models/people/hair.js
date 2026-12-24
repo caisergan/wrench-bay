@@ -58,7 +58,7 @@ export function addHair(H, style, hex, hatLevel = null) {
     else m.blob(at(0, -0.02, -0.262), 0.075 * k, 0.07 * k, 0.065 * k, hex, H.bone, { seg: 8, rings: 4, shadow: true });
   } else if (style === 'pony') {
     const y = hat ? 0.02 : 0.12;
-    m.tube([at(0, y, -0.18), at(0, y + 0.025, -0.24), at(0, y - 0.05, -0.268), at(0, y - 0.19, -0.262), at(0, y - 0.3, -0.22)], [0.03 * k, [0.054 * k, 0.044 * k], [0.064 * k, 0.05 * k], [0.05 * k, 0.04 * k], 0], hex, H.bone, { seg: 6, up: [1, 0, 0] });
+    m.tube([at(0, y, -0.18), at(0, y + 0.025, -0.235), at(0, y - 0.05, -0.258), at(0, y - 0.19, -0.25), at(0, y - 0.3, -0.21)], [0.03 * k, [0.056 * k, 0.04 * k], [0.068 * k, 0.045 * k], [0.054 * k, 0.038 * k], 0], hex, H.bone, { seg: 6, up: [1, 0, 0] });
     m.blob(at(0, y + 0.014, -0.225), 0.042 * k, 0.042 * k, 0.024 * k, 0xf26b5b, H.bone, { seg: 6, rings: 2 });
   } else if (style === 'spiky' && !hat) {
     for (const [x, z, h, lx, lz] of [[-0.12, 0.06, 0.1, -0.05, 0.03], [0, 0.11, 0.12, 0.01, 0.05], [0.12, 0.05, 0.1, 0.05, 0.02], [-0.06, -0.06, 0.12, -0.03, -0.05], [0, 0.0, 0.14, 0, 0]]) {
@@ -66,7 +66,7 @@ export function addHair(H, style, hex, hatLevel = null) {
       m.tube([at(x, y - 0.045, z), at(x + lx * 0.4, y + h * 0.35, z + lz * 0.4), at(x + lx, y + h * 0.78, z + lz)], [0.066 * k, 0.04 * k, 0], hex, H.bone, { seg: 5, up: [0.1, 0, 1] });
     }
   } else if (curly && !hat) {
-    for (const [a, t, r] of [[0.35, 0.62, 0.062], [-0.45, 0.66, 0.066], [1.2, 0.52, 0.066], [-1.25, 0.5, 0.062], [Math.PI, 0.5, 0.062]]) {
+    for (const [a, t, r] of [[0.35, 0.62, 0.062], [-0.45, 0.66, 0.066], [1.2, 0.52, 0.066], [-1.25, 0.5, 0.062], [Math.PI, 0.5, 0.054]]) {
       const c = H.at(a, t, 0.045 * k);
       m.blob(c, r * k, r * k, r * k, hex, H.bone, { seg: 6, rings: 3 });
     }
