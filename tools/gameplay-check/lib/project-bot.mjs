@@ -28,6 +28,7 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
   function feet(to) {
     const p = pl().pos, out = [];
     if (inHall(p) && !inHall(to)) out.push(W(p.x < -2.1 ? -4.2 : p.x < 2.1 ? 0 : 4.2, 1.9));
+    if (!inHall(p) && !north(p) && p.x > 9.2 && p.x < 12 && p.z < 2.4 && to.x < 9) out.push(W(10.6, 3));          // beside the hall's east wall: out to the front first
     if (inYard(p) && !inYard(to)) out.push(W(-35, -28), GATE_OUT);
     if (!north(p) && north(to)) out.push(W(-9.3, 2.6), ALLEY_S, ALLEY_N);
     if (p.z < -21 && p.z > -27.5 && !inYard(p)) out.push(W(p.x, -20.4));                                          // off the kerb first

@@ -9,7 +9,7 @@ import {
 import { finishMissions } from '../core/missions.js';
 import {
   UNLOCKS, UPGRADES, BOOSTS, PROPERTIES, PRO_UPGRADES, MANAGERS, CLASSICS, PAINT_UNLOCKS, VIP_UNLOCKS, BUSINESS, FAME,
-  TOWN, SHOP_NAMES,
+  TOWN, SHOP_NAMES, PROJECT, PAINT_COLORS,
 } from '../config.js';
 
 const G = () => window.__game || null;      // gameplay debug API (src/game/index.js); null with ?nogame
@@ -247,6 +247,31 @@ export function setStat(scope, key, v) {
   s[key] = Math.max(0, Math.round(v));
   save();
   events.emit('progress:changed', progress());
+}
+
+// ---------------------------------------------------------------- the project car (src/game/project.js)
+/** The steps of its way, in order. */
+export const PROJECT_STEPS = [['kerb', 'At the yard'], ['lot', 'On the lot'], ['lift', 'Last repair'], ['runs', 'It runs'], ['painted', 'Painted'], ['done', 'Finished']];
+export function projectStep() {
+  const r = state.town.project;
+  return !r ? null : r.done ? 'done' : r.paint ? 'painted' : r.runs ? 'runs' : r.at === 'lift' ? 'lift' : r.at === 'lot' ? 'lot' : 'kerb';
+}
+/** Put a classic at a step of its way (it keeps its colour); id null = no project. The yard comes with it. */
+export function setProject(id, step = 'kerb') {
+  const T = state.town, old = T.project, i = PROJECT_STEPS.findIndex(([k]) => k === step);
+  if (old) delete T.vehicles['classic' + old.uid];
+  T.project = null;
+  if (id) {
+    T.yard ||= { stands: [], t: 0 }; T.yard.uid = (T.yard.uid | 0) + 1;
+    T.open = true; T.props.junkyard ||= 1; if (!T.districts.includes('main')) T.districts.push('main');
+    const jobs = PROJECT.mechJobs.map((t, k) => ({ t, s: i >= 2 && k < PROJECT.mechJobs.length - 1 ? 2 : i >= 2 ? 1 : 0 }));
+    T.project = { uid: T.yard.uid, id, hex: old?.hex ?? 0x7fa6a8, at: ['kerb', 'lot', 'lift', 'car', 'car', 'car'][i], lift: 0, jobs: i >= 3 ? [] : jobs, runs: i >= 3, paint: i >= 4 ? old?.paint || { key: 'blue', hex: PAINT_COLORS.blue.hex } : null, cans: 0, gloss: null, done: i >= 5 };
+  }
+  save(); rebuild(0);
+}
+export function nextProjectStep() {
+  const r = state.town.project, i = PROJECT_STEPS.findIndex(([k]) => k === projectStep());
+  if (r && i < PROJECT_STEPS.length - 1) setProject(r.id, PROJECT_STEPS[i + 1][0]);
 }
 
 // ---------------------------------------------------------------- whole saves: presets, snapshots, export / import

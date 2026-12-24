@@ -140,7 +140,7 @@ export class PlayerVehicle {
 
   drivePlayer(dt, drv) {
     if (this.mode !== 'driven') return;
-    const max = this.maxSpeed();
+    const max = this.maxSpeed() * (this.slowK ?? 1);          // slowK: somebody asks for care (project.js, over the lay-by)
     const body = { pos: this.pos, yaw: this.yaw };
     const px = this.pos.x, pz = this.pos.z;
     joystickDrive(dt, drv, max, body, (p) => this.collide(p));

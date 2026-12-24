@@ -95,6 +95,14 @@ function createProject(ctx) {
   };
   const steps = new ProjectSteps(sys);
 
+  /** The wreck on the hook comes over its place: the truck goes gently there, so that a late thumb still stops in time. */
+  let careful = null;
+  function updateCare() {
+    const tow = haul?.state === 'towing' && haul.tow, tv = tow && haul.truck, on = tow && tv?.driver === 'player' && Math.abs(Math.sin(tow.h - LOT.yaw)) < 0.75 && Math.abs(tow.pos.z - LOT.z) < LOT.side + 0.5 && Math.abs(tow.pos.x - LOT.x) < 5.5;
+    if (careful && careful !== (on ? tv : null)) { careful.slowK = 1; careful = null; }
+    if (on) { careful = tv; tv.slowK = LOT.care; }
+  }
+
   // ------------------------------------------------------------ the big moments, a little closer
   let close = null;                          // { p, t }: the camera is on p; walking away ends it at once
   sys.closeUp = (p, sec = 3, zoom = 0.72) => {
@@ -142,7 +150,7 @@ function createProject(ctx) {
     wait = 0;
     haul = ctx.rescue.addHaul({
       model, ...KERB,
-      dropOk: (T, tow) => { const h = Math.abs(((tow.h - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); return Math.abs(tow.pos.x - LOT.x) < LOT.along && Math.abs(tow.pos.z - LOT.z) < LOT.side && h < LOT.angle; },
+      dropOk: (T, tow) => { const h = Math.abs(((tow.h - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); return Math.abs(tow.pos.x - LOT.x) < LOT.along && Math.abs(tow.pos.z - LOT.z) < LOT.side && Math.min(h, Math.PI - h) < LOT.angle; },      // from either end
       onHooked: () => { uiT = 0; },
       onDropped: (p) => { haul = null; toLot(p); ctx.fx.dust?.(_v.set(p.x, 0.1, p.z)); },
     });
@@ -179,11 +187,11 @@ function createProject(ctx) {
     const r = sys.rec;
     car = new Car(garage.cars, { model, project: sys, types: r.jobs.map((j) => j.t), states: r.jobs.map((j) => ['need', 'ready', 'done'][j.s]) });
     hookUp(car);
-    const p = from || LOT, dy = from ? ((from.yaw - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : 0, c = car;
+    const p = from || LOT, dy = from ? ((from.yaw - LOT.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : 0, c = car, flip = Math.abs(dy) > Math.PI / 2 ? Math.sign(dy) * Math.PI : 0;       // flip: it came in from the east
     c.pos.set(p.x, 0, p.z); c.yaw = LOT.yaw + dy;
     garage.cars.add(c);
     r.at = 'lot';
-    if (from) tween({ duration: 0.7, onUpdate: (e) => { if (c.mode !== 'parked') return; c.pos.x = p.x + (LOT.x - p.x) * e; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + dy * (1 - e); } });
+    if (from) tween({ duration: 0.55 + 0.3 * Math.abs(p.x - LOT.x), onUpdate: (e) => { if (c.mode !== 'parked') return; const x = p.x + (LOT.x - p.x) * e; c.wheelSpeed = (x - c.pos.x) * 60 * Math.sin(c.yaw); c.pos.x = x; if (e >= 1) c.wheelSpeed = 0; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + flip + (dy - flip) * (1 - e); } });
     keep();
   }
   function hookUp(c) {
@@ -417,7 +425,7 @@ function createProject(ctx) {
       if (start) updateStart(dt);
       steps.update(dt);
     }
-    updateWay(dt); updateTrail(dt); updateClose(dt); updateUI(dt);
+    updateCare(); updateWay(dt); updateTrail(dt); updateClose(dt); updateUI(dt);
     if (dirty) { saveT += dt; if (saveT > 1) keep(); }
   }
   function rollCap() {

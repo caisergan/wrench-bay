@@ -272,6 +272,14 @@ export function tabPlay(body, { flash }) {
     row('Cars by hand', () => `in a row · best ${state.byHand.best}`, stepper(() => state.byHand.count, (v) => G()?.setByHand?.(v), { min: 0, max: 200 })),
     chips([0, 14, 24, 39, 59].map((n) => ({ label: String(n), onClick: () => G()?.setByHand?.(n) }))),
   );
+  // ---- the project car
+  const pj = card('Project car', 'junk', 'A classic at any step of its way; the salvage yard comes with it'), onFoot = () => { if (G()?.player?.mode === 'foot') return true; flash('Get out of the car first'); return false; };
+  pj.body.append(
+    row('Now', () => { const r = state.town.project; return r ? `${CLASSICS.find((c) => c.id === r.id)?.name}: ${A.PROJECT_STEPS.find(([k]) => k === A.projectStep())[1].toLowerCase()} · ${G()?.project?.()?.next || '–'}` : 'none'; },
+      btn('Next step', () => { if (onFoot()) A.nextProjectStep(); }), btn('None', () => { if (onFoot()) A.setProject(null); }, 'cream')),
+    chips(CLASSICS.map((c) => ({ label: c.name, onClick: () => { if (onFoot()) A.setProject(c.id, A.projectStep() || 'kerb'); } }))),
+    chips(A.PROJECT_STEPS.map(([k, label]) => ({ label, onClick: () => { if (onFoot()) A.setProject(state.town.project?.id || CLASSICS[0].id, k); } }))),
+  );
   // ---- player
   const pl = card('Player', 'pin');
   pl.body.append(row('Where', () => {
@@ -296,6 +304,6 @@ export function tabPlay(body, { flash }) {
     row(withIcon('tow', 'Drive the tow truck'), () => (propLevel('tow') ? 'Hop in wherever it is parked' : 'Buy the tow truck first (Town tab)'),
       btn('Drive', () => { if (!G()?.drive('tow')) flash('Not possible right now'); })),
   );
-  body.append(sim.el, ch.el, sp.el, pl.el);
+  body.append(sim.el, ch.el, sp.el, pj.el, pl.el);
   void icon;
 }
