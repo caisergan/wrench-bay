@@ -231,18 +231,53 @@ export class Sculpt {
     return b.p.length / 3 - 1;
   }
   /**
-   * Upright curtain: a line [[x, z, radius?], ...] drawn on the floor (outside on its right), raised through the heights `ys`.
-   * The base of ribbed and boarded walls: a few heights are enough to carry the baked gradients.
+   * Upright curtain: a line [[x, z, radius?], ...] on the floor, raised through the heights `ys`. Travelling towards +x it
+   * faces +z; a closed line runs counter-clockwise seen from above. The base of ribbed and plain walls: a few heights
+   * are enough to carry the baked gradients. o.tone(x, z, y) = factor on the colour (dark valleys between ribs).
    */
   curtain(line, ys, c, x = 0, y = 0, z = 0, o = {}) {
-    const pts = outline(line, { closed: !!o.closed, r: o.r ?? 0, n: o.n ?? 1 }), top = ys[ys.length - 1];
-    this.begin(x, y, z, o, c, top, 0);
+    const pts = outline(line.map((p) => [p[0], -p[1], ...p.slice(2)]), { closed: !!o.closed, r: o.r ?? 0, n: o.n ?? 1 });
+    this.begin(x, y, z, o, c, ys[ys.length - 1], 0);
     let prev = null;
     for (const h of ys) {
-      if (o.colors) this.paint(o.colors(h));
-      const row = pts.map((q) => this.vert(q.x, h, -q.y, q.nx, 0, -q.ny));
+      const row = pts.map((q) => this.toned(o.tone?.(q.x, -q.y, h) ?? 1, q.x, h, -q.y, q.nx, 0, -q.ny));
       if (prev) this.strip(prev, row, !!o.closed);
       prev = row;
+    }
+    return this;
+  }
+  toned(k, ...a) { const i = this.vert(...a) * 3, c = this.b.c; if (k !== 1) { c[i] *= k; c[i + 1] *= k; c[i + 2] *= k; } return i / 3; }
+  /**
+   * Moulding: a profile [[out, y, radius?], ...] (from bottom to top) swept along a floor path [[x, z], ...] with mitred
+   * corners: cornices, copings, plinths, gutters, kerbs, boards. "Out" is +z when travelling towards +x.
+   * o.shut = the profile is a closed ring (counter-clockwise), o.closed = the path is, o.step = cut long runs for shading.
+   */
+  mould(path, profile, c, x = 0, y = 0, z = 0, o = {}) {
+    const prof = outline(profile, { closed: !!o.shut, r: o.r ?? 0, n: o.n ?? 1 }), N = path.length, segs = o.closed ? N : N - 1;
+    const hi = Math.max(...profile.map((p) => p[1])), lo = Math.min(...profile.map((p) => p[1]));
+    this.begin(x, y, z, o, c, Math.max(hi, hi - lo), o.fade ?? 0);
+    const dirs = Array.from({ length: segs }, (_, i) => { const a = path[i], b = path[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; });
+    // where the profile's "out" axis points at a path point: straight, or stretched along the mitre
+    const mitre = (i, d) => {
+      const p = o.closed || i > 0 ? dirs[(i + segs - 1) % segs] : d, q = o.closed || i < N - 1 ? dirs[i % segs] : d, a = [-p[1], p[0]], b = [-q[1], q[0]], k = 1 + a[0] * b[0] + a[1] * b[1];
+      return [(a[0] + b[0]) / k, (a[1] + b[1]) / k];
+    };
+    for (let i = 0; i < segs; i++) {
+      const d = dirs[i], A = path[i], B = path[(i + 1) % N], ma = mitre(i, d), mb = mitre(o.closed ? (i + 1) % N : i + 1, d), cuts = Math.max(1, Math.round(d[2] / (o.step ?? 1e9)));
+      let prev = null;
+      for (let q = 0; q <= cuts; q++) {
+        const t = q / cuts, row = prof.map((p) => {
+          const px = (A[0] + ma[0] * p.x) * (1 - t) + (B[0] + mb[0] * p.x) * t, pz = (A[1] + ma[1] * p.x) * (1 - t) + (B[1] + mb[1] * p.x) * t;
+          return this.vert(px, p.y, pz, -d[1] * p.nx, p.ny, d[0] * p.nx);
+        });
+        if (prev) this.strip(row, prev, !!o.shut);
+        prev = row;
+        const end = !o.closed && o.shut && o.caps !== false ? (i === 0 && q === 0 ? -1 : i === segs - 1 && q === cuts ? 1 : 0) : 0;
+        if (end) {
+          const u = dedupe({ prof, row }, () => ({ pts: prof.map((p) => [p.x, p.y]), ids: row })), ids = u.ids.map((k) => this.copy(k * 3, d[0] * end, 0, d[1] * end));
+          for (const [e, f, g] of THREE.ShapeUtils.triangulateShape(u.pts.map((p) => new THREE.Vector2(...p)), [])) if (end > 0) this.tri(ids[e], ids[g], ids[f]); else this.tri(ids[e], ids[f], ids[g]);
+        }
+      }
     }
     return this;
   }

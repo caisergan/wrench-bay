@@ -23,11 +23,11 @@ export const corner = ({ axis = 'x', at, r = 0.8, k = 0.25, from = -Infinity, to
 /** Soft dark spot on the floor (or anything) around a point: what stands there blocks the light. */
 export const contact = ({ x, z, rx = 0.6, rz = rx, k = 0.3 }) => (v) => { const d = Math.hypot((v.x - x) / rx, (v.z - z) / rz); if (d < 1) mul(v, 1 - k * (1 - soft(d))); };
 /** Warm light of a lamp at x, y, z reaching r metres. Faces turned to it get more. */
-export const lamp = ({ x, y, z, r = 2, k = 0.6, tint = [1, 0.82, 0.5] }) => (v) => {
+export const lamp = ({ x, y, z, r = 2, k = 0.8, tint = [1, 0.84, 0.55] }) => (v) => {
   const dx = x - v.x, dy = y - v.y, dz = z - v.z, d = Math.hypot(dx, dy, dz);
   if (d >= r) return;
   const f = 1 - d / r, l = Math.max(0, (dx * v.nx + dy * v.ny + dz * v.nz) / (d || 1)) * 0.75 + 0.25, a = k * f * f * l;
-  v.r += (v.r * 1.4 + 0.06) * a * tint[0]; v.g += (v.g * 1.4 + 0.06) * a * tint[1]; v.b += (v.b * 1.4 + 0.06) * a * tint[2];
+  v.r += (v.r * 1.6 + 0.12) * a * tint[0]; v.g += (v.g * 1.6 + 0.12) * a * tint[1]; v.b += (v.b * 1.6 + 0.12) * a * tint[2];
 };
 /** Large, soft tone changes so that long walls and roofs are not one flat colour. */
 export const drift = ({ k = 0.05, size = 3.1, seed = 0 } = {}) => (v) => {
