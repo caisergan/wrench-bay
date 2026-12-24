@@ -10,11 +10,11 @@ Film of one whole project (73 s, silent, 6.8 MB): `/tmp/wb-assets/g2-project.mp4
 | Moment | Before | Now |
 |---|---|---|
 | Tarp | flew off by itself | the yard man comes to the stand you look at and pulls it off with both hands; it is a real cloth and ends as a heap |
-| Roll-out | cut through the next stand's sign, waited for ever behind a standing player | goes straight first; "Mind your back!", then it moves you aside gently |
+| Roll-out | cut through the next stand's sign, could wait for ever for somebody standing in the way | goes straight first; "Mind your back!", then it moves you aside gently |
 | Yard's truck | drove over the flower beds | keeps off them |
 | Pushing | carrying arms | a `push` movement: palms on the car, leaning in, legs working |
 | First start | a small shake, you were in the car at once | idle mechanics come over, two tries, a bang, black cloud, the car jumps, it runs, cheers; smokes a little until it is painted |
-| Polishing | cloth in the air, side finished without a sign | you step up to the panel, a glint runs along each finished side, starts from fully dull |
+| Polishing | cloth in the air, hardly any difference between dull and done | you step up to the panel, a glint runs along each finished side, starts from fully dull |
 | Finished | turned next to you | you step back, the camera comes closer, it turns, you cheer |
 | Buyer | walked round, vanished into the car | crouches at a wheel, looks at the other side, nods, is delighted, gets in by the door |
 | Sale sign | hidden by your own head, price hard to read | you stand a step further back, dark price on cream; right way up |
@@ -34,7 +34,7 @@ The bot hid two real problems. Two new probes use a clumsy stick: late and a few
 - `node tools/gameplay-check/run.mjs`: **695 ok, 0 failed** (full run). After it I added three checks (the lay-by from both ends, waiting drivers make room and close up again, the wreck waits for the truck); their job `projectRules` passes, 15 of 15.
 - `asset-check people`: 187 people, 0 failures. Production build works.
 - `people-test/moves.mjs`: feet, work, seat and walk are fine. **`cuts` fails once**: a hand jumps 24.2 cm (limit 22.7) after `polish > pick > holdUp > bow`. `push` is not in that chain; the new name only shifts the test's
-  random order. The unchanged code fails the same test with 3 of 4 other random seeds. For whoever owns `people`.
+  random order. The unchanged code passes with the test's own seed (7) and fails with all three others I tried (8, 9, 10). For whoever owns `people`.
 - The cloth costs 0.6 ms a step on this Mac, for the 3 s it falls.
 
 ## Also new
@@ -44,7 +44,7 @@ The bot hid two real problems. Two new probes use a clumsy stick: late and a few
 
 ## Not verified
 - No person has played it and it was not on a phone. The probes stand in for a thumb.
-- Judged with the old classics; the new ones have to be looked at once they are in, most of all dull against mirror while polishing.
+- Judged with the old classics: their doors do not open and dull against mirror is still faint on them. Look at both again once the new ones are in.
 - Only silent: none of the sounds below exist yet.
 - The film shows the game's picture with its own captions, not the interface. It has two cuts: after the drop and at the sale sign.
 
