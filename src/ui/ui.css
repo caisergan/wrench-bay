@@ -347,7 +347,7 @@ button:disabled { cursor: default; }
 .dk-pay { display: flex; gap: 9px; align-items: center; margin-top: 11px; }
 .dk-bar { position: relative; flex: 1; min-width: 0; height: 36px; border-radius: 18px; background: var(--navy); overflow: hidden; box-shadow: 0 3px 0 var(--navy-d); }
 .dk-bar > i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(#ffd877, var(--mustard)); transition: transform .12s linear; }
-.dk-bar > span { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px 0 5px; color: var(--cream); font-size: 18px; font-weight: 700; white-space: nowrap; text-shadow: 0 2px 0 var(--navy-d), 0 0 4px rgba(31,51,64,.6); }
+.dk-bar > span { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px 1px 5px; color: var(--cream); font-size: 18px; font-weight: 700; white-space: nowrap; text-shadow: 0 2px 0 var(--navy-d), 0 0 4px rgba(31,51,64,.6); }
 .dk-bi { display: grid; place-items: center; }
 #ui .dk-bi svg.ico { width: 26px; height: 26px; }
 .dk-amt { font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }

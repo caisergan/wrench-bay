@@ -9,6 +9,7 @@
 //   setMystery(['tick', 'fine', ...])             parts still needed show "?", next to them up to four signs of what was
 //                                                 seen, in the order given; names: SIGNS in icons-job.js; [] = only the "?"
 // Every setter returns early when nothing changed: they are called each frame. None of them reads the layout.
+import { html } from './format.js';
 import { ICON } from './icons.js';
 import { SIGNS } from './icons-job.js';
 
@@ -19,8 +20,7 @@ export const MOODS = { hi: ICON.moodHi, mid: ICON.moodMid, low: ICON.moodLow, ze
 // tile = work-fill (rises while the job is worked on) + part icon + done tick
 export const jobHtml = () => `<div class="wl wl-job"><div class="bubble"><s class="ribbon" hidden></s>` +
   `<div class="mood"><span class="face"></span><div class="pat"><i></i></div></div><s class="vstar">${ICON.star}</s><div class="jobs">` +
-  `<span class="jb" data-s="need"><span class="jb-w"><i></i></span><span class="jb-i"></span><u>${ICON.check}</u></span>`.repeat(MAX_JOBS) +
-  `<span class="jsigns" hidden>${'<i hidden></i>'.repeat(MAX_SIGNS)}</span></div></div></div>`;
+  `<span class="jb" data-s="need"><span class="jb-w"><i></i></span><span class="jb-i"></span><u>${ICON.check}</u></span>`.repeat(MAX_JOBS) + '</div></div></div>';
 
 // a tile is a part type, a paint canister in a given colour ({ type: 'spray', color }) or a gold premium kit ({ gold: true })
 const tileIcon = (j) => (j.type === 'spray' ? ICON.spray : j.gold && !j.type ? ICON.premium : ICON[j.type] || '');
@@ -33,7 +33,8 @@ export function addJobApi(L, el) {
   const icons = chips.map((c) => c.querySelector('.jb-i'));
   const fills = chips.map((c) => c.querySelector('.jb-w i'));
   const mood = el.querySelector('.mood'), face = mood.querySelector('.face'), patI = mood.querySelector('.pat i');
-  const ribbon = bubble.querySelector('.ribbon'), signBox = el.querySelector('.jsigns'), signs = [...signBox.children];
+  const ribbon = bubble.querySelector('.ribbon');
+  let signs = null;                                    // built with the first mystery: most bubbles never need them
   const cur = chips.map(() => ({ key: null, state: null }));
   let list = [], count = 0, vip = false, act = -1, work = 0, bonus = null;
   let patience = -1, express = null, signKey = null;   // signKey null = no mystery
@@ -125,12 +126,16 @@ export function addJobApi(L, el) {
     const key = seen ? seen.join() : null;
     if (key === signKey) return L;
     signKey = key;
+    if (!signs) {
+      const box = html(`<span class="jsigns">${'<i hidden></i>'.repeat(MAX_SIGNS)}</span>`);
+      el.querySelector('.jobs').append(box); signs = [...box.children];
+    }
     signs.forEach((s, i) => {
       const name = (seen && SIGNS[seen[i]]) ? seen[i] : '';
       if ((s.dataset.k || '') === name) return;
       s.dataset.k = name; s.hidden = !name; s.innerHTML = name ? SIGNS[name] : '';
     });
-    signBox.hidden = !signs.some((s) => !s.hidden);
+    signs[0].parentElement.hidden = signs.every((s) => s.hidden);
     drawTiles();
     return L;
   };
