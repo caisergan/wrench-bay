@@ -7,7 +7,6 @@ import { bus } from './bus.js';
 import { scooter } from './scooter.js';
 
 const TYPES = { taxi, police, delivery, icecream, garbage, bus, scooter };
-export const hasNew = (kind) => kind in TYPES;
 
 /** { group, update(dt, speed), setDoors(open), kind, setSiren? }. setDoors does something on the bus, setSiren on the police car. */
 export function createTrafficVehicle(kind = 'taxi') {

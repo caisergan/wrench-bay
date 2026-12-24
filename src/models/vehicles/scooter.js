@@ -19,7 +19,7 @@ const leg = (k, x, hip, knee, foot) => {
 const HIP = [0.09, 0.79, -0.2], RIDE = [[0.125, 0.7, 0.13], [0.105, 0.325, 0.12]], LEGS = 12;
 
 export const scooter = {
-  id: 'scooter', L: 1.5, W: 0.6, r: 0.23, wr: 0.12, ax: 0.62, axR: -0.55, wx: 0, sill: 0.2, sway: 0.3, alwaysDriven: false, palette: {},
+  id: 'scooter', L: 1.5, W: 0.6, r: 0.23, wr: 0.12, ax: 0.62, axR: -0.55, wx: 0, sill: 0.2, sway: 0.3, steerK: 0.3, alwaysDriven: false, palette: {},
   get wheels() { const geo = (this.wheelGeo ??= wheel(this.r, this.wr)); return [{ x: 0, z: this.ax, front: true, geo }, { x: 0, z: this.axR, geo }]; },
   shape() { return { shadowKit() { const k = new Kit(); k.box(0.3, 0.3, 0.66, 0, 0, 0.5, -0.45); k.box(0.3, 0.1, 0.5, 0, 0, 0.28, 0.12); k.box(0.3, 0.7, 0.1, 0, 0, 0.62, 0.4); k.box(0.34, 0.5, 0.24, 0, 0, 0.98, -0.18); k.lathe(ball(0.2, 4), 0, 0, 1.36, -0.12, 'y', 7); for (const z of [0.62, -0.55]) k.cyl(0.22, 0.22, 0.1, 0, 0, 0.23, z, 'x', 8); return k; } }; },
   build(k) {
@@ -39,7 +39,7 @@ export const scooter = {
     k.with({ surf: 'paint' }, () => k.mirror(() => k.box(0.055, 0.25, 0.56, MINT, 0.115, 0.4, -0.45, 0.026)));      // side covers
     k.with({ surf: 'plastic' }, () => k.box(0.24, 0.08, 0.54, SEAT, 0, 0.7, -0.34, 0.035));
     k.with({ surf: 'paint' }, () => { k.box(0.15, 0.035, 0.36, MINT, 0, 0.49, 0.62, 0.016); });
-    k.with({ surf: 'satin' }, () => { k.mirror(() => { k.tube([[0.085, 0.23, 0.62], [0.085, 0.5, 0.57], [0.03, 0.86, 0.44]], 0.02, 0xaeb6bc, 5); k.tube([[0.1, 0.23, -0.55], [0.1, 0.36, -0.58]], 0.02, 0xaeb6bc, 5); }); });
+    k.with({ surf: 'satin' }, () => { k.mirror(() => { k.tube([[0.094, 0.23, 0.62], [0.094, 0.5, 0.57], [0.03, 0.86, 0.44]], 0.02, 0xaeb6bc, 5); k.tube([[0.1, 0.23, -0.55], [0.1, 0.36, -0.58]], 0.02, 0xaeb6bc, 5); }); });
     k.with({ surf: 'chrome' }, () => { k.tube([[-0.12, 0.27, -0.2], [-0.14, 0.25, -0.5], [-0.14, 0.28, -0.82]], 0.035, COL.chrome, 7); k.box(0.24, 0.03, 0.16, COL.chrome, 0, 0.67, -0.72, 0.01); });
     // handlebar, headlamp, mirrors
     k.with({ surf: 'plastic' }, () => { k.tube([[-0.29, 0.99, 0.3], [-0.12, 0.97, 0.4], [0.12, 0.97, 0.4], [0.29, 0.99, 0.3]], 0.02, COL.trim, 6); });
