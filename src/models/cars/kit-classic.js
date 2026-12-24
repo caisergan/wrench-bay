@@ -52,10 +52,10 @@ export function lampPod(k, [x, y, z], r, { len = 0.2, col = 'paint', lamp = 'goo
   lens(k, x, y, z + 0.043, r * 0.9, lamp, seg);
 }
 /** The glass of a round lamp in the plane z, looking forward. */
-export function lens(k, x, y, z, r, lamp = 'good', seg = 12) {
+export function lens(k, x, y, z, r, lamp = 'good', seg = 12, deep = r * 0.4) {
   if (lamp !== 'lost') { k.with({ surf: 'lens' }, () => k.lathe([[r, 0], [r * 0.7, r * 0.16], [0, r * 0.24]], lamp === 'good' ? COL.head : 0x9c9270, x, y, z, 'z', seg)); return; }
-  k.with({ surf: 'matte' }, () => k.lathe([[r, 0], [r * 0.5, -r * 0.35], [0, -r * 0.4]], 0x17191c, x, y, z, 'z', seg));
-  k.tube([[x, y, z - r * 0.3], [x + 0.012, y - r * 0.6, z + 0.03], [x, y - r * 1.5, z + 0.035]], 0.009, 0x8a3b2c, 3);
+  k.with({ surf: 'matte' }, () => k.lathe([[r, 0], [r * 0.5, -deep * 0.9], [0, -deep]], 0x17191c, x, y, z, 'z', seg));
+  k.tube([[x, y, z - deep * 0.75], [x + 0.012, y - r * 0.6, z + 0.03], [x, y - r * 1.5, z + 0.035]], 0.009, 0x8a3b2c, 3);
   k.with({ surf: 'lens' }, () => k.lathe([[0, -0.012], [r * 0.5, 0], [r * 0.4, 0.014], [0, 0.02]], 0xb5ab86, x, y - r * 1.6, z + 0.035, 'z', 8));
 }
 
