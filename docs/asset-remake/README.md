@@ -25,7 +25,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 **integrated**; the user has not listened yet |
-| `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | running (2026-12-24), brief `wiring.md`, port 5217 |
+| `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: `setDoor` with a partly open door (door tip cuts the lift's post), customers get in on the kerb side, rescued car without a driver |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
 At most 4 agents at once (the machine is shared, memory is tight and the disk is nearly full).

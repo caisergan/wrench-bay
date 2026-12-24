@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | `wiring` | 5217 | G5b, G3, G4, G5c |
+| `mc-agent-gameplay-1564524633482209` | free | 5217 | G5b, G3, G4, G5c |
 | `mc-agent-world-2971029662677688` | free | 5214 | `world-streets` |
 | `mc-agent-ui-5916746169524296` | free | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free | 5211 | - |
@@ -25,3 +25,5 @@ For `world-main` (from G2's report): keep the gaps between the yard's stands fre
 Gulls at the quay: `createSeagull` (`src/models/critters.js`) has no caller; belongs to step G4b "Town life".
 For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/town.js`, else the player walks through both; a car on a quick-fit lift stands at `LIFT_DECK + liftHeight(i)` (`reports/world-main.md`).
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
+
+**2026-12-24: all agents are done and closed, every branch is integrated, nothing is running.** The lead stopped at 58 % of its context (the user's limit is 60). Next to start, all at once in four worktrees: G5b (brief to write from `ONLY-YOU.md` B and A3, A4), `world-streets` (brief to write: streets, terrain, harbour, plants, street life, back row of houses), the club's models (`createVipHall` and friends in `buildings-home.js`, TOWN.md 4.9), small rest of the cars (`setDoor` part open) with a new bake of the menu pictures.

@@ -30,7 +30,7 @@ When everything is unlocked you move to a bigger garage where everything is wort
    (`patience` s, x`coffeePatienceMult` with the coffee cart, x`vipPatienceMult` for VIPs; cars behind the front of
    the lane drain at only `patienceQueueRate`, so a full lane is not an automatic fail); the bubble shows it.
 3. **Take it to a lift.** A zone ring sits on the north side of every waiting car (`queuePickupOffsetZ`). Standing
-   in it for `enterCarDelay` s, while at least one lift is free, makes the player hop in: the character hides, the
+   in it for `enterCarDelay` s, while at least one lift is free, makes the player get in (door, seat, about 0.57 s; `src/models/people/boarding.js`): the character hides, the
    camera follows the car and the joystick now **drives the car** (`driveSpeed`, car turns to face its velocity,
    circle collider `CAR.radius` against obstacles and bounds). Free lifts show a bouncing arrow / highlighted ring
    while driving. When the car is inside a free lift's capture box (`liftCapture`) it snaps onto the lift (short
@@ -62,7 +62,7 @@ When everything is unlocked you move to a bigger garage where everything is wort
    VIP: `addGems(vipGems)` + gem float text. `state.stats.repaired++`, `jobsDone += n`, `vips++`, emit `car:repaired`.
 7. **Leave.** At least `exitGap` s after the previous departure the car reverses straight back to
    `(lift.x, exitLaneZ)` (still facing -z), then drives forward along the exit lane to `pickupStop`. Its owner has
-   meanwhile walked from the lounge to `ownerCurb`, hops in (pop-out) when the car arrives (the car waits for them,
+   meanwhile walked from the lounge to `ownerCurb`, gets in through the door when the car arrives (the car waits for them,
    4 s at most), and the car drives `carExit` and despawns. The lift is free again as soon as the car starts
    reversing.
 8. **Collect + spend.** Walking near a cash pile collects it (bundles fly to the player). Pausing on the teal
