@@ -122,7 +122,7 @@ export function engineBay(k, shape) {
 function hoodInside(k, shape, Wf, zf) {
   const s = shape.s, H = s.hood, ys = s.bay.shelf;
   // prop rod: from the inner fender up to the open hood
-  const hy = shape.lid(0, H.z0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);
+  const hy = shape.lid(0, H.z0) - (s.bay.rodDown ?? 0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);
   k.with({ part: 'rod', surf: 'satin' }, () => k.tube([[rx, ys + 0.02, zf - 0.05], [rx + 0.02, hy + Math.sin(a) * d - 0.03, H.z0 + Math.cos(a) * d]], 0.012, 0xb9c0c6, 5));
   // underside of the hood: painted frame, dark insulating mat
   const G = H.grid, J = G.length - 1, N = G[0].length - 1, low = (p, y = 0.02) => [p[0], p[1] - y, p[2]];

@@ -127,6 +127,22 @@ export function vine(k, on, dir, pts, { seed = 4, r = 0.05, step = 0.07, col = [
 }
 /** The other half of a lamp story, a hub cap or a sign lying on the skin. */
 export const patchOf = (k, h, w, ht, col, { depth = 0.012, roll = 0, r = 0.02 } = {}) => h && k.onto(h.p, h.n, () => k.with({ surf: 'matte' }, () => k.puck(rrect(w, ht, r, 1), depth, col, { z: -0.002 })), roll);
+/** Loose straw on the skin round (u, v) seen from above. */
+export function straw(k, on, u, v, r, { n = 16, seed = 5, col = [0xd9b44e, 0xe9cd74, 0xb98f38], min } = {}) {
+  const rnd = mulberry32(seed);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * 6.28, d = r * Math.sqrt(rnd()), h = on.hit('top', u + Math.cos(a) * d, v + Math.sin(a) * d), l = 0.05 + rnd() * 0.05;
+    if (h && (min === undefined || h.p[1] > min)) k.onto(h.p, h.n, () => k.with({ surf: 'matte' }, () => k.quad([-l, -0.011, 0.012 + i * 0.0046], [l, -0.011, 0.02 + i * 0.0046], [l, 0.011, 0.02 + i * 0.0046], [-l, 0.011, 0.012 + i * 0.0046], col[i % 3])), rnd() * 6.28);
+  }
+}
+/** A cat walked over the car: paw prints along [u, v] points seen from above. */
+export function paws(k, on, pts, { col = 0x3a332b, r = 0.026 } = {}) {
+  pts.forEach(([u, v], i) => {
+    const [p, q] = i + 1 < pts.length ? [pts[i], pts[i + 1]] : [pts[i - 1], pts[i]], a = Math.atan2(q[1] - p[1], q[0] - p[0]), c = Math.cos(a), s = Math.sin(a), side = i % 2 ? 0.035 : -0.035, at = (f, g) => [u + c * f - s * (g + side), v + s * f + c * (g + side)];
+    const dot = ([x, z], q) => on.decal(k, 'top', ngon(q, 6).map(([e, f]) => [x + e, z + f]), { col, surf: 'matte', off: 0.005, face: 0.4 });
+    dot(at(0, 0), r); for (const g of [-1, 0, 1]) dot(at(r * 1.5 - Math.abs(g) * r * 0.4, g * r * 0.95), r * 0.42);
+  });
+}
 /** A hit moved d out of the surface: a handle on top of a trim. */
 export const lift = (h, d) => ({ ...h, p: h.p.map((v, i) => v + h.n[i] * d) });
 export { ngon, blob };
