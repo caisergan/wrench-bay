@@ -1,0 +1,20 @@
+import { src } from '../lib/world.mjs';
+import { places, goals, missions, saves } from './rules.mjs';
+import { garage, paint, upgrades, wash, lounge, paintAndFerry, managers, dispatcher } from './effects.mjs';
+
+// long ones first, so four workers finish at about the same time
+export const JOBS = { managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions };
+
+/** 'TABLE.id' of everything a player can buy with cash or start as a boost (places that open soon and what they sell left out). */
+export async function forSale() {
+  const C = await src('config.js'), out = [];
+  for (const u of C.UNLOCKS) out.push('UNLOCKS.' + u.id);
+  for (const u of C.PAINT_UNLOCKS) out.push('PAINT_UNLOCKS.' + u.id);
+  if (!C.PROPERTIES.vip.soon) for (const u of C.VIP_UNLOCKS) out.push('VIP_UNLOCKS.' + u.id);
+  for (const k in C.UPGRADES) out.push('UPGRADES.' + k);
+  for (const k in C.PRO_UPGRADES) out.push('PRO_UPGRADES.' + k);
+  for (const k in C.MANAGERS) if (!C.PROPERTIES[C.MANAGERS[k].property]?.soon) out.push('MANAGERS.' + k);
+  for (const k in C.BOOSTS) out.push('BOOSTS.' + k);
+  for (const id in C.PROPERTIES) if (!C.PROPERTIES[id].soon) C.PROPERTIES[id].levels.forEach((_, i) => out.push(`PROPERTIES.${id}.${i + 1}`));
+  return out;
+}

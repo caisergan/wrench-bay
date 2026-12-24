@@ -339,6 +339,7 @@ function baseSave(s) {
     cash: 0, gems: 25, shopLevel: 0, unlocked: [], upgrades: { speed: 0, capacity: 0, repair: 0, supply: 0, price: 0 },
     boosts: { incomeUntil: 0, speedUntil: 0, incomeReadyAt: 0, speedReadyAt: 0 },
     stats: { repaired: 0, jobsDone: 0, cashEarned: 0, unlocks: 0, vips: 0, bestStreak: 0 }, streak: 0,
+    income: { rate: 0, t: 0, from: 0 },
     missions: { day: '', claimed: [] }, tutorialDone: true, lastSeen: 0,   // the counters restart, so the day must too
     town: {
       open: false, districts: [], props: {}, unlocked: [], fameXp: 0, wrenches: [], classics: [], tills: {}, pro: {},
