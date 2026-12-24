@@ -29,16 +29,16 @@ export const flat = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
 export const line = (d, col, w = 1.6) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** Light on the upper left edge. */
 export const hi = (d, col, w = 1.3) => line(d, col, w);
-const txt = (t, x, y, size, fill) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
+export const txt = (t, x, y, size, fill) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
 /** One-colour sign with its own darker foot. */
-const sign = (d, w = 3.4) => `<path d="${d}" transform="translate(0 1.3)" fill="none" stroke="rgba(20,35,44,.28)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +
+export const sign = (d, w = 3.4) => `<path d="${d}" transform="translate(0 1.3)" fill="none" stroke="rgba(20,35,44,.28)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +
   `<path d="${d}" fill="none" stroke="var(--ico,#fff6e6)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-const STAR = 'M12 2.9l2.55 5.25 5.75.8-4.2 4 1.05 5.7L12 15.95l-5.15 2.7 1.05-5.7-4.2-4 5.75-.8z';
+export const STAR = 'M12 2.9l2.55 5.25 5.75.8-4.2 4 1.05 5.7L12 15.95l-5.15 2.7 1.05-5.7-4.2-4 5.75-.8z';
 const star = (c) => tok(STAR, c, 2.2);
-const FACE_INK = '#1f3340';
-const face = (c, body) => disc(12, 11.2, 9.4, c) + body;
-const eyes = (y) => `<circle cx="8.7" cy="${y}" r="1.7" fill="${FACE_INK}"/><circle cx="15.3" cy="${y}" r="1.7" fill="${FACE_INK}"/>`;
+export const FACE_INK = '#1f3340';
+export const face = (c, body) => disc(12, 11.2, 9.4, c) + body;
+export const eyes = (y) => `<circle cx="8.7" cy="${y}" r="1.7" fill="${FACE_INK}"/><circle cx="15.3" cy="${y}" r="1.7" fill="${FACE_INK}"/>`;
 const FLAME = 'M12.3 2.2c.4 3 5.9 5.7 5.9 11a6.2 6.2 0 0 1-12.4 0c0-2.4 1.2-4 2.4-5.3.2 1.5.9 2.4 1.9 2.6-.4-3.3.6-6.4 2.2-8.3z';
 const BOLT = 'M13.6 2.4 5.6 12.3h4.7l-1.3 7.8 8.8-10.7h-5z';
 

@@ -98,3 +98,22 @@ export const DOCKS = {
   pic: [{ kind: 'buy', icon: 'lift', pic: true, name: 'Lift 4', rib: 'NEW LIFT', what: 'One more car in repair at the same time.', levels: 0, owned: 0, price: 1600, change: [{ icon: 'lift', label: 'Lifts', from: 3, to: 4 }] }, { price: 1600, remaining: 900, paying: true }],
 };
 export async function dock(name) { const [i, s] = DOCKS[name]; ui.payDock.show('dev', i); if (s) ui.payDock.update('dev', s); await sl(600); }
+/** Opens every panel and lists text that is cut off or runs out of its panel. */
+export async function overflow(names = ['shop', 'pause', 'welcome', 'gdone', 'ferry', 'pro', 'academy', 'fame', 'map', 'missions', 'build', 'boost']) {
+  const out = [];
+  for (const n of names) {
+    await show(n);
+    const p = $('.backdrop.open .kit-panel, .sheet.open, .board.open');
+    if (!p) { out.push(`${n}: not open`); continue; }
+    const r = p.getBoundingClientRect();
+    const bad = [...p.querySelectorAll('*')].filter((e) => {
+      if (e.closest('svg, .confetti, .kit-fx') || !e.textContent.trim()) return false;
+      const q = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      return q.width > 0 && (q.right > r.right + 1 || q.left < r.left - 1 || (cs.overflow === 'hidden' && e.scrollWidth > e.clientWidth + 1));
+    });
+    const small = [...p.querySelectorAll('*')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11);
+    out.push(`${n}: ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}${bad.length ? ` CUT ${bad.slice(0, 5).map((e) => `${e.className}:${e.textContent.trim().slice(0, 30)}`).join(' | ')}` : ''}${small.length ? ` SMALL ${small.length} ${small[0].className}` : ''}`);
+  }
+  await closeAll();
+  return out.join('\n');
+}
