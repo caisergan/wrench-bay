@@ -453,6 +453,26 @@ As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays a
 tech, host and detailer are hired; a facility only counts in full with its manager, otherwise at 50%. Side
 business tills fill up to their cap. Capped as before.
 
+### 4.18 Special jobs: only the player can do them
+Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `honours.js`, props in `src/models/special/`,
+numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overhaul/ONLY-YOU.md`.
+- **Offer.** From the second mechanic on. The first after 60 s, then 85 to 125 s after the last one ended (about one every 2 to 3 minutes), only after 10 s on
+  the garage lot. Never while the player tows a rescue or a tow is dropped, while a sheet or the upgrade board is open, or away from the lot. One at a time.
+- **Boss spot** `LAYOUT.bossSpot` (4.2, 0.45): the painted star between the ways of lifts 3 and 4 at the hall front. No other car drives over it. The driver waves
+  beside the car for 40 s; standing at the car gets the player in. Nobody comes: a shrug, the car leaves by the exit lane, nothing is lost.
+- **On the lift** crew and valet leave it alone (`car.bossOnly`, `Bay.isWorkable`); an idle mechanic watches with folded arms. 45 s without the player near it, or
+  100 s without anything happening, or time over: it becomes a normal car and the crew finishes it for normal pay. It can never block a lift.
+- **Pay** is `mult` average cars (`averagePayout()`), 4 to 11 for express and 3 to 9 for mystery, growing from the second mechanic to the complete garage. The bubble
+  shows the sum, and exactly that is paid (`car.reward`).
+- **Express job**: a service car (`look.service`), 2 or 3 different parts, a ring on the floor that runs out. Time = the shortest way at the player's upgrade level
+  (`needTime`) x 1.7 x 1.35, 18 to 45 s. In time: the sum, a salute, lights and siren on the way out. Late: a normal car.
+- **Mystery fault**: "?" on the bubble, four check spots round the lift. 0.8 s still at one shows what `SPECIALS.mystery.signs` says for the fault; for a wheel the lift
+  lets the car down until it just turns, for the tail onto its wheels. In 60 % of the cars one sign keeps quiet ("fine"), so no single spot always tells. A part is
+  tried by standing still on the work mat with it; a wrong one hops back and the job pays normally. Symptoms of solved cars go up on the board beside the roof sign.
+- **By your own hand** (`state.byHand`): cars in a row, finished in time, with at least one job mostly done by the player; a special job won counts 3; a late one by hand
+  starts again; the crew's cars and special jobs never break it. 15 golden wrench, 25 sparkling boots, 40 gold frame round the roof sign, 60 and every 20 the crew applauds.
+- **Another kind**: a file that calls `registerSpecial(id, def)` (contract at the top of `specials.js`), an import in `features.js`, its id in `SPECIALS.order`.
+
 ## 5. Core contract (state, events) — owner: `core` agent
 `state.town = { open, districts[], props{id: level}, unlocked[], fameXp, wrenches[], classics[], tills{id: $},
 pro{key: level}, managers[], project: null | { id, stage, color, at }, stats{ rescues, resprays, vipServed,
@@ -910,6 +930,7 @@ giveFame(levels = 1, xp = 0)`, `buy(id)` (next level of a property / a district,
 district pad or parking bay; `'garage'`; `{x, z}`), `drive(id = 'tow')` (into a parked vehicle), `places()`.
 Feature agents add theirs (`rescue(spotId)`, `spawnPaintCar(opts)`, `spawnVip(opts)`, `event(id)`) in their own
 module: `Object.assign(window.__game, { ... })` inside their system factory.
+Special jobs: `special('express' | 'mystery', { service, fault, hide })`, `specialState()`, `setByHand(n)`; the dev tool's Play tab has them as buttons.
 `?facilitytest` adds the test facility on the paint plot; `?autoplay&save=<slot>` gives a tab its own save.
 
 ### 6a.11 Differences from the contract, open points

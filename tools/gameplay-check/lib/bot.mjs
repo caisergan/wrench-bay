@@ -65,7 +65,7 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
     // look until only one fault is left that fits
     let fits = Object.keys(M.signs).filter((f) => S.unlockedPartTypes().includes(f) && Object.entries(j.seen).every(([k, v]) => v === 'fine' || M.signs[f][k] === v)
       && Object.entries(j.seen).filter(([k, v]) => v === 'fine' && M.signs[f][k] !== 'fine').length <= 1);       // one sign may keep quiet
-    let part = fits.length === 1 ? fits[0] : null;
+    let part = fits.length === 1 && !(o.full && Object.keys(j.seen).length < 4) ? fits[0] : null;      // full: look everywhere first (videos)
     if (part && o.wrong && !j.tried.length) part = Object.keys(M.signs).find((f) => f !== part && S.unlockedPartTypes().includes(f));
     if (part && pl.stack.countOf(part, true)) { onMat(cur.bay); if (pl.stack.countOf(part)) { const w = cur.bay.workPos; if (Math.hypot(pl.pos.x - w.x - 0.25, pl.pos.z - w.z) < 0.35) halt(); } return true; }
     if (part) {
