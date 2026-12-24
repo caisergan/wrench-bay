@@ -100,19 +100,25 @@ export async function missions(t) {
     t.ok(`"Buy 2" counts a ${k}`, a === 0 && get('unlock').progress === 1, get('unlock').progress);
   }
 
-  // an old save in the middle of its day: impossible missions given, others half done
-  const now = new Date(), day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-  await reset('max', (s) => {
-    delete s.stats.purchases; delete s.stats.cashWorked; delete s.income;
-    s.stats.repaired = 109; s.stats.cashEarned = 5300; s.stats.unlocks = 13; s.stats.vips = 4;
-    s.town.stats.resprays = 23; s.town.stats.vipPerfect = 0;
-    s.missions = { day, claimed: ['streak'], base: { repaired: 100, cashEarned: 5000, unlocks: 13, vips: 3 }, dayStreak: 6, tpick: ['t-perfect', 't-respray', 't-classic'], tbase: { 't-perfect': 0, 't-respray': 20, 't-classic': 0 }, tillSum: 0 };
-  });
-  const ids = M.missions().map((m) => m.id);
-  t.ok('old day: impossible missions are swapped', !ids.includes('unlock') && !ids.some((id) => soonIds.includes(id)) && ids.length === 8, ids.join(' '));
-  t.ok('old day: the others keep their progress', get('repair').progress === 9 && get('earn').progress === 300 && get('earn').target === 500 && get('vip').progress === 1 && get('t-respray').progress === 3 && get('streak').state === 'claimed',
-    M.missions().map((m) => `${m.id} ${m.progress}/${m.target}`).join(', '));
-  t.ok('old day: a new mission starts at 0', get('jobs').progress === 0 && get('t-wash').progress === 0);
+  // an old save in the middle of its day: impossible missions given, others half done. Which town missions come instead depends on the date: two weeks of days
+  const RealDate = Date;
+  for (let d = 0; d < 14; d++) {
+    const now = new RealDate(2026, 11, 20 + d, 12), day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now.getTime()); } static now() { return now.getTime(); } };
+    try {
+      await reset('max', (s) => {
+        delete s.stats.purchases; delete s.stats.cashWorked; delete s.income;
+        s.stats.repaired = 109; s.stats.cashEarned = 5300; s.stats.unlocks = 13; s.stats.vips = 4;
+        s.town.stats.resprays = 23; s.town.stats.vipPerfect = 0;
+        s.missions = { day, claimed: ['streak'], base: { repaired: 100, cashEarned: 5000, unlocks: 13, vips: 3 }, dayStreak: 6, tpick: ['t-perfect', 't-respray', 't-classic'], tbase: { 't-perfect': 0, 't-respray': 20, 't-classic': 0 }, tillSum: 0 };
+      });
+      const all = M.missions(), ids = all.map((m) => m.id), text = all.map((m) => `${m.id} ${m.progress}/${m.target}`).join(', ');
+      const fresh = all.filter((m) => !['repair', 'earn', 'vip', 'streak', 't-respray'].includes(m.id));
+      t.ok(`old day ${day}: impossible missions are swapped`, !ids.includes('unlock') && !ids.some((id) => soonIds.includes(id)) && ids.length === 8, ids.join(' '));
+      t.ok(`old day ${day}: the others keep their progress`, get('repair').progress === 9 && get('earn').progress === 300 && get('earn').target === 500 && get('vip').progress === 1 && get('t-respray').progress === 3 && get('streak').state === 'claimed', text);
+      t.ok(`old day ${day}: the new missions start at 0`, fresh.length === 3 && fresh.some((m) => m.id === 'jobs') && fresh.every((m) => m.progress === 0), text);
+    } finally { globalThis.Date = RealDate; }
+  }
 
   // "Earn": the size of the target
   for (const [rate, want] of [[0, 500], [40, 500], [1000, 7000], [23456, 160000]]) {
