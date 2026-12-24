@@ -23,6 +23,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | waits for the map decision |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
+| `gameplay`: overhaul of the weak points found by the user's session "Gameplay design considerations" (MonoCode fa501400-9e1e-40fa-9fc0-d6919cd1f350) | Opus 5.6, xhigh | user asked for it on 2026-12-24. Waits for that session's findings; the lead then writes `briefs/gameplay-1.md` |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
