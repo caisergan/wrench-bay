@@ -79,7 +79,7 @@ When everything is unlocked you move to a bigger garage where everything is wort
   the shop runs itself and you just steer, collect and expand. Offline earnings once valet + a mechanic are hired.
 - Streak multiplier rewards fast, tidy play; VIP cars are little events.
 - Juice everywhere: lifts whirr up, sparks while wrenching, damage visibly disappears, confetti + shine when done,
-  cash stacks that fly to you, pop-in on every unlock, synthesised sfx for all of it.
+  cash stacks that fly to you, pop-in on every unlock, a sound for all of it.
 
 ### Staff (unlocks)
 - **Mechanic** (up to 3). Loop: pick a lift whose car has `need` jobs not claimed by another mechanic (or `ready`
@@ -256,7 +256,9 @@ which carry `data-ui`). Exports `ui`:
   (`max`, `info`) and the pad / till labels the player stands on never fade.
 - `ui.toast(text)`, `ui.floatText(worldPos, text, kind)` (`kind`: `'cash' | 'gem' | 'neg' | 'good'`; 'good' is for
   "Speedy!", "Fixed!"), `ui.fmt(n)` (950, 1.2K, 3.4M).
-- `ui.sfx(name)`: WebAudio-synthesised, no files, mute toggle respected: `pickup`, `drop`, `cash`, `coin`,
+- Sound lives in `src/audio/` (files baked from code by `tools/sound/`, player, buses; design `docs/sound-overhaul/DESIGN.md`). Running engines,
+  repairs, steps and the garage's air come from `src/game/soundscape.js`, which also tells one-shots what they are about.
+- `ui.sfx(name)`: plays one sound, mute toggle respected; names not baked yet use the old synthesised ones: `pickup`, `drop`, `cash`, `coin`,
   `unlock`, `pay`, `click`, `upgrade`, `error` (existing) plus `engine` (short car start / rev), `honk` (cute
   double beep, a car arrived), `lift` (hydraulic whirr ~0.5 s), `wrench` (one ratchet click; called ~6x per second
   while working), `fix` (bright ding: one job done), `done` (little success jingle: car finished), `vip`

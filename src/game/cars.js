@@ -188,7 +188,7 @@ export class Car {
       this.blockT += dt;
       const mutual = b !== 'player' && b.blockedBy === this && this.id < b.id;
       if (b === 'player') {
-        if (!this.honked && this.blockT > 0.35) { this.honked = true; ui.sfx('honk'); }
+        if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) this.ghostT = 1.0;
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)

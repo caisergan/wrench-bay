@@ -611,7 +611,7 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   (`ui.openProGear()` / `closeProGear()`), Academy sheet (`ui.openAcademy()` / `closeAcademy()`),
   `ui.showGarageComplete()` (celebration, no reset), `ui.showFerry(onSail)`, level-up moment, "Perfect!" moment.
 - Missions: town pool (4.16). Icons for everything new. `?uitest` shows every new label, pointer, chip, panel.
-- sfx (synthesised): `spray`, `cure`, `wash`, `polish`, `winch`, `radio`, `fame`, `build`, `gate`, `thud`,
+- sfx (`src/audio/`): `spray`, `cure`, `wash`, `polish`, `winch`, `radio`, `fame`, `build`, `gate`, `thud`,
   `horn`, `bell`, `gull`, `coins`, `perfect`, `ferry`.
 
 ## 10. Performance and quality bar

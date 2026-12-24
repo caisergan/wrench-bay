@@ -12,6 +12,7 @@ const STUBS = {
   '/src/core/engine.js': lib('./stub-engine.mjs'),
   '/src/ui/index.js': lib('./stub-ui.mjs'),
   '/src/core/input.js': lib('./stub-input.mjs'),
+  '/src/audio/index.js': lib('./stub-audio.mjs'),
 };
 registerHooks({
   resolve(spec, ctx, next) {

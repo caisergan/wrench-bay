@@ -44,7 +44,7 @@ call stays recognisable; nothing announces what businesses earned while away; th
 - **Baked, not live.** Sounds are written as code (layers, struck-object modes, noise shaping, a short room) and rendered to files once by a Node tool, like the pictures of the interface. So they can be rich
   without costing the phone anything while playing. All of our own making: no downloaded sounds, no licences.
 - Loops that must react (engine, tyres, spray, water) are baked in layers and mixed live by speed and load.
-- Budget: at most 2.5 MB in the app, at most 15 MB decoded, at most 16 sounds at once, no dropped frame when the sounds load, first sound within 50 ms of its cause.
+- Budget: at most 3.5 MB in the app, at most 20 MB decoded (raised for S2: the pilot takes 1.7 and 11.2), at most 16 sounds at once, no dropped frame when the sounds load, first sound within 50 ms of its cause.
 
 ## Who judges
 Agents cannot hear. They check what can be measured (loudness, clicks, key, what is left on a phone speaker, repeat rate) and look at spectrograms. **Only the user's ears decide**, on a listening page
@@ -52,7 +52,7 @@ with old and new next to each other. First a pilot of the most heard sounds, the
 
 | Step | Contents | Status |
 |---|---|---|
-| S1 | engine for playback, bake tool, pilot set, running engines, garage ambience, listening page, two music sketches | brief `briefs/sound-1.md` |
-| checkpoint | the user listens: style, engines, music yes or no | |
-| S2 | everything else in town: wash, spray booth, tow truck, patio, ferry, harbour, night, owners' voices, sounds for the new gameplay (G2 to G5) | after the checkpoint |
+| S1 | engine for playback, bake tool, pilot set, running engines, garage ambience, listening page, two music sketches | **done**, integrated (af8a183). Report `reports/sound.md`, commands `tools/sound/README.md` |
+| checkpoint | the user listens at http://127.0.0.1:5210/docs/sound-overhaul/listen.html: style, engines, music yes or no | asked 2026-12-24; S2 does not wait for it |
+| S2 | everything else in town: wash, spray booth, tow truck, patio, ferry, harbour, night, owners' voices, sounds for the new gameplay (G2 to G5) | after gameplay G5a, whose sounds it includes |
 | S3 | mix on a real iPhone together with `finish` | last |
