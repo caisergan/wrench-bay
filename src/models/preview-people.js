@@ -83,6 +83,8 @@ const people = looks.map((l, i) => {
   if (q.get('mood')) c.setMood?.(q.get('mood'));
   return c;
 });
+// ?oldphone=1: the phone as rescue-scene.js / dispatcher.js hang it on the old rig's arm
+if (q.get('oldphone')) { const { createPhone } = await import('./props-rescue.js'); for (const c of people) { const o = { arm: c.sprayTip.parent, phone: createPhone(), k: 0 }; o.phone.position.set(0, -0.47, 0.06); o.arm.add(o.phone); const u = c.update; c.update = (dt, a, b) => { u(dt, a, b); o.k += (1 - o.k) * Math.min(1, dt * 7); o.phone.visible = o.k > 0.45; o.arm.rotation.x += (-1.15 - o.arm.rotation.x) * o.k; o.arm.rotation.z += (-0.32 - o.arm.rotation.z) * o.k; }; } }
 if (acts.includes('sit')) for (const c of people) {        // the lounge sofa's cushion: top 0.44, front edge 0.38 m ahead of the seat point
   const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.44, 0.6), new THREE.MeshLambertMaterial({ color: 0x3f7d86 }));
   const g = new THREE.Group(); s.position.set(0, 0.22, 0.08); s.castShadow = s.receiveShadow = true; g.add(s);

@@ -34,9 +34,9 @@ export const ONE_SHOTS = {
   cheer: clip(0.95, [
     [0, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.4, 'f*y': 0, 'f*z': 0, 'f*pitch': 0 }) }],
     [0.13, { hop: 0, hipY: -0.085, spRx: 0.26, headRx: 0.05, ...both({ 'a*lift': -0.3, 'a*out': 0.3, 'a*bend': 0.55, 'f*pitch': 0, 'f*y': 0 }) }],
-    [0.34, { hop: 0.27, hipY: 0.0, spRx: -0.16, headRx: -0.28, ...both({ 'a*lift': 2.7, 'a*out': 0.42, 'a*bend': 0.12, 'f*pitch': 0.5, 'f*y': 0.02 }), fLz: -0.09, fRz: 0.04 }],
-    [0.52, { hop: 0, hipY: -0.02, spRx: 0.0, headRx: -0.15, ...both({ 'a*lift': 2.7, 'a*out': 0.5, 'a*bend': 0.3, 'f*pitch': 0.1, 'f*y': 0, 'f*z': 0 }) }],
-    [0.62, { hop: 0, hipY: -0.07, spRx: 0.1, ...both({ 'a*lift': 2.5, 'a*out': 0.5, 'a*bend': 0.6, 'f*pitch': 0 }) }],
+    [0.34, { hop: 0.27, hipY: 0.0, spRx: -0.16, headRx: -0.28, ...both({ 'a*lift': 2.6, 'a*out': 0.72, 'a*bend': 0.12, 'f*pitch': 0.5, 'f*y': 0.02 }), fLz: -0.09, fRz: 0.04 }],
+    [0.52, { hop: 0, hipY: -0.02, spRx: 0.0, headRx: -0.15, ...both({ 'a*lift': 2.55, 'a*out': 0.78, 'a*bend': 0.25, 'f*pitch': 0.1, 'f*y': 0, 'f*z': 0 }) }],
+    [0.62, { hop: 0, hipY: -0.07, spRx: 0.1, ...both({ 'a*lift': 2.4, 'a*out': 0.7, 'a*bend': 0.5, 'f*pitch': 0 }) }],
     [0.95, { hop: 0, hipY: 0, spRx: 0.02, headRx: -0.05, ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3, 'f*z': 0, 'f*y': 0 }) }],
   ], { fadeIn: 0.05, fadeOut: 0.2 }),
   nod: clip(0.7, [[0, { headRx: 0 }], [0.16, { headRx: 0.3, spRx: 0.05 }], [0.34, { headRx: -0.02 }], [0.5, { headRx: 0.2, spRx: 0.03 }], [0.7, { headRx: 0, spRx: 0 }]]),
@@ -62,9 +62,9 @@ export const FIDGET_LIST = Object.values(FIDGETS);
 /** Gestures done with the arms alone (no contact), as loops. */
 export const LOOPS = {
   wave: clip(0.72, [
-    [0, { aRlift: 2.75, aRout: 0.3, aRbend: 0.25, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
-    [0.36, { aRlift: 2.7, aRout: 1.05, aRbend: 0.35, aRhz: 0.25, spRz: 0.03, hipX: 0.0, aLout: 0.36 }],
-    [0.72, { aRlift: 2.75, aRout: 0.3, aRbend: 0.25, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+    [0, { aRlift: 2.6, aRout: 0.55, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
+    [0.36, { aRlift: 2.6, aRout: 1.25, aRbend: 0.3, aRhz: 0.25, spRz: 0.03, hipX: 0.0, aLout: 0.36 }],
+    [0.72, { aRlift: 2.6, aRout: 0.55, aRbend: 0.2, aRtwist: 0, aRhz: -0.15, spRz: -0.05, spRx: -0.06, headRx: -0.12, headRz: 0.06, aLout: 0.3, aLlift: 0.1, aLbend: 0.5, hipX: 0.015 }],
   ], { loop: true }),
   // the free hand while talking on the phone
   talk: clip(3.4, [

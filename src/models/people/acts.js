@@ -21,7 +21,7 @@ export const ACTS = {
   wrench(r, pose, w, T, legs, free) {
     begin(pose, w, legs);
     const u = (T / 0.92) % 1, pull = ramp(u, 0.04, 0.46), back = ramp(u, 0.56, 0.95), k = pull * (1 - back);       // 0 up .. 1 pulled down
-    const a = 0.12 + 1.2 * k, by = r.p.t(1.0), bx = 0.03, bz = 0.38;
+    const a = 0.12 + 1.2 * k, by = r.p.t(1.0), bx = 0.03, bz = 0.41;
     const hx = bx - Math.cos(a) * WR, hy = by - Math.sin(a) * WR, hz = bz - 0.05;
     r.reachR.to(w, hx, hy, hz, bx - hx, by - hy, bz - hz, 0.35, 0.1, 1, -0.9, -0.55, -0.25);
     r.reachL.to(w * free, 0.17, r.p.t(0.93), 0.36, -1, 0.15, 0, 0, 1, 0.35, 0.9, -0.7, -0.2);
