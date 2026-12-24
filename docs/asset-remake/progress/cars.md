@@ -12,6 +12,8 @@ Port 5211. Checks: `docs/asset-remake/tools/cars-test/run.sh` (parallel).
   (surface sampler), `kit-inside` (interior, engine bay), `kit-damage`, `kit-fx`, `kit-motion`, `build` (createCar)
 - [x] Sedan, sports, gold VIP: looks, five problems, shine, towed, hazard, doors, driver, steering, springs, lamps
 - [x] Checks clean: run.sh, check-steer.mjs, count.mjs, the lead's asset-check (its shadow count does not see the stand-in)
-- [ ] Played in the game; screenshots in `docs/asset-remake/img/`; report
+- [x] Played in the game (sedan: full loop and tow), pictures in `docs/asset-remake/img/`, report in `reports/cars.md`
+
+**Next (task 2)**: town states on the new cars (use `Sampler.decal` / `shell` + `layer()` in `build.js`), then compact, pickup, van.
 
 View: `preview-cars.html?view=sheet&type=sedan|sports[&vip][&color=hex][&big=0,1][&k=zoom][&state=js][&side=old]`.
