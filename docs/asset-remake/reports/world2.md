@@ -32,9 +32,22 @@ Branch `mc/agent-world-2971029662677688`. Pictures: `docs/asset-remake/img/world
   | front | 150 / 145 | 114,143 / 113,376 | 88,250 / 79,843 |
   | lot | 132 / 130 | 95,639 / 95,766 (+0.1 %) | 91,970 / 80,800 |
 
+  Four town views against the old game (port 5209), same save, cars and people hidden, one measurement each:
+
+  | View | Draw calls old / new | Main triangles old / new | Shadow calls old / new | Shadow triangles old / new |
+  |---|---|---|---|---|
+  | tow shed | 87 / 96 | 87,720 / 108,088 (1.23x) | 95 / 121 | 124,080 / 114,889 |
+  | paint hall | 161 / 173 | 128,568 / 127,302 (0.99x) | 105 / 132 | 135,164 / 134,190 |
+  | Main Street | 73 / 70 | 56,080 / 75,446 (1.35x) | 70 / 88 | 117,028 / 106,620 |
+  | wash | 114 / 98 | 73,618 / 79,419 (1.08x) | 53 / 46 | 64,208 / 55,903 |
+
+  Three of them make more shadow calls than the old game, two also more draw calls. I did not look into which pieces cause that; the numbers include
+  everything on the branch, not only my work.
+
 ## Seen in the running game
-Bought the tow shed by standing on its pad (sign, pad filling, building site), opened the paint hall with its canisters, a rescue call with its triangle, the tow zone,
-rain, and the late garage with staff, repairs and confetti.
+Bought the tow shed by standing on its pad (sign, pad filling, building site); the paint hall with its canisters; a rescue call with its triangle; the tow zone; rain;
+the wash with its coin piles; the lounge's tip tray with notes on it; the bus stop; the late garage with staff, repairs, sparks and confetti. Poof, dust, foam, splash,
+sparkle and mist I triggered by hand in the garage.
 
 ## Over budget
 - **The garage is still over the 1.5x limit in two views.** World alone against the old game: lot 1.53x, front 1.50x, back 1.44x, left 1.47x, right 1.40x. It was
@@ -52,7 +65,6 @@ rain, and the late garage with staff, repairs and confetti.
 
 ## Not verified
 - Not looked at on an iPhone.
-- Not seen in use in the running game: Main Street gate (hoarding, boom gate), chain, drop ring, golden wrench, tip tray, coins, bus stop, crew table, premium and
-  lunch parts, foam and splash in the wash, mist in the paint booth. Most of them I looked at in the lab; the hoarding and boom gate, for example, only there.
-  Coins, phone, parking bay in place and the lunch box in a hand I did not look at closely.
-- Two town views against the old game were not measured, only the five garage views.
+- Foam at the wash brushes and mist at the spray gun: effects were running while I watched, but I did not see them at those machines.
+- Hoarding and boom gate: only in the lab. In the save I used Main Street was already open, so its gate was not there.
+- Not seen in use: chain, drop ring, golden wrench, crew table, premium case, lunch box, phone. All but the phone I looked at in the lab.
