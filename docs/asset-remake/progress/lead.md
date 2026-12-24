@@ -1,0 +1,18 @@
+# Lead: how to go on (kept current; last change 2026-12-24)
+
+Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
+
+**Per finished agent**: read its report, `git cherry-pick $(git rev-list --reverse --no-merges <base>..<branch>)` here (or `git merge --no-ff` if the agent merged `asset-remake` itself), run side by side: `asset-check` for its types or
+group, `selftest`, `compare-old`, `tools/gameplay-check/run.mjs`, `tools/sound/check.mjs`, a build; look at the pictures and at the running game (`5210/?autoplay&save=lead&view=mobile`, one tab per save slot); update README / PLAN; close the agent; reset its
+worktree to `asset-remake` and start the next one in it (`agents.start` with `checkout`).
+
+| Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
+|---|---|---|---|
+| `mc-agent-gameplay-1564524633482209` | `gameplay` G2 | 5217 | `wiring`, G5b, G3, G4, G5c |
+| `mc-agent-world-2971029662677688` | `world-home` | 5214 | `world-main`, `world-streets` |
+| `mc-agent-ui-5916746169524296` | `ui2` | 5225 | - |
+| `mc-agent-cars2-6750244530198184` | `cars-classics` | 5216 | `cars-club`, `vehicles` |
+| `mc-agent-sound-2792774610211050` | free | 5213 | sound S2 (after G2: brief to write; wishes for new sounds are in `reports/gameplay-5a.md` and G2's report) |
+| `mc-agent-people-2184531450597340` | free | 5212 | - |
+
+Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
