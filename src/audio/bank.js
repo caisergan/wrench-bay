@@ -18,7 +18,7 @@ export function noteFor(entry, step) {
 }
 
 // first what a finger or a foot causes, then the garage, the engines and the air last
-const FIRST = ['click', 'click_up', 'step', 'tap', 'kalimba', 'seat', 'paper', 'coin', 'riffle', 'pay', 'tok', 'marimba', 'glock', 'done', 'unlock', 'upgrade', 'error', 'lift', 'onlift', 'work', 'start', 'honk', 'engine', 'tyres', 'hall'];
+const FIRST = ['click', 'click_up', 'step', 'tap', 'kalimba', 'seat', 'paper', 'coin', 'riffle', 'pay', 'tok', 'marimba', 'glock', 'done', 'unlock', 'upgrade', 'error', 'lift', 'onlift', 'work', 'start', 'honk', 'engine', 'tyres', 'bell', 'fault', 'clock', 'nope', 'trash', 'winch', 'voice', 'wash', 'booth', 'slide', 'suit', 'hall'];
 const rank = (id) => { const i = FIRST.findIndex((f) => id.startsWith(f)); return i < 0 ? 99 : i; };
 
 export function createBank() {

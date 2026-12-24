@@ -8,7 +8,7 @@ const MASTER = -4.5;                                       // dB on everything
 const MAX = 16;                                             // sounds at once, loops included
 const BUSES = { ui: 1, player: 1, world: 0.8, ambience: 1, music: 1 };
 const DUCKED = ['world', 'ambience', 'music'];
-const PRIO = { big: 9, reward: 8, key: 7, alert: 6, action: 6, work: 5, often: 4, start: 4, engine: 3, step: 1, room: 0 };
+const PRIO = { big: 9, reward: 8, key: 7, alert: 6, action: 6, work: 5, often: 4, start: 4, voice: 4, engine: 3, step: 1, room: 0 };
 const dB = (x) => 10 ** (x / 20);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -45,8 +45,11 @@ export function createPlayer(ctx, opts = {}) {
     if (pan && ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan; tail.connect(p); tail = p; }
     tail.connect(to); return g;
   }
-  function variation(id, e, note, rnd) {
+  /** only: this one, or [first, how many]: not the one of last time again. */
+  function variation(id, e, note, rnd, only) {
     if (note !== undefined && e.notes) return noteFor(e, note);
+    if (typeof only === 'number') return { v: Math.min(only, e.v.length - 1), rate: 1 };
+    if (only) { const [a, n] = only, key = id + a, k = (lastV[key] === undefined ? Math.floor(rnd() * n) : (lastV[key] + 1 + Math.floor(rnd() * (n - 1))) % n); lastV[key] = k; return { v: Math.min(a + k, e.v.length - 1), rate: 1 }; }
     let v = 0; if (e.v.length > 1) { v = Math.floor(rnd() * (e.v.length - 1)); if (v >= (lastV[id] ?? 99)) v++; if (v >= e.v.length) v = 0; lastV[id] = v; }
     return { v, rate: 1 };
   }
@@ -59,17 +62,17 @@ export function createPlayer(ctx, opts = {}) {
     count: (t) => alive(clock(t)),
     /**
      * Play a sound by its game name. o: { vol 0..1 (distance), pan, bus, gain (dB), t, x (what is known about the cause) }.
-     * Returns 'played', 'waiting' (not loaded yet) or 'dropped' (too much going on).
+     * Returns 'played', 'nothing' (meant to be silent), 'waiting' (not loaded yet) or 'dropped' (too much going on).
      */
     play(name, o = {}) {
-      const def = MADE[name](o.x || {}), t = clock(o.t), vol = o.vol ?? 1;
+      const def = MADE[name](o.x || {}), t = clock(o.t), vol = o.vol ?? 1; if (!def) return 'nothing';
       const parts = def.parts.filter((p) => bank.get(p.id)); if (!parts.length) { player.stats.waiting++; return 'waiting'; }
-      const prio = Math.max(...parts.map((p) => PRIO[bank.data[p.id].cls])) + (o.bus === 'world' ? -2 : 0);
+      const prio = Math.max(...parts.map((p) => PRIO[bank.data[p.id].cls])) + ((def.bus || o.bus) === 'world' ? -2 : 0);
       if (!room(prio, t)) { player.stats.dropped++; return 'dropped'; }
       const where = bus[def.bus || o.bus || 'player'], to = vol < 0.999 || o.pan ? place(where, vol, o.pan || 0) : where, nodes = [], used = [];
       let end = t, left = parts.length;
       for (const p of parts) {
-        const e = bank.data[p.id], pick = variation(p.id, e, p.note, random), src = ctx.createBufferSource(), rate = pick.rate * (p.rate || 1) * (p.note === undefined && e.cls !== 'alert' && e.cls !== 'reward' && e.cls !== 'big' && e.cls !== 'key' ? 1 + (random() - 0.5) * 0.05 : 1);
+        const e = bank.data[p.id], pick = variation(p.id, e, p.note, random, p.v), src = ctx.createBufferSource(), rate = pick.rate * (p.rate || 1) * (p.note === undefined && e.cls !== 'alert' && e.cls !== 'reward' && e.cls !== 'big' && e.cls !== 'key' ? 1 + (random() - 0.5) * 0.05 : 1);
         const [s, len] = e.v[pick.v], at = t + (p.at || 0), g = node(e.gain * dB((p.db || 0) + (o.gain || 0)), to);
         src.buffer = bank.get(p.id); src.playbackRate.value = rate; src.connect(g);
         src.start(at, s / e.rate, len / e.rate); end = Math.max(end, at + len / e.rate / rate);
@@ -109,15 +112,17 @@ export function createPlayer(ctx, opts = {}) {
 
     /**
      * A running engine: three loops of one kind (idle, low, high), locked to the same turning crank and mixed by revs.
-     * o: { bus, vol, pan, tune, delay (s until it is heard: the starter runs first), t, key }.
+     * o: { bus, vol, pan, tune, tone (darker < 1 < brighter), valves (dB of the tappets on top, null = none), delay (s until it is heard: the starter runs first), t, key }.
      * set({ rpm 0..1 (idle .. top), load 0..1, vol, pan }); stop(). null = no room or not loaded.
      */
     engine(kind, o = {}) {
       const ids = ['idle', 'low', 'high'].map((s) => `engine_${kind}_${s}`), t = clock(o.t); if (!ids.every((id) => bank.get(id))) { player.stats.waiting++; return null; }
       if (!room(PRIO.engine + (o.bus === 'player' ? 4 : 0), t)) { player.stats.dropped++; return null; }
-      const E = ids.map((id) => bank.data[id]), rp = E.map((e) => e.rpm), tune = o.tune || 1, top = rp[2] * 1.18, lay = [], g = node(0), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(3000, t); g.connect(f); if (p) { f.connect(p); p.connect(bus[o.bus || 'world']); } else f.connect(bus[o.bus || 'world']);
+      const E = ids.map((id) => bank.data[id]), rp = E.map((e) => e.rpm), tune = o.tune || 1, top = rp[2] * 1.18, lay = [], g = node(0), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, tone = o.tone || 1;
+      f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(3000 * tone, t); g.connect(f); if (p) { f.connect(p); p.connect(bus[o.bus || 'world']); } else f.connect(bus[o.bus || 'world']);
       E.forEach((e, i) => { const s = ctx.createBufferSource(), k = node(i ? 0 : 1, g); s.buffer = bank.get(ids[i]); s.loop = true; s.loopStart = e.v[0][0] / e.rate; s.loopEnd = (e.v[0][0] + e.v[0][1]) / e.rate; s.playbackRate.setValueAtTime(rp[0] / rp[i] * tune, t); s.connect(k); s.start(t, e.v[0][0] / e.rate); lay.push({ s, k, g: e.gain }); });
+      const tick = o.valves != null && bank.get('engine_valves') ? bank.data.engine_valves : null; let vs = null, vk = null;
+      if (tick) { vs = ctx.createBufferSource(); vk = node(0, g); vs.buffer = bank.get('engine_valves'); vs.loop = true; vs.loopStart = tick.v[0][0] / tick.rate; vs.loopEnd = (tick.v[0][0] + tick.v[0][1]) / tick.rate; vs.connect(vk); vs.start(t, vs.loopStart); }
       lay[0].s.onended = () => { g.disconnect(); f.disconnect(); p?.disconnect(); };
       const now = { rpm: -1, load: -1, vol: -1, pan: -9 }, wake = t + (o.delay || 0);
       const h = {
@@ -128,15 +133,16 @@ export function createPlayer(ctx, opts = {}) {
             now.rpm = rpm; now.load = load; const R = rp[0] * (top / rp[0]) ** clamp(rpm, 0, 1.05), x = Math.log(R / rp[0]) / Math.log(rp[1] / rp[0]), y = Math.log(R / rp[1]) / Math.log(rp[2] / rp[1]);
             const w = R < rp[1] ? [Math.cos(clamp(x, 0, 1) * Math.PI / 2), Math.sin(clamp(x, 0, 1) * Math.PI / 2), 0] : [0, Math.cos(clamp(y, 0, 1) * Math.PI / 2), Math.sin(clamp(y, 0, 1) * Math.PI / 2)];
             lay.forEach((l, i) => { l.s.playbackRate.setTargetAtTime(R / rp[i] * tune, q, tau); l.k.gain.setTargetAtTime(l.g * w[i], q, tau); });
-            f.frequency.setTargetAtTime((1300 + 5200 * load + 2500 * rpm) * (0.35 + 0.65 * Math.min(1, now.vol < 0 ? 1 : now.vol)), q, tau * 1.5);
+            if (vs) { vs.playbackRate.setTargetAtTime(clamp(R / tick.rpm, 0.35, 2.4), q, tau); vk.gain.setTargetAtTime(tick.gain * dB(o.valves) * (1 - 0.45 * clamp(rpm, 0, 1)), q, tau); }
+            f.frequency.setTargetAtTime(tone * (1300 + 5200 * load + 2500 * rpm) * (0.35 + 0.65 * Math.min(1, now.vol < 0 ? 1 : now.vol)), q, tau * 1.5);
           }
           const v = vol * (0.62 + 0.38 * load); if (Math.abs(v - now.vol) > 0.012) { now.vol = v; g.gain.setTargetAtTime(v * dB(o.gain || 0), Math.max(q, wake), q < wake ? 0.12 : tau); }
           if (p && Math.abs(pan - now.pan) > 0.02) { now.pan = pan; p.pan.setTargetAtTime(pan, q, tau); }
         },
-        stop(fade = 0.18, at) { if (!h.on) return; h.on = false; const q = clock(at); loops.delete(h); g.gain.cancelScheduledValues(q); g.gain.setTargetAtTime(0, q, fade / 3); for (const l of lay) l.s.stop(q + fade * 1.6 + 0.02); log?.({ t: q, k: 'stop', n: h.n, id: 'engine_' + kind, key: h.key }); },
+        stop(fade = 0.18, at) { if (!h.on) return; h.on = false; const q = clock(at); loops.delete(h); g.gain.cancelScheduledValues(q); g.gain.setTargetAtTime(0, q, fade / 3); for (const l of lay) l.s.stop(q + fade * 1.6 + 0.02); vs?.stop(q + fade * 1.6 + 0.02); log?.({ t: q, k: 'stop', n: h.n, id: 'engine_' + kind, key: h.key }); },
       };
       lay.forEach((l) => l.k.gain.setValueAtTime(l === lay[0] ? l.g : 0, t)); if (p) p.pan.setValueAtTime(o.pan || 0, t);
-      loops.add(h); player.stats.most = Math.max(player.stats.most, groups.length + loops.size); log?.({ t, k: 'engine', n: h.n, id: 'engine_' + kind, kind, o: { bus: o.bus, vol: h.vol, pan: o.pan, tune, delay: o.delay, gain: o.gain, key: h.key } }); h.set({ vol: h.vol, pan: o.pan || 0 }, t);
+      loops.add(h); player.stats.most = Math.max(player.stats.most, groups.length + loops.size); log?.({ t, k: 'engine', n: h.n, id: 'engine_' + kind, kind, o: { bus: o.bus, vol: h.vol, pan: o.pan, tune, tone, valves: o.valves ?? null, delay: o.delay, gain: o.gain, key: h.key } }); h.set({ vol: h.vol, pan: o.pan || 0 }, t);
       return h;
     },
     loops,

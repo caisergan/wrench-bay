@@ -1,6 +1,6 @@
 // The listening page (listen.html). Uses the game's own player and files; ignores the game's sound setting on purpose.
 import { createPlayer } from '/src/audio/player.js';
-import { playOld } from '/src/audio/old.js';
+import { playOld } from './old.js';
 
 const TEST = new URLSearchParams(location.search).has('soundtest'), log = [], OLD_UP = 8;      // dB: the old sounds were made much quieter
 const $ = (s, el = document) => el.querySelector(s), say = (t) => { $('#state').textContent = t; };

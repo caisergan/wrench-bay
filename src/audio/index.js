@@ -1,7 +1,6 @@
-// The sound of the game: one audio context, the player, the old sounds for what has not been made again, mute, background.
+// The sound of the game: one audio context, the player, mute, background.
 // The interface and the game talk to it through src/ui/audio.js; the soundscape (src/game/soundscape.js) runs the loops.
 import { createPlayer } from './player.js';
-import { playOld } from './old.js';
 import { MIN_GAP, RUN } from './sounds.js';
 
 // ?soundtest (dev server only): everything plays into a dead end instead of the speakers, so it makes no noise whatever the sound setting
@@ -65,8 +64,8 @@ export const audio = {
     if (TEST) push({ t: ctx.currentTime, k: 'call', name, vol, pan: o?.pan || 0 });
     try {
       const x = resolver ? resolver(name, o) : null; if (x === false) return;
-      if (player.has(name)) player.play(name, { vol, pan: o?.pan || 0, bus: hushed ? 'ui' : o?.haptic === false ? 'world' : 'player', gain: x?.gain || 0, x: { ...x, run: r.n } });
-      else { playOld(ctx, o ? player.scene : player.volume, name, { vol, pan: o?.pan || 0 }); if (TEST) push({ t: ctx.currentTime, k: 'old', name, vol, pan: o?.pan || 0 }); }
+      if (!player.has(name)) { if (TEST) push({ t: ctx.currentTime, k: 'missing', name }); return; }
+      player.play(name, { vol, pan: o?.pan || 0, bus: hushed ? 'ui' : o?.haptic === false ? 'world' : 'player', gain: x?.gain || 0, x: { ...x, run: r.n } });
     } catch { /* a sound must never stop the game */ }
   },
 };

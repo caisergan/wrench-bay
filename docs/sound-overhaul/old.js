@@ -1,5 +1,5 @@
-// The sounds from before the overhaul (2026-12), made of oscillators while they play. Still used for what has not been made again
-// (see MADE in sounds.js) and as the "old" side of the listening page. Goes away when the last one is replaced.
+// The sounds from before the overhaul (2026-12), made of oscillators while they play. No longer in the game: only the "old" side of the
+// listening page and of the mixdown.
 let ctx = null, out = null, now = 0, noiseBuf = null, rand = Math.random;
 
 // tone(freq, dur, {type, vol, to (end freq), at (delay s), a (attack s)})
