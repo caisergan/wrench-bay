@@ -132,6 +132,8 @@ export function sillOf(car) {
     for (const h of _ray.intersectObject(g, true)) if (h.object.visible) y = Math.min(y, h.distance - 0.3);
   }
   const v = Number.isFinite(y) && y > 0.02 ? y : LIFT_PAD.y;
+  // two or more flat tyres let the whole body down by up to 10 cm: such a car says nothing about its type
+  if (car.types?.filter((t) => t === 'tire').length > 1) return Math.max(v, LIFT_PAD.y);
   if (type) sills.set(type, v);
   return v;
 }

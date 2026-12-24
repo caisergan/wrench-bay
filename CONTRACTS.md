@@ -198,8 +198,9 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   methods until they are remade: call them with `?.`.
 - `createLift() -> { group, platform, setHeight(0..1), setLight('idle'|'busy'|'done'), update(dt) }`: two-post
   lift, posts at local x = +/-`LAYOUT.liftPostOffsetX` (0.3 square, ~2.2 tall), carriage arms that slide up with
-  `setHeight` (car floor rises by `h * LIFT_RISE`), a beacon lamp on a post (grey / amber blinking / green),
-  hazard-striped floor marking ~1.9 x 3.2. `platform` = Object3D at the car floor height. Gameplay moves the car
+  `setHeight` (car floor rises by `h * LIFT_RISE`), a beacon lamp on a post (grey / amber blinking / green).
+  No floor marking: the arms rest beside the posts and swing under the car in the first 8 % of the travel. `fitTo(car)` sets the pads to
+  that car's sills (call it when the lift starts to rise). `platform` = Object3D at the car floor height. Gameplay moves the car
   itself (`car.group.position.y = h * LIFT_RISE`).
 - `createCharacter(look) -> { group, carryAnchor, update(dt, speed01), setCarrying(bool), setWorking(bool),
   setSitting(bool), cheer() }`: blocky person ~1.5 tall (exists; keep its proportions). `setWorking(true)`: a wrench

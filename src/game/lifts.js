@@ -99,6 +99,7 @@ export class Bay {
   onSnapped(car) {
     this.phase = 'raise';
     this.model.setLight?.('busy');
+    this.model.fitTo?.(car);   // the pads meet this car's sills
     this.ctx.sfxAt('lift', this, this.by === 'player');
     this.setWorkMat(true);
     tween({
