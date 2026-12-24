@@ -17,7 +17,7 @@
 /* ---- head strip ---- */
 .wl-job .mood { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px 0 5px; border-radius: 13px 13px 0 0; background: var(--k-shell); }
 .wl-job .face { display: contents; }
-#ui .wl-job .face svg.ico { flex: none; width: 19px; height: 19px; margin: -3px 0 -1px -1px; }
+#ui .wl-job .face svg.ico { flex: none; width: 17px; height: 17px; }
 .wl-job .pat { flex: 1; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(12,24,32,.45); }
 .wl-job .pat i { display: block; height: 100%; transform-origin: left; border-radius: 4px; background: #62d17c; box-shadow: inset 0 2px 0 rgba(255,255,255,.35); transition: transform .25s linear, background-color .3s; }
 .wl-job .mood[data-b='mid'] .pat i { background: var(--k-gold); }
@@ -74,7 +74,7 @@
 .wl-job .bubble.express { --beacon: #e0442f; min-width: 84px; }
 .wl-job .bubble.express .mood { height: 23px; background: var(--beacon); }
 .wl-job .bubble.express .mood::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255,255,255,.34); animation: beacon 1s ease-in-out infinite; }
-#ui .wl-job .bubble.express .face svg.ico { width: 23px; height: 23px; }
+#ui .wl-job .bubble.express .face svg.ico { width: 21px; height: 21px; }
 .wl-job .bubble.express .pat { position: relative; height: 9px; border-radius: 5px; background: rgba(12,24,32,.5); }
 .wl-job .bubble.express .pat i { border-radius: 5px; background: #fffaf0; box-shadow: none; }
 .wl-job .bubble.express .mood[data-b='low'] .pat i { background: var(--k-gold); }
