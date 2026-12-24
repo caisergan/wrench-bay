@@ -24,10 +24,11 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | waits for the map decision |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; step G1 running (2026-12-24) |
+| `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; step S1 running (2026-12-24), port 5213 |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
-At most 3 agents at once (the machine is shared and the disk is nearly full).
+At most 3 agents at once that use the browser and 3D (the machine is shared and the disk is nearly full); `sound` runs beside them, it hardly needs either.
 
 **Context rule (user, 2026-12-24)**: no session, the lead's included, goes over 60-65 % of its context window. Agents hand off at
 55 % (`STATUS: HANDOFF`, see `briefs/common.md`); the lead then starts a fresh agent in the same worktree. Every new task gets a

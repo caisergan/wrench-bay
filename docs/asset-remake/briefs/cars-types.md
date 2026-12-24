@@ -1,6 +1,6 @@
 # Building the remaining car types (roles `cars3`, `cars-town`, `cars-club`, `cars-classics`)
 
-Port: `cars3` and `cars-town` 5216, `cars-club` 5217, `cars-classics` 5218. Read `common.md`, `../DESIGN.md` (sections 2, 3, 4),
+Port: `cars3` and `cars-town` 5216, `cars-club` 5211, `cars-classics` 5218. Read `common.md`, `../DESIGN.md` (sections 2, 3, 4),
 `../reports/cars.md` and `cars2.md` (if there), then `src/models/cars/types/sedan.js` and `sports.js`, `build.js`, and the `kit-*.js` files as you
 need them. From `src/models/cars/legacy.js` read only the `SPECS` entry and the `EXTRAS` of your types: sizes and what makes each type itself.
 
