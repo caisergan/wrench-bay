@@ -5,7 +5,7 @@ import { CORAL, CREAM, EYE, shade } from './util.js';
 
 /** Skull level where the hair stops under each hat (null: the hat leaves the hair visible). */
 export const HAT_LEVEL = {
-  cap: 0.34, valet: 0.34, beanie: 0.3, hardhat: 0.34, fedora: 0.36, sun: 0.38, peaked: 0.34, paintcap: 0.34, goldcap: 0.34, hood: 1.2, beret: null, headband: null, visor: null, none: null,
+  cap: 0.34, valet: 0.34, beanie: 0.3, hardhat: 0.34, fedora: 0.36, sun: 0.38, peaked: 0.34, paintcap: 0.34, goldcap: 0.34, hood: 1.2, beret: 0.46, headband: null, visor: null, none: null,
 };
 
 export function addHat(H, l) {
@@ -63,27 +63,27 @@ export function addHat(H, l) {
     const y = p ? 0.19 : 0.17, z = (p ? 0.275 : 0.258), e = p ? 0.042 : 0.034;
     m.blob([0, H.cy + y * k, z * k], e * k, e * 1.1 * k, 0.016 * k, gold, bone, { seg: 6, rings: 2 });
   } else if (kind === 'beanie') {
-    dome([[0.2, 0.024], [0.2, 0.056], [0.34, 0.066], [0.5, 0.06], [0.5, 0.048], [0.76, 0.052, 0.022], [0.93, 0.05, 0.036], [1, 0.045, 0.034]], [shade(c, 0.6), CREAM, CREAM, CREAM, c, c, c], [1, 3, 4]);
-    m.blob([0, H.cy + 0.325 * k, 0], 0.056 * k, 0.05 * k, 0.056 * k, CREAM, bone, { seg: 8, rings: 4, shadow: true });
+    dome([[0.2, 0.052], [0.36, 0.066], [0.5, 0.05], [0.82, 0.052, 0.026], [1, 0.045, 0.036]], [CREAM, CREAM, c, c], [2]);
+    m.blob([0, H.cy + 0.325 * k, 0], 0.058 * k, 0.052 * k, 0.058 * k, CREAM, bone, { seg: 7, rings: 3, shadow: true });
   } else if (kind === 'headband') {
-    dome([[0.3, 0.02], [0.3, 0.05], [0.52, 0.05, 0.004], [0.52, 0.02]], [c, c, shade(c, 0.8)], [1, 2]);
+    dome([[0.3, 0.05], [0.52, 0.05, 0.004], [0.54, 0.02]], [c, shade(c, 0.8)], [1]);
     for (const s of [1, -1]) m.tube([H.at(Math.PI, 0.4, 0.05 * k), [s * 0.05 * k, H.cy + 0.0 * k, -0.3 * k], [s * 0.075 * k, H.cy - 0.08 * k, -0.29 * k]], [0.03 * k, [0.028 * k, 0.01 * k], [0.02 * k, 0.006 * k]], shade(c, 0.88), bone, { seg: 5, shadow: false });
   } else if (kind === 'visor') {
-    dome([[0.3, 0.02], [0.3, 0.05], [0.56, 0.052, 0.002], [0.56, 0.02]], [c, c, shade(c, 0.75)], [1, 2]);
+    dome([[0.3, 0.05], [0.56, 0.052, 0.002], [0.58, 0.02]], [c, shade(c, 0.75)], [1]);
     peak(0.082, 0.262, 0.246, 0.17, shade(c, 0.9));
   } else if (kind === 'hardhat') {
-    rings([[0.058, 0.24, 0.225], [0.05, 0.312, 0.302, 0.004], [0.066, 0.315, 0.305, 0.004], [0.082, 0.272, 0.258], [0.17, 0.268, 0.254], [0.25, 0.222, 0.212], [0.298, 0.13, 0.13], [0.312, 0, 0]], [shade(c, 0.5), shade(c, 0.85), c, c, c, c, c], [1, 2]);
+    rings([[0.052, 0.312, 0.302, 0.004], [0.08, 0.274, 0.26], [0.17, 0.268, 0.254], [0.258, 0.212, 0.202], [0.312, 0, 0]], [shade(c, 0.88), c, c, c], [1]);
     peak(0.074, 0.29, 0.275, 0.09, shade(c, 0.94), { droop: 0.02 });
     // the ridge along the crown
     const path = [[0.262, 0.105], [0.21, 0.225], [0.11, 0.302], [-0.02, 0.322], [-0.14, 0.296], [-0.225, 0.215], [-0.262, 0.105]].map(([z, y]) => [0, H.cy + y * k, z * k]);
-    m.tube(path, path.map((_, i) => (i === 0 || i === path.length - 1 ? 0 : [0.036 * k, 0.017 * k])), shade(c, 1.12), bone, { seg: 6, up: [1, 0, 0], shadow: false });
+    m.tube(path, path.map((_, i) => (i === 0 || i === path.length - 1 ? 0 : [0.036 * k, 0.017 * k])), shade(c, 1.12), bone, { seg: 4, up: [1, 0, 0], shadow: false });
     m.blob([0, H.cy + 0.142 * k, 0.262 * k], 0.045 * k, 0.034 * k, 0.014 * k, badge, bone, { seg: 6, rings: 2 });
   } else if (kind === 'fedora') {
-    rings([[0.07, 0.23, 0.215], [0.076, 0.36, 0.35], [0.088, 0.364, 0.354], [0.092, 0.262, 0.248], [0.14, 0.258, 0.244], [0.142, 0.252, 0.238], [0.27, 0.21, 0.2], [0.305, 0.17, 0.165], [0.272, 0, 0]], [shade(c, 0.6), shade(c, 0.9), c, badge, c, c, c, shade(c, 0.85)], [1, 2, 3, 4, 5, 7]);
+    rings([[0.074, 0.342, 0.334], [0.094, 0.262, 0.248], [0.142, 0.257, 0.243], [0.302, 0.19, 0.182], [0.272, 0, 0]], [shade(c, 1.1), badge, c, shade(c, 0.8)], [1, 2, 3]);
   } else if (kind === 'sun') {
-    rings([[0.075, 0.23, 0.215], [0.052, 0.44, 0.43], [0.064, 0.444, 0.434], [0.098, 0.262, 0.248], [0.145, 0.256, 0.242], [0.147, 0.25, 0.236], [0.24, 0.2, 0.19], [0.282, 0.1, 0.1], [0.288, 0, 0]], [shade(c, 0.6), shade(c, 0.9), c, badge, c, c, c, c], [1, 2, 3, 4, 5]);
+    rings([[0.05, 0.43, 0.42], [0.098, 0.262, 0.248], [0.147, 0.255, 0.241], [0.248, 0.19, 0.18], [0.288, 0, 0]], [c, badge, c, c], [1, 2]);
   } else if (kind === 'beret') {
-    rings([[0.12, 0.23, 0.215], [0.125, 0.262, 0.246], [0.17, 0.315, 0.3, -0.02], [0.235, 0.305, 0.285, -0.03], [0.278, 0.2, 0.185, -0.03], [0.285, 0, 0, -0.03]], [shade(c, 0.6), shade(c, 0.8), c, c, c], [1]);
+    rings([[0.115, 0.258, 0.243], [0.18, 0.318, 0.302, -0.02], [0.262, 0.255, 0.235, -0.03], [0.288, 0, 0, -0.03]], [shade(c, 0.85), c, c], null);
     m.blob([0, H.cy + 0.295 * k, -0.03 * k], 0.014 * k, 0.026 * k, 0.014 * k, shade(c, 0.7), bone, { seg: 5, rings: 2 });
   } else if (kind === 'hood') {
     // paint-suit hood: a thick shell with a round opening for the face, its rim drawn tight
@@ -106,13 +106,13 @@ export function addFaceWear(H, l) {
     for (let j = 0; j < seg; j++) { const t = Math.PI * 2 * (j + 0.5) / seg; rim.push(H.face(s * 0.09 + se(Math.cos(t), 3) * rx, y + se(Math.sin(t), 3) * ry, (o - 0.007) * k)); mid.push(H.face(s * 0.09, y, (o + 0.004) * k)); }
     m.grid([rim, mid], { wrap: true, col: hex, skin: bone, inside: [0, H.cy, 0], shadow: false });
   };
-  const temples = (hex, y) => { for (const s of [1, -1]) m.tube([H.face(s * 0.165, y, 0.012 * k), H.at(s * 1.2, y / 0.227, 0.022 * k), H.at(s * 1.62, y / 0.227 - 0.02, 0.022 * k)], [0.008 * k, 0.008 * k, 0.006 * k], hex, bone, { seg: 4, shadow: false }); };
-  const bridge = (hex, y) => m.tube([H.face(-0.035, y, 0.018 * k), H.face(0, y + 0.004, 0.024 * k), H.face(0.035, y, 0.018 * k)], [0.0075 * k, 0.0075 * k, 0.0075 * k], hex, bone, { seg: 4, shadow: false });
+  const temples = (hex, y) => { for (const s of [1, -1]) { const A = [H.face(s * 0.15, y, 0.02 * k), H.at(s * 1.2, y / 0.227, 0.022 * k), H.at(s * 1.62, y / 0.227 - 0.02, 0.022 * k)], up = (q, d) => [q[0], q[1] + d * k, q[2]]; m.grid([A.map((q) => up(q, -0.008)), A.map((q) => up(q, 0.008))], { col: hex, skin: bone, inside: [0, H.cy, 0], shadow: false }); } };
+  const bridge = (hex, y) => H.stroke([[-0.036, y], [0, y + 0.005], [0.036, y]], 0.008, hex, bone, 0.026 * k);
   if (l.glasses != null) {
-    const c = l.glasses, seg = 10;
+    const c = l.glasses, seg = 9;
     for (const s of [1, -1]) {
       const R = (r, o) => Array.from({ length: seg }, (_, j) => { const t = Math.PI * 2 * j / seg; return H.face(s * 0.09 + Math.cos(t) * r, -0.012 + Math.sin(t) * r, o * k); });
-      m.grid([R(0.05, 0.01), R(0.052, 0.024), R(0.066, 0.024), R(0.068, 0.008)], { wrap: true, col: c, skin: bone, inside: H.face(s * 0.09, -0.012, -0.1), hard: [1, 2], shadow: false });
+      m.grid([R(0.048, 0.021), R(0.067, 0.022)], { wrap: true, col: c, skin: bone, inside: H.face(s * 0.09, -0.012, -0.1), shadow: false });
     }
     bridge(c, 0.006); temples(c, 0.004);
   }
@@ -129,11 +129,11 @@ export function addFaceWear(H, l) {
   }
   if (l.mask === 'respirator') {
     const y = -0.105;
-    m.blob(H.face(0, y, 0.006 * k), 0.092 * k, 0.074 * k, 0.062 * k, 0x58626b, bone, { seg: 8, rings: 4, e: 2.4 });
+    m.blob(H.face(0, y, 0.006 * k), 0.092 * k, 0.074 * k, 0.062 * k, 0x58626b, bone, { seg: 8, rings: 3, e: 2.4 });
     for (const s of [1, -1]) {
       const c = H.face(s * 0.088, y - 0.012, 0.034 * k), d = [s * 0.55, -0.1, 0.83];
       const P = (q) => [c[0] + d[0] * q * k, c[1] + d[1] * q * k, c[2] + d[2] * q * k];
-      m.tube([P(-0.02), P(-0.02), P(0.035), P(0.036), P(0.04)], [0, 0.05 * k, 0.05 * k, 0.036 * k, 0], 0xe9a23b, bone, { seg: 8, up: [0, 1, 0], shadow: false, hard: [1, 2, 3] });
+      m.tube([P(-0.02), P(0.034), P(0.04)], [0.05 * k, 0.05 * k, 0], 0xe9a23b, bone, { seg: 7, up: [0, 1, 0], shadow: false, hard: [1] });
     }
     if (l.hat !== 'hood') m.grid([Array.from({ length: N }, (_, j) => H.at(Math.PI * 2 * j / N, -0.36, 0.012 * k)), Array.from({ length: N }, (_, j) => H.at(Math.PI * 2 * j / N, -0.26, 0.012 * k))], { wrap: true, col: (i, j) => (j < 3 || j > N - 4 ? null : 0x30363c), skin: bone, shadow: false });
   }

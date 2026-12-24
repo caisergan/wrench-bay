@@ -147,7 +147,7 @@ export class Body {
       m.grid(fr, { wrap: true, col: (i) => fc[i], skin: bf, hard: fh });
       if (glove != null) {                               // glove cuff, a flared band round the wrist
         const rg = (long ? 0.05 + g : 0.047) * k;
-        if (!long) m.grid([ring(wy + 0.036, rg + 0.006), ring(wy - 0.006, rg - 0.004)], { wrap: true, col: shade(glove, 1.5), skin: bh, shadow: false });
+        if (!long) m.grid([ring(wy + 0.036, rg + 0.008), ring(wy - 0.004, rg + 0.003)], { wrap: true, col: shade(glove, 1.5), skin: bf, shadow: false });
       }
       this.hand(s, X, wy, glove ?? skin, bh);
     }

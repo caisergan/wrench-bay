@@ -44,14 +44,14 @@ export class Head {
 
   skull(hex, { covered = false } = {}) {
     // levels of the skull; under a full head of hair or a hat the crown is never seen, so it ends below it
-    const T = covered ? [-1, -0.93, -0.66, -0.25, 0.2, 0.52] : [-1, -0.93, -0.66, -0.25, 0.2, 0.58, 0.85, 0.965, 1];
+    const T = covered ? [-1, -0.91, -0.6, -0.1, 0.52] : [-1, -0.93, -0.66, -0.25, 0.2, 0.6, 0.9, 1];
     this.m.grid(T.map((t) => Array.from({ length: SEG }, (_, j) => (Math.abs(t) === 1 ? [0, this.cy + t * HH * this.k, 0] : this.at(Math.PI * 2 * j / SEG, t)))),
       { wrap: true, col: hex, skin: this.bone });
   }
   ears(hex) {
     for (const s of [1, -1]) {
       const c = this.at(s * 1.62, -0.1, 0.004);
-      this.m.blob(c, 0.022 * this.k, 0.04 * this.k, 0.028 * this.k, hex, this.bone, { seg: 5, rings: 3 });
+      this.m.blob(c, 0.022 * this.k, 0.04 * this.k, 0.028 * this.k, hex, this.bone, { seg: 6, rings: 2 });
     }
   }
   features({ skin, brow, lash = false, eyes = true, mouth = true, freckles = false }) {
@@ -66,6 +66,7 @@ export class Head {
     for (const s of [1, -1]) this.spot(s * 0.146, -0.072, 0.03, 0.021, blush, this.bone, { o: 0.004, seg: 7 });
     if (freckles) for (const s of [1, -1]) for (const [x, y] of [[0.125, -0.045], [0.155, -0.05]]) this.spot(s * x, y, 0.005, 0.005, shade(skin, 0.7), this.bone, { o: 0.007, rim: 0.005, seg: 4 });
     // nose: a small soft bump
+    if (!mouth) return;
     const n = this.face(0, -0.048, 0.002);
     this.m.blob(n, 0.023 * this.k, 0.019 * this.k, 0.022 * this.k, mix(skin, 0xe0705a, 0.16), this.bone, { seg: 6, rings: 2 });
   }

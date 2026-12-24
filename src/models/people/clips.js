@@ -45,15 +45,17 @@ export const ONE_SHOTS = {
 };
 /** Small things people do while they stand about. */
 export const FIDGETS = {
-  lookAround: clip(3.2, [[0, { headRy: 0, spRy: 0 }], [0.5, { headRy: 0.75, spRy: 0.16, headRx: -0.05 }], [1.2, { headRy: 0.8, spRy: 0.18 }], [1.85, { headRy: -0.7, spRy: -0.16 }], [2.6, { headRy: -0.75, spRy: -0.16 }], [3.2, { headRy: 0, spRy: 0 }]], { fadeIn: 0.3, fadeOut: 0.4 }),
+  lookAround: clip(3.2, [[0, { headRy: 0, spRy: 0 }], [0.5, { headRy: 0.75, spRy: 0.1, headRx: -0.1 }], [1.2, { headRy: 0.8, spRy: 0.1 }], [1.85, { headRy: -0.7, spRy: -0.1 }], [2.6, { headRy: -0.75, spRy: -0.1 }], [3.2, { headRy: 0, spRy: 0 }]], { fadeIn: 0.3, fadeOut: 0.4 }),
   stretch: clip(2.6, [
     [0, { ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3 }), spRx: 0, hipY: 0 }],
-    [0.7, { ...both({ 'a*lift': 2.9, 'a*out': 0.35, 'a*bend': 0.7 }), spRx: -0.16, headRx: -0.3, hipY: 0.004 }],
-    [1.35, { ...both({ 'a*lift': 3.0, 'a*out': 0.2, 'a*bend': 0.12 }), spRx: -0.2, headRx: -0.34, spRz: 0.1 }],
-    [1.8, { ...both({ 'a*lift': 2.8, 'a*out': 0.4, 'a*bend': 0.3 }), spRz: -0.08, spRx: -0.12 }],
-    [2.6, { ...both({ 'a*lift': 0.1, 'a*out': 0.15, 'a*bend': 0.3 }), spRx: 0, headRx: 0, spRz: 0, hipY: 0 }]], { fadeIn: 0.25, fadeOut: 0.35 }),
+    [0.28, both({ 'a*lift': 0.05, 'a*out': 0.12, 'a*bend': 2.35 })],      // (elbows bent first: nobody gets poked)
+    [0.8, { ...both({ 'a*lift': 2.7, 'a*out': 0.02, 'a*bend': 0.9 }), spRx: -0.03, headRx: -0.22, hipY: 0.004 }],
+    [1.35, { ...both({ 'a*lift': 2.95, 'a*out': 0.03, 'a*bend': 0.12 }), spRx: -0.03, headRx: -0.22, spRz: 0.05 }],
+    [1.8, { ...both({ 'a*lift': 2.7, 'a*out': 0.04, 'a*bend': 0.3 }), spRz: -0.04, spRx: -0.02 }],
+    [2.28, both({ 'a*lift': 0.05, 'a*out': 0.12, 'a*bend': 2.35 })],
+    [2.6, { ...both({ 'a*lift': 0.1, 'a*out': 0.1, 'a*bend': 0.3 }), spRx: 0, headRx: 0, spRz: 0, hipY: 0 }]], { fadeIn: 0.25, fadeOut: 0.35 }),
   tapFoot: clip(1.9, [[0, { fRz: 0, fRpitch: 0 }], [0.2, { fRz: 0.05, fRy: 0.02, fRpitch: 0 }], [0.32, { fRy: 0, fRpitch: -0.35 }], [0.48, { fRpitch: 0 }], [0.66, { fRpitch: -0.35 }], [0.82, { fRpitch: 0 }], [1.0, { fRpitch: -0.35 }], [1.16, { fRpitch: 0 }], [1.34, { fRpitch: -0.35 }], [1.5, { fRpitch: 0, fRy: 0, fRz: 0.05 }], [1.68, { fRy: 0.025, fRz: 0.02 }], [1.9, { fRy: 0, fRz: 0 }]], { fadeIn: 0.12, fadeOut: 0.12 }),
-  scratch: clip(2.1, [[0, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, aLtwist: 0.2, headRz: 0 }], [0.45, { aLlift: 2.05, aLout: 0.75, aLbend: 1.85, aLtwist: 0.2, headRz: -0.14, headRx: 0.08 }], [0.65, { aLbend: 2.05 }], [0.85, { aLbend: 1.8 }], [1.05, { aLbend: 2.05 }], [1.25, { aLbend: 1.8 }], [1.45, { aLbend: 2.0, aLlift: 2.05, aLout: 0.75, headRz: -0.14 }], [2.1, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, headRz: 0, headRx: 0 }]], { fadeIn: 0.2, fadeOut: 0.3 }),
+  scratch: clip(2.1, [[0, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, aLtwist: 0.2, headRz: 0 }], [0.25, { aLlift: 0.05, aLbend: 2.35 }], [0.5, { aLlift: 2.35, aLout: 0.02, aLbend: 1.6, aLtwist: 0.35, headRz: -0.1, headRx: 0.06 }], [0.65, { aLbend: 1.85 }], [0.85, { aLbend: 1.55 }], [1.05, { aLbend: 1.85 }], [1.25, { aLbend: 1.55 }], [1.45, { aLbend: 1.65, aLlift: 2.35, aLout: 0.02, headRz: -0.1 }], [1.8, { aLlift: 0.05, aLbend: 2.35 }], [2.1, { aLlift: 0.1, aLout: 0.15, aLbend: 0.3, headRz: 0, headRx: 0 }]], { fadeIn: 0.2, fadeOut: 0.3 }),
 };
 export const FIDGET_LIST = Object.values(FIDGETS);
 
@@ -74,12 +76,12 @@ export const LOOPS = {
 /** Getting into the paint suit, on progress 0..1 (backwards = taking it off). Hat off, legs, sleeves, hood. */
 export const SUIT_UP = clip(1, [
   [0, { spRx: 0.05, hipY: 0, headRx: 0, fLy: 0, fLz: 0, ...both({ 'a*lift': 0.3, 'a*out': 0.2, 'a*bend': 0.5, 'a*twist': 0.2 }) }],
-  [0.1, { spRx: 0.55, hipRx: 0.25, hipY: -0.09, hipZ: -0.05, headRx: 0.15, fLy: 0.1, fLz: 0.05, fLpitch: 0.2, ...both({ 'a*lift': 0.75, 'a*out': 0.12, 'a*bend': 0.25 }) }],
-  [0.22, { spRx: 0.42, hipY: -0.06, fLy: 0, fLz: 0, fLpitch: 0, fRy: 0.08, fRz: 0.04, ...both({ 'a*lift': 0.6, 'a*bend': 0.9 }) }],
-  [0.38, { spRx: 0.1, hipRx: 0.04, hipY: -0.01, hipZ: 0, headRx: 0.1, fRy: 0, fRz: 0, ...both({ 'a*lift': 0.35, 'a*out': 0.28, 'a*bend': 1.55, 'a*twist': 0.3 }) }],
+  [0.21, { spRx: 0.3, hipRx: 0.09, hipY: -0.085, hipZ: -0.04, headRx: 0.15, fLy: 0.09, fLz: 0.05, fLpitch: 0.2, ...both({ 'a*lift': 0.75, 'a*out': 0.12, 'a*bend': 0.25 }) }],
+  [0.3, { spRx: 0.28, hipY: -0.06, fLy: 0, fLz: 0, fLpitch: 0, fRy: 0.08, fRz: 0.04, ...both({ 'a*lift': 0.6, 'a*bend': 0.9 }) }],
+  [0.42, { spRx: 0.1, hipRx: 0.04, hipY: -0.01, hipZ: 0, headRx: 0.1, fRy: 0, fRz: 0, ...both({ 'a*lift': 0.35, 'a*out': 0.28, 'a*bend': 1.55, 'a*twist': 0.3 }) }],
   [0.54, { spRx: -0.06, spRy: 0.2, aLlift: 1.45, aLout: 0.25, aLbend: 0.15, aLtwist: 0, aRlift: 0.6, aRout: 0.3, aRbend: 1.5 }],
   [0.68, { spRy: -0.2, aRlift: 1.45, aRout: 0.25, aRbend: 0.15, aRtwist: 0, aLlift: 0.5, aLout: 0.3, aLbend: 1.3 }],
   [0.82, { spRy: 0, spRx: -0.1, headRx: 0.12, ...both({ 'a*lift': 2.35, 'a*out': 0.45, 'a*bend': 1.75, 'a*twist': 0.1 }) }],
-  [0.92, { headRx: 0.05, spRx: 0.02, ...both({ 'a*lift': 1.7, 'a*out': 0.3, 'a*bend': 2.1, 'a*twist': 0.35 }) }],
+  [0.9, { headRx: 0.05, spRx: 0.0, ...both({ 'a*lift': 1.5, 'a*out': 0.3, 'a*bend': 1.9, 'a*twist': 0.3 }) }],
   [1, { spRx: 0.02, hipRx: 0, headRx: -0.05, hipY: 0, ...both({ 'a*lift': 0.2, 'a*out': 0.15, 'a*bend': 0.5, 'a*twist': 0.25 }) }],
 ]);

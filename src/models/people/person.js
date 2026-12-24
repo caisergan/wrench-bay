@@ -164,8 +164,9 @@ export function createCharacter(look = {}, opts = {}) {
     sit += ((sitOn ? 1 : 0) - sit) * damp(9, dt);
     const g = ramp(v, 0.04, 0.4);
     turn += (clamp((Math.abs(yawRate) - 0.7) / 2.5, 0, 1) * (1 - g) * (1 - sit) - turn) * damp(12, dt);
-    if (wG < 0.02 && g > 0 && turn < 0.05) phase = duty(v);                       // set off with a step, not in the middle of one
-    wG = g * (1 - sit);
+    if (wG < 0.02 && g > 0 && turn < 0.05 && dt > 0) phase = duty(v);                       // set off with a step, not in the middle of one
+    wG += (g * (1 - sit) - wG) * damp(18, dt);
+    if (g === 0 && wG < 0.002) wG = 0;
     if (wG > 0 || turn > 0.01) phase = (phase + dt / lerp(period(v, p.leg), 0.42, turn)) % 1;
 
     // which action is on (one at a time; the others fade)
@@ -238,13 +239,13 @@ export function createCharacter(look = {}, opts = {}) {
       }
     }
     const k = side * (1 - carry * 0.6), move = Math.abs(sideGoal - side);
-    P[CH.hipX] += 0.03 * k; P[CH.hipRz] += 0.055 * k; P[CH.spRz] -= 0.075 * k; P[CH.headRz] += 0.03 * k; P[CH.hipRy] += 0.06 * k; P[CH.hipY] -= 0.004;
+    P[CH.hipX] += 0.024 * k; P[CH.hipRz] += 0.05 * k; P[CH.spRz] -= 0.07 * k; P[CH.headRz] += 0.03 * k; P[CH.hipRy] += 0.06 * k; P[CH.hipY] -= 0.004;
     const fr = Math.max(0, k), fl = Math.max(0, -k), up = Math.min(1, move) * 0.02;      // the free leg eases out a little
     P[CH.fRx] += 0.025 * fr; P[CH.fRz] += 0.03 * fr; P[CH.fRyaw] += 0.18 * fr; P[CH.fLx] += 0.025 * fl; P[CH.fLz] += 0.03 * fl; P[CH.fLyaw] += 0.18 * fl;
     P[CH.fRy] += sideGoal > 0 ? up * fr : 0; P[CH.fLy] += sideGoal < 0 ? up * fl : 0;
     P[CH.headRy] += (Math.sin(t * 0.43 + seed * 20) * 0.16 + Math.sin(t * 1.1 + seed * 9) * 0.05) * (1 - wG);
     P[CH.headRx] += Math.sin(t * 0.61 + seed * 13) * 0.04 * (1 - wG);
-    const arm = Math.sin(t * 1.05 + seed * 7) * 0.05;
+    const arm = Math.sin(t * 1.05 + seed * 7) * 0.035;
     P[CH.aLlift] += arm; P[CH.aRlift] -= arm * 0.8; P[CH.aLbend] += 0.12 * fl; P[CH.aRbend] += 0.12 * fr;
     if (fid) {
       fidT += dt;
@@ -263,7 +264,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (suitK !== suitGoal) suitK = suitGoal > suitK ? Math.min(1, suitK + dt / SUIT_ON) : Math.max(0, suitK - dt / SUIT_OFF);
     const goal = suitGoal > 0 || suitK > 0 ? 1 : 0;
     if (cap !== goal) cap = goal > cap ? Math.min(1, cap + dt / 0.28) : Math.max(0, cap - dt / 0.28);
-    if (suitK > 0 && suitK < 1) sample(SUIT_UP, suitK, P, ramp(suitK, 0, 0.07) * (1 - ramp(suitK, 0.93, 1)), 1 - carry, legs);
+    if (suitK > 0 && suitK < 1) sample(SUIT_UP, suitK, P, ramp(suitK, 0, 0.22) * (1 - ramp(suitK, 0.74, 1)), 1 - carry, legs);
   }
 
   /** Head (and past a point the chest) towards the look-at target. */
@@ -333,7 +334,7 @@ export function createCharacter(look = {}, opts = {}) {
     /** One-shot by name (ONE_SHOTS); opts.speed. Returns its length in seconds. */
     play,
     /** Look at a world point (kept until null). */
-    lookAt(p3) { lookOn = !!p3; if (p3) lookAtP.copy(p3); },
+    lookAt(p3) { lookOn = !!p3; if (p3) lookAtP.copy(p3); fid = null; if (fidNext < 3) fidNext = 3; },
     setMood(m) { mood = m || 'neutral'; },
     get spraying() { return sprayOn; }, get polishing() { return polishOn; },
     /** Fully in the suit (dressing done). */ get suited() { return suitK >= 1; },

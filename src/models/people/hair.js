@@ -31,11 +31,11 @@ export function addHair(H, style, hex, hatLevel = null) {
     if (style === 'short') o += 0.014 * front * u;
     if (style === 'part') o += (side === 0 ? 0.022 : 0.006) * front * Math.min(1, u * 1.6);
     if (style === 'long' || style === 'bob') o += 0.012 * (1 - u) * Math.min(1, i / 3);
-    if (curly) o += 0.034 + ((j + Math.round(u * 5)) % 2 ? 0.013 : -0.007);
-    if (hat) o = Math.min(o, curly ? 0.05 : 0.034);
+    if (curly) o += 0.026 + ((j + Math.round(u * 5)) % 2 ? 0.013 : -0.007);
+    if (hat) o = Math.min(o, curly && u < 0.9 ? 0.045 : 0.034);
     return o * k;
   };
-  const U = hat ? [1, 0] : [1, 0.93, 0.72, 0.38, 0];
+  const U = hat ? (['long', 'bob', 'curly'].includes(style) ? [1, 0.5, 0] : [1, 0]) : [1, 0.9, 0.5, 0];
   const top = hat ? hatLevel + 0.1 : 1;
   const rows = U.map((u) => Array.from({ length: N }, (_, j) => {
     if (!hat && u === 1) return [0, H.cy + (0.227 + (curly ? 0.075 : 0.034)) * k, 0];
@@ -54,22 +54,21 @@ export function addHair(H, style, hex, hatLevel = null) {
   } else if (style === 'bob') {
     for (const s of [1, -1]) m.blob(at(s * 0.205, -0.13, -0.02), 0.052 * k, 0.085 * k, 0.12 * k, hex, H.bone, { seg: 6, rings: 3 });
   } else if (style === 'bun') {
-    if (!hat) m.blob(at(0, 0.262, -0.09), 0.09 * k, 0.082 * k, 0.09 * k, hex, H.bone, { seg: 8, rings: 5, shadow: true });
+    if (!hat) m.blob(at(0, 0.262, -0.09), 0.09 * k, 0.082 * k, 0.09 * k, hex, H.bone, { seg: 7, rings: 4, shadow: true });
     else m.blob(at(0, -0.02, -0.262), 0.075 * k, 0.07 * k, 0.065 * k, hex, H.bone, { seg: 8, rings: 4, shadow: true });
-    if (!hat) m.blob(at(0, 0.2, -0.082), 0.064 * k, 0.022 * k, 0.064 * k, shade(hex, 0.6), H.bone, { seg: 8, rings: 2 });
   } else if (style === 'pony') {
     const y = hat ? 0.02 : 0.12;
-    m.tube([at(0, y, -0.2), at(0, y + 0.035, -0.27), at(0, y - 0.05, -0.33), at(0, y - 0.19, -0.325), at(0, y - 0.3, -0.28)], [0.03 * k, 0.05 * k, 0.062 * k, 0.05 * k, 0], hex, H.bone, { seg: 7, up: [1, 0, 0] });
-    m.blob(at(0, y + 0.018, -0.24), 0.042 * k, 0.042 * k, 0.024 * k, 0xf26b5b, H.bone, { seg: 7, rings: 2 });
+    m.tube([at(0, y, -0.19), at(0, y + 0.03, -0.25), at(0, y - 0.05, -0.29), at(0, y - 0.19, -0.285), at(0, y - 0.3, -0.24)], [0.03 * k, 0.048 * k, 0.056 * k, 0.046 * k, 0], hex, H.bone, { seg: 7, up: [1, 0, 0] });
+    m.blob(at(0, y + 0.014, -0.225), 0.042 * k, 0.042 * k, 0.024 * k, 0xf26b5b, H.bone, { seg: 7, rings: 2 });
   } else if (style === 'spiky' && !hat) {
-    for (const [x, z, h, lx, lz] of [[-0.12, 0.06, 0.1, -0.05, 0.03], [0, 0.11, 0.12, 0.01, 0.05], [0.12, 0.05, 0.1, 0.05, 0.02], [-0.06, -0.06, 0.12, -0.03, -0.05], [0.07, -0.07, 0.12, 0.03, -0.06], [0, 0.0, 0.14, 0, 0]]) {
+    for (const [x, z, h, lx, lz] of [[-0.12, 0.06, 0.1, -0.05, 0.03], [0, 0.11, 0.12, 0.01, 0.05], [0.12, 0.05, 0.1, 0.05, 0.02], [-0.06, -0.06, 0.12, -0.03, -0.05], [0, 0.0, 0.14, 0, 0]]) {
       const y = 0.262 - (x * x + z * z) * 1.7;
       m.tube([at(x, y - 0.045, z), at(x + lx * 0.4, y + h * 0.35, z + lz * 0.4), at(x + lx, y + h * 0.78, z + lz)], [0.066 * k, 0.04 * k, 0], hex, H.bone, { seg: 5, up: [0.1, 0, 1] });
     }
   } else if (curly && !hat) {
-    for (const [a, t, r] of [[0.35, 0.62, 0.062], [-0.45, 0.66, 0.066], [1.2, 0.52, 0.066], [-1.25, 0.5, 0.062], [2.3, 0.45, 0.07], [-2.3, 0.48, 0.07]]) {
+    for (const [a, t, r] of [[0.35, 0.62, 0.062], [-0.45, 0.66, 0.066], [1.2, 0.52, 0.066], [-1.25, 0.5, 0.062], [Math.PI, 0.5, 0.062]]) {
       const c = H.at(a, t, 0.045 * k);
-      m.blob(c, r * k, r * k, r * k, hex, H.bone, { seg: 6, rings: 4 });
+      m.blob(c, r * k, r * k, r * k, hex, H.bone, { seg: 6, rings: 3 });
     }
   }
 }
@@ -79,14 +78,14 @@ export function addBeard(H, style, hex) {
   const m = H.m, k = H.k;
   if (style !== 'stache' && style !== 'goatee') {
     // a shell over the jaw between the sideburns; its upper edge leaves the mouth free
-    const A = [-1.5, -1.15, -0.8, -0.45, -0.18, 0, 0.18, 0.45, 0.8, 1.15, 1.5];
-    const up = [0.1, -0.12, -0.32, -0.4, -0.58, -0.6, -0.58, -0.4, -0.32, -0.12, 0.1];
+    const A = [-1.5, -1.1, -0.7, -0.4, -0.17, 0.17, 0.4, 0.7, 1.1, 1.5];
+    const up = [0.1, -0.14, -0.33, -0.42, -0.59, -0.59, -0.42, -0.33, -0.14, 0.1];
     const row = (u, o) => A.map((a, j) => H.at(a, lerp(up[j], -0.97, u), o * k));
-    m.grid([row(0, -0.004), row(0, 0.013), row(0.45, 0.024), row(0.8, 0.024), row(1, 0.012), row(1, -0.01)], { col: hex, skin: H.bone, inside: [0, H.cy, 0], hard: [1], shadow: false });
+    m.grid([row(0, -0.004), row(0, 0.013), row(0.6, 0.026), row(1, 0.004)], { col: hex, skin: H.bone, inside: [0, H.cy, 0], hard: [1], shadow: false });
   }
   if (style === 'goatee') m.blob(H.face(0, -0.172, 0.004), 0.045 * k, 0.045 * k, 0.026 * k, hex, H.bone, { seg: 7, rings: 3 });
   if (style !== 'none') for (const s of [1, -1]) {           // moustache: two drops under the nose
     const c = H.face(s * 0.03, -0.078, 0.004);
-    m.blob(c, 0.036 * k, 0.014 * k, 0.014 * k, hex, H.bone, { seg: 6, rings: 3, rot: [0, 0, s * -0.28] });
+    m.blob(c, 0.036 * k, 0.014 * k, 0.014 * k, hex, H.bone, { seg: 6, rings: 2, rot: [0, 0, s * -0.28] });
   }
 }

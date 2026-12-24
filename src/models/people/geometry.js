@@ -51,7 +51,7 @@ export function personGeometry(l, p = buildOf(l)) {
   return memo(cache, KEYS.map((k) => (Array.isArray(l[k]) ? l[k].join('/') : l[k])).join('|') + p.key + (l.role === 'towdriver' ? 't' : ''), () => {
     const m = new Mesher(), H = new Head(m, p), hatLevel = HAT_LEVEL[l.hat] ?? null, hood = l.hat === 'hood';
     buildBody(m, p, l);
-    H.skull(l.skin, { covered: hatLevel != null || !['bald', 'spiky'].includes(l.hairStyle) });
+    H.skull(l.skin, { covered: hatLevel != null || l.hairStyle !== 'bald' });
     const covers = ['long', 'curly', 'bob'].includes(l.hairStyle);
     if (!covers && !hood) H.ears(l.skin);
     const brow = l.hairStyle === 'bald' && l.beard == null ? shade(l.hair, 0.9) : shade(l.hair, 0.72);

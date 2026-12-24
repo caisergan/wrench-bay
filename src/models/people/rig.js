@@ -22,7 +22,7 @@ export const isArm = NAMES.map((n) => /^a[LR]/.test(n)), isLeg = NAMES.map((n) =
 
 /** Standing at rest. */
 export const REST = new Float32Array(NCH);
-for (const s of ['L', 'R']) { REST[CH[`a${s}lift`]] = 0.06; REST[CH[`a${s}out`]] = 0.13; REST[CH[`a${s}bend`]] = 0.24; REST[CH[`a${s}twist`]] = 0.25; REST[CH[`f${s}yaw`]] = 0.14; }
+for (const s of ['L', 'R']) { REST[CH[`a${s}lift`]] = 0.06; REST[CH[`a${s}out`]] = 0.085; REST[CH[`a${s}bend`]] = 0.24; REST[CH[`a${s}twist`]] = 0.25; REST[CH[`f${s}yaw`]] = 0.14; }
 REST[CH.headRx] = -0.13;                              // chin up a little: faces show from the high camera
 
 /** A pull on one hand: palm at p with weight w; q: the hand's orientation (weight wq); pole: where the elbow points. */
@@ -133,8 +133,8 @@ export class Rig {
 
   leg(P, s, c, thigh, shin, foot) {
     const p = this.p, pitch = P[c + 3], yaw = s * P[c + 4];
-    // the ankle over a sole that lies flat at (x, y, z), rolled over the ball (heel up) or the heel (toes up)
-    const zp = pitch > 0 ? 0.072 : -0.068, dy = p.ankle, dz = -zp, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    // the ankle over a sole that lies flat at (x, y, z), rolled over the toe cap (heel up) or the heel (toes up)
+    const zp = (pitch > 0 ? 0.137 : -0.077) * (0.5 + 0.5 * p.limb), dy = p.ankle, dz = -zp, cp = Math.cos(pitch), sp = Math.sin(pitch);
     const y = dy * cp - dz * sp, z = zp + dy * sp + dz * cp;
     T.set(s * (p.legX + P[c]) + Math.sin(yaw) * z, P[c + 1] + y, P[c + 2] + Math.cos(yaw) * z);
     S.set(s * p.legX, p.hipJ - p.hipY, 0).applyQuaternion(qH).add(pH);

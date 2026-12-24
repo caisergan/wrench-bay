@@ -16,7 +16,7 @@ const BUILD = {
     m.tube([[0, 0, -0.075], [0, 0, -0.07], [0, 0, 0.055], [0, 0, 0.056]], [0, 0.026, 0.024, 0.016], CORAL, 0, { seg: 7, up: [0, 1, 0], hard: [1, 2] });
     m.box([0, 0, 0.105], [0.022, 0.036, 0.11], STEEL);
     m.box([0, 0, 0.168], [0.03, 0.098, 0.04], STEEL);
-    for (const s of [1, -1]) m.box([0, s * 0.036, 0.208], [0.03, 0.03, 0.05], STEEL_D, 0, { rot: [s * -0.18, 0, 0] });
+    for (const s of [1, -1]) m.box([0, s * 0.036, 0.208], [0.021, 0.03, 0.05], STEEL_D, 0, { rot: [s * -0.18, 0, 0] });
   },
   /** Spray gun with its cup on top (the cup shows the paint). Nozzle at y = -0.225, z = 0.078. */
   gun(m, hex) {
