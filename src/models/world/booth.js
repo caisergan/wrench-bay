@@ -37,7 +37,7 @@ function deck() {
 }
 const numberMat = (n) => memo(mats, 'n' + n, () => canvasMat(256, 96, (g, w, h) => {
   g.fillStyle = css(TONE.mustard); g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = css(TONE.navy);
-  g.font = `600 50px ${FONT}`; g.fillText('BOOTH', 98, 52); g.font = `700 86px ${FONT}`; g.fillText(String(n), 212, 54);
+  g.font = `600 50px ${FONT}`; g.fillText('BOOTH', 98, 52); g.font = `700 74px ${FONT}`; g.fillText(String(n), 210, 52);
 }));
 const mats = new Map();
 function canvasMat(w, h, draw) {
@@ -106,7 +106,7 @@ export function createSprayBooth(index = 0) {
   const num = add(new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.37), numberMat(index + 1)), 0, RAIL + 0.135, Z1 + 0.18); num.rotation.x = -1.0;       // on a tilted plate, read from above
   const beacon = add(piece(part('booth|beacon', (k) => k.lathe([[0.095, 0], [0.095, 0.1, 0.05, 2], [0, 0.17]], 0xffffff, 0, 0, 0, { seg: 12, fade: 0 })), LAMP.off), COL.x, 2.34, COL.z);
   // curing lamps (upgrade): housings, tubes in a material of their own (they pulse), a glow on the deck while they bake
-  const ir = new THREE.Group(), irMat = new THREE.MeshBasicMaterial({ color: 0x8a4a30 }), poolMat = new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xff7a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ir = new THREE.Group(), irMat = new THREE.MeshBasicMaterial({ color: 0x8a4a30 }), poolMat = new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xff8a45, transparent: true, opacity: 0, depthWrite: false });
   const pool = new THREE.Mesh(poolGeo, poolMat); pool.visible = false; ir.add(piece(irGeo()), new THREE.Mesh(tubeGeo(), irMat), pool); ir.visible = false; group.add(ir);
   // overspray: three soft layers low in the booth (a fog has no surface, so never a box)
   const hazeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: hazeTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), haze = new THREE.Group();
@@ -153,7 +153,7 @@ export function createSprayBooth(index = 0) {
     if (stale()) settle();
     doneT = 0;
     if (state === 'idle') setTimer(0);
-    irMat.color.setHex(state === 'cure' ? 0xff7a3a : 0x8a4a30); pool.visible = state === 'cure'; poolMat.opacity = state === 'cure' ? 0.85 : 0;
+    irMat.color.setHex(state === 'cure' ? 0xff7a3a : 0x8a4a30); pool.visible = state === 'cure'; poolMat.opacity = state === 'cure' ? 0.6 : 0;
   }
   function setTimer(k) { const n = Math.round(clamp01(k) * 12); if (n !== lastTimer) { lastTimer = n; timer.material = timerMat(n); } }
   function setHaze(hex) {
@@ -169,7 +169,7 @@ export function createSprayBooth(index = 0) {
     const o = hazeMat.opacity;
     if (o !== hazeTarget) { hazeMat.opacity = hazeTarget > o ? Math.min(hazeTarget, o + dt * 0.6) : Math.max(hazeTarget, o - dt * 0.6); if (hazeMat.opacity <= 0.002 && hazeTarget === 0) haze.visible = false; }
     if (state === 'done') { doneT += dt; beacon.material = doneT < 0.9 && Math.floor(doneT / 0.15) % 2 ? LAMP.off : LAMP.green; }
-    if (irOn && state === 'cure') { const k = 0.9 + 0.1 * Math.sin(t * 2.2); irMat.color.setHex(0xff7a3a).multiplyScalar(k); poolMat.opacity = 0.85 * k; }
+    if (irOn && state === 'cure') { const k = 0.9 + 0.1 * Math.sin(t * 2.2); irMat.color.setHex(0xff7a3a).multiplyScalar(k); poolMat.opacity = 0.6 * k; }
   }
   leaves.pose(0, 0); setLamp('idle');
   return { group, setLamp, setTimer, setHaze, setIR, setDoors, doorState: () => ({ south: doors[0].c, north: doors[1].c }), update };

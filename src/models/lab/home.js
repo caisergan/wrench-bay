@@ -15,5 +15,5 @@ export function makeHome(M, id) {
   const r = HOME[id][0](M.BH), o = r.group ?? r, c = o.userData.centre;
   if (!c || !o.userData.world) return r;
   const group = new M.THREE.Group(); o.position.set(-c.x, 0, -c.z); group.add(o);
-  return { ...r, group, update: r.update ?? o.update };
+  return { group, update: r.update ?? o.update };
 }
