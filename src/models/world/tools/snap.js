@@ -79,3 +79,11 @@ export function census(v = VIEWS.lot, top = 25, w = 430, h = 932) {
   walk(e.scene);
   return [Math.round(all), ...[...map.values()].sort((a, b) => b.n - a.n).slice(0, top).map((a) => `${Math.round(a.n)} tris, ${a.m} meshes: ${a.name}`)];
 }
+/** Hide everything that drives or walks (cars, staff, owners, player, oil, effects), so two versions can be compared by their world alone. */
+export function onlyWorld() {
+  const g = window.__game, ctx = g.world, hide = new Set(), add = (o) => { const q = o?.group ?? o?.model?.group ?? o?.char?.group ?? o?.body?.group ?? o?.car?.group ?? o?.ch?.group ?? o?.chr?.group; if (q?.isObject3D) hide.add(q); return !!q; };
+  for (const list of [ctx.allCars, g.cars, g.staff, g.owners, [g.player], g.vehicles]) for (const o of Array.isArray(list) ? list : list ? Object.values(list) : []) { if (!add(o) && o && typeof o === 'object') for (const v of Object.values(o)) if (v && typeof v === 'object') add(v); }
+  E().scene.traverse((o) => { if (o.isSkinnedMesh || /oil-leak|car-smoke|water-drips/.test(o.name)) hide.add(o); });
+  for (const o of hide) o.visible = false;
+  return hide.size;
+}

@@ -220,7 +220,10 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
 - `updateLeaks(dt)`: advances the shared oil drops / spots (3 instanced meshes for every car). Called once per
   frame by gameplay's car system (and by the preview loop); models never import the engine.
 - fx: `poof(scene, pos, color)`, `sparks(scene, pos)` (fast small orange / yellow / white bits, welding feel),
-  `confetti(scene, pos)` (multi-colour burst, bigger and floatier). Pooled, self-updating.
+  `confetti(scene, pos)` (multi-colour burst, bigger and floatier). Pooled, self-updating. All effects are camera-facing
+  sprites in one mesh (`world/sprites.js`, `world/effects.js`): one draw call for everything flying, two triangles per bit.
+- `createForSaleSign() -> { group, setState('sale' | 'locked' | 'soon', fame), update(dt) }`: `soon` shows "OPENING SOON" and
+  hides the hanging plate.
 - `buildEnvironment(scene) -> { update(dt, t) }` (environment agent): everything static, from `LAYOUT`.
   Hall floor with bay markings for all 4 lift positions and a painted parts-wall strip; back + side walls (front
   fully open: nothing taller than 0.3 between x = -9 and 9 at the hall front except the two corner pillars) with

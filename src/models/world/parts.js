@@ -26,12 +26,14 @@ export function prop(key, draw, cast = null, { h = 0.6, k = 0.2 } = {}) {
 /** Outline of an oil drop, tip up, centre at 0, 0, about 2.3 r tall. */
 export const dropPts = (r, n = 7) => { const p = []; for (let i = 0; i <= n; i++) { const a = -Math.PI * 1.17 + (i / n) * Math.PI * 1.34; p.push([Math.cos(a) * r, Math.sin(a) * r - r * 0.25]); } p.push([0, r * 1.35]); return p; };
 
+/** A print on an upright face: the outline alone, no edge (x right, y up, facing +z). */
+const print = (k, pts, c, x, y, z) => k.at(x, y, z, 0, () => k.flat(pts.map(([a, b, r]) => [a, -b, r]), c, 0, 0, 0, { n: 1 }), 1, Math.PI / 2);
 function tire(k) {
   const R = 0.238, h = 0.25, dk = 0x2b3037, mid = 0x434a55, hole = 0x1b1f25;
   // two tread blocks with a groove between them, sidewall, rim with five spokes over a dark dish
-  k.lathe([[R * 0.86, 0], [R, 0.04], [R, 0.102], [R * 0.94, 0.108], [R * 0.94, 0.142], [R, 0.148], [R, h - 0.04], [R * 0.86, h - 0.002], [R * 0.6, h - 0.012], [R * 0.56, h - 0.055]], mid, 0, 0, 0,
-    { seg: 14, fade: 0, colors: (y, r) => (r > R * 0.985 ? dk : y > 0.104 && y < 0.146 ? hole : r < R * 0.58 ? hole : r > R * 0.8 ? 0x3a414b : mid) });
-  k.lathe([[R * 0.57, h - 0.016], [R * 0.47, h - 0.018], [R * 0.42, h - 0.07], [0, h - 0.07]], TONE.steel, 0, 0, 0, { seg: 10, fade: 0, colors: (y, r) => (r > R * 0.45 ? 0xdfe5e8 : 0x59646f) });
+  k.lathe([[R * 0.86, 0], [R, 0.04], [R, 0.1], [R * 0.93, 0.124], [R, 0.148], [R, h - 0.04], [R * 0.86, h - 0.002], [R * 0.58, h - 0.014]], mid, 0, 0, 0,
+    { seg: 12, fade: 0, colors: (y, r) => (r > R * 0.985 ? dk : y > 0.104 && y < 0.146 ? hole : r > R * 0.8 ? 0x3a414b : mid) });
+  k.lathe([[R * 0.57, h - 0.016], [R * 0.47, h - 0.018], [R * 0.42, h - 0.07], [0, h - 0.07]], TONE.steel, 0, 0, 0, { seg: 9, fade: 0, colors: (y, r) => (r > R * 0.45 ? 0xdfe5e8 : 0x59646f) });
   for (let i = 0; i < 5; i++) k.box(0.044, 0.03, R * 0.44, 0xc3ccd2, Math.sin(i * 1.2566) * R * 0.25, h - 0.058, Math.cos(i * 1.2566) * R * 0.25, { ry: i * 1.2566, r: 0, open: 'yzZ', fade: 0 });
   k.cyl(0.034, 0.034, 0.045, 0x3a434d, 0, h - 0.06, 0, { seg: 6, r: 0 });
 }
@@ -42,8 +44,8 @@ function oil(k) {
   const hole = (m) => { const q = [[-0.082, 0.142, 0.012], [-0.082, 0.194, 0.012], [-0.02, 0.194, 0.01], [-0.012, 0.142, 0.012]].map(([x, y, r]) => [x * m, y, r]); return m > 0 ? q : q.reverse(); };
   for (const m of [1, -1]) k.at(0, 0, 0, m > 0 ? 0 : Math.PI, () => {
     k.extrude(body(m), D, [darker(Y, 0.12), lighter(Y, 0.05)], 0, 0, 0, { bevel: 0.009, holes: [hole(m)], fade: 0.12 });
-    k.extrude(rectPts(0.17, 0.096, 0.014).map(([x, y, r]) => [x, y + 0.07, r]), 0.006, TONE.cream, 0, 0, D - 0.001, { bevel: 0, fade: 0 });
-    k.extrude(dropPts(0.026, 6), 0.006, TONE.navy, 0, 0.066, D + 0.0045, { bevel: 0, fade: 0 });
+    print(k, rectPts(0.17, 0.096, 0.014), TONE.cream, 0, 0.07, D + 0.005);
+    print(k, dropPts(0.026, 6), TONE.navy, 0, 0.066, D + 0.0105);
   });
   k.cyl(0.03, 0.032, 0.03, darker(Y, 0.15), 0.046, 0.183, 0, { seg: 9, r: 0 }); k.cyl(0.037, 0.04, 0.044, TONE.coral, 0.046, 0.206, 0, { seg: 9, r: 0.01 });
 }
@@ -67,8 +69,8 @@ export function battery(k, w, h, d, { c = BLUE, mark = false } = {}) {
   if (!mark) return;
   for (const s of [-1, 1]) k.box(0.075, 0.006, 0.022, TONE.paint, s * x, h - 0.001, d * 0.22, { r: 0, open: 'y', fade: 0 });
   for (const s of [-1, 1]) k.box(0.022, 0.006, 0.0265, TONE.paint, -x, h - 0.001, d * 0.22 + s * 0.02425, { r: 0, open: 'y', fade: 0 });
-  k.extrude(rectPts(w * 0.62, y * 0.62, 0.02).map(([a, b, r]) => [a, b + y * 0.5, r]), 0.006, TONE.cream, 0, 0, d / 2 - 0.011, { bevel: 0, fade: 0 });
-  k.extrude(boltPts(y * 0.56), 0.005, TONE.mustardDeep, 0, y * 0.5, d / 2 - 0.0055, { bevel: 0, fade: 0 });
+  print(k, rectPts(w * 0.62, y * 0.62, 0.02), TONE.cream, 0, y * 0.5, d / 2 - 0.004);
+  print(k, boltPts(y * 0.56), TONE.mustardDeep, 0, y * 0.5, d / 2 + 0.001);
 }
 /** Toy V8 as on the job icon: coral block, sump, two valve covers, a round air filter on top; about 0.46 x 0.25 x 0.36. */
 function engine(k) {
@@ -76,7 +78,7 @@ function engine(k) {
   k.box(0.34, 0.05, 0.2, TONE.iron, 0, 0, 0, { r: 0.015, open: 'yY', fade: 0 });
   k.box(0.42, 0.125, 0.28, [darker(C, 0.2), C], 0, 0.04, 0, { r: 0.03, open: 'y', fade: 0 });
   for (const s of [-1, 1]) {
-    k.at(0, 0.135, s * 0.115, 0, () => k.box(0.36, 0.055, 0.12, [0x9aa7b0, 0xd5dde2], 0, 0, 0, { r: 0.022, open: 'y', fade: 0 }), 1, s * 0.42);
+    k.at(0, 0.135, s * 0.115, 0, () => k.box(0.36, 0.055, 0.12, [darker(C, 0.3), lighter(C, 0.16)], 0, 0, 0, { r: 0.022, open: 'y', fade: 0 }), 1, s * 0.42);
     for (const x of [-0.13, 0, 0.13]) k.box(0.05, 0.05, 0.04, TONE.steelDark, x, 0.06, s * 0.155, { r: 0, open: s > 0 ? 'z' : 'Z', fade: 0 });
   }
   k.drum(0.075, 0.035, TONE.rubber, 0.217, 0.095, 0, { seg: 9, r: 0 });
@@ -84,9 +86,10 @@ function engine(k) {
   k.lathe([[0.1, 0.2], [0.106, 0.238, 0.012], [0, 0.238]], TONE.cream, 0, 0, 0, { seg: 10, fade: 0.25 }); k.cyl(0.036, 0.04, 0.012, C, 0, 0.238, 0, { seg: 7, r: 0, fade: 0 });
 }
 /** Tin of paint r x h with a rolled rim. lid: closed, with a lid in its colour; else open: you look at the paint. */
-export function paintTin(k, x, y, z, r, h, c, { seg = 9, metal = 0xc6d0d6, lid = true } = {}) {
+export function paintTin(k, x, y, z, r, h, c, { seg = 9, metal = 0xc6d0d6, lid = true, plain = false } = {}) {
   const q = lid ? h - 0.01 : h - 0.035;
   k.lathe([[r * 0.97, 0], [r * 0.97, h * 0.88]], [darker(c, 0.18), c], x, y, z, { seg, fade: 0 });
+  if (plain) { k.lathe([[r * 1.03, h * 0.84], [r * 1.03, h], [0, h]], metal, x, y, z, { seg, fade: 0 }); return; }                         // in the shade of a shelf
   k.lathe([[r * 1.03, h * 0.84], [r * 1.03, h], [r * 0.84, h], [r * 0.82, q]], metal, x, y, z, { seg, fade: 0 });
   k.lathe([[r * 0.83, q], [0, q]], lid ? c : lighter(c, 0.14), x, y, z, { seg, fade: 0 });
 }
@@ -95,7 +98,7 @@ function paint(k) {
   paintTin(k, 0, 0, 0, r, h, LILAC, { seg: 12 }); k.lathe([[r * 1.03, 0], [r * 1.03, 0.03]], 0x98a5ae, 0, 0, 0, { seg: 12, fade: 0 });
   // the drip from the last pour, the label, the wire handle hanging in front
   k.extrude([[-0.045, 0.02, 0.02], [-0.012, 0, 0.012], [0.012, 0.05, 0.01], [0.03, 0.045, 0.01], [0.045, 0.1], [-0.045, 0.1]], 0.012, darker(LILAC, 0.22), 0.085, h - 0.1, r * 0.89, { ry: 0.46, bevel: 0.004, fade: 0 });
-  k.tube([[-r - 0.012, h - 0.05, 0], [-r * 0.8, 0.1, r * 0.78], [0, 0.055, r + 0.018], [r * 0.8, 0.1, r * 0.78], [r + 0.012, h - 0.05, 0]], 0.009, TONE.steelDark, 0, 0, 0, { sides: 4, bend: 0.1, bendN: 1, caps: false });
+  k.tube([[-r - 0.012, h - 0.05, 0], [-r * 0.8, 0.1, r * 0.78], [0, 0.055, r + 0.018], [r * 0.8, 0.1, r * 0.78], [r + 0.012, h - 0.05, 0]], 0.009, TONE.steelDark, 0, 0, 0, { sides: 3, bend: 0.1, bendN: 1, caps: false });
 }
 const lum = (hex) => ((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11;
 /** Spray-paint canister on its side, cap towards +x: seen from above it is one long strip of the colour. */

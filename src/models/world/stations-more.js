@@ -45,10 +45,9 @@ function batteryStation(k) {
     k.box(0.05, 0.07, 0.07, c, x, 1.03, -0.34, { r: 0, open: 'y', fade: 0 });
   }
   for (const s of [-1, 1]) k.tube([[s * 0.566, 1.04, -0.335], [s * 0.6, 1.1, -0.335], [s * 0.71, 1.1, -0.335], [s * 0.744, 1.04, -0.335]], 0.016, 0xe2564c, 0, 0, 0, { sides: 4, bend: 0.03, bendN: 1, caps: false });
-  // the bolt sign, leaning back so that it shows from above
-  k.box(0.07, 0.26, 0.06, TONE.navySoft, 0, 1.49, -0.46, { r: 0, open: 'yY' });
-  k.at(0, 1.94, -0.42, 0, () => {
-    k.extrude(rectPts(0.5, 0.46, 0.1), 0.06, darker(BLUE, 0.2), 0, 0, -0.03, { bevel: 0.014, n: 2, back: true, fade: 0 });
+  // the bolt sign on its hood, leaning back so that it shows from above (and stays below the lamp on the wall)
+  k.at(0, 1.72, -0.4, 0, () => {
+    k.extrude(rectPts(0.5, 0.46, 0.09), 0.06, darker(BLUE, 0.2), 0, 0, -0.03, { bevel: 0.014, n: 2, fade: 0 });
     k.extrude(boltPts(0.38), 0.03, TONE.mustard, 0, 0, 0.034, { bevel: 0.01, fade: 0 });
   }, 1, -0.45);
   // on the floor: a jump starter on its trolley, a flat battery waiting for the charger
@@ -103,9 +102,9 @@ function paintStation(k) {
   for (const s of [-1, 1]) for (const z of [z0, z1]) k.box(0.075, 1.4, 0.075, P, s * (w / 2 - 0.04), 0, z, { r: 0.018, open: 'y' });
   for (const y of levels) { k.box(w - 0.04, 0.05, 0.42, P, 0, y, zc, { r: 0.012, open: y < 0.5 ? 'yz' : 'z' }); k.box(w + 0.02, 0.085, 0.04, LILAC, 0, y - 0.01, z1 + 0.03, { r: 0.014, open: 'z', fade: 0 }); }
   k.box(w - 0.1, 0.56, 0.03, darker(LILAC, 0.45), 0, 0.76, -0.56, { r: 0, open: 'yYz', fade: 0 });
-  let n = 0; const tin = (x, y, o) => paintTin(k, x, y + 0.052, zc + 0.02, 0.135, 0.27, PAINTS[n++ % PAINTS.length], { seg: 8, ...o });
-  for (const s of [-1, 1]) tin(s * 0.84, levels[0]);
-  k.shaded(under({ y: 1.33, h: 0.55, k: 0.35, maxZ: -0.05 }), () => { for (let i = 0; i < 6; i++) tin(-0.85 + i * 0.34, levels[1]); });
+  let n = 0; const tin = (x, y, o) => paintTin(k, x, y + 0.052, zc + 0.02, 0.135, 0.27, PAINTS[n++ % PAINTS.length], { seg: 7, ...o });
+  for (const s of [-1, 1]) tin(s * 0.84, levels[0], { plain: true });
+  k.shaded(under({ y: 1.33, h: 0.55, k: 0.35, maxZ: -0.05 }), () => { for (let i = 0; i < 6; i++) tin(-0.85 + i * 0.34, levels[1], { plain: true }); });
   // the open top: tins with their lids, one open pot, brushes in a jar
   for (const x of [-0.85, -0.53, 0.18, 0.5, 0.82]) tin(x, levels[2], { lid: x !== 0.5 });
   k.lathe([[0.08, 0], [0.095, 0.2], [0.08, 0.2], [0.075, 0.12], [0, 0.12]], TONE.steel, -0.17, 1.382, -0.33, { seg: 9 });
@@ -115,8 +114,8 @@ function paintStation(k) {
   for (const s of [-1, 1]) k.box(0.045, 0.44, 0.07, TONE.steel, 0.86 + s * 0.165, 0.59, 0.24, { r: 0.012, open: 'y', fade: 0 });
   k.box(0.2, 0.1, 0.012, 0x1b2731, 0.86, 0.38, 0.492, { r: 0, open: 'z', fade: 0 }); for (const s of [-1, 1]) k.box(0.05, 0.05, 0.02, s < 0 ? 0x7ddb9a : TONE.coral, 0.86 + s * 0.05, 0.405, 0.502, { r: 0, open: 'z', fade: 0 });
   // drop cloth with an open pot and a roller
-  k.extrude([[-0.23, -0.2, 0.06], [0.2, -0.24, 0.07], [0.24, 0.17, 0.06], [-0.19, 0.22, 0.08]], 0.014, 0xeadfc8, -0.84, 0, 0.32, { flat: true, bevel: 0.006, n: 2 });
-  for (const [x, z, r, c] of [[-0.98, 0.42, 0.05, TONE.coral], [-0.72, 0.18, 0.045, TONE.teal], [-0.68, 0.45, 0.035, TONE.mustard]]) k.cyl(r, r, 0.006, c, x, 0.013, z, { seg: 8, r: 0, fade: 0 });
+  k.extrude([[-0.23, -0.2, 0.06], [0.2, -0.24, 0.07], [0.24, 0.17, 0.06], [-0.19, 0.22, 0.08]], 0.014, 0xeadfc8, -0.84, 0, 0.32, { flat: true, bevel: 0, n: 2 });
+  for (const [x, z, r, c] of [[-0.98, 0.42, 0.05, TONE.coral], [-0.72, 0.18, 0.045, TONE.teal], [-0.68, 0.45, 0.035, TONE.mustard]]) k.cyl(r, r, 0.006, c, x, 0.014, z, { seg: 7, r: 0, fade: 0 });
   paintTin(k, -0.89, 0.014, 0.26, 0.12, 0.22, 0x5aa9e6, { lid: false });
   k.drum(0.036, 0.17, 0x5aa9e6, -0.72, 0.05, 0.33, { seg: 8 }); k.tube([[-0.72, 0.05, 0.34], [-0.72, 0.05, 0.56]], 0.014, TONE.coral, 0, 0, 0, { sides: 4 });
 }
@@ -131,7 +130,7 @@ export const CAST_MORE = {
   battery(k) {
     castBox(k, 0, 0.32, 0.96, 0.64, 0.46, 0.08); k.box(2.1, 0.7, 0.42, DARK, 0, 0, -0.35, { r: 0, open: 'yz' });
     for (const x of SLOTS) k.box(0.25, 0.2, 0.2, DARK, x, 0.785, -0.3, { r: 0, open: 'y' });
-    k.box(0.5, 0.66, 0.28, DARK, 0, 0.8, -0.41, { r: 0, open: 'y' }); k.box(0.42, 0.38, 0.03, DARK, 0, 1.76, -0.43, { ...plain, rx: -0.45 });
+    k.box(0.5, 0.66, 0.28, DARK, 0, 0.8, -0.41, { r: 0, open: 'y' }); k.at(0, 1.72, -0.4, 0, () => k.box(0.42, 0.38, 0.02, DARK, 0, -0.19, 0, plain), 1, -0.45);
     k.box(0.26, 0.26, 0.22, DARK, 0.86, 0.12, 0.31, plain); k.box(0.28, 0.26, 0.2, DARK, -0.84, 0, 0.3, { ...plain, ry: 0.25 });
   },
   engine(k) {

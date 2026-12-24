@@ -178,7 +178,7 @@ export function rain(on, opts = {}, fallback = null) {
   if (!storm.s) {
     if (!on) return;
     storm.s = new Sprites(N, 'rain'); storm.seed = Float32Array.from({ length: N * 4 }, (_, i) => [RW, RH, RD, 0.4][i % 4] * Math.random() + (i % 4 === 3 ? 0.8 : 0));
-    const c = linear(0xc4e4f5); for (let i = 0; i < N; i++) storm.s.put(i, _m.identity(), CELL.streak, c[0], c[1], c[2], 0.55);
+    const c = linear(0x8cc0e0); for (let i = 0; i < N; i++) storm.s.put(i, _m.identity(), CELL.streak, c[0], c[1], c[2], 0.9);
     storm.s.mesh.renderOrder = 3; storm.s.mesh.instanceColor.needsUpdate = storm.s.fx.needsUpdate = true;
   }
   storm.want = on ? Math.max(0, Math.min(1, opts.intensity ?? 0.7)) : 0;
@@ -190,7 +190,7 @@ function tickRain(dt, camera) {
   if (storm.level < 0.01 && !storm.want) { s.mesh.removeFromParent(); storm.level = 0; return; }
   const cam = storm.cam || camera; cam.getWorldDirection(_back);
   const t = -cam.position.y / Math.min(-0.2, _back.y), lx = cam.position.x + _back.x * t, lz = cam.position.z + _back.z * t, n = Math.min(N, Math.round(N * storm.level));
-  storm.t += dt; _s.set(1.1, 0.13, 1);
+  storm.t += dt; _s.set(1.35, 0.24, 1);
   for (let i = 0; i < n; i++) {
     const x = seed[i * 4], y = seed[i * 4 + 1], z = seed[i * 4 + 2];
     _p.set(x + RW * Math.floor((lx - RW / 2 - x) / RW + 1), ((((y - storm.t * FALL * seed[i * 4 + 3]) % RH) + RH) % RH) + 0.2, z + RD * Math.floor((lz - RD / 2 - z) / RD + 1));

@@ -147,7 +147,7 @@ export function createChainBarrier(len = 4) {
   const links = (sag) => solid(shape(`chain|${id}|${sag}`, (k) => {
     for (let i = 0; i < n; i++) {
       const x0 = -len / 2 + i * (len / n), span = len / n - 0.13, m = Math.max(4, Math.round(span / 0.15)), y = (u) => Math.max(0.03, 0.78 - sag * 4 * u * (1 - u));
-      for (let q = 0; q < m; q++) { const u = (q + 0.5) / m, a = Math.atan2(y(u + 0.5 / m) - y(u - 0.5 / m), span / m); k.box(span / m + 0.03, q % 2 ? 0.028 : 0.07, q % 2 ? 0.07 : 0.028, q % 4 < 2 ? 0xe04a40 : TONE.paint, x0 + 0.065 + u * span, y(u) - 0.02, 0, { r: 0, fade: 0, rz: a }); }
+      for (let q = 0; q < m; q++) { const u = (q + 0.5) / m, a = Math.atan2(y(u + 0.5 / m) - y(u - 0.5 / m), span / m); k.box(span / m + 0.03, q % 2 ? 0.045 : 0.075, q % 2 ? 0.075 : 0.045, q % 4 < 2 ? 0xe04a40 : TONE.paint, x0 + 0.065 + u * span, y(u) - 0.02, 0, { r: 0, fade: 0, rz: a }); }
     }
   }));
   const chain = links(0.2), down = links(0.78); down.visible = false; group.add(chain, down);
@@ -176,7 +176,7 @@ export function createDropRing() {
     // the hook and its name
     g.strokeStyle = css(TONE.mustard); g.lineCap = 'round'; g.lineWidth = 27; g.beginPath(); g.arc(c, c - 96, 24, 0, 7); g.stroke();
     g.beginPath(); g.moveTo(c, c - 70); g.lineTo(c, c + 4); g.arc(c - 34, c + 4, 34, 0, Math.PI * 0.92); g.stroke();
-    lettering(g, 'TOW DROP', c, c + 104, { size: 62, maxW: 290, fill: TONE.paint, block: null, shine: false });
+    lettering(g, 'TOW DROP', c, c + 104, { size: 62, maxW: 290, fill: TONE.paint, block: TONE.navySoft, depth: 4, shine: false });
   }), group = new THREE.Group(), d = decal(tex, 3.2, 3.2, 0.022);
   d.receiveShadow = true; group.add(d); return group;
 }
@@ -193,7 +193,7 @@ function haloGeo() {                                                            
 }
 const star = (k) => { const q = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.022 : 0.1; q.push([Math.cos(a) * r, Math.sin(a) * r]); } k.extrude(q, 0.004, 0xffffff, 0, 0, 0, { bevel: 0, fade: 0, back: true }); };
 export function createGoldenWrench() {
-  const group = new THREE.Group(), spin = new THREE.Group(), w = new THREE.Mesh(shape('gold-wrench', (k) => k.extrude(wrenchPts(1.02, 0.17), 0.11, 0xffffff, 0, -0.32, -0.055, { bevel: 0.024, back: true, fade: 0 })), goldMat);
+  const group = new THREE.Group(), spin = new THREE.Group(), w = new THREE.Mesh(shape('gold-wrench', (k) => k.extrude(wrenchPts(1.1, 0.13), 0.12, 0xffffff, 0, -0.32, -0.055, { bevel: 0.024, back: true, fade: 0 })), goldMat);
   w.castShadow = true; w.rotation.z = 0.6; w.position.y = 0.3; spin.position.y = 0.75; spin.add(w);
   const glow = new THREE.Mesh(haloGeo(), haloMat); glow.position.y = 0.025; group.add(spin, glow);
   const glints = [0, 1, 2].map(() => { const s = new THREE.Mesh(shape('glint', star), glintMat); group.add(s); return s; });

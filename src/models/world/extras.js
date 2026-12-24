@@ -23,7 +23,7 @@ function scrap(k) {
   for (const x of [-0.2, 0, 0.2]) k.extrude([[-0.085, -0.081], [-0.02, -0.081], [0.085, 0.081], [0.02, 0.081]], 0.006, TONE.navyDeep, x, 0.535, 0.398, { bevel: 0, fade: 0 });
   for (const x of [-0.38, 0.38]) k.box(0.07, 0.56, 0.03, D, x, 0.16, 0.385, { r: 0.01, open: 'zyY' });
   // the load: a bald tyre, a dead battery, a bent pipe, a gear
-  k.at(-0.2, 0.86, 0.1, 0, () => tyre(k, 0, 0, 0, { r: 0.24, w: 0.17, one: true, seg: 11 }), 1, 0.16, 0.1);
+  k.at(-0.2, 0.86, 0.1, 0, () => tyre(k, 0, 0, 0, { r: 0.24, w: 0.17, one: true, seg: 9 }), 1, 0.16, 0.1);
   k.at(0.25, 0.79, 0.12, 0.4, () => battery(k, 0.28, 0.19, 0.21, { c: 0x6d8fae }), 1, -0.12);
   k.tube([[0.4, 0.8, -0.26], [0.1, 0.98, -0.2], [-0.12, 0.96, -0.3], [-0.38, 0.82, -0.27]], 0.035, TONE.steelDark, 0, 0, 0, { sides: 6, bend: 0.08, bendN: 1 });
   k.extrude(ringPts(7, 0.13, { inner: 0.095, round: 0 }), 0.05, 0xc77a4a, 0.22, 0.84, -0.12, { flat: true, rx: 0.35, rz: -0.2, bevel: 0.01 });
@@ -39,20 +39,20 @@ function cart(k) {
   k.box(1.29, 0.13, 0.69, C, 0, 0.3, 0, { r: 0.03, open: 'yY', fade: 0 });
   for (const x of [-0.3, 0.3]) k.box(0.44, 0.24, 0.016, TONE.paint, x, 0.52, 0.332, { r: 0.006, open: 'z', fade: 0 });
   k.box(1.42, 0.07, 0.8, [darker(W, 0.15), W], 0, 0.92, 0, { r: 0.028, fade: 0 }); k.box(1.2, 0.07, 0.6, TONE.coralDeep, 0, 0.85, 0, { r: 0, open: 'yY', fade: 0 });
-  for (const s of [-1, 1]) tyre(k, s * 0.68, 0.25, -0.1, { r: 0.25, w: 0.08, axis: 'x', rim: TONE.mustard, seg: 10, one: s > 0 });
+  for (const s of [-1, 1]) { k.drum(0.25, 0.08, TONE.rubber, s * 0.68, 0.25, -0.1, { seg: 12, r: 0 }); k.drum(0.16, 0.02, TONE.mustard, s * 0.725, 0.25, -0.1, { seg: 9, r: 0 }); }
   k.box(0.09, 0.24, 0.09, TONE.iron, 0, 0, 0.24, { r: 0.02, open: 'yY' });
-  k.tube([[-0.34, 0.6, -0.32], [-0.34, 0.66, -0.43], [0.34, 0.66, -0.43], [0.34, 0.6, -0.32]], 0.022, TONE.steelDark, 0, 0, 0, { sides: 5, bend: 0.05, bendN: 1, caps: false });
+  k.tube([[-0.34, 0.6, -0.32], [-0.34, 0.66, -0.43], [0.34, 0.66, -0.43], [0.34, 0.6, -0.32]], 0.022, TONE.steelDark, 0, 0, 0, { sides: 4, bend: 0, caps: false });
   // espresso machine, a row of cups, the jar
   k.box(0.46, 0.32, 0.32, [0x93a0a9, TONE.steel], -0.28, 0.985, -0.08, { r: 0.045, open: 'y', fade: 0 }); k.box(0.5, 0.07, 0.36, C, -0.28, 1.29, -0.08, { r: 0.025, fade: 0 });
   k.box(0.34, 0.13, 0.05, TONE.iron, -0.28, 1.05, 0.085, { r: 0.012, open: 'z', fade: 0 }); k.drum(0.05, 0.03, TONE.mustard, -0.14, 1.235, 0.085, { axis: 'z', seg: 8, r: 0 });
   for (let i = 0; i < 3; i++) k.cyl(0.058, 0.044, 0.11, i === 1 ? C : TONE.paint, 0.12 + i * 0.15, 0.985, 0.2, { seg: 8, r: 0 });
-  k.cyl(0.07, 0.07, 0.17, TONE.teal, 0.5, 0.985, -0.12, { seg: 8, r: 0.012 }); k.cyl(0.056, 0.05, 0.3, TONE.paint, 0.26, 0.985, -0.14, { seg: 8, r: 0 });
+  k.cyl(0.07, 0.07, 0.17, TONE.teal, 0.5, 0.985, -0.12, { seg: 8, r: 0 }); k.cyl(0.056, 0.05, 0.3, TONE.paint, 0.26, 0.985, -0.14, { seg: 8, r: 0 });
   // posts of the striped roof
   for (const s of [-1, 1]) k.box(0.06, 1.12, 0.06, W, s * 0.62, 0.985, -0.3, { r: 0.015, open: 'yY' });
 }
 const cartTop = (k) => {
-  k.lathe([[0.17, 0], [0.17, 0.025], [0.105, 0.03], [0.165, 0.3], [0.142, 0.3], [0.136, 0.26]], TONE.paint, 0, 0, 0, { seg: 11, fade: 0.12 }); k.lathe([[0.138, 0.262], [0, 0.262]], 0x8a5836, 0, 0, 0, { seg: 12, fade: 0 });
-  k.lathe([[0.136, 0.12], [0.152, 0.2]], TONE.coral, 0, 0, 0, { seg: 12, fade: 0 });
+  k.lathe([[0.17, 0], [0.17, 0.025], [0.105, 0.03], [0.165, 0.3], [0.142, 0.3], [0.136, 0.26]], TONE.paint, 0, 0, 0, { seg: 10, fade: 0.12 }); k.lathe([[0.138, 0.262], [0, 0.262]], 0x8a5836, 0, 0, 0, { seg: 10, fade: 0 });
+  k.lathe([[0.136, 0.12], [0.152, 0.2]], TONE.coral, 0, 0, 0, { seg: 10, fade: 0 });
   k.tube([[0.13, 0.23, 0], [0.26, 0.22, 0], [0.24, 0.09, 0], [0.11, 0.08, 0]], 0.024, TONE.paint, 0, 0, 0, { sides: 5, bend: 0.05, bendN: 1, caps: false });
 };
 /** Cart, striped roof (an awning, so it is drawn in a wall frame behind the cart) and the big cup standing on it. */
@@ -119,7 +119,7 @@ function valet(k) {
     k.lathe([[0.066, 0], [0.066, 0.012], [0.05, 0.04, 0.02], [0, 0.06]], TONE.mustard, 0.19, 0.06, 0.02, { seg: 9, fade: 0 });
   }, 1, 0.24);
   // key emblem on the front
-  k.at(0, 0.42, 0.19, 0, () => { k.drum(0.13, 0.02, TONE.mustard, 0, 0, 0.004, { axis: 'z', seg: 14, r: 0.006 }); k.drum(0.042, 0.012, TONE.navyDeep, 0, 0.045, 0.015, { axis: 'z', seg: 9, r: 0 }); k.box(0.03, 0.11, 0.01, TONE.navyDeep, 0, -0.085, 0.016, { r: 0, open: 'z', fade: 0 }); k.box(0.045, 0.024, 0.01, TONE.navyDeep, 0.03, -0.08, 0.016, { r: 0, open: 'z', fade: 0 }); });
+  k.at(0, 0.42, 0.19, 0, () => { k.drum(0.13, 0.02, TONE.mustard, 0, 0, 0.004, { axis: 'z', seg: 11, r: 0 }); k.drum(0.042, 0.012, TONE.navyDeep, 0, 0.045, 0.015, { axis: 'z', seg: 9, r: 0 }); k.box(0.03, 0.11, 0.01, TONE.navyDeep, 0, -0.085, 0.016, { r: 0, open: 'z', fade: 0 }); k.box(0.045, 0.024, 0.01, TONE.navyDeep, 0.03, -0.08, 0.016, { r: 0, open: 'z', fade: 0 }); });
   // key board on a post behind the desk, leaning back so its keys show from above
   k.box(0.07, 1.36, 0.06, TONE.navyDeep, 0, 0.03, -0.25, { r: 0.012, open: 'yY' });
   k.at(0, 1.3, -0.19, 0, () => {
@@ -141,7 +141,7 @@ function toolbox(k) {
   k.box(0.8, 0.09, 0.32, 0x34424e, 0, 0.836, 0.01, { r: 0, open: 'yxXzZ', fade: 0 });
   // spanner, screwdriver, sockets
   const y = 0.934;
-  k.at(-0.2, y, 0.02, 0.32, () => { k.box(0.3, 0.02, 0.05, 0xd5dde2, 0, 0, 0, { r: 0, open: 'y', fade: 0 }); for (const s of [-1, 1]) k.extrude(s < 0 ? ringPts(6, 0.055, {}) : [[-0.03, -0.055], [0.06, -0.055], [0.06, -0.022], [0.015, -0.022], [0.015, 0.022], [0.06, 0.022], [0.06, 0.055], [-0.03, 0.055]], 0.026, 0xd5dde2, s * 0.17, 0, 0, { flat: true, bevel: 0.004 }); });
+  k.at(-0.2, y, 0.02, 0.32, () => { k.box(0.3, 0.02, 0.05, 0xd5dde2, 0, 0, 0, { r: 0, open: 'y', fade: 0 }); for (const s of [-1, 1]) k.extrude(s < 0 ? ringPts(5, 0.055, {}) : [[-0.03, -0.055], [0.06, -0.055], [0.06, -0.022], [0.015, -0.022], [0.015, 0.022], [0.06, 0.022], [0.06, 0.055], [-0.03, 0.055]], 0.026, 0xd5dde2, s * 0.17, 0, 0, { flat: true, bevel: 0.004 }); });
   k.at(0.18, y, 0.07, -0.25, () => { k.box(0.13, 0.045, 0.05, TONE.mustard, -0.08, 0, 0, { r: 0.016, open: 'y', fade: 0 }); k.box(0.17, 0.02, 0.02, 0xd5dde2, 0.07, 0.01, 0, { r: 0, open: 'y', fade: 0 }); });
   for (let i = 0; i < 4; i++) k.cyl(0.032 - i * 0.003, 0.032 - i * 0.003, 0.045, i === 1 ? TONE.teal : TONE.steel, 0.12 + i * 0.078, y, -0.08, { seg: 7, r: 0, fade: 0 });
   k.tube([[0.5, 0.68, -0.18], [0.575, 0.68, -0.18], [0.575, 0.68, 0.18], [0.5, 0.68, 0.18]], 0.018, 0xdfe5e8, 0, 0, 0, { sides: 5, bend: 0.03, bendN: 1, caps: false });

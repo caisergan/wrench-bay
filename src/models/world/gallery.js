@@ -46,6 +46,15 @@ export const BOARDS = {
   'warning-triangle': PR.createWarningTriangle, 'tow-zone': () => { const z = PR.createTowZone(); z.setActive(true); return z; }, phone: PR.createPhone,
   // needs a browser: the icons are pictures
   ...(typeof Image === 'undefined' ? {} : { mats: () => { const g = new THREE.Group(); [['tire', 'idle'], ['oil', 'want', 0.4], ['battery', 'on', 0.7, true], ['engine', 'empty'], ['wrench', 'want', 0, false, 'lift'], ['spray', 'on', 0, true]].forEach(([icon, st, ring, tick, kind], i) => { const m = createFloorMat(kind ? 1.5 : 1.3, kind ? 1 : 0.95, { icon, kind: kind ?? 'station', tint: '#2a9d8f' }); m.set(st, ring, tick); m.group.position.set((i % 3) * 1.7 - 1.7, 0.012, i < 3 ? -0.6 : 0.7); g.add(m.group); }); return g; } }),
+  // every small prop in one picture (a look at the family; needs a browser for the prints)
+  'props-sheet': () => {
+    const g = new THREE.Group(), put = (o, x, z, ry = 0) => { const q = o.group ?? o; q.position.set(x, 0, z); q.rotation.y = ry; g.add(q); };
+    ['battery', 'engine', 'paint'].forEach((t, i) => put(kitStation(t), i * 2.7 - 6.6, -4)); put(X.createScrapBin(), 1.0, -4); put(X.createToolbox(), 2.6, -4); put(X.createValetStand(), 4.0, -4); put(X.createCoffeeCart(), 5.5, -4);
+    const S = (st, x) => { const o = PT.createForSaleSign(); o.setState(st, 12); put(o, x, -1.1); }; S('sale', -7); S('locked', -4.9); S('soon', -2.8); put(PT.createSafe(), -1.1, -1.1); put(PT.createTipTray(), 0, -1.1); put(PT.createCrewTable(), 1.5, -1.1); put(PT.createGoldenWrench(), 3.0, -1.1); put(PT.createBusStop(), 5.4, -1.1);
+    put(PT.createHoardingPanel(), -6.4, 1.7); put(PT.createBoomGate(), -1.6, 1.7); put(X.createBillboard(), 4.4, 1.9);
+    put(PT.createChainBarrier(4), -5.6, 4.2); const u = createUnlockPad(); u.setProgress(0.45); put(u, -2.2, 4.2); put(createUpgradePad(), -0.2, 4.2); put(PR.createWarningTriangle(), 1.2, 4.2); put(PT.createDropRing(), 3.1, 4.4); put(PT.createParkingBay(), 6.2, 4.6);
+    return g;
+  },
   // all effects side by side, again and again: poof, dust, foam, splash in front, confetti, sparkle, sparks, mist behind
   fx: () => {
     const group = new THREE.Group(), cam = new THREE.Object3D(), at = (x, z, y = 0.3) => ({ x, y, z }); let t = 9, q = 0; cam.rotation.x = -1.03;

@@ -16,7 +16,7 @@ function triangle(k) {
     k.extrude(tri(S + 0.13, 0.06), 0.05, RED, 0, 0, -0.025, { holes: [tri(0.29, 0.02, -1)], n: 2, bevel: 0.012, back: true, fade: 0 });
     k.extrude(tri(S + 0.02, 0.035), 0.008, 0xff8f5c, 0, 0, 0.0245, { holes: [tri(0.385, 0.02, -1)], bevel: 0, fade: 0 });
   });
-  for (const s of [-1, 1]) { k.box(0.06, 0.035, 0.36, TONE.iron, s * 0.15, 0, 0, { r: 0.012, open: 'y', ry: s * 0.25 }); k.box(0.05, 0.07, 0.07, TONE.iron, s * 0.15, 0.02, 0, { r: 0, open: 'y' }); }
+  for (const s of [-1, 1]) { k.box(0.06, 0.035, 0.36, TONE.iron, s * 0.15, 0, 0, { r: 0.012, open: 'y', ry: s * 0.25 }); k.box(0.05, 0.07, 0.086, TONE.iron, s * 0.15, 0.02, 0, { r: 0, open: 'y' }); }
 }
 export function createWarningTriangle() {
   const group = new THREE.Group(), body = solid(shape('warn-triangle', triangle), { receive: false }); group.add(body);

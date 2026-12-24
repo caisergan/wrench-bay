@@ -2,7 +2,7 @@
 
 Everything static in the remake is built with this: soft rounded shapes, light baked into vertex colours, few draw calls.
 See it: `/src/models/lab.html?set=props&id=kit-walls` (also `kit-roofs`, `kit-openings`, `kit-fittings`, `kit-stuff`, `kit-plants`,
-`kit-ground`; the real things: `garage`, `lift`, `lift-up`, `station-tire`, `station-oil`, `part-tire`, `part-oil`, `cash`). Code of these boards: `gallery.js`, the shortest way to learn the calls.
+`kit-ground`; all small props at once: `props-sheet`; effects: `fx`; the real things: `garage`, `lift`, `lift-up`, `station-tire`, `station-oil`, `part-tire`, `part-oil`, `cash`). Code of these boards: `gallery.js`, the shortest way to learn the calls.
 
 ## How a building is made
 ```js
@@ -31,7 +31,10 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `plants.js` | `tree pine bush hedge planter flowers tuft`: another seed (or place) = another plant; `castPlant` = its cheap shadow |
 | `ground.js` | `floorSheet` (one painted floor, a `Painter` in metres; `parts` = only these rectangles of it), `groundMat(kind)` (tiling: concrete asphalt paving timber lawn) |
 | `garage.js` | the garage lot: `garage-hall.js` (walls), `garage-floor.js`, `garage-lot.js` (forecourt, lanes, patio, planting, crew corner), `clock.js` |
-| `lift.js` `stations.js` `parts.js` | props: `createLift`; `kitStation` (tire, oil); `kitPart` (tire, oil), `createCashStack`, and `shape` / `solid` / `dropPts` for more of them |
+| `lift.js` `stations.js` `stations-more.js` `parts.js` | `createLift`; `kitStation` (all five); `kitPart` (all, with `spray:*`), `createCashStack`; helpers for props: `shape` (cached geometry), `solid`, `prop(key, draw, cast)`, `battery paintTin boltPts dropPts` |
+| `pads.js` `extras.js` | buy pad, upgrade pad, zone ring, slab of the floor mats; scrap bin, coffee cart, billboard, valet stand, tool cabinet |
+| `town-props.js` `site.js` `rescue.js` | for-sale sign, hoarding, boom gate, chain, bay, drop ring, golden wrench, tip tray, coins, safe, crew table, bus stop; construction site; warning triangle, tow zone, phone |
+| `sprites.js` `effects.js` `puddle.js` | the particle texture and its one mesh; poof, sparks, confetti, mist, foam, sparkle, dust, splash, rain (`fx.js` ties them to the engine); oil spots and drops for `leak.js` |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
 
 ## Rules that keep it good
@@ -39,10 +42,13 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 - **Leave out what nobody sees**: `open: 'y'` (bottom), `'z'` (against a wall).
 - **Few shadow casters.** The shadow pass costs more than the picture. Draw details in `n` and hide a plain `castBox` / `castRound`
   inside them in `k`. The hall draws 24,000 triangles and casts 1,800.
-  A prop of its own does the same with one extra mesh (`castGeo` in `lift.js`, `CAST` in `stations.js`). Casters must lie 4 mm or more inside.
+  A prop of its own does the same with one extra mesh (`castGeo` in `lift.js`, `CAST` in `stations.js`). Casters must lie 4 mm or more inside,
+  and never bridge the gap between two things: they are drawn too and show up as black blocks.
 - **Gradients need vertices**: long walls want `step` and several `ys`, floors `nx` / `nz`. A shade works on positions of the sculpt,
   not of the moved frame. `corner` darkens the wall it lies on completely: limit it with `from` / `to`.
 - **Nothing flush.** 4 mm between colours, 5 to 6 cm to clear the ribs of a `ribbedWall` (windows, boards), no pattern under 3 cm.
+- **Prints without an edge**: labels and emblems are single flat outlines (`print` in `parts.js`), 5 mm in front of the face.
+- **Effects** are sprites: a new one is a function in `effects.js` (spawn, speed, life, size), never a mesh of its own.
 - **Painted floors before geometry**: lines, numbers and soft shadows in a `floorSheet` are free and cannot flicker.
 - Seen from above, frames and sills of side walls look like combs: give them a quiet colour (`FRAME` in `garage-hall.js`).
 
