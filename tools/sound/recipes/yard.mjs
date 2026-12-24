@@ -91,13 +91,13 @@ export default {
   winch_up: { rate: 24000, cls: 'action', trim: -5, long: true, make: (i, r) => winch(r, true), fout: 0.05 },
   winch_down: { rate: 24000, cls: 'action', trim: -6, long: true, make: (i, r) => winch(r, false), fout: 0.05 },
   radio: { rate: 24000, cls: 'alert', trim: -4, n: 2, make: (i, r) => radio(r, i) },
-  booth_shut: { rate: 24000, cls: 'start', trim: -4, make: (i, r) => boothShut(r), fout: 0.05 },
-  booth_open: { rate: 24000, cls: 'start', trim: -4, make: (i, r) => boothOpen(r), fout: 0.05 },
-  slide_door: { rate: 24000, cls: 'start', trim: -7, n: 3, make: (i, r) => { const b = buf(0.4); mix(b, rub(r, 0.33, { from: 1500, to: 2100, q: 0.7, grain: 0.3, rate: 50, pts: [[0, 0], [0.05, 1], [0.24, 0.7], [0.33, 0]] }), 0, 0.5); mix(b, toPeak(rubber(r, 260 * r.pm(0.06), { ring: 0.04 })), 0.31, 0.45); return air(b, 0.1); } },
-  suit_on: { rate: 24000, cls: 'start', trim: -5, make: (i, r) => suit(r, true) },
-  suit_off: { rate: 24000, cls: 'start', trim: -5, make: (i, r) => suit(r, false) },
+  booth_shut: { rate: 24000, keep: 34, cls: 'start', trim: -4, make: (i, r) => boothShut(r), fout: 0.05 },
+  booth_open: { rate: 24000, keep: 34, cls: 'start', trim: -4, make: (i, r) => boothOpen(r), fout: 0.05 },
+  slide_door: { rate: 24000, keep: 30, cls: 'start', trim: -7, n: 3, make: (i, r) => { const b = buf(0.4); mix(b, rub(r, 0.33, { from: 1500, to: 2100, q: 0.7, grain: 0.3, rate: 50, pts: [[0, 0], [0.05, 1], [0.24, 0.7], [0.33, 0]] }), 0, 0.5); mix(b, toPeak(rubber(r, 260 * r.pm(0.06), { ring: 0.04 })), 0.31, 0.45); return air(b, 0.1); } },
+  suit_on: { rate: 24000, keep: 32, cls: 'start', trim: -5, make: (i, r) => suit(r, true) },
+  suit_off: { rate: 24000, keep: 32, cls: 'start', trim: -5, make: (i, r) => suit(r, false) },
   // a cloth over wet lacquer, one short stroke; every other one squeaks
-  polish: { rate: 24000, cls: 'often', trim: -4, n: 7, make: (i, r) => { const d = r.in(0.15, 0.19), b = rub(r, d, { from: 2300, to: 3300, q: 0.6, grain: 0.3, rate: 80, pts: [[0, 0], [0.018, 1], [d * 0.6, 0.7], [d, 0]] }); toPeak(b, 0.6);
+  polish: { rate: 24000, keep: 30, cls: 'often', trim: -4, n: 7, make: (i, r) => { const d = r.in(0.15, 0.19), b = rub(r, d, { from: 2300, to: 3300, q: 0.6, grain: 0.3, rate: 80, pts: [[0, 0], [0.018, 1], [d * 0.6, 0.7], [d, 0]] }); toPeak(b, 0.6);
     const up = i % 2 ? 1 : -1, f0 = 1500 * r.pm(0.12); mix(b, shape(toPeak(squeak(d * 0.7, (t) => f0 * (1 + up * 1.6 * t), r, { rough: 0.02 })), [[0, 0], [0.02, 1], [d * 0.5, 0.6], [d * 0.7, 0]]), 0.012, i % 3 ? 0.62 : 0.15); return b; } },
   // the till: keys, the bell, the drawer rolls out and stops
   till: { cls: 'reward', trim: -4, tuned: false, make: (i, r) => { const b = buf(0.85); [0, 0.055].forEach((t) => mix(b, toPeak(plastic(r, 700 * r.pm(0.1), { ring: 0.03 })), t, 0.5)); mix(b, toPeak(brass('A6', r, { dur: 0.6 })), 0.13, 0.62); mix(b, rub(r, 0.16, { from: 900, to: 1400, q: 0.8, grain: 0.6, rate: 120 }), 0.16, 0.5); mix(b, toPeak(wood(r, 260, { ring: 0.07, contact: 0.0014 })), 0.32, 0.9); mix(b, toPeak(steel(r, 1500, { ring: 0.05 })), 0.322, 0.3); for (let k = 0; k < 3; k++) mix(b, toPeak(steel(r, r.in(3000, 4200), { ring: 0.05, dur: 0.1 })), 0.33 + k * 0.03, 0.12); return air(b); }, fout: 0.08 },

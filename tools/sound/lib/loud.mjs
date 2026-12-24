@@ -24,6 +24,7 @@ export const CLASSES = {
   work: { loud: -22, peak: 0.6, prio: 5 },       // running repairs
   engine: { loud: -24, peak: 0.6, prio: 3 },     // running engines at full load
   start: { loud: -20, peak: 0.6, prio: 4 },
+  voice: { loud: -23, peak: 0.6, prio: 4 },      // owners: hm, oh, yay, tsk
   step: { loud: -31, peak: 0.3, prio: 1 },
   room: { loud: -44, peak: 0.1, prio: 0 },       // the air of the place
 };

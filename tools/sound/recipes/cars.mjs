@@ -16,7 +16,12 @@ const KIND = {
   sedan: { cyl: 4, uneven: [1, 0.94, 1.04, 0.97], pulse: 2.9, pipe: 4.7, back: 0.5, body: [[320, 1.6, 1], [680, 1.8, 1.15], [1350, 2, 0.45]], top: 3000, knock: 0, tick: 0.06, air: 0.26, drive: 1.3, revs: [800, 1800, 3500] },
   van: { cyl: 4, uneven: [1.08, 0.9, 1, 0.95], pulse: 3.4, pipe: 5.6, back: 0.5, body: [[275, 1.6, 0.9], [560, 1.8, 1.25], [1120, 1.8, 0.7]], top: 3600, knock: 0.6, tick: 0.12, air: 0.2, drive: 1.6, revs: [750, 1500, 2700] },
   sports: { cyl: 8, uneven: [1, 0.68, 0.94, 0.8, 1.06, 0.62, 0.9, 0.86], pulse: 1.5, pipe: 3.9, back: 0.62, body: [[340, 1.4, 1], [780, 1.8, 0.95], [1950, 1.5, 0.6]], top: 5600, knock: 0, tick: 0.05, air: 0.4, drive: 2.3, skew: [0, 0.2, -0.1, 0.16, -0.04, -0.2, 0.1, -0.16], revs: [900, 2200, 4600] },
+  // S2: an air-cooled boxer (flutter, valve clatter, a fan) and a big lazy V8 that stumbles at idle
+  air: { cyl: 4, uneven: [1, 0.76, 1.1, 0.7], pulse: 2.1, pipe: 2.4, back: 0.4, body: [[470, 2, 1], [1020, 2.6, 0.9], [2150, 2, 0.4]], top: 4400, knock: 0, tick: 0.26, air: 0.42, drive: 1.4, skew: [0, 0.14, 0, -0.12], revs: [800, 1800, 3400], len: [1.2, 0.9, 0.8] },
+  v8: { cyl: 8, uneven: [1.1, 0.55, 1, 0.72, 0.95, 0.5, 1.12, 0.66], pulse: 2.8, pipe: 5.2, back: 0.6, body: [[260, 1.4, 0.7], [540, 1.7, 1.5], [1080, 1.8, 0.9]], top: 3600, knock: 0, tick: 0.05, air: 0.3, drive: 2.1, skew: [0, 0.3, -0.12, 0.24, 0, -0.3, 0.16, -0.22], revs: [620, 1400, 3000], len: [1.35, 0.95, 0.8] },
 };
+/** Seconds the starter turns, and how far the engine flares when it catches. src/audio/sounds.js CRANK has the same seconds. */
+const TURN = { compact: 0.3, sedan: 0.32, van: 0.42, sports: 0.24, air: 0.36, v8: 0.34 }, FLARE = { compact: 2500, sedan: 2100, van: 1700, sports: 3600, air: 2300, v8: 2400 };
 /** The sound of a list of firings [time, level, cylinder] on `b` (wrap = loop). load 0..1. */
 function fire(k, b, hits, r, wrap, load) {
   const ex = b, me = new Float64Array(b.length), w = k.pulse * 0.001 * lerp(1.15, 0.85, load), n = len(w * 3.2);
@@ -44,14 +49,14 @@ function fire(k, b, hits, r, wrap, load) {
 const toPeakOf = (x) => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length) * 3.2 + 1e-9; };          // steady level whatever the spikes do
 
 function engineLoop(kind, step, r) {
-  const k = KIND[kind], rpm = k.revs[step], want = [1.6, 1.15, 1.0][step], cycles = Math.max(6, Math.round(want * rpm / 120)), L = Math.round(cycles * 120 / rpm * SR / 1200) * 1200, T = L / SR, load = [0.12, 0.45, 0.9][step];
+  const k = KIND[kind], rpm = k.revs[step], want = (k.len || [1.6, 1.15, 1.0])[step], cycles = Math.max(6, Math.round(want * rpm / 120)), L = Math.round(cycles * 120 / rpm * SR / 1200) * 1200, T = L / SR, load = [0.12, 0.45, 0.9][step];
   const hits = [], loose = [0.1, 0.05, 0.03][step];
   for (let c = 0; c < cycles; c++) for (let j = 0; j < k.cyl; j++) hits.push([(c + (j + (k.skew?.[j] || 0) + r.in(-0.5, 0.5) * loose * 0.6) / k.cyl) / cycles * T, (1 + (k.uneven[j] - 1) * (step ? 0.75 : 1.1)) * r.pm(loose)]);
   return fire(k, new Float64Array(L), hits, r, true, load);
 }
 /** Starter motor, two compressions, it catches, flares and settles. Ends at idle speed: the running loop takes over. */
 function start(kind, r) {
-  const k = KIND[kind], T = 1.25, b = buf(T), crank = { compact: 0.3, sedan: 0.32, van: 0.42, sports: 0.24 }[kind], top = { compact: 2500, sedan: 2100, van: 1700, sports: 3600 }[kind], idle = k.revs[0], hits = [];
+  const k = KIND[kind], T = 1.25, b = buf(T), crank = TURN[kind], top = FLARE[kind], idle = k.revs[0], hits = [];
   const rpm = (t) => { const u = t - crank; return u < 0.13 ? lerp(420, top, (u / 0.13) ** 0.8) : idle + (top - idle) * Math.exp(-(u - 0.13) / 0.16); };
   let p = 0, n = 0; for (let t = crank; t < T; t += 1 / SR) { p += rpm(t) / 120 * k.cyl / SR; if (p >= n + 1) { n++; const j = n % k.cyl; hits.push([t, k.uneven[j] * r.pm(0.08) * (n < 3 ? 1.25 : 1)]); } }
   const e = fire(k, buf(T), hits, r, false, 0.45); shape(e, [[0, 1], [crank + 0.25, 1], [T - 0.25, 0.6], [T, 0]]);
@@ -113,13 +118,21 @@ function roll(r) {
 }
 
 const out = {};
+/** Tappets and chains of an old or a fast engine, laid over a running one: 12 turns of the camshaft at 1800 a minute. */
+function valves(r) {
+  const L = 0.8, b = buf(L), n = 72; for (let i = 0; i < n; i++) { const own = [1, 0.5, 0.75, 0.4, 0.9, 0.55][i % 6]; mix(b, strike(0.02, [[3100 * (1 + 0.06 * (i % 3)), 0.008, 1], [5200 * r.pm(0.05), 0.005, 0.6], [1900, 0.007, 0.35]], { contact: 0.0002 }), (i + r.in(-0.12, 0.12)) * L / n, own * r.pm(0.15), true); }
+  return b;
+}
 for (const k in KIND) {
   ['idle', 'low', 'high'].forEach((s, i) => { out[`engine_${k}_${s}`] = { cls: 'engine', rate: 24000, keep: 36, loop: true, trim: [-6, -2, 0][i], make: (_, r) => engineLoop(k, i, r), info: { rpm: KIND[k].revs[i] } }; });
   out['start_' + k] = { cls: 'start', make: (_, r) => start(k, r), fout: 0.05 };
-  const h = HORNS[k]; out['honk_' + k] = { cls: 'alert', tuned: h.notes, beeps: h.beeps, trim: -2, n: 3, make: (i) => horn(h.notes, { ...h, beeps: h.beeps[i] }), fout: 0.03 };
+  if (KIND[k].len) out['start_' + k].rate = 24000;
+  const h = HORNS[k]; if (!h) continue;                                  // the new two borrow a horn (src/audio/sounds.js)
+  out['honk_' + k] = { cls: 'alert', tuned: h.notes, beeps: h.beeps, trim: -2, n: 3, make: (i) => horn(h.notes, { ...h, beeps: h.beeps[i] }), fout: 0.03 };
 }
 export default {
   ...out,
+  engine_valves: { cls: 'engine', trim: -6, rate: 24000, keep: 34, loop: true, make: (_, r) => valves(r), info: { rpm: 1800 } },
   tyres: { keep: 32, cls: 'engine', trim: -6, rate: 24000, loop: true, make: (_, r) => roll(r) },
   lift_up: { long: true, cls: 'action', trim: -1, n: 3, make: (_, r) => liftUp(r), fout: 0.06 },
   lift_down: { keep: 34, cls: 'action', trim: -2, n: 3, make: (_, r) => liftDown(r), fout: 0.06 },
