@@ -58,3 +58,24 @@ export async function busy(seed = 5) {
   return window.__game.cars.length;
 }
 export function speed(v) { window.__game.timeScale = v; }
+/** What a view spends its triangles on: meshes in the picture grouped by geometry, biggest first: [triangles, meshes, size, colour hint]. */
+export function census(v = VIEWS.lot, top = 25, w = 430, h = 932) {
+  const e = E(), cam = e.camera.clone(), k = v.k ?? 1, V3 = cam.position.constructor, M4 = cam.matrixWorld.constructor;
+  cam.fov = 47; cam.aspect = w / h; cam.position.set(v.x, 29 * k, v.z + 17.3 * k); cam.lookAt(v.x, 0, v.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const pm = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), map = new Map(), c = new V3(); let all = 0;
+  const walk = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh && o.geometry) {
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * Math.max(...[0, 1, 2].map((i) => new V3().setFromMatrixColumn(o.matrixWorld, i).length())); c.applyMatrix4(cam.matrixWorldInverse);
+      const t = Math.tan((47 * Math.PI) / 360), d = -c.z, inside = d + r > 0 && Math.abs(c.y) < d * t + r * 1.1 && Math.abs(c.x) < d * t * cam.aspect + r * 1.05;
+      if (inside || o.isInstancedMesh || o.isSkinnedMesh) {
+        const n = ((g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3) * (o.isInstancedMesh ? o.count : 1);
+        if (n) { const a = map.get(g.uuid) ?? { n: 0, m: 0, name: '', inst: o.isInstancedMesh ? o.count : 0 }; a.n += n; a.m++; if (!a.name) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; let q = o, nm = []; while (q) { if (q.name) nm.push(q.name); q = q.parent; } a.name = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map((x) => x.toFixed(2)).join('x') + ' ' + nm.join('<') + (a.inst ? ' inst ' + a.inst : ''); } map.set(g.uuid, a); all += n; }
+      }
+    }
+    for (const q of o.children) walk(q);
+  };
+  walk(e.scene);
+  return [Math.round(all), ...[...map.values()].sort((a, b) => b.n - a.n).slice(0, top).map((a) => `${Math.round(a.n)} tris, ${a.m} meshes: ${a.name}`)];
+}

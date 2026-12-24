@@ -25,6 +25,7 @@ async function read(root) {
   const orig = Math.random; Math.random = () => 0.5;
   const P = { lift: () => I.createLift(), cash: () => I.createCashStack(), scrap: () => I.createScrapBin(), cart: () => I.createCoffeeCart(), board: () => I.createBillboard(), valet: () => I.createValetStand(), toolbox: () => I.createToolbox(), pad: () => I.createUnlockPad(), up: () => I.createUpgradePad() };
   for (const p of c.PART_TYPES) { P['part-' + p] = () => I.createPart(p); P['station-' + p] = () => I.createPartStation(p); }
+  for (const p of ['premium', 'lunch', 'spray:red', 'spray:white']) P['part-' + p] = () => I.createPart(p);
   for (const [n, f] of Object.entries(P)) { const r = f(), o = r.group ?? r; out.props[n] = { size: size(o), solids: ud(o), api: r.group ? Object.keys(r).sort() : [], anchor: r.partAnchor?.position.toArray(), platform: r.platform?.position.toArray() }; }
   out.numbers = [I.PART_H, I.CASH_H, I.LIFT_RISE]; Math.random = orig;
   return out;

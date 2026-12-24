@@ -1,4 +1,5 @@
-// The part stations of the pilot: the tyre rack with its balancer, the oil corner with barrel, tap and hand pump. Footprint
+// The five part stations: here the tyre rack with its balancer and the oil corner with barrel, tap and hand pump, the drawings
+// of battery, engine and paint are in stations-more.js. Footprint
 // 2.2 x 1.2, back to the wall at z = -0.6, the pick-up counter in front. Moving bits are meshes of their own, as before.
 import * as THREE from 'three';
 import { Sculpt } from './sculpt.js';
@@ -7,17 +8,9 @@ import { rectPts } from './outline.js';
 import { TONE, darker, lighter } from './color.js';
 import { tyre, oilDrum, castBox, castRound } from './stuff.js';
 import { shape, solid, dropPts } from './parts.js';
+import { counter, DRAW_MORE, CAST_MORE, MOVE_MORE } from './stations-more.js';
 
 const R90 = Math.PI / 2;
-/** Pick-up counter: the pile of parts stands on it (y = 0.72, z = 0.32); the slot in its front holds the progress bar. */
-function counter(k, trim) {
-  k.box(0.94, 0.1, 0.42, 0x1f2b35, 0, 0, 0.31, { r: 0.012, open: 'yY' });
-  k.box(1.0, 0.57, 0.5, [darker(TONE.navy, 0.12), TONE.navy], 0, 0.07, 0.32, { r: 0.03, open: 'y', fade: 0.1 });
-  for (const s of [-1, 1]) k.box(0.05, 0.5, 0.03, TONE.navySoft, s * 0.45, 0.1, 0.568, { r: 0.01, open: 'z', fade: 0.1 });
-  k.box(0.86, 0.135, 0.02, 0x1b2731, 0, 0.3425, 0.567, { r: 0.008, open: 'z', fade: 0 });
-  k.box(1.05, 0.04, 0.55, trim, 0, 0.625, 0.32, { r: 0.015, open: 'yY', fade: 0 });
-  k.box(1.08, 0.06, 0.58, [0x9aa7b0, TONE.steel], 0, 0.66, 0.32, { r: 0.022, fade: 0 });
-}
 function tireStation(k) {
   counter(k, TONE.teal);
   // rack: four uprights, three levels of two rails; the tyres stand between the rails and show their faces
@@ -80,13 +73,13 @@ const CAST = {
     k.box(0.09, 0.62, 0.09, DARK, 0.78, 0.92, -0.24, plain);
   },
 };
-const DRAW = { tire: tireStation, oil: oilStation }, bodies = new Map();
+Object.assign(CAST, CAST_MORE);
+const DRAW = { tire: tireStation, oil: oilStation, ...DRAW_MORE }, bodies = new Map();
 function body(type) {
   let g = bodies.get(type);
   if (!g) { const k = new Sculpt({ shades: [undersides(), ground({ h: 0.55, k: 0.2 })] }); DRAW[type](k); bodies.set(type, g = k.geometry()); }
   return g;
 }
-export const isKitStation = (type) => type in DRAW;
 const barGeo = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0), barMat = new THREE.MeshBasicMaterial({ color: 0xffd34d });
 
 export function kitStation(type) {
@@ -95,7 +88,9 @@ export function kitStation(type) {
   bar.position.set(-0.4, 0.41, 0.582); bar.scale.set(0.001, 0.085, 0.02); bar.visible = false;
   group.add(solid(body(type), { cast: false }), solid(shape('st-cast-' + type, CAST[type]), { receive: false }), partAnchor, bar);
   let t = Math.random() * 10, move;
-  if (type === 'tire') {
+  if (MOVE_MORE[type]) {
+    const run = MOVE_MORE[type](group); move = () => run(t);
+  } else if (type === 'tire') {
     const wheel = solid(shape('st-wheel', balancerWheel)); wheel.position.set(0.655, 0.95, 0.3); group.add(wheel);
     move = (dt) => { wheel.rotation.x += dt * (4 + Math.sin(t * 0.7) * 3); };
   } else {

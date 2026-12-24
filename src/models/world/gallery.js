@@ -27,8 +27,9 @@ const board = (fn) => () => {
 /** Finished pieces of the world, built exactly as the game builds them. */
 export const BOARDS = {
   garage: () => buildGarage().group,
-  'station-tire': () => kitStation('tire').group, 'station-oil': () => kitStation('oil').group,
-  'part-tire': () => kitPart('tire'), 'part-oil': () => kitPart('oil'), cash: createCashStack,
+  ...Object.fromEntries(['tire', 'oil', 'battery', 'engine', 'paint'].map((t) => ['station-' + t, () => kitStation(t)])),
+  ...Object.fromEntries(['tire', 'oil', 'battery', 'engine', 'paint', 'premium', 'lunch', 'spray:red', 'spray:white', 'spray:black'].map((t) => ['part-' + t.replace(':', '-'), () => kitPart(t)])), cash: createCashStack,
+  'parts-all': () => { const g = new THREE.Group(); ['tire', 'oil', 'battery', 'engine', 'paint', 'premium', 'lunch', 'spray:red', 'spray:gold', 'spray:black', 'spray:white', 'spray:lime'].forEach((t, i) => { for (let y = 0; y < (i > 6 ? 1 : 3); y++) { const p = kitPart(t); p.position.set((i % 6) * 0.62 - 1.55, y * 0.26, i < 6 ? -0.35 : 0.45); g.add(p); } }); return g; },
   lift: raised(0), 'lift-up': raised(1),
   'kit-walls': board((k) => {
     const H = 2.6, all = [(o) => W.plasterWall(k, { ...o, c: TONE.plaster }), (o) => W.brickWall(k, o), (o) => W.ribbedWall(k, o), (o) => W.boardWall(k, { ...o, c: 0x6fa8a0 }), (o) => W.battenWall(k, o), (o) => W.tileWall(k, o)];
