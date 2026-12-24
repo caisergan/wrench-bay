@@ -19,8 +19,8 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | **done**, integrated (91d438d). Report `reports/vehicles.md`, pictures `img/vehicles-*.jpg` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
-| `world-home`: car wash, Spray Bay, lounge **integrated** (aa2bbb4); left: tow shed, turntable | Opus 5.6, xhigh | second session running, `progress/world-home.md`, port 5214 |
-| `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
+| `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
+| `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, high | running (2026-12-24), brief `world-next.md`, port 5214 |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |

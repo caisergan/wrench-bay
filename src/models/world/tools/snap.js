@@ -102,3 +102,59 @@ export function onlyWorld() {
   for (const o of hide) o.visible = false;
   return hide.size;
 }
+/** Same views of one place at several levels: jump() first, then this in the background; the results land in window.__o. */
+export async function views(prefix, keys, pause = true) { if (pause) freeze(); const o = {}; for (const k of keys) o[k] = (await shot(prefix + '-' + k, HOME[k])).main; return (window.__o = o); }
+/** Sends one car of this type through the wash and takes a picture each time its middle passes one of xs. */
+export async function washRide(type, xs, view = HOME.washc) {
+  const w = window.__game, F = w.world.cars, L = w.world.L ?? w.world.garage?.L, real = F.spawn, out = [];
+  F.spawn = function (o, ...r) { return real.call(this, { ...o, type }, ...r); };
+  const id = w.wash.send({ x: 9 }); F.spawn = real;
+  for (const x of xs) {
+    const t0 = performance.now(); let c;
+    while (!((c = w.wash.list.find((q) => q.id === id)) && c.pos.x >= x)) { if (performance.now() - t0 > 40000) return (window.__o = [...out, 'timeout at ' + x + ' ' + JSON.stringify(w.wash.state())]); await new Promise((ok) => setTimeout(ok, 16)); }
+    await shot(`wash-${type}-${x}`, view, 640, 480, 1.5); out.push([x, +c.pos.x.toFixed(2)]);
+  }
+  return (window.__o = out);
+}
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+export async function until(f, ms = 40000) { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) return false; await wait(40); } return true; }
+/** Walks (or drives) the player to x, z with the arrow keys, like a hand on the stick. */
+export async function go(x, z, tol = 0.3, ms = 15000) {
+  const pl = window.__game.player, K = { ArrowUp: (a, b) => b < -0.35, ArrowDown: (a, b) => b > 0.35, ArrowLeft: (a) => a < -0.35, ArrowRight: (a) => a > 0.35 }, down = {}, t0 = performance.now();
+  const key = (k, on) => { if (!!down[k] !== on) { down[k] = on; window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, code: k, bubbles: true })); } };
+  let ok = false;
+  while (performance.now() - t0 < ms) { const p = (pl.mode === 'foot' ? pl : pl.car ?? pl.vehicle ?? pl).pos, dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); if (l < tol) { ok = true; break; } for (const k in K) key(k, K[k](dx / l, dz / l)); await wait(25); }
+  for (const k in K) key(k, false);
+  return ok;
+}
+/** A respray from the lane to the finished car by the player's own hands. Writes pictures, returns a log. */
+export async function handPaint(type, color, view, bay = 0) {
+  const g = window.__game, f = g.paint.fac, B = f.bays.active[bay], L = f.L, log = [], t0 = performance.now(), note = (s) => { log.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + s); window.__o = log; }, bx = B.pos?.x ?? -34.6, bz = B.pos?.z ?? -3.4;
+  const id = g.spawnPaintCar({ type, color }); note('car ' + id); let car;
+  if (!(await until(() => (car = f.cars.list.find((c) => c.id === id)) && /wait|queue/i.test(car.mode)))) { note('stuck: ' + car?.mode); return log; }
+  note(car.mode + ' at ' + car.pos.x.toFixed(1)); g.teleport(car.pos.x, car.pos.z + (L.queuePickupOffsetZ ?? -1.55) - 0.6); await go(car.pos.x, car.pos.z - 1.5);
+  note('in car: ' + (await until(() => g.player.mode === 'driving', 12000)));
+  await go(car.pos.x + 1.2, 4.6, 0.8, 6000); await go(bx + 1.6, 4.0, 0.9, 9000); await go(bx, 2.6, 0.5, 9000); await go(bx, bz + 1.6, 0.6); note('booth: ' + (await until(() => B.phase === 'up' && g.player.mode === 'foot', 12000)) + ' ' + B.phase);
+  await shot(`hand-${type}-1`, view, 640, 720, 1.5);
+  const T = L.stations[color], cans = car.jobs.length; g.teleport(T.x, T.z + 1.9); await go(T.x, T.z + 1.2, 0.25); note('carrying: ' + (await until(() => (g.player.stack.items ?? g.player.stack.list ?? []).length >= cans || g.player.stack.count >= cans, 12000)));
+  await go(bx - 2.87, bz - 3.4, 0.4); await go(bx - 2.87, bz - 1.95, 0.25); note('loaded: ' + (await until(() => B.cans.filter(Boolean).length >= cans, 12000)));
+  await shot(`hand-${type}-2`, view, 640, 720, 1.5);
+  return handSpray(type, view, bay, log);
+}
+/** Second half of handPaint: round the open door leaf into the booth, spray, cure. */
+export async function handSpray(type, view, bay = 0, log = []) {
+  const g = window.__game, B = g.paint.fac.bays.active[bay], t0 = performance.now(), note = (s) => { log.push('+' + ((performance.now() - t0) / 1000).toFixed(1) + ' ' + s); window.__o = log; }, bx = B.pos?.x ?? -34.6, bz = B.pos?.z ?? -3.4;
+  await go(bx - 3.4, -6.6, 0.3); await go(bx - 3.4, -7.8, 0.3); await go(bx, -7.7, 0.3); await go(bx, bz - 2.25, 0.25); note('spraying: ' + (await until(() => B.lamp === 'spray', 9000)));
+  await wait(1200); await shot(`hand-${type}-3`, view, 640, 720, 1.5);
+  note('cure: ' + (await until(() => B.phase === 'cure', 40000))); await wait(900); await shot(`hand-${type}-4`, view, 640, 720, 1.5);
+  note('done: ' + (await until(() => B.phase !== 'cure', 30000)) + ' ' + B.phase); await wait(1500); await shot(`hand-${type}-5`, view, 640, 720, 1.5);
+  return log;
+}
+/** Cost of the standard town views with only the world in the picture. */
+export async function townCost(keys = ['tow', 'washg', 'lounge', 'paintA', 'paintB']) { freeze(); onlyWorld(); const o = {}; for (const k of keys) { const r = await shot(null, HOME[k]); o[k] = [r.main.calls, r.main.tris, r.shadow.calls, r.shadow.tris]; } return (window.__o = o); }
+/** Buys a place (or its next level) and takes pictures while it is built and after it. */
+export async function buyShots(id, view, times = [1.6, 3.55, 5.5], tag = 'buy') {
+  const g = window.__game, t0 = performance.now(), log = [g.buy(id)];
+  for (const t of times) { await until(() => performance.now() - t0 > t * 1000, 60000); await shot(`${tag}-${id}-${t}`, HOME[view], 430, 640, 1); log.push(+((performance.now() - t0) / 1000).toFixed(1)); }
+  return log;
+}

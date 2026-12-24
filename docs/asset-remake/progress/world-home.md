@@ -1,6 +1,7 @@
-# world-home: progress and hand-off (session 1 ended at 50 % of its context)
+# world-home: progress (sessions 1 and 2: all five pieces done, report in `../reports/world-home.md`)
 
-Order of the task: 1 car wash, 2 Spray Bay, 3 lounge, 4 tow shed, 5 turntable. **1 to 3 are done and committed. 4 and 5 are not started: still the old models.**
+Session 2 added the tow shed (`world/tow-shed.js`), the turntable (`world/turntable.js`), the top roller that follows a car (`world/wash-roof.js`, `tools/wash-roller.mjs`), the contracts, the cost of the
+town views, buying and level-ups. The list "Next steps" below is history. Then: first pieces of `world-main` (own file `world-main.md`).
 
 ## Done and checked (`run.mjs home`: all ok, `leaks` too, but the old tow shed fails; `compare-old.mjs`: "all identical"; build works)
 | Piece | Files in `src/models/world/` | Triangles old / new | Draw calls | Shadow triangles | Picture |
@@ -15,7 +16,7 @@ Order of the task: 1 car wash, 2 Spray Bay, 3 lounge, 4 tow shed, 5 turntable. *
 Used in the running game: cars through the wash (level 3: curtain, foam arch, brushes, roller, rinse, blower, coins); two paint jobs by the staff from start to end
 (doors shut, spraying, curing with lamps, doors open); customers walking into the lounge (level 1) and sitting on the sofas.
 
-## Next steps
+## Next steps (all done in session 2)
 1. **Tow shed** (3 levels). Old code: `src/models/buildings-home.js`, search `tow shed (levels 1..3)`. New file `world/tow-shed.js`, then replace the old block by a re-export.
    Limits: triangles 4,152 / 5,178 / 6,567, calls 5 / 8 / 10, shadow 2,752 / 3,220 / 4,132. Keep: `group.group`, `group.update`, `userData` (world, centre, solids in the same order),
    the truck's box (`RESCUE.truck.home`, 1.7 x 3.6 m), the open west side, beacons (level 2), dispatcher's desk and stool (level 3: the dispatcher sits there), mast lamp.
@@ -27,7 +28,7 @@ Used in the running game: cars through the wash (level 3: curtain, foam arch, br
    122,188 / 109,404 triangles, one measurement each); buying a place and a level-up on the building site seen once for the new buildings; the lines in `CONTRACTS.md` (it has none about these buildings
    so far); the report `../reports/world-home.md`.
 
-## Not verified so far
+## Not verified after session 1
 - Nothing on an iPhone. The camper in the wash or in a booth was not watched (by measure it fits: it is 1.82 m tall, the lowest thing over the lane hangs at 1.86 m; a van was painted in booth 2).
 - Wash levels 1 and 2 and the kiosk levels 1 and 2 only in the lab. A new customer job by the player's own hands (loading canisters, spraying) was not played, only the staff's.
 - The toned-down glow of the curing lamps was changed after the last look at a curing car.
@@ -46,6 +47,9 @@ Used in the running game: cars through the wash (level 3: curtain, foam arch, br
 - Long scripts in `javascript_tool` return null: start them in the background and read `window.__o` later.
 
 ## Traps
+- Test pages: under load the page draws a frame per second, then walking by keys overshoots: use `player.teleport` onto the mats. Never run two scripts that press keys. `setTimeout` loops slow down too.
+- Car geometry holds vertices that are not drawn (smoke, damage): go through the index when measuring.
+- `coping` over a `ribbedWall`: `over` at least 0.08, or its edge is flush with the ribs.
 - Shadow casters inside a bent tube: a thinner tube on the same path; boxes poke out at the bends.
 - Things in a plane across the view (curtains, arches) are seen edge-on: give them thickness, put moving parts beside the arch.
 - `lathe` with `colors` blends from ring to ring: for a hard colour edge use two lathes.

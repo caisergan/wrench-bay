@@ -1,7 +1,8 @@
 // Car wash "Suds & Shine" (WORLD coordinates, WASH in config.town.js): a drive-through under six round arches, heading +x.
 // Entry with a strip curtain, foam arch, two side brushes on a rail, (tier 2) a top roller, rinse arch, blower.
 // The player looks in from the south and above, so nothing long runs along the south side: roof glass covers only the north half.
-// Everything over the lane stays above 1.86 m (the camper is 1.82 m tall); the side brushes just touch a car's flanks.
+// Everything over the lane stays above 1.86 m (the camper is 1.82 m tall); the side brushes just touch a car's flanks. Only the top roller comes
+// lower: it rides over a car's own outline (wash-roof.js) on two slides, if setCars gets the cars and not just their positions.
 import * as THREE from 'three';
 import { WASH, PROPERTIES } from '../../config.js';
 import { TONE, css, darker, lighter, mix } from './color.js';
@@ -13,6 +14,7 @@ import { floorSheet } from './ground.js';
 import { castRound } from './stuff.js';
 import { stamp, part, piece, jets, clearMat, jetMat, LAMP, centreOf } from './home-kit.js';
 import { createWashKiosk } from './wash-kiosk.js';
+import { rideOf, rideAt } from './wash-roof.js';
 
 const T = WASH.tunnel, ST = WASH.stations, K = WASH.kiosk, PL = PROPERTIES.wash.plot, Z = WASH.laneZ, H = T.height, HW = T.halfW, R90 = Math.PI / 2;
 const X = { in: T.minX, ...ST, out: T.maxX };
@@ -122,8 +124,8 @@ function building(group, tier) {
   n.box(0.1, 0.09, HW * 2 - 0.3, TONE.steel, RAIL, H - 0.24, Z, { r: 0.02 }); n.box(0.2, 0.03, HW * 2 - 0.3, TONE.steelDark, RAIL, H - 0.27, Z, { r: 0 });
   for (const s of [-1, 1]) n.box(X.brush - RAIL + 0.05, 0.05, 0.09, TONE.steelDark, (X.brush + RAIL) / 2, H - 0.145, Z + s * (HW - 0.34), { r: 0, open: 'xX' });
   if (tier >= 2) for (const s of [-1, 1]) {                                                                     // arms and slides of the top roller
-    for (const y of [1.62, 2.34]) n.tube([[X.brush, y, Z + s * HW], [OVER, y, Z + s * 1.36]], 0.035, TONE.steelDark, 0, 0, 0, { sides: 5, caps: false });
-    n.box(0.09, 0.92, 0.07, TONE.steel, OVER, 1.52, Z + s * 1.36, { r: 0.02 });
+    for (const y of [0.62, 2.4]) n.tube([[X.brush, y, Z + s * HW], [OVER, y, Z + s * 1.4]], 0.035, TONE.steelDark, 0, 0, 0, { sides: 5, caps: false });
+    n.box(0.09, 1.98, 0.07, TONE.steel, OVER, 0.52, Z + s * 1.4, { r: 0.02 });
   }
   dryer(k, n, tier, C);
   // ---- sign over the back wall, on two braced posts, with bubbles floating off its corners
@@ -194,7 +196,8 @@ function bristles(k, { r, core, h, lobes = 10, rows = 5, twist = 1.5, c1, c2 }) 
   k.cyl(core, core, h + 0.24, TONE.steelDark, 0, -0.03, 0, { seg: 7, r: 0 });
 }
 const BR = 0.245;                                                       // side brush radius; closed, its edge stands 0.72 m from the lane's middle
-const ROLL = 0.25;
+/** Top roller: radius, reach of its bristles, lowest height of its axis (over a low nose). */
+const ROLL = 0.25, REACH = ROLL * 1.07, ROLL_LOW = 0.86;
 const carriageGeo = () => part('wash|carriage', (k) => { k.box(0.3, 0.15, 0.24, TONE.mustard, 0, -0.03, 0, { r: 0.04 }); for (const s of [-1, 1]) k.box(0.04, 0.2, 0.2, TONE.iron, s * 0.13, 0.08, 0, { r: 0.012, open: 'y' }); });
 const curtainGeo = () => part('wash|curtain', (k) => { k.box(0.07, 0.07, 2.5, TONE.steelDark, 0, -0.03, 0, { r: 0 }); for (let i = 0; i < 12; i++) k.box(0.13, 0.56, 0.19, i % 2 ? [0xd3dfe4, 0xffffff] : [0x2f86b8, 0x4aa3d1], 0, -0.62, -1.1 + i * 0.2, { r: 0, open: '', taper: 0.62, fade: 0 }); });
 const fanGeo = (r) => part('wash|fan|' + r, (k) => { for (let i = 0; i < 5; i++) k.at(0, 0, 0, i * 1.2566, () => k.flat([[0.05, -0.05], [r * 0.95, -r * 0.2], [r * 0.95, r * 0.16], [0.05, 0.05]].reverse(), TONE.steel, 0, 0.02, 0, { n: 1 })); k.cyl(r * 0.2, r * 0.22, 0.06, TONE.coral, 0, 0, 0, { seg: 9 }); });
@@ -249,9 +252,11 @@ export function createWashArches(tier = 1) {
   });
   let roller = null, rollY = 0;
   if (tier >= 2) {
-    const low = CLEAR + ROLL * 1.07, high = low + 0.22;
+    const low = CLEAR + REACH, high = low + 0.22;
     roller = new THREE.Group(); roller.position.set(OVER, high, Z); roller.rotation.y = R90;
-    roller.add(piece(part('wash|roller', (k) => { k.at(1.0, 0, 0, 0, () => bristles(k, { r: ROLL, core: 0.045, h: 2.0, twist: 2.4, c1: TONE.coral, c2: 0xf6f3ec }), 1, 0, R90); for (const s of [-1, 1]) { k.drum(0.05, 0.34, TONE.steelDark, s * 1.17, 0, 0, { seg: 8 }); k.box(0.1, 0.2, 0.16, TONE.mustard, s * 1.33, -0.1, 0, { r: 0.03 }); } }), undefined, { cast: true }));
+    roller.add(piece(part('wash|roller', (k) => { k.at(1.0, 0, 0, 0, () => bristles(k, { r: ROLL, core: 0.045, h: 2.0, twist: 2.4, c1: TONE.coral, c2: 0xf6f3ec }), 1, 0, R90); for (const s of [-1, 1]) { k.drum(0.05, 0.34, TONE.steelDark, s * 1.17, 0, 0, { seg: 8, r: 0 }); k.drum(0.12, 0.05, TONE.iron, s * 1.24, 0, 0, { seg: 9, r: 0 }); } }), undefined, { cast: true }));
+    // the carriage that climbs the slides: it does not turn with the bristles
+    roller.add(piece(part('wash|slide', (k) => { for (const s of [-1, 1]) k.box(0.19, 0.26, 0.22, TONE.mustard, s * 1.39, -0.13, 0, { r: 0.045, open: '' }); })));
     group.add(roller); rollY = high;
   }
   const turbo = tier >= 3, fans = (turbo ? [-0.75, 0.75] : [0]).map((z) => add(fanGeo(turbo ? 0.38 : 0.25), undefined, {}, X.dryer, H + 0.005, Z + z));
@@ -259,11 +264,25 @@ export function createWashArches(tier = 1) {
   drops.frustumCulled = false; drops.visible = false; drops.renderOrder = 4; group.add(drops);
 
   let running = true, signal = true, t = 0, brushSpin = 0, fanSpin = 0, close = 0, push = 0;
-  const cars = [];
-  const near = (x, reach = 1.45) => { for (let i = 0; i < cars.length; i++) if (Math.abs(cars[i] - x) < reach) return true; return false; };
+  const cars = [], pool = [];                                                  // { x, ride }: reused, nothing is allocated per frame
+  const near = (x, reach = 1.45) => { for (let i = 0; i < cars.length; i++) if (Math.abs(cars[i].x - x) < reach) return true; return false; };
+  const push1 = (x, ride) => { const c = pool[cars.length] ??= { x: 0, ride: null }; c.x = x; c.ride = ride; cars.push(c); };
   function setRunning(on) { running = !!on; }
-  function setCars(xs) { cars.length = 0; if (xs) for (const x of xs) if (Number.isFinite(x)) cars.push(x); }
-  function setCarZ(x) { cars.length = 0; if (Number.isFinite(x)) cars.push(x); }
+  /** Cars in the lane, each a number (x), { x, h } with the height of its roof, or the car itself ({ pos, model }): then the top roller follows its outline. */
+  function setCars(xs) {
+    cars.length = 0;
+    if (xs) for (let i = 0; i < xs.length; i++) { const c = xs[i], x = typeof c === 'number' ? c : c?.pos?.x ?? c?.x; if (Number.isFinite(x)) push1(x, roller && typeof c === 'object' && Math.abs(OVER - x) < 3.3 ? rideOf(c, REACH) : null); }
+  }
+  function setCarZ(x) { cars.length = 0; if (Number.isFinite(x)) push1(x, null); }
+  /** Height of the roller's axis: over the cars' outlines; down before a car comes, up again behind it. */
+  function rollerY() {
+    let over = 0, base = rollY, plain = true;
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i], dz = OVER - c.x; if (!c.ride) continue;
+      plain = false; over = Math.max(over, rideAt(c.ride, dz)); base = Math.min(base, ROLL_LOW + Math.max(0, Math.abs(dz) - 1.75));
+    }
+    return plain ? rollY - close * 0.22 : Math.min(rollY, Math.max(over, base));
+  }
   function setSignal(go) { signal = !!go; }
   function update(dt = 0.016) {
     t += dt;
@@ -281,7 +300,7 @@ export function createWashArches(tier = 1) {
     brushSpin += ((bOn ? 1 : 0) - brushSpin) * Math.min(1, dt * 3);
     close += ((bOn ? 1 : 0) - close) * Math.min(1, dt * 4);
     for (const br of brushes) { br.roll.rotation.y += dt * 9 * brushSpin * br.s; br.piv.position.z = Z + br.s * (1.14 - close * 0.17); }
-    if (roller) { roller.position.y = rollY - close * 0.22; roller.children[0].rotation.x += dt * 8 * brushSpin; }
+    if (roller) { const y = roller.position.y, to = running ? rollerY() : rollY; roller.position.y = to > y ? Math.min(to, y + dt * 5) : Math.max(to, y - dt * 2.2); roller.children[0].rotation.x += dt * 8 * brushSpin; }
     const fOn = on && near(X.dryer, 1.6);
     fanSpin += ((fOn ? 1 : running ? 0.08 : 0) - fanSpin) * Math.min(1, dt * 2.5);
     for (const f of fans) f.rotation.y += dt * 30 * fanSpin;

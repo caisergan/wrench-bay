@@ -1,0 +1,24 @@
+# world-main: progress (depot and academy done by the second `world-home` session)
+
+## Done (`run.mjs main`: 2 assets, 0 failures, 0 warnings; `compare-old.mjs`: all identical)
+| Piece | File | Triangles old / new | Draw calls | Shadow triangles | Picture |
+|---|---|---|---|---|---|
+| Parts depot | `src/models/world/depot.js` | 2,980 / 4,403 | 6 / 5 | 2,220 / 578 | `img/world-main-depot.jpg` |
+| Academy | `src/models/world/academy.js` | 2,250 / 3,366 | 7 / 6 | 1,584 / 835 | `img/world-main-academy.jpg` |
+
+Both pads were used in the game: Pro Gear and the managers' sheet open. The player stands at the counter and at the bay without touching a wall.
+
+## Next
+Junkyard, diner, showroom, gas station, quick-fit, ferry terminal (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
+put them into the table: triangles, draw calls, shadow triangles), build `world/<name>.js`, replace the old block in `buildings-main.js` by a re-export.
+
+## What worked
+- One big idea on the roof, one open room on the street side: from the game camera you see about 1.7 m deep into a 2.9 m high opening. The room is real: the solid block behind the wall is split round it.
+- Windows, clock, blackboard, goods in the shop: drawn cells of one `SignSheet`, with a plain box as frame. A window costs 22 triangles.
+- `brickWall` with bricks of 1.0 x 0.48 m reads as brick from the game camera and is cheap.
+- The solids of depot and academy end at z = -28.1 (`defaultSolids` in `src/game/town.js`), a player's middle gets to -27.75. The old walls stood at -27.8, inside the player. The new ones stand at -28.06.
+
+## Traps
+- Things without a solid in walkable gaps (old forklift at x -24.4, old practice car at z -27, old flagpole): people walked through them. They stand inside or on the roof now.
+- `userData` must stay identical: `createAcademy` also carries `userData.u` (the preview pages use it).
+- No invisible "shadow blocks" between furniture: they are drawn too.

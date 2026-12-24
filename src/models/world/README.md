@@ -36,10 +36,13 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `town-props.js` `site.js` `rescue.js` | for-sale sign, hoarding, boom gate, chain, bay, drop ring, golden wrench, tip tray, coins, safe, crew table, bus stop; construction site; warning triangle, tow zone, phone |
 | `sprites.js` `effects.js` `puddle.js` | the particle texture and its one mesh; poof, sparks, confetti, mist, foam, sparkle, dust, splash, rain (`fx.js` ties them to the engine); oil spots and drops for `leak.js` |
 | `home-kit.js` | for whole buildings: `stamp` (static part, built once per look, later calls are cheap copies), `part` / `piece` (moving parts), `clearMat` (glass), `Jets` + `jetMat` (sprays that fade out), `LAMP` |
-| `wash.js` `wash-kiosk.js` | car wash with its arches, brushes, curtain, roller, blower; pay terminal |
+| `wash.js` `wash-kiosk.js` `wash-roof.js` | car wash with its arches, brushes, curtain, roller, blower; pay terminal; the line the top roller rides on, measured from the car's body |
 | `paint-hall.js` `paint-lab.js` `paint-yard.js` | Spray Bay: shell, floors, signs, solids; colour lab, painters' corner, waiting shelter; stacks and plant yard |
 | `booth.js` `booth-doors.js` `paint-tank.js` `paint-feed.js` | spray booth (the user approved how its doors move: leave the kinematics alone), paint tank, feed rack |
 | `lounge.js` | lounge annex, both levels |
+| `tow-shed.js` | tow shed, three levels: curved glass on two hoops, hoist, dispatch desk, mast |
+| `turntable.js` | round deck (one painted disc) with a ring of lamps |
+| `depot.js` `academy.js` | Main Street: parts depot, school; big idea on the roof, an open room on the street side |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
 
 ## Rules that keep it good
@@ -62,6 +65,8 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 node tools/asset-check/run.mjs props              # flicker, broken faces, budgets, leaks
 # tools/shots.mjs + snap.js: same-view pictures and cost of the running game; lift-view.js: any car on a lift
 node tools/asset-check/run.mjs home               # the home block: budgets are the old costs x 1.5 (table in lab/home.js)
+node tools/asset-check/run.mjs main               # Main Street (table in lab/main.js)
 node src/models/world/tools/cost.mjs [name]       # triangles, draw calls, shadow of the home block, old against new
+node src/models/world/tools/wash-roller.mjs       # top roller against every car type: never inside, touching on the way
 node src/models/world/tools/compare-old.mjs       # solids, prop sizes and API against the old game: must say "all identical"
 ```
