@@ -2,8 +2,11 @@
 // no interior; somebody is always at the wheel. One file per vehicle or family, listed in TYPES.
 import { createRig } from './rig.js';
 import { taxi, police } from './town-cars.js';
+import { delivery, icecream, garbage } from './trucks.js';
+import { bus } from './bus.js';
+import { scooter } from './scooter.js';
 
-const TYPES = { taxi, police };
+const TYPES = { taxi, police, delivery, icecream, garbage, bus, scooter };
 export const hasNew = (kind) => kind in TYPES;
 
 /** { group, update(dt, speed), setDoors(open), kind, setSiren? }. setDoors does something on the bus, setSiren on the police car. */

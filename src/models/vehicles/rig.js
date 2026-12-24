@@ -2,6 +2,7 @@
 // (kit-motion.js), lamps, doors and a driver. A spec looks like a car type's (../cars/types/*.js) with these extras:
 //   shape()            its surfaces, if not a plain Shape
 //   lit: { name: (k, on, shape) }   lamps while they shine. They are index lists of the body, so a lit lamp costs no draw call
+//   poses: { name: (k) }     parts of the body that are only there now and then; switched with lamp() like the lamps
 //   wheels             [{ x, z, r, w, rim, hub, front }] when it has more or other wheels than a car
 //   driver, inside, door            as for cars; without `door` nothing opens
 // A vehicle is 1 draw call for the body plus 1 per wheel; an open door is one more while it is open.
@@ -30,6 +31,7 @@ export function vehicleKit(spec) {
   spec.details?.(k, shape, on);
   if (spec.driver) tagged('driver', () => spec.driver(k, on));
   if (spec.inside && spec.door) tagged('bust', () => { for (const x of bust(spec).tris) k.tris.push(x); });
+  for (const n in spec.poses) tagged(n, () => spec.poses[n](k));
   for (const n in spec.lit) { const from = k.tris.length; tagged(n, () => spec.lit[n](k, on, shape)); for (let i = from; i < k.tris.length; i++) k.tris[i].surf = 'glow'; }
   t = { spec, shape, skin: k.finish().setShadow(shape.shadowKit()) };
   built.set(spec.id, t);
@@ -76,7 +78,7 @@ export function createRig(spec, { pal = {} } = {}) {
       if (d.mesh) { d.mesh.visible = d.moving; if (d.moving) d.mesh.geometry = T.skin.geometry(colours, [n, n + 'X']); }
     }
   }
-  /** Switch a lamp group of spec.lit. */
+  /** Switch a group of spec.lit or spec.poses. */
   function lamp(name, on) { on = !!on; if ((lit[name] ?? false) !== on) { lit[name] = on; compose(); } }
 
   function setDoor(side, open = true) { const d = doors[side === 'R' ? 'doorR' : 'doorL']; if (d) d.goal = open ? 1 : 0; }

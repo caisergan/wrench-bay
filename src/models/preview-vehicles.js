@@ -114,7 +114,7 @@ if (view === 'sheet') {
       r.g.visible = true;
       const cam = camera, o = VIEWS[c];
       cam.aspect = w / h;
-      if (o) { const f = len / 2.8 * k; cam.fov = o[1]; cam.position.set(...o[0].map((x) => x * f)); cam.lookAt(0, 0.75 * Math.min(1, f), q.has('car') ? -1.6 : 0); r.g.rotation.y = 0; }
+      if (o) { const f = len / 2.8 * k * Math.max(1, 0.95 * h / w * 1.1); cam.fov = o[1]; cam.position.set(...o[0].map((x) => x * f)); cam.lookAt(0, 0.75 * Math.min(1, f), q.has('car') ? -1.6 : 0); r.g.rotation.y = 0; }
       else { cam.fov = 2 * Math.atan(Math.tan(23.5 * Math.PI / 180) * h * k / 932) * 180 / Math.PI / (+(q.get('mag') || 1.6)); cam.position.set(0, 29, 17.3); cam.lookAt(0, 0, -0.4); r.g.rotation.y = c === 'game2' ? 0 : c === 'game3' ? Math.PI : Math.PI / 2; }
       cam.updateProjectionMatrix();
       renderer.setViewport(i * w, innerHeight - (j + 1) * h, w, h); renderer.setScissor(i * w, innerHeight - (j + 1) * h, w, h);
