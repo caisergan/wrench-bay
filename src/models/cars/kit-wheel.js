@@ -121,7 +121,7 @@ Object.assign(RIMS, {
   // a polished disc with a ring of slots round a big cap
   turbine(k, r, h) {
     dish(k, r, h, 0x1d2126, 0.3);
-    k.with({ surf: 'chrome' }, () => { turns(14, (a) => arm(k, r, h, a, 0.36, 0.055, a + 0.1, 0.62, 0.085, { x0: 0.8, x1: 0.9, back: 0.35 })); k.lathe([[r * 0.38, h * 0.76], [r * 0.3, h * 0.92]], HUB, 0, 0, 0, 'x', SEG); });
+    k.with({ surf: 'chrome' }, () => { turns(10, (a) => arm(k, r, h, a, 0.36, 0.08, a + 0.12, 0.62, 0.13, { x0: 0.8, x1: 0.9, back: 0.35 })); k.lathe([[r * 0.38, h * 0.76], [r * 0.3, h * 0.92]], HUB, 0, 0, 0, 'x', SEG); });
     cap(k, r, h, 0.3, 0.98, 0xe6eaee, 'chrome'); cap(k, r, h, 0.13, 1.03, HUB_D, 'satin');
   },
   // seven broad polished spokes with dark flanks

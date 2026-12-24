@@ -181,7 +181,7 @@ const FRAG_COLOR = /* glsl */`
 			S.x *= 1.0 - 0.95 * d; S.y *= 1.0 - 0.65 * d;
 		} else if (g > 0.01) {
 			shine += 2.0 * g;
-			if (uDeep > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 1.3)) * 1.05, 2.0 * g * S.w);      // a club car: richer, never darker
+			if (uDeep > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 1.32 - 0.4 * diffuseColor.r)) * 1.05, 2.0 * g * S.w);      // a club car: richer, never darker
 			else diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 1.3, (0.3 + 0.55 * uDeep) * g * S.w);     // deeper colour; a classic's many coats (uDeep) keep theirs under the reflections
 		}
 	}
@@ -272,7 +272,7 @@ const FRAG_ENV = /* glsl */`
 		vec3 coat = sky * gain;
 		if (uDeep > 1.5) {      // club lacquer: no veil over dark paint, but crisp light boxes and a bright line where the horizon runs along the body
 			float line = smoothstep(-0.03, 0.02, R.y) * (1.0 - smoothstep(0.05, 0.20, R.y));
-			coat = sky * S.x * (0.038 + 0.42 * f + shine * (0.022 + 0.38 * f)) + shine * S.x * (0.42 * max(sky - vec3(1.0), vec3(0.0)) + vec3(0.20, 0.19, 0.17) * line);
+			coat = sky * S.x * (0.038 + 0.42 * f + shine * (0.022 + 0.38 * f)) + shine * S.x * (0.35 * max(sky - vec3(1.0), vec3(0.0)) + vec3(0.20, 0.19, 0.17) * line);
 		}
 		outgoingLight = outgoingLight * (1.0 - 0.10 * S.x) + coat;
 		outgoingLight = mix(outgoingLight, min(sky, vec3(1.7)) * (diffuseColor.rgb * 0.85 + 0.12), min(1.0, S.y * (1.0 + 0.2 * shine)));
