@@ -33,7 +33,7 @@ Branch `mc/agent-world-2971029662677688`. Pictures: `docs/asset-remake/img/world
 
 - Pad against sill, measured on the raised car with `fitTo`: sedan 1.106 m both, sports 1.071 m both.
 - Played by keyboard in the early garage: got into a sedan, drove it onto lift 2, it went up, fetched oil and tyre, repaired it, it went down, collected
-  the cash (800 to 846), the car left. In the late garage staff did the same at 6x speed while I watched.
+  the cash (800 to 846), the car left. In the late garage the staff worked on their own at 6x speed; the pictures taken afterwards show repairs, raised cars and cash piles.
 
 ## What I saw
 Calmer than the old garage and not darker. Cars, cash and people stand out better: the grey lane carries the cars, the bays are empty
