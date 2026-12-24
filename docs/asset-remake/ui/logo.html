@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Logo</title>
+<style>
+  body { margin: 0; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: #8fa6ad; }
+  .a { width: 640px; } .b { width: 300px; } .c { width: 120px; } .d { width: 64px; }
+</style>
+<script type="module">
+  import { LOGO } from '/src/ui/logo.js';
+  for (const c of ['a', 'b', 'c', 'd']) document.body.insertAdjacentHTML('beforeend', `<div class="${c}">${LOGO}</div>`);
+</script>

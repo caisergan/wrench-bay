@@ -7,10 +7,10 @@
 //   light   from the upper left: a pale edge there (hi), never a gradient
 //   detail  nothing thinner than 1.4 units; at 24 px on a phone that is still a clear mark
 // Single-colour signs (pause, close, check, arrow, play) take their colour from --ico, so they fit any key.
-const S = (body) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+export const S = (body) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 
 // colour families: [face, side wall, light]
-const C = {
+export const C = {
   coral: ['#f26b5b', '#b9402f', '#ffab9c'], mustard: ['#f6c453', '#c07f1c', '#ffe9a8'], teal: ['#35b3a3', '#1c7468', '#8fe3d6'],
   green: ['#5fbf6a', '#38843f', '#b5eeb9'], cream: ['#fff6e6', '#d3bb93', '#ffffff'], navy: ['#3d5b6d', '#1f3340', '#7c9aab'],
   blue: ['#5aa9e6', '#3076b0', '#b3defb'], violet: ['#9b8fd4', '#6257a3', '#d6d0f3'], steel: ['#c9d3d8', '#8597a1', '#f7fafb'],
@@ -18,17 +18,17 @@ const C = {
 };
 const D = 1.6;
 /** A token from a path: side wall below, face on top. r = corner softness (a stroke in the same colour). */
-const tok = (d, [f, s], r = 1.2, depth = D) =>
+export const tok = (d, [f, s], r = 1.2, depth = D) =>
   `<path d="${d}" transform="translate(0 ${depth})" fill="${s}" stroke="${s}" stroke-width="${r}" stroke-linejoin="round"/>` +
   `<path d="${d}" fill="${f}" stroke="${f}" stroke-width="${r}" stroke-linejoin="round"/>`;
-const box = (x, y, w, h, rx, [f, s], depth = D) =>
+export const box = (x, y, w, h, rx, [f, s], depth = D) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h + depth}" rx="${rx}" fill="${s}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
-const disc = (x, y, r, [f, s], depth = D) =>
+export const disc = (x, y, r, [f, s], depth = D) =>
   `<path d="M${x - r} ${y}a${r} ${r} 0 0 1 ${2 * r} 0v${depth}a${r} ${r} 0 0 1 ${-2 * r} 0z" fill="${s}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const flat = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
-const line = (d, col, w = 1.6) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const flat = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+export const line = (d, col, w = 1.6) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** Light on the upper left edge. */
-const hi = (d, col, w = 1.3) => line(d, col, w);
+export const hi = (d, col, w = 1.3) => line(d, col, w);
 const txt = (t, x, y, size, fill) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
 /** One-colour sign with its own darker foot. */
 const sign = (d, w = 3.4) => `<path d="${d}" transform="translate(0 1.3)" fill="none" stroke="rgba(20,35,44,.28)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +

@@ -1,0 +1,75 @@
+/* The title screen: the front of the box. The world stands in the window, the logo is a sticker on it, the printed card
+   below carries the car, the words and the key. Tokens and keys: theme.css; the drawing: logo.js.
+   Layout: .tt-top takes what the card leaves, so the logo shrinks by itself in a short window. --car = width of the car. */
+.title {
+  --car: 292px;
+  position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; overflow: hidden; text-align: center; font-weight: 600;
+}
+.title::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(31,51,64,.5), rgba(31,51,64,.16) 60%); animation: ttFade .5s ease-out; transition: opacity .4s; }
+.tt-top {
+  position: relative; flex: 1; min-height: 0; display: grid; place-items: center; transition: transform .5s cubic-bezier(.6, -.2, .7, .4);
+  padding: calc(var(--safe-t) + 14px) 16px calc(var(--car) * .5 + 6px);
+}
+.tt-top .logo { display: block; width: 100%; max-width: 372px; height: 100%; max-height: 290px; transform: rotate(-3deg); animation: ttStamp .5s .1s var(--k-ease) backwards; }
+.tt-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; padding: calc(var(--car) * .13 + 14px) 24px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  border-radius: 50% 50% 0 0 / 36px 36px 0 0; background: var(--k-paper); color: var(--k-ink); box-shadow: 0 -7px 0 var(--k-gold), 0 -14px 0 var(--k-hot), 0 -17px 0 var(--k-paper);
+  animation: ttUp .5s var(--k-ease) backwards; transition: transform .5s cubic-bezier(.6, -.2, .7, .4);
+}
+.tt-car { position: absolute; left: 50%; bottom: 100%; width: var(--car); margin: 0 0 calc(var(--car) * -.15) calc(var(--car) * -.5); animation: ttPlace .5s .35s var(--k-pop) backwards; }
+.tt-car img { display: block; width: 100%; height: auto; }
+.tagline { margin: 0 0 16px; max-width: 300px; font-size: 18px; line-height: 1.22; text-wrap: balance; }
+.title .play { max-width: 300px; }
+.title .play > span { padding-bottom: 1px; min-height: 62px; font-size: 30px; letter-spacing: .04em; }
+#ui .title .play svg.ico { width: 30px; height: 30px; }
+.title .play { animation: ttAsk 1.8s 1.2s ease-in-out infinite; }
+.how { margin: 14px 0 0; max-width: 330px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--k-ink-2); text-wrap: balance; }
+
+#ui.titled .layer { opacity: 0; }
+
+.title.leaving { pointer-events: none; }
+.title.leaving::before { opacity: 0; }
+.title.leaving .tt-top { transform: translateY(-115%); }
+.title.leaving .tt-card { transform: translateY(170%); }
+@keyframes ttFade { from { opacity: 0; } }
+@keyframes ttStamp { from { opacity: 0; transform: rotate(-9deg) scale(1.5); } }
+@keyframes ttUp { from { transform: translateY(100%); } }
+@keyframes ttPlace { from { opacity: 0; transform: translateY(-46px); } }
+@keyframes ttAsk { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.035); } }
+
+/* ---------- view picker (title screen and pause menu): Mobile / Browser, see core/view.js ---------- */
+.vp-label { margin: 0 0 7px; font-size: var(--k-t3); font-weight: 700; color: var(--k-ink-2); }
+.view-pick { display: flex; gap: 12px; margin-bottom: 18px; }
+.vp-opt {
+  position: relative; width: 138px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 8px 10px; border: 0; border-radius: var(--k-r3);
+  background: var(--k-paper-hi); color: var(--k-ink); font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 var(--k-paper-edge), 0 7px 12px rgba(31,51,64,.12); transition: transform .3s var(--k-pop), background-color .15s;
+}
+.vp-opt:active { transform: translateY(3px); }
+.vp-opt.on { background: var(--k-gold); box-shadow: 0 4px 0 var(--k-gold-d), 0 7px 12px rgba(31,51,64,.12); }
+.vp-opt.on::after {
+  content: ''; position: absolute; right: -7px; top: -8px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--k-paper); box-shadow: var(--k-low);
+  background: var(--k-go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.300l4 4 8-8.500' fill='none' stroke='%23fffaf0' stroke-width='3.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+#ui .vp-opt svg.ico { width: 34px; height: 34px; margin-bottom: 2px; }
+.vp-opt b { font-size: 18px; font-weight: 700; line-height: 1.1; }
+.vp-opt small { font-size: 11.5px; font-weight: 600; line-height: 1.15; color: var(--k-ink-2); }
+.vp-opt.on small { color: var(--k-ink); }
+/* pause menu: one row of two */
+.view-pick.compact { gap: 10px; margin: 0; }
+.view-pick.compact .vp-opt { flex: 1; width: auto; min-height: 44px; flex-direction: row; justify-content: center; gap: 7px; padding: 8px; }
+#ui .view-pick.compact svg.ico { width: 26px; height: 26px; margin: 0; }
+.view-pick.compact small { display: none; }
+
+/* short windows: smaller car, tighter card; with the picker the words go first, PLAY never leaves the screen */
+@media (max-height: 720px) {
+  .title { --car: 210px; }
+  .tagline { margin-bottom: 12px; font-size: 16px; }
+  .title.picking { --car: 176px; }
+  .title.picking .view-pick { margin-bottom: 12px; }
+  .title.picking .how { margin-top: 10px; font-size: 13px; }
+}
+@media (max-height: 580px) {
+  .title.picking .tagline, .title.picking .tt-car { display: none; }
+  .title.picking .tt-top { padding-bottom: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .title .play, .tt-top .logo, .tt-card, .tt-car { animation: none; } }

@@ -12,7 +12,9 @@
 <div class="g" id="big"></div><div class="g navy" id="navy"></div><div class="g small" id="s1"></div><div class="g small navy" id="s2"></div>
 <script type="module">
   import '/node_modules/@fontsource/fredoka/latin-500.css'; import '/node_modules/@fontsource/fredoka/latin-700.css';
-  import { TOY } from '/src/ui/icons-toy.js';
+  import { TOY as T } from '/src/ui/icons-toy.js';
+  import { JOB_ICONS, SIGNS } from '/src/ui/icons-job.js';
+  const TOY = { ...T, ...JOB_ICONS, ...SIGNS };
   const put = (id, px, name) => { document.getElementById(id).innerHTML = Object.entries(TOY).map(([k, v]) => `<div class="c">${v.replace('<svg', `<svg width="${px}" height="${px}" style="${id === 'navy' || id === 's2' ? '--ico:#fff6e6' : /check|arrowUp/.test(k) ? '--ico:#2a9d8f' : ''}"`)}${name ? k : ''}</div>`).join(''); };
   put('big', 60, true); put('navy', 60, false); put('s1', 22, false); put('s2', 22, false);
 </script>

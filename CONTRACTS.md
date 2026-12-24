@@ -241,6 +241,9 @@ which carry `data-ui`). Exports `ui`:
     fills up green from the bottom (green ring, icon wiggles), `setPatience(0..1)` = the owner's mood row: a face
     (happy / meh / sad / angry) + bar, green -> amber -> coral, grey and empty at 0; the bubble shakes when low,
     `setVip(bool)` (gold bubble + star). Must stay readable at ~10 on screen; compact.
+    Special jobs, taken off with null: `setExpress(timeLeft 0..1, '#beacon')` (the head turns into a beacon, the bar is the time
+    left for the job) and `setMystery([sign, ...])` (needed parts show "?", beside them up to four signs of what was seen: `fine tick
+    knock click wobble sag blueSmoke blackSmoke flicker drips`, `[]` = only the "?"). Both may be called every frame.
   - `'station'`: small pill over a part station: part icon (`icon: 'tire'` etc.) + count text ("3", "FULL": coral when full).
   - `'max'`: "MAX" over the player when the carry stack is full.
   - `'info'`: small plain text ("No free lift!").

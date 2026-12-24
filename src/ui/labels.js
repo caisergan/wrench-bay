@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { onUpdate, worldToScreen } from '../core/engine.js';
 import { ICON } from './icons.js';
 import { fmt, html } from './format.js';
+import { MOODS, addJobApi, jobHtml } from './label-job.js';
 
 let layer = null, floatLayer = null;
 const active = new Set();
@@ -35,22 +36,14 @@ const BAR_KINDS = new Set(['price', 'till', 'tag', 'call']);
 // Bubbles that float over cars and stations go see-through while they cover the player's character on screen (see
 // seeThrough). Not the player's own tags (max, info) and not the pad / till labels the player stands on to pay.
 const SEE_KINDS = new Set(['job', 'stars', 'call', 'emote', 'station', 'timer']);
-const MAX_JOBS = 4;
-const JOB_STATES = ['need', 'ready', 'done'];
 const EMOTES = { happy: ICON.happy, angry: ICON.angry, wait: ICON.wait, star: ICON.star };
-const MOODS = { hi: ICON.moodHi, mid: ICON.moodMid, low: ICON.moodLow, zero: ICON.moodZero };
 
 function build(kind) {
   switch (kind) {
     case 'price':
       return html(`<div class="wl wl-price"><div class="pill">${ICON.cash}<b></b></div><div class="bar"><i></i></div></div>`);
-    case 'job': {
-      // tile = work-fill (rises while the job is worked on) + part icon + done check
-      const chips = Array.from({ length: MAX_JOBS }, () =>
-        `<span class="jb" data-s="need"><span class="jb-w"><i></i></span><span class="jb-i"></span><u>${ICON.check}</u></span>`).join('');
-      return html(`<div class="wl wl-job"><div class="bubble"><s class="vstar">${ICON.star}</s><s class="ribbon" hidden></s><div class="jobs">${chips}</div>` +
-        `<div class="mood"><span class="face"></span><div class="pat"><i></i></div></div></div></div>`);
-    }
+    case 'job':
+      return html(jobHtml());
     case 'max':
       return html('<div class="wl wl-max"><b>MAX</b></div>');
     case 'station':
@@ -150,7 +143,7 @@ function makeLabel(kind) {
   else if (kind === 'tag') addTagApi(L, el);
   else if (kind === 'stars') addStarsApi(L, el);
   // every label answers every setter, so a caller never has to know which kind it holds (unknown kinds must not throw)
-  for (const m of ['setJobs', 'setPatience', 'setVip', 'setBonus', 'setStars', 'setInfo', 'setWork', 'setNear', 'setSolid', 'setCan', 'setTint', 'setMood']) if (!L[m]) L[m] = () => L;
+  for (const m of ['setJobs', 'setPatience', 'setVip', 'setBonus', 'setStars', 'setInfo', 'setWork', 'setNear', 'setSolid', 'setCan', 'setTint', 'setMood', 'setExpress', 'setMystery']) if (!L[m]) L[m] = () => L;
   layer.appendChild(el);
   if (SEE_KINDS.has(kind)) {
     // box size for the see-through test: measured by a ResizeObserver, so the per-frame test never forces a layout
@@ -232,110 +225,6 @@ function coversPlayer(L, x, y) {
   const g = L.see ? SEE_GAP : 0;
   const x0 = x - L.w * 0.5, y0 = y - L.h * L.ay;
   return x0 - g < seeBox.x1 && x0 + L.w + g > seeBox.x0 && y0 - g < seeBox.y1 && y0 + L.h + g > seeBox.y0;
-}
-
-// ---- job bubble: up to 4 part tiles + owner mood row + VIP. Every setter early-outs when unchanged. ----
-// need = cream slot; ready = part delivered (mustard ring); the FIRST ready tile is the one being worked on: it fills
-// up green from the bottom (setProgress) and its icon wiggles; done = green tile + check. The mood row is the owner's
-// face + patience bar, both green -> amber -> coral, angry red face and a grey empty bar once patience runs out.
-function addJobApi(L, el) {
-  const bubble = el.querySelector('.bubble');
-  const chips = [...el.querySelectorAll('.jb')];
-  const icons = chips.map((c) => c.querySelector('.jb-i'));
-  const fills = chips.map((c) => c.querySelector('.jb-w i'));
-  const mood = el.querySelector('.mood'), face = mood.querySelector('.face');
-  const patI = mood.querySelector('.pat i');
-  const cur = chips.map(() => ({ key: null, state: null }));
-  const ribbon = bubble.querySelector('.ribbon');
-  let count = 0, patV = -2, patBand = '', vip = false, act = -1, work = 0, bonus = null;
-
-  const setFill = (i, p) => {
-    fills[i].style.transform = `scaleY(${p})`;
-    chips[i].classList.toggle('working', p > 0);
-  };
-  // a tile is a part type, a paint canister in a given colour ({ type: 'spray', color }) or a gold premium kit ({ gold: true })
-  const tileIcon = (j) => {
-    if (!j) return '';
-    if (j.type === 'spray') return ICON.spray;
-    if (j.gold && !j.type) return ICON.premium;
-    return ICON[j.type] || '';
-  };
-  L.setJobs = (jobs) => {
-    jobs = jobs || [];
-    const n = Math.min(jobs.length, MAX_JOBS);
-    if (n !== count) { count = n; el.dataset.n = n; }
-    let first = -1;
-    for (let i = 0; i < MAX_JOBS; i++) {
-      const c = cur[i], j = i < n ? jobs[i] : null;
-      const has = !!(j && (j.type || j.gold));
-      const key = has ? `${j.type || ''}|${j.color || ''}|${j.gold ? 1 : 0}` : null;
-      let st = has ? (j.state || 'need') : null;
-      if (st && !JOB_STATES.includes(st)) st = 'need';
-      if (key !== c.key) {
-        c.key = key;
-        icons[i].innerHTML = has ? tileIcon(j) : '';
-        chips[i].hidden = !has;
-        chips[i].classList.toggle('gold', !!(has && j.gold));
-        chips[i].dataset.k = has ? (j.type || 'kit') : '';
-        if (has && j.color) chips[i].style.setProperty('--c', j.color); else chips[i].style.removeProperty('--c');
-      }
-      if (st !== c.state) { c.state = st; if (st) chips[i].dataset.s = st; }
-      if (st === 'ready' && first < 0) first = i;
-    }
-    if (first !== act) {   // the worked-on tile moved: the new one starts empty, the next setProgress fills it
-      if (act >= 0) setFill(act, 0);
-      act = first; work = 0;
-    }
-    return L;
-  };
-  // small ribbon on top of the bubble ("Rescue x2.5"); null hides it
-  L.setBonus = (text) => {
-    text = text ? String(text) : null;
-    if (text === bonus) return L;
-    bonus = text;
-    ribbon.hidden = !text;
-    ribbon.textContent = text || '';
-    if (text) { ribbon.style.animation = 'none'; void ribbon.offsetWidth; ribbon.style.animation = ''; }
-    return L;
-  };
-  L.setWork = (p) => {
-    p = Math.max(0, Math.min(1, p || 0));
-    if (Math.abs(p - work) < 0.002 && !(p === 0 && work !== 0)) return L;
-    work = p;
-    if (act >= 0) setFill(act, p);
-    return L;
-  };
-  L.setPatience = (p) => {
-    if (p == null) p = -1;
-    p = p < 0 ? -1 : Math.max(0, Math.min(1, p));
-    if (Math.abs(p - patV) < 0.004 && (p > 0) === (patV > 0)) return L;
-    if (mood.hidden !== (p === -1)) mood.hidden = p === -1;
-    patV = p;
-    if (p >= 0) patI.style.transform = `scaleX(${p})`;
-    const band = p < 0 ? '' : p <= 0 ? 'zero' : p < 0.25 ? 'low' : p < 0.55 ? 'mid' : 'hi';
-    if (band !== patBand) {
-      patBand = band;
-      if (band) { mood.dataset.b = band; face.innerHTML = MOODS[band]; } else { delete mood.dataset.b; face.innerHTML = ''; }
-      bubble.classList.toggle('urgent', band === 'low');
-    }
-    return L;
-  };
-  L.setVip = (b) => {
-    b = !!b;
-    if (b === vip) return L;
-    vip = b;
-    bubble.classList.toggle('vip', b);
-    return L;
-  };
-  L.resetJob = () => {
-    L.setJobs([]); L.setVip(false); L.setBonus(null);
-    for (let i = 0; i < MAX_JOBS; i++) setFill(i, 0);
-    act = -1; work = 0;
-    patV = -2; patBand = ''; mood.hidden = true; delete mood.dataset.b; face.innerHTML = ''; bubble.classList.remove('urgent');
-    patI.style.transform = 'scaleX(1)';
-  };
-  chips.forEach((c) => { c.hidden = true; });
-  mood.hidden = true;
 }
 
 // ---- pad tag: icon + price on the pad; close by (setNear) also the name and the level ----

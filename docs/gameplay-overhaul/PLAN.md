@@ -17,4 +17,4 @@ Order of the work on `src/game`, one at a time: G1, G5a, `wiring` (asset remake)
 Rules: `wiring` (asset remake) and gameplay steps edit the same files, so they never run at the same time. Prices, pace and rules only change after the user agreed.
 Common rules for agents: `docs/asset-remake/briefs/common.md` (set-up, context limit, silent tabs, test bench).
 
-Open question for the user: should the garage earn only half offline without its manager (TOWN.md 4.17)? Today it earns in full; it stays so unless the user wants it.
+Decided 2026-12-24: a garage without its manager keeps earning in full while the player is away (TOWN.md 4.17 said half).

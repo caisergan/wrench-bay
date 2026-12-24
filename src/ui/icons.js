@@ -1,6 +1,7 @@
 // Inline SVG icons (24x24 viewBox). The remade family is in icons-toy.js and mixed in below; what is still written here is the
 // old line style and goes with the panels that use it.
 import { TOY } from './icons-toy.js';
+import { JOB_ICONS } from './icons-job.js';
 
 const S = (body, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const N = '#2f4858';
@@ -9,7 +10,7 @@ const N = '#2f4858';
 const worker = (shirt, cap) => S(`<path d="M4.5 21.5c0-4.6 3.3-7.8 7.5-7.8s7.5 3.2 7.5 7.8z" fill="${shirt}" stroke="${N}" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="8.6" r="4.4" fill="#f2c9a0" stroke="${N}" stroke-width="1.7"/><path d="M7.4 7.8a4.6 4.6 0 0 1 9.2 0c-1.4.3-2.9.4-4.6.4s-3.2-.1-4.6-.4z" fill="${cap}" stroke="${N}" stroke-width="1.5" stroke-linejoin="round"/>`);
 
 export const ICON = {
-  ...TOY,
+  ...TOY, ...JOB_ICONS,
   // view picker (title screen, pause menu): phone frame / full browser window
   gear: S(`<circle cx="12" cy="12" r="7.4" fill="none" stroke="${N}" stroke-width="3.6" stroke-dasharray="3.4 2.9"/><circle cx="12" cy="12" r="6.2" fill="${N}"/><circle cx="12" cy="12" r="2.5" fill="#fff6e6"/>`),
   sound: S(`<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="${N}" stroke="${N}" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round"/>`),
@@ -68,3 +69,11 @@ export const ICON = {
   glass: S(`<path d="M4.5 4h15L12 12.5z" fill="#7fd0ee" stroke="${N}" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 12.5V20M8 20.5h8" stroke="${N}" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.5" cy="6.6" r="1.4" fill="#f26b5b"/><path d="M19 13.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff3a8" stroke="${N}" stroke-width=".9"/>`),
   camera: S(`<path d="M8 6.5l1.4-2.3h5.2L16 6.5h3.3c1.2 0 2.2 1 2.2 2.2v9.6c0 1.2-1 2.2-2.2 2.2H4.7c-1.2 0-2.2-1-2.2-2.2V8.7c0-1.2 1-2.2 2.2-2.2z" fill="#3d5b6d" stroke="${N}" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="4.3" fill="#cfe3ea" stroke="${N}" stroke-width="1.6"/><circle cx="12" cy="13.2" r="1.8" fill="${N}"/><rect x="17.2" y="8.4" width="2.6" height="1.8" rx=".5" fill="#f6c453"/>`),
 };
+
+// Optical centring: how far the middle of a drawing lies below the middle of its 24 x 24 field (measured with
+// docs/asset-remake/ui/centre-check.js). The field moves with it, so an icon sits in the middle of every tile and key.
+const LOW = {
+  cash: 0.5, coins: 1, pause: -0.6, x: -0.6, bell: 1.1, car: 0.9, tow: 0.8, oil: 0.6, paint: -0.6, mystery: 0.6, speed: 0.9, crate: -1, gauge: 0.9,
+  lounge: 1.5, diner: 1, showroom: 0.5, ferry: 1.6, academy: -0.6, boat: -0.5, lift: 0.5, booth: -0.6, stripes: 1.5,
+};
+for (const k in LOW) ICON[k] = ICON[k].replace('viewBox="0 0 ', `viewBox="0 ${LOW[k]} `);
