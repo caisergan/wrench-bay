@@ -14,3 +14,24 @@ export const makeKey = (inner, opts) => html(keyHtml(inner, opts));
 export const barHtml = (p = 0, cls = '') => `<span class="kit-bar ${cls}"><i style="transform:${rod(p)}"></i></span>`;
 const rod = (p) => `translateX(${((Math.max(0, Math.min(1, p || 0)) - 1) * 100 - (p > 0 ? 0 : 1)).toFixed(2)}%)`;
 export function setBar(el, p) { el.firstElementChild.style.transform = rod(p); }
+
+/**
+ * A number that rolls to its new value: const set = counter(el, fmt); set(1200); set(0, true) = at once. Writes only when
+ * the printed text changes, and several changes in a row simply move the goal.
+ */
+export function counter(el, fmt = String, ms = 420) {
+  let shown = 0, from = 0, to = 0, t0 = 0, raf = 0, text = null;
+  const print = (v) => { const s = fmt(v); if (s !== text) el.textContent = text = s; };
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms);
+    shown = k < 1 ? from + (to - from) * (1 - (1 - k) ** 3) : to;
+    print(shown);
+    raf = k < 1 ? requestAnimationFrame(step) : 0;
+  };
+  return (v, instant) => {
+    v = Number(v) || 0;
+    if (instant || document.hidden || fmt(v) === text) { cancelAnimationFrame(raf); raf = 0; shown = to = v; print(v); return; }
+    from = shown; to = v; t0 = performance.now();
+    if (!raf) raf = requestAnimationFrame(step);
+  };
+}

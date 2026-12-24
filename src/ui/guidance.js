@@ -185,7 +185,7 @@ function showHint() {
   const text = hintText ?? hintDefault;
   if (!hintEl) hintEl = st.querySelector('.hint-pill');
   if (!hintEl) return;
-  if (text) hintEl.querySelector('span').textContent = text;
+  if (text) hintEl.querySelector('.hint-t').textContent = text;
   hintEl.classList.toggle('on', !!text);
 }
 /** ui.hint(text | null): pill under the top card. null clears it (the built-in "Drive to a free lift!" comes back while driving). */
@@ -248,7 +248,7 @@ export function chip(id, opts) {
     return;
   }
   if (!c) {
-    const el = html('<div class="chip-s"><s></s><b></b><em></em></div>');
+    const el = html('<div class="chip-s kit-sticker kit-chip"><s></s><b></b><em></em></div>');
     const hp = st.querySelector('.hint-pill');
     st.insertBefore(el, hp);   // chips sit above the hint pill
     c = { el, icon: null, text: null, until: 0, time: el.querySelector('em') };
