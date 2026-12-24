@@ -261,6 +261,17 @@ export function tabPlay(body, { flash }) {
   // ---- cheats
   const ch = card('Cheats', 'bolt', 'Tuning presets: see and reset them in Tune');
   for (const c of CHEATS) ch.body.append(row(withIcon(c.icon, c.label), c.sub, toggle(() => cheatOn(c.id), (on) => setCheat(c.id, on), c.label)));
+  // ---- special jobs and the honours by hand
+  const sp = card('Special jobs', 'star', 'Only the player can do them; they start with the second mechanic');
+  sp.body.append(
+    row('Now', () => { const s = G()?.specialState?.(); return !s ? '–' : s.kind ? `${s.kind}: ${s.phase}` : s.open ? `next in ${Math.round(s.wait)} s on the lot` : 'needs the second mechanic'; }),
+    chips([
+      ...['ambulance', 'chief', 'police', 'race'].map((v) => ({ label: v, onClick: () => G()?.special?.('express', { service: v }) })),
+      ...['tire', 'oil', 'battery', 'engine'].map((f) => ({ label: `mystery: ${f}`, onClick: () => G()?.special?.('mystery', { fault: f }) })),
+    ]),
+    row('Cars by hand', () => `in a row · best ${state.byHand.best}`, stepper(() => state.byHand.count, (v) => G()?.setByHand?.(v), { min: 0, max: 200 })),
+    chips([0, 14, 24, 39, 59].map((n) => ({ label: String(n), onClick: () => G()?.setByHand?.(n) }))),
+  );
   // ---- player
   const pl = card('Player', 'pin');
   pl.body.append(row('Where', () => {
@@ -285,6 +296,6 @@ export function tabPlay(body, { flash }) {
     row(withIcon('tow', 'Drive the tow truck'), () => (propLevel('tow') ? 'Hop in wherever it is parked' : 'Buy the tow truck first (Town tab)'),
       btn('Drive', () => { if (!G()?.drive('tow')) flash('Not possible right now'); })),
   );
-  body.append(sim.el, ch.el, pl.el);
+  body.append(sim.el, ch.el, sp.el, pl.el);
   void icon;
 }

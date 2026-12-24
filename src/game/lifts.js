@@ -45,6 +45,7 @@ export class Bay {
 
     this.car = null; this.reserved = null; this.outgoing = null;
     this.phase = 'empty'; this.h = 0;
+    this.dip = 0; this.dipTo = 0;          // 0..1: a raised car let down onto its wheels for a look (special-mystery.js)
     this.sparkT = 0; this.wrenchT = 0; this.t = Math.random() * 5;
     this.playerHere = false;
   }
@@ -61,8 +62,8 @@ export class Bay {
     const c = this.L.capture;
     return Math.abs(p.x - this.x) < c.halfX && p.z < c.maxZ;
   }
-  /** Can staff work on this bay's car right now? */
-  isWorkable() { return !!this.car && (this.phase === 'raise' || this.phase === 'up') && !this.car.finished; }
+  /** Can staff work on this bay's car right now? (Special jobs are the player's alone: specials.js.) */
+  isWorkable() { return !!this.car && (this.phase === 'raise' || this.phase === 'up') && !this.car.finished && !this.car.bossOnly; }
 
   /** Snap `car` onto the lift. who: 'player' | 'valet' (the driver pops out when the snap ends). */
   capture(car, who, driver) {
@@ -107,6 +108,7 @@ export class Bay {
       onUpdate: (e) => { this.h = e; },
       onComplete: () => { this.h = 1; if (this.phase === 'raise') this.phase = 'up'; },
     });
+    car.onLift?.(this);
   }
 
   /** Where the player pops out after driving a car onto this bay (on the work mat, right of the mechanic's spot). */
@@ -118,7 +120,7 @@ export class Bay {
   release(car) {
     if (this.car !== car) return;
     this.car = null; this.outgoing = car;
-    this.phase = 'empty'; this.h = 0;
+    this.phase = 'empty'; this.h = 0; this.dip = this.dipTo = 0;
     this.model.setHeight?.(0);
     this.model.setLight?.('idle');
     this.setWorkMat(false);
@@ -161,6 +163,7 @@ export class Bay {
   deliverFromPlayer() {
     const pl = this.ctx.player, car = this.car;
     if (pl.dropTimer > 0) return;
+    if (car.job?.deliver?.(this)) return;     // a mystery fault takes one part as a try
     const items = pl.stack.items;
     for (let i = items.length - 1; i >= 0; i--) {
       const job = car.findNeed(items[i].userData.partType, null, true);
@@ -180,8 +183,10 @@ export class Bay {
     const pl = this.ctx.player;
     this.playerHere = false;
     if (car && car.mode !== 'snap') {
-      this.model.setHeight?.(this.h);
-      car.pos.y = this.h * LIFT_RISE;
+      if (this.dip !== this.dipTo) this.dip += clamp(this.dipTo - this.dip, -dt / 0.45, dt / 0.45);
+      const h = this.h * (1 - this.dip * this.dip * (3 - 2 * this.dip));
+      this.model.setHeight?.(h);
+      car.pos.y = h * LIFT_RISE;
     }
     if (car) this.updateActive(dt);
     this.updateHighlights(dt);
@@ -209,7 +214,9 @@ export class Bay {
       // while the player repairs, the job bubble stays opaque over them so the progress stays readable
       car.tag.setSolid(works);
       if (ready && rate > 0) {
-        ready.progress += (rate * dt) / this.fac.h('workTime', ready);
+        const time = this.fac.h('workTime', ready);
+        ready.progress += (rate * dt) / time;
+        if (works) ready.mine = (ready.mine || 0) + (this.fac.h('playerRate') * dt) / time;
         this.sparkT -= dt;
         if (this.sparkT <= 0) { this.sparkT = 0.16 + Math.random() * 0.12; if (this.ctx.near(car.pos)) sparks(scene, car.nose(_v, 0.7)); }
         if (works) {
@@ -217,6 +224,7 @@ export class Bay {
           if (this.wrenchT <= 0) { this.wrenchT = 1 / 6; ui.sfx('wrench'); }
         }
         if (ready.progress >= 1) {
+          if (ready.mine > 0.4) car.handJobs = (car.handJobs || 0) + 1;     // the player's own work (honours.js)
           car.jobDone(ready);
           this.ctx.sfxAt('fix', car.pos, works);
           ui.floatText(car.nose(_w, 1.6), 'Fixed!', 'good');
@@ -248,6 +256,8 @@ export class Bay {
     const pl = this.ctx.player;
     let has = false;
     if (!this.playerHere && this.car && pl.onFoot) {
+      const maybe = this.car.job?.wants?.();
+      if (maybe) has = pl.stack.items.some((it) => maybe.includes(it.userData.partType)); else
       for (const it of pl.stack.items) if (this.car.findNeed(it.userData.partType, null, true)) { has = true; break; }
     }
     this.workMat.set(this.playerHere ? 'on' : has ? 'want' : 'idle');
@@ -258,6 +268,7 @@ export class Bay {
     const car = this.car;
     this.phase = 'lower';
     this.setWorkMat(false);
+    this.dipTo = 0;
     car.tag.setSolid(false);
     car.stopPatience();
     const pay = this.fac.h('payout', car);

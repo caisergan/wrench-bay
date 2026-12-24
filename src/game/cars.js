@@ -274,7 +274,7 @@ export class Car {
         if (this.ownerIn || !o || (!boarding && (this.waitT > PICKUP_WAIT && !(close && this.waitT < maxWait)))) {
           if (o && !this.ownerIn) o.abandon();
           // an add-on may take the leaving car its own way (the car wash): it sets its own mode and drives it
-          if (this.fac.hooks.leave && this.fac.h('leave', this)) break;
+          if (!this.special && this.fac.hooks.leave && this.fac.h('leave', this)) break;
           this.mode = 'exiting';
           this.setPath(this.fac.h('exitPath', this));
           this.ctx.sfxAt('engine', this.pos);
@@ -468,10 +468,10 @@ export function createCars(ctx, fac) {
         spawnT = Math.min(spawnT + dt, interval);
         if (spawnT >= interval && sys.spawn()) spawnT = 0;
       }
-      // ---- departures: one car every exitGap seconds, longest-waiting first
+      // ---- departures: one car every exitGap seconds, longest-waiting first (the driver of a special job gets in at the lift)
       if (clock - lastDepart >= ECONOMY.exitGap) {
         let best = null;
-        for (const c of list) if (c.mode === 'ready' && c.readyT > 0.15 && (!best || c.readyT > best.readyT)) best = c;
+        for (const c of list) if (c.mode === 'ready' && c.readyT > 0.15 && (!c.special || c.ownerIn || c.readyT > 6) && (!best || c.readyT > best.readyT)) best = c;
         if (best) sys.depart(best);
       }
       // ---- entities

@@ -44,6 +44,8 @@ function fresh() {
     stats: { repaired: 0, jobsDone: 0, cashEarned: 0, cashWorked: 0, unlocks: 0, purchases: 0, vips: 0, bestStreak: 0 },
     income: { rate: 0, t: 0, from: 0 },   // measured $ per minute of play (core/missions.js)
     streak: 0,                   // consecutive speedy repairs
+    byHand: { count: 0, best: 0 },   // cars in a row finished in time with the player's own hand on them (BY_HAND)
+    specials: { turn: 0, hints: {}, learnt: [], won: 0 },   // special jobs: which kind is next, hint lines shown, symptoms on the board
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)
@@ -65,6 +67,10 @@ export function load() {
       state.boosts = { ...base.boosts, ...data.boosts };
       state.income = { ...base.income, ...data.income };
       state.missions = { ...base.missions, ...data.missions };
+      state.byHand = { ...base.byHand, ...data.byHand };
+      state.specials = { ...base.specials, ...data.specials };
+      state.specials.hints = { ...state.specials.hints };
+      if (!Array.isArray(state.specials.learnt)) state.specials.learnt = [];
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;
       state.town = {
@@ -189,6 +195,14 @@ export function setStreak(n) {
   events.emit('streak:changed', { streak: n, mult: streakMult(n) });
 }
 
+/** Cars in a row by the player's own hand: n more (0 = start again). Listeners show the honours (game/honours.js). */
+export function setByHand(n) {
+  const b = state.byHand, from = b.count;
+  b.count = Math.max(0, n | 0);
+  if (b.count > b.best) b.best = b.count;
+  if (b.count !== from) events.emit('byhand:changed', { count: b.count, from });
+}
+
 /**
  * Cash for a finished car. types = its problem ids (duplicates allowed).
  * Returns { total, base, speedy, streakMult } – `total` already includes everything.
@@ -201,6 +215,15 @@ export function repairPayout(types, { tier = 1, vip = false, speedy = false, mul
   const sm = speedy ? streakMult() : 1;
   const total = Math.max(1, Math.round(base * (speedy ? 1 + ECONOMY.speedyBonus : 1) * sm));
   return { total, base: Math.round(base), speedy, streakMult: sm };
+}
+
+/** What an average repair pays right now (speedy, with today's streak): the yardstick of the special jobs' pay. */
+export function averagePayout() {
+  const parts = unlockedPartTypes(), mean = (list) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+  const most = Math.min(ECONOMY.problemsCap, ECONOMY.problemsMaxBase + Math.floor(state.unlocked.length / ECONOMY.problemsPerUnlocks));
+  let w = 0, tier = 0;
+  for (const c of Object.values(carTypesAvailable())) { w += c.weight || 0; tier += (c.weight || 0) * c.tier; }
+  return mean(parts.map((p) => PROBLEMS[p].price)) * (ECONOMY.problemsMin + most) / 2 * (w ? tier / w : 1) * payoutMult() * (1 + ECONOMY.speedyBonus) * streakMult();
 }
 
 // ---- offline earnings (only once the shop can run itself: valet + at least one mechanic) ----

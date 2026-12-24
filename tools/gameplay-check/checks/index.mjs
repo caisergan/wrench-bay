@@ -1,9 +1,10 @@
 import { src } from '../lib/world.mjs';
 import { places, goals, missions, saves } from './rules.mjs';
 import { garage, paint, upgrades, wash, lounge, paintAndFerry, managers, dispatcher } from './effects.mjs';
+import { offersCrew, offersGarage, offersTown, offersTown2, offersLate, offersLate2, specialRules, specialJobs } from './specials.mjs';
 
 // long ones first, so four workers finish at about the same time
-export const JOBS = { managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions };
+export const JOBS = { offersLate, offersLate2, offersGarage, offersCrew, offersTown, offersTown2, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions };
 
 /** 'TABLE.id' of everything a player can buy with cash or start as a boost (places that open soon and what they sell left out). */
 export async function forSale() {
