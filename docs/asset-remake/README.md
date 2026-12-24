@@ -8,7 +8,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `lab`: test bench and checks | Opus 5.6, high | **done**, integrated (88a9267). Report `reports/lab.md` |
 | `cars` 1: kit, sedan, sports, gold VIP | Opus 5.6, xhigh | **done**, integrated (53c04e1). Report `reports/cars.md`. **User approved the style 2026-12-24** |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | **done**, integrated (64f21f0). 187 looks, 0 failures. Report `reports/people.md`. **User approved the style 2026-12-24** |
-| `world` 1: kit, garage hall, lot, lift, two stations | Opus 5.6, xhigh | **done**, integrated (03bd571, plus the call of `fitTo` in `lifts.js`). Report `reports/world.md`, picture `img/world-garage-before-after.jpg`. **Waiting for the user's approval of the style** |
+| `world` 1: kit, garage hall, lot, lift, two stations | Opus 5.6, xhigh | **done**, integrated (03bd571, plus the call of `fitTo` in `lifts.js`). Report `reports/world.md`, picture `img/world-garage-before-after.jpg`. Style accepted 2026-12-24 (the user: go on automatically with your recommendations) |
 | `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | system, HUD, Missions **integrated** (b2a9b10); second session running: title screen, job bubble (`progress/ui.md`, port 5225). **User approved the style** |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
@@ -18,10 +18,10 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars-classics`: 6 classics with restore stages | Opus 5.6, high | brief `cars-types.md`; after `cars3` |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | brief `people-2.md`; **first free slot** |
-| `world` 2: the other stations, parts, pads, mats, patio, garage extras, fx | Opus 5.6, high | |
-| `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | |
-| `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | |
-| `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | waits for the map decision |
+| `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, high | brief `world-next.md`; next free slot after `people2` |
+| `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | brief `world-next.md`; after `world2` |
+| `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
+| `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1 **integrated**, G5a running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; step S1 running (2026-12-24), port 5213 |
@@ -44,9 +44,9 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 
 - The garage view is at 1.49x of the 1.5x triangle budget: `world` 2 must not add triangles there (engine, paint and battery stations, props).
 
-## Open questions for the user
-- Pilot style: cars and people **approved by the user on 2026-12-24**; UI approved the same day ("onun dışında iyi", after the ticks in the plan strip were centred); world: garage pilot shown on 2026-12-24, asked.
-- Map layout: keep today's (default) or first decide on the `map-redesign` proposals A (bay) / B (compact)? Only
-  `world-streets` waits for this.
-- The VIP club models (`createVipHall` and friends in `buildings-home.js`) are still empty stubs with no gameplay. Not in this
-  remake unless the user asks.
+## Decisions
+- **2026-12-24, the user: "from now on go on automatically with your recommendations".** The lead decides checkpoints and open questions, starts the next step at once and reports with pictures. Pushing, PRs and merging into `dev` still need an
+  explicit OK.
+- Styles: cars, people, UI approved by the user; world accepted under the rule above.
+- The map layout stays as it is today (the `map-redesign` proposals A and B are not taken up).
+- Offline income of a garage without a manager stays in full.
