@@ -439,6 +439,8 @@ export function washFee(carTierValue = 1) {
 export const proLevel = (key) => T().pro[key] | 0;
 /** Bonus of a Pro Gear track: level x per (stock: extra parts; others: fraction, use 1 + proValue(k)). */
 export const proValue = (key) => proLevel(key) * (PRO_UPGRADES[key]?.per || 0);
+/** How much faster hired staff work and walk (Pro Gear 'crew'): mechanics, valet, painters, prep tech, drivers, managers. */
+export const crewMult = () => 1 + proValue('crew');
 export const proCost = (key) => Math.round(PRO_UPGRADES[key].base * Math.pow(PRO_UPGRADES[key].growth, proLevel(key)) * shopMult());
 export function buyPro(key) {
   const u = PRO_UPGRADES[key];

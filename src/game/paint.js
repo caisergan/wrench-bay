@@ -29,7 +29,7 @@ import { scene } from '../core/engine.js';
 import { PAINT, PAINT_COLORS, PAINT_UNLOCKS, ECONOMY } from '../config.js';
 import {
   state, townUnlocked, setStreak, addFame, upgradeValue, resprayPayout, addOfflineSource, owns, hasManager,
-  shopMult, fameMult, collectionMult,
+  shopMult, fameMult, collectionMult, proValue, crewMult,
 } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
@@ -646,7 +646,7 @@ export const PAINT_DEF = {
     },
     workTime() { return PAINT.work; },
     playerRate() { return upgradeValue('repair'); },
-    staffRate() { return ECONOMY.mechanicRate * upgradeValue('repair'); },
+    staffRate() { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult(); },
     payout(fac, car) {
       const p = car.paint;
       return resprayPayout(car.types.length, { tier: car.tier, premium: p.premium, stripe: !!p.stripe, speedy: car.patience > 0 });
@@ -664,7 +664,7 @@ export const PAINT_DEF = {
     partType(fac, key) { return can(key); },
     stationIcon() { return 'spray'; },
     restockTime() { return PAINT.restock * upgradeValue('supply'); },
-    stationMax() { return PAINT.stationMax; },
+    stationMax() { return PAINT.stationMax + proValue('stock'); },
 
     // ---- staff
     mechanicLook(fac, i) { return M.painterLook(i); },

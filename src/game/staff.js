@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createCharacter } from '../models/index.js';
 import { ECONOMY } from '../config.js';
+import { crewMult } from '../core/state.js';
 import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
 import { popIn, hop } from './tween.js';
@@ -11,6 +12,8 @@ import { popIn, hop } from './tween.js';
 function workable(lift) {
   return !!lift && lift.isWorkable();
 }
+
+const VALET_SPEED = 3.4;
 
 export class Mechanic extends Walker {
   constructor(ctx, fac, index, from) {
@@ -167,6 +170,7 @@ export class Mechanic extends Walker {
   setWorkAnim(on) { if (on !== this.workShown) { this.workShown = on; this.ch.setWorking(on); } }
 
   update(dt) {
+    this.speed = ECONOMY.mechanicSpeed * crewMult();
     const arrived = this.step(dt);
     this.stack.settle(dt);
     const c = this.stack.count > 0;
@@ -256,7 +260,7 @@ export class Mechanic extends Walker {
 
 export class Valet extends Walker {
   constructor(ctx, fac, from) {
-    super(createCharacter(fac.h('valetLook')), 3.4, 0);
+    super(createCharacter(fac.h('valetLook')), VALET_SPEED, 0);
     this.ctx = ctx; this.fac = fac; this.L = fac.L;
     const s = fac.L.valetStand;
     this.home = { x: s.x - 0.75, z: s.z + 0.15 };
@@ -301,6 +305,7 @@ export class Valet extends Walker {
       if (this.car) this.pos.set(this.car.pos.x, 0, this.car.pos.z);
       return;
     }
+    this.speed = VALET_SPEED * crewMult();
     const arrived = this.step(dt);
     switch (this.state) {
       case 'idle': case 'return': {

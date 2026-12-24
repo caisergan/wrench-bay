@@ -8,12 +8,19 @@
 // The mat glows while a bay needs its part and the player has a free hand. One system per facility; a station is
 // keyed by its layout key (garage: part type; paint: colour id) and hands out fac.h('partType', key).
 import * as THREE from 'three';
-import { createFloorMat } from '../models/index.js';
+import { createFloorMat, PART_H } from '../models/index.js';
 import { ECONOMY, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { PartStack, makePart } from './stack.js';
 import { popIn } from './tween.js';
 import { Tag, onMat } from './util.js';
+
+// Deep shelves (Pro Gear 'stock') put up to 10 parts on a shelf. One pile of that would be taller than the shop, so from
+// COLUMN_MAX + 1 parts on they stand in two columns: half the distance between the columns, by part (metres). The
+// paint canisters' shelf is narrow and deep: there the columns stand one behind the other.
+const COLUMN_MAX = 5;
+const HALF_GAP = { tire: 0.265, engine: 0.25, battery: 0.235, paint: 0.2, oil: 0.13 };
+const CAN_Z = [-0.07, 0.19];
 
 export class Station {
   constructor(ctx, fac, key, animate) {
@@ -28,6 +35,12 @@ export class Station {
     ctx.root.add(this.model.group);
     if (animate) popIn(this.model.group, 1, 0.5);
     this.stack = new PartStack(this.model.partAnchor, ctx.root);
+    const can = String(type).startsWith('spray:'), half = HALF_GAP[type] ?? 0.25;
+    this.stack.slot = (i, out) => {
+      if (this.max <= COLUMN_MAX) return out.set(0, i * PART_H, 0);
+      const col = i % 2, y = Math.floor(i / 2) * PART_H;
+      return can ? out.set(0, y, CAN_Z[col]) : out.set(col ? half : -half, y, 0);
+    };
     this.zonePos = new THREE.Vector3(cfg.x, 0, cfg.z + L.stationPickupOffsetZ);   // the mat's centre
     const hw = L.stationSize.w / 2, hd = L.stationSize.d / 2;
     // reaches back to the wall (garage: legacy bounds.minZ - 1)

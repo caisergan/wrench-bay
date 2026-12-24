@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { RESCUE, PROPERTIES } from '../config.js';
-import { state, save } from '../core/state.js';
+import { state, save, crewMult } from '../core/state.js';
 import { follow } from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
@@ -260,9 +260,11 @@ const CAB = { x: SHED.minX + 0.45, z: HOME.z + 0.65 };
 
 const RADIO_X = -1.15, RADIO_Z = -0.32;                            // right arm up, hand at the ear (rescue's phone pose)
 
+const WALK_SPEED = 2.7;
+
 class TowDriver extends Walker {
   constructor(ctx, animate) {
-    super(M.createCharacter(M.towDriverLook()), 2.7, 0);
+    super(M.createCharacter(M.towDriverLook()), WALK_SPEED, 0);
     this.ctx = ctx;
     this.pos.set(SPOT.x, 0, SPOT.z);
     this.idleYaw = 0;
@@ -318,6 +320,7 @@ class TowDriver extends Walker {
     });
   }
   update(dt, truck) {
+    this.speed = WALK_SPEED * crewMult();
     if (this.state === 'in') { this.pos.set(truck.pos.x, 0, truck.pos.z); return; }
     if (this.state === 'hopping') return;
     const near = this.ctx.near(this.pos, 2);

@@ -12,7 +12,7 @@ import {
 } from '../config.js';
 import {
   state, unlockedPartTypes, isUnlocked, markUnlocked, unlockPrice, liftCount, upgradeValue, repairPayout, setStreak,
-  addGems, addFame, carTier, carTypesAvailable, townOpen, townUnlocked, markTownUnlocked, shopMult,
+  addGems, addFame, proValue, crewMult, carTier, carTypesAvailable, townOpen, townUnlocked, markTownUnlocked, shopMult,
 } from '../core/state.js';
 import { events } from '../core/events.js';
 import { Car, createCars } from './cars.js';
@@ -114,7 +114,7 @@ export const DEFAULT_HOOKS = {
   workTime(fac, job) { return PROBLEMS[job.type]?.work ?? 2; },
   /** Work rate of the player standing in the work zone / of one mechanic. */
   playerRate(fac) { return upgradeValue('repair'); },
-  staffRate(fac) { return ECONOMY.mechanicRate * upgradeValue('repair'); },
+  staffRate(fac) { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult(); },
   /** Cash for a finished car: { total, speedy, ... } (garage: repairPayout). */
   payout(fac, car) {
     const speedy = car.patience > 0;
@@ -137,7 +137,7 @@ export const DEFAULT_HOOKS = {
   partType(fac, key) { return key; },
   stationIcon(fac, key) { return key; },
   restockTime(fac, key) { return (PROBLEMS[key]?.restock ?? 3) * upgradeValue('supply'); },
-  stationMax(fac, key) { return ECONOMY.stationMax; },
+  stationMax(fac, key) { return ECONOMY.stationMax + proValue('stock'); },
 
   // ---------------------------------------------------------------- staff
   mechanicLook(fac, i) { return mechanicLook(i); },
