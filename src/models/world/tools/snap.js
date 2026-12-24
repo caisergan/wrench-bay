@@ -176,3 +176,36 @@ export async function levels(id, make, view, list = [1, 2, 3, 4, 5], prefix = id
   if (old) old.visible = true;
   return out;
 }
+/** Streets, lots and harbour: the eight places of docs/asset-remake/img/streets-before.jpg, then a few more for the edges of the map. */
+export const STREETS = {
+  paintlot: { x: -32, z: 12 }, quay: { x: 0, z: 12.5 }, viplot: { x: 34, z: 12 }, east: { x: 50, z: 12 },
+  park: { x: 19.5, z: 2.3 }, junklot: { x: -33, z: -20 }, showlot: { x: 34, z: -20 }, academy: { x: 14, z: -33 },
+  west: { x: -52, z: 12 }, nw: { x: -57, z: -33 }, ne: { x: 57, z: -33 }, sw: { x: -57, z: 15.5 }, se: { x: 57, z: 15.5 }, lane: { x: 0, z: -14 }, lanew: { x: -30, z: -12 }, dinerlot: { x: 0, z: -24 }, pier: { x: 0, z: 15.5 },
+};
+const viewOf = (k) => STREETS[k] ?? MAIN[k] ?? HOME[k] ?? VIEWS[k];
+/** Draw calls and triangles of the world alone, per view: [calls, triangles, shadow calls, shadow triangles]. */
+export async function cost(keys) { freeze(); onlyWorld(); const o = {}; for (const k of keys) { const r = await shot(null, viewOf(k)); o[k] = [r.main.calls, r.main.tris, r.shadow.calls, r.shadow.tris]; } return (window.__o = o); }
+/** What a view spends its draw calls on: visible meshes by owner (the group under the scene), biggest first. */
+export function calls(v, top = 40, w = 430, h = 932) {
+  if (typeof v === 'string') v = viewOf(v);
+  const e = E(), cam = e.camera.clone(), k = v.k ?? 1, M4 = cam.matrixWorld.constructor;
+  cam.fov = 47; cam.aspect = w / h; cam.position.set(v.x, 29 * k, v.z + 17.3 * k); cam.lookAt(v.x, 0, v.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const m = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, planes = [];
+  for (const [a, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const p = [0, 1, 2, 3].map((c) => m[c * 4 + 3] + s * m[c * 4 + a]), l = Math.hypot(p[0], p[1], p[2]); planes.push(p.map((q) => q / l)); }
+  const map = new Map(), c = new cam.position.constructor(); let all = 0;
+  const walk = (o, path, id) => {
+    if (!o.visible) return;
+    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.geometry) {
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+      if (!o.frustumCulled || planes.every((p) => p[0] * c.x + p[1] * c.y + p[2] * c.z + p[3] > -r)) {
+        const n = Array.isArray(o.material) ? g.groups.length : 1, tri = (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3, a = map.get(id) ?? { n: 0, t: 0, s: [], path };
+        a.n += n; a.t += tri; if (a.s.length < 8) a.s.push(`${Math.round(tri)}@${c.x.toFixed(0)},${c.z.toFixed(0)}r${r.toFixed(0)}${o.material.map ? 'm' : ''}${o.material.transparent ? 't' : ''}${o.castShadow ? 'S' : ''}`); map.set(id, a); all += n;
+      }
+    }
+    for (const q of o.children) walk(q, path, id);
+  };
+  const roots = []; for (const o of e.scene.children) { if (o.children.length > 60) for (const q of o.children) roots.push([q, (o.name || 'root') + '/' + (q.name || q.type)]); else roots.push([o, o.name || o.type]); }
+  for (const [o, p] of roots) { const single = o.isMesh && !o.children.length; walk(o, p, single ? p + '|' + (o.material.map ? 'map ' : 'plain ') + (o.material.transparent ? 'transp' : '') + (o.castShadow ? ' casts' : '') : o.uuid); }
+  return [all, ...[...map.values()].sort((a, b) => b.n - a.n).slice(0, top).map((a) => `${a.n} calls ${Math.round(a.t)} tris: ${a.path} [${a.s.join(' ')}]`)];
+}
