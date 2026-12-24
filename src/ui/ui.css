@@ -708,6 +708,7 @@ button:disabled { cursor: default; }
 .mp-plot { fill: rgba(140,152,158,.5); stroke: #2f4858; stroke-width: .3; stroke-dasharray: 1 .7; }
 .mp-plot[data-s='owned'] { fill: rgba(42,157,143,.62); stroke-dasharray: none; }
 .mp-plot[data-s='sale'] { fill: rgba(246,196,83,.78); }
+.mp-plot[data-s='soon'] { fill: rgba(140,152,158,.22); }
 .mp-plot.sel { stroke: #f26b5b; stroke-width: .75; stroke-dasharray: none; }
 .mp-t { font: 700 2.5px Fredoka, system-ui, sans-serif; fill: #fff6e6; letter-spacing: .25px; }
 .mp-t.w { fill: #2f7b98; }
@@ -721,6 +722,8 @@ button:disabled { cursor: default; }
 .mp-pin[data-s='sale'] { background: var(--mustard); }
 .mp-pin[data-s='locked'] { background: #c3ccd0; }
 #ui .mp-pin[data-s='locked'] > svg.ico { opacity: .55; filter: grayscale(.6); }
+.mp-pin[data-s='soon'] { background: #e6e2d6; }
+#ui .mp-pin[data-s='soon'] > svg.ico { opacity: .5; }
 .mp-pin.sel { z-index: 3; outline: 3px solid var(--coral); outline-offset: 1px; }
 .mp-pin.guide::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 3px dashed var(--coral); animation: spinSlow 6s linear infinite; }
 .mp-pin.till::before { content: ''; position: absolute; left: -5px; top: -5px; width: 11px; height: 11px; border-radius: 50%; background: #ffd54a; border: 2px solid var(--navy); }
@@ -738,7 +741,7 @@ button:disabled { cursor: default; }
 .mp-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: #6d7f88; }
 .mp-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .lg { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--navy); display: inline-block; }
-.lg.own { background: #8fe3d6; } .lg.sale { background: var(--mustard); } .lg.lock { background: #c3ccd0; } .lg.you { background: #2f87e0; border-color: #fff; box-shadow: 0 0 0 1px var(--navy); }
+.lg.own { background: #8fe3d6; } .lg.sale { background: var(--mustard); } .lg.lock { background: #c3ccd0; } .lg.soon { background: #e6e2d6; } .lg.you { background: #2f87e0; border-color: #fff; box-shadow: 0 0 0 1px var(--navy); }
 .mp-card { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 18px; background: #fff; border: 2.5px solid #e3d3b4; box-shadow: 0 3px 0 #e3d3b4; }
 .mp-card[data-s='sale'] { border-color: var(--mustard-d); background: #fff9e0; box-shadow: 0 3px 0 var(--mustard-d); }
 .mp-card[data-s='owned'] { border-color: #8fd0c6; box-shadow: 0 3px 0 #8fd0c6; }
@@ -753,6 +756,7 @@ button:disabled { cursor: default; }
 #ui .mp-row .m-ico svg.ico { width: 22px; height: 22px; }
 .mr-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.1; }
 .mp-row[data-s='locked'] { background: #f2efe7; } .mp-row[data-s='locked'] .mr-name { color: #7d8d95; }
+.mp-row[data-s='soon'] { background: #f2efe7; } .mp-row[data-s='soon'] .mr-name { color: #7d8d95; }
 .mp-row[data-s='sale'] { border-color: var(--mustard-d); background: #fff9e0; }
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 5px; border-radius: 13px; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #ui .chip svg.ico { width: 16px; height: 16px; }
@@ -760,6 +764,7 @@ button:disabled { cursor: default; }
 .chip.sale { background: var(--navy); color: var(--cream); }
 .chip.up { background: var(--coral); color: var(--cream); }
 .chip.up { --ico: var(--cream); }
+.chip.soon { background: #ece6d6; color: #7a6f57; }
 .chip.lock { background: #dde2e4; color: #5b6f78; }
 .u-fx { font-weight: 700; color: var(--teal-d); }
 .acrow.hired { opacity: .75; }

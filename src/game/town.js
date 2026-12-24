@@ -21,13 +21,14 @@ import {
 } from '../config.js';
 import {
   state, isUnlocked, townOpen, openTown, districtOpen, openDistrict, propLevel, nextPropLevel, buyPropLevel, fameLevel,
-  fameProgress, fameMult, owns, shopMult, save, nextShop,
+  fameProgress, fameMult, owns, shopMult, save, nextShop, isSoon, ferryPlaces,
 } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn } from './tween.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { detach } from './util.js';
 import { propertySystems, facilityDefs } from './registry.js';
+import { createSoonSign } from './soon-sign.js';
 
 const _v = new THREE.Vector3();
 
@@ -185,6 +186,11 @@ function splitLabel(label) {
 /** What the next level of a property gives, for the pay dock: { title, what }. */
 function levelText(id, level) {
   const p = PROPERTIES[id], L = p.levels[level - 1];
+  if (id === 'lounge') {
+    const t = LOUNGE.tiers[level], pc = (n) => Math.round(n * 100) + '%';
+    const what = `${level > 1 ? 'customers' : 'Customers'} wait ${pc(t.patience - 1)} longer than outside, happy ones tip ${pc(t.tip)} of the bill`;
+    return { title: level > 1 ? splitLabel(L.label).title : '', what };
+  }
   if (level <= 1) return { title: '', what: p.blurb };
   if (L?.label) return splitLabel(L.label);
   const b = BUSINESS[id];
@@ -193,6 +199,13 @@ function levelText(id, level) {
     return { title: 'Busier', what: `earns ${rate(level)} a minute instead of ${rate(level - 1)}` };
   }
   return { title: '', what: p.blurb };
+}
+
+/** Does a model show anything? (Models of places that open soon may still be empty stubs.) */
+function hasMesh(group) {
+  let any = false;
+  group.traverse((o) => { if (o.isMesh) any = true; });
+  return any;
 }
 
 /** Fame needed for a locked pad, as the dock's progress bar. */
@@ -221,7 +234,7 @@ export function createTown(ctx) {
   for (const id in PROPERTIES) {
     recs[id] = {
       id, def: PROPERTIES[id], level: 0, building: null, group: null, solids: [], systems: [], facility: null,
-      site: null, siteSolids: [], pad: null, label: null, sign: null, padLevel: 0, state: 'none',
+      site: null, siteSolids: [], bare: false, pad: null, label: null, sign: null, padLevel: 0, state: 'none',
     };
   }
 
@@ -257,6 +270,11 @@ export function createTown(ctx) {
     buy(id) {
       if (DISTRICTS[id] && id !== 'harbor') return openDistrict(id);
       const rec = recs[id];
+      if (rec && isSoon(id) && propLevel(id) < rec.def.levels.length) {   // not for sale: the debug tool can still give it
+        buyPropLevel(id);
+        refreshProps(true);
+        return true;
+      }
       if (!rec || !nextPropLevel(id)) return false;
       if (!districtOpen(rec.def.district)) openDistrict(rec.def.district);
       if (rec.site) return false;
@@ -347,8 +365,8 @@ export function createTown(ctx) {
     };
     if (n.reason === 'fame') Object.assign(info, fameLock(n.fame));
     else if (n.reason === 'all') {
-      // the ferry: every other property bought and the garage finished
-      const ids = Object.keys(PROPERTIES).filter((k) => !PROPERTIES[k].requiresAll);
+      // the ferry: every other property that is for sale bought and the garage finished
+      const ids = ferryPlaces();
       const have = ids.filter(owns).length;
       Object.assign(info, { lockText: `Owned ${have} / ${ids.length}`, lockLeft: 'and finish the garage', lockP: have / ids.length });
     }
@@ -368,12 +386,14 @@ export function createTown(ctx) {
       const rec = recs[id], p = rec.def;
       const visible = townOpen() && districtOpen(p.district);
       const lvl = propLevel(id);
-      setVacant(id, !(lvl > 0 || rec.site || rec.building));
+      setVacant(id, rec.bare || !(lvl > 0 || rec.site || rec.building));
       if (!visible) { clearSale(rec); continue; }
       // the building (loaded saves show it at once); the ferry terminal stands there from the start
-      if ((lvl > 0 || p.kind === 'goal') && !rec.building && !rec.site) spawnBuilding(rec, lvl, animate && lvl > 0);
+      if ((lvl > 0 || p.kind === 'goal') && !rec.building && !rec.site && !rec.bare) spawnBuilding(rec, lvl, animate && lvl > 0);
       else if (rec.building && rec.level !== lvl && lvl > 0) levelBuilding(rec, lvl, animate);
       rec.level = lvl;
+      // opens soon: no pad, only the sign (also in front of one that an older save already owns)
+      if (isSoon(id)) { if (!rec.sign) placeSign(rec, createSoonSign(), animate); continue; }
       // the pad for the next level (not while the site is up)
       const n = nextPropLevel(id);
       const wantPad = !!n && !rec.site;
@@ -399,17 +419,21 @@ export function createTown(ctx) {
       onPaid: () => bought(rec),
     });
     if (n.level === 1 && p.kind !== 'goal') {
-      const s = signPos(id);
       const sign = makeModel('createForSaleSign');
       if (sign) {
-        sign.group.position.set(s.x, 0, s.z);
-        root.add(sign.group);
-        if (animate) popIn(sign.group, 1, 0.45, 0.2);
-        rec.sign = sign;
+        placeSign(rec, sign, animate);
         sign.setState?.(n.locked ? 'locked' : 'sale');
         rec.signLocked = n.locked;
       }
     }
+  }
+
+  function placeSign(rec, sign, animate) {
+    const s = signPos(rec.id);
+    sign.group.position.set(s.x, 0, s.z);
+    root.add(sign.group);
+    if (animate) popIn(sign.group, 1, 0.45, 0.2);
+    rec.sign = sign;
   }
 
   function clearSale(rec) {
@@ -506,6 +530,11 @@ export function createTown(ctx) {
   function spawnBuilding(rec, level, animate) {
     const id = rec.id;
     rec.building = buildingModel(id, Math.max(1, level));
+    if (isSoon(id) && !hasMesh(rec.building.group)) {      // owned, but there is no building yet: the lot stays as it was
+      rec.building = null; rec.bare = true;
+      setVacant(id, true);
+      return;
+    }
     rec.group = rec.building.group;
     placeBuilding(rec.building, rec.def.plot);
     if (animate) popIn(rec.group, 1, 0.5);
@@ -543,7 +572,7 @@ export function createTown(ctx) {
   function gateInfo() {
     const D = DISTRICTS.main;
     const locked = fameLevel() < (D.fame || 0);
-    return { name: D.label, icon: D.icon, blurb: 'Ring road, parts depot, academy, diner, salvage yard', price: Math.round(D.price * shopMult()), fame: D.fame, locked, level: 1, reason: locked ? 'fame' : null };
+    return { name: D.label, icon: D.icon, blurb: 'Ring road, parts depot and academy', price: Math.round(D.price * shopMult()), fame: D.fame, locked, level: 1, reason: locked ? 'fame' : null };
   }
   function gateDock() {
     const g = gateInfo();

@@ -7,10 +7,12 @@ import { UNLOCKS, PROPERTIES, SERVICES, DISTRICTS, TOWN } from '../config.js';
 import { createWorld } from './world.js';
 import { updateTweens } from './tween.js';
 import { resetPartialPayments, padPosition } from './pads.js';
+import { auditPlaces } from './registry.js';
 
 export function initGame() {
   const game = { started: false };
   let world = createWorld(game);
+  if (import.meta.env?.DEV) for (const msg of auditPlaces(PROPERTIES)) console.warn('[wrench-bay] ' + msg);
 
   function start() {
     if (game.started) return;

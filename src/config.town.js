@@ -165,6 +165,10 @@ export const PEDESTRIANS = { max: 12, speed: 1.9, activeRadius: 40 };
 // pad = for-sale / upgrade pay pad. kind: 'vehicle' | 'addon' | 'facility' | 'project' | 'business' | 'goal'.
 // icon = ui ICON key for the pad's ground tag and pay dock (src/ui/icons.js).
 // NPC-run places (no price): see SERVICES.
+// soon: true = "opening soon": the place has no gameplay yet, so it is not for sale. No pay pad (a sign says so), "Soon"
+// without a price on the map, not a goal, not counted, not needed for the ferry, no manager, missions or fame news. A save
+// that owns one keeps it ("Yours, opening soon"). Delete the flag once the place's system or facility is registered:
+// everything comes back by itself. Dev builds warn when flag and code disagree (registry.js auditPlaces).
 export const PROPERTIES = {
   tow: {
     name: 'Tow Truck', kind: 'vehicle', district: 'harbor', icon: 'tow',
@@ -189,7 +193,7 @@ export const PROPERTIES = {
   },
   lounge: {
     name: 'Harbor Lounge', kind: 'addon', district: 'harbor', icon: 'lounge',
-    blurb: 'Indoor waiting room: patient customers who tip',
+    blurb: 'Indoor waiting room: customers wait longer, happy ones tip',
     plot: { minX: 11.4, maxX: 23.4, minZ: -9.8, maxZ: 0.6 }, pad: { x: 15.0, z: -1.6 }, upgradePad: { x: 21.6, z: -1.2 },
     levels: [
       { price: 6000, fame: 2, label: 'Harbor Lounge open! Customers wait longer and tip' },
@@ -203,19 +207,19 @@ export const PROPERTIES = {
     levels: [{ price: 12000, fame: 3, label: 'Spray Bay paint shop open!' }],
   },
   vip: {
-    name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown',
+    name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown', soon: true,
     blurb: 'VIP area: luxury cars, white-glove service, big money',
     plot: { minX: 27.6, maxX: 44.6, minZ: -12.5, maxZ: 11.0 }, pad: { x: 36.0, z: 5.0 },
     levels: [{ price: 60000, fame: 8, label: 'Platinum Club open! VIPs have their own entrance' }],
   },
   junkyard: {
-    name: 'Rust & Gold Salvage', kind: 'project', district: 'main', icon: 'junk',
+    name: 'Rust & Gold Salvage', kind: 'project', district: 'main', icon: 'junk', soon: true,
     blurb: 'Buy wrecks, restore them, sell them for a fortune',
     plot: { minX: -44.5, maxX: -25.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: -35.0, z: -26.4 },
     levels: [{ price: 18000, fame: 6, label: 'Salvage yard is yours! Pick a wreck to restore' }],
   },
   diner: {
-    name: 'The Greasy Spoon', kind: 'business', district: 'main', icon: 'diner',
+    name: 'The Greasy Spoon', kind: 'business', district: 'main', icon: 'diner', soon: true,
     blurb: 'Diner: earns by itself. Bring lunch to your crew',
     plot: { minX: -7.5, maxX: 6.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: 3.4, z: -26.4 },
     levels: [
@@ -224,13 +228,13 @@ export const PROPERTIES = {
     ],
   },
   showroom: {
-    name: 'Bay Classics', kind: 'project', district: 'main', icon: 'showroom',
+    name: 'Bay Classics', kind: 'project', district: 'main', icon: 'showroom', soon: true,
     blurb: 'Showroom: restored classics sell for much more',
     plot: { minX: 23.5, maxX: 44.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: 34.0, z: -26.4 },
     levels: [{ price: 80000, fame: 10, label: 'Bay Classics showroom open!' }],
   },
   gas: {
-    name: 'Pump & Go', kind: 'business', district: 'harbor', icon: 'pump',
+    name: 'Pump & Go', kind: 'business', district: 'harbor', icon: 'pump', soon: true,
     blurb: 'Gas station: earns by itself, sends you customers',
     plot: { minX: -61, maxX: -51.1, minZ: -7.0, maxZ: 11.0 }, pad: { x: -52.6, z: 9.4 },
     levels: [
@@ -239,7 +243,7 @@ export const PROPERTIES = {
     ],
   },
   quickfit: {
-    name: 'Quick-Fit Express', kind: 'business', district: 'harbor', icon: 'quickfit',
+    name: 'Quick-Fit Express', kind: 'business', district: 'harbor', icon: 'quickfit', soon: true,
     blurb: 'Your second workshop, run by its own crew',
     plot: { minX: 51.1, maxX: 61, minZ: -7.0, maxZ: 11.0 }, pad: { x: 52.6, z: 9.4 },
     levels: [
@@ -598,11 +602,14 @@ export const PRO_UPGRADES = {
   truck:  { label: 'Truck tuning',   base: 8000,  growth: 2.0, max: 5, per: 0.06 },  // +6% vehicle speed
   renown: { label: 'Word of mouth',  base: 7000,  growth: 2.2, max: 5, per: 0.15 },  // +15% fame XP
 };
-// Floor managers collect every cash pile of their facility into one safe and keep it running offline.
+// Floor managers carry the cash from every bay of their facility to one safe (game/manager.js). The Spray Bay also earns in
+// full while you are away once it has one (half without); the garage always does. property = the place a manager needs.
+// MANAGER: walking speed (m/s, x Crew training), seconds to pick up one pile, seconds between two looks for cash.
+export const MANAGER = { speed: 2.6, pickup: 0.35, idle: 1.2 };
 export const MANAGERS = {
   garage: { price: 25000, fame: 6,  safe: { x: 7.9, z: -8.8 },    label: 'Garage manager hired!' },
-  paint:  { price: 40000, fame: 8,  safe: { x: -20.4, z: -6.4 },  label: 'Paint shop manager hired!' },   // was inside the purple tank's pickup zone
-  vip:    { price: 90000, fame: 11, safe: { x: 29.6, z: -9.4 },   label: 'Club manager hired!' },
+  paint:  { price: 40000, fame: 8,  property: 'paint', safe: { x: -20.4, z: -6.4 },  label: 'Paint shop manager hired!' },   // was inside the purple tank's pickup zone
+  vip:    { price: 90000, fame: 11, property: 'vip', safe: { x: 29.6, z: -9.4 },   label: 'Club manager hired!' },
 };
 
 // ---------------------------------------------------------------- town events (late game pulse)

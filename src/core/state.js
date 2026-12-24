@@ -294,18 +294,25 @@ export function openDistrict(id) {
 // ---- properties ----
 export const propLevel = (id) => T().props[id] | 0;
 export const owns = (id) => propLevel(id) > 0;
-/** Every property except the ferry owned and the garage complete (the ferry's `requiresAll`). */
+/** "Opening soon": the place has no gameplay yet, so it is not sold (PROPERTIES[id].soon). A save may still own it. */
+export const isSoon = (id) => !!PROPERTIES[id]?.soon;
+/** Owned and open for business: what missions, managers and town events must ask instead of owns(). */
+export const placeWorks = (id) => owns(id) && !isSoon(id);
+/** The places the ferry asks for: every property that can be bought today, except the ferry itself. */
+export const ferryPlaces = () => Object.keys(PROPERTIES).filter((id) => !PROPERTIES[id].requiresAll && !isSoon(id));
+/** All of ferryPlaces() owned and the garage complete (the ferry's `requiresAll`). */
 export function ownsAllProperties() {
-  for (const id in PROPERTIES) if (!PROPERTIES[id].requiresAll && !owns(id)) return false;
+  if (!ferryPlaces().every(owns)) return false;
   return UNLOCKS.every((u) => isUnlocked(u.id));
 }
 /**
  * Next level of a property: { level, price (x shopMult), fame, label, locked, reason } | null when maxed.
  * locked: fame too low ('fame') or the ferry's requirements not met ('all'). A closed district is not checked here.
+ * Also null for a place that opens soon: nothing of it is for sale, whatever level a save already has.
  */
 export function nextPropLevel(id) {
   const p = PROPERTIES[id];
-  if (!p) return null;
+  if (!p || isSoon(id)) return null;
   const lvl = propLevel(id);
   const L = p.levels[lvl];
   if (!L) return null;
@@ -325,11 +332,12 @@ export function buyPropLevel(id) {
   events.emit('progress:changed', progress());
   return level;
 }
-/** Owned levels / all levels, plus the cheapest buyable next goal in an open district. */
+/** Owned levels / all levels (places that open soon left out), plus the cheapest buyable next goal in an open district. */
 export function townProgress() {
   let done = 0, total = 0, next = null;
   for (const id in PROPERTIES) {
     const p = PROPERTIES[id];
+    if (isSoon(id)) continue;
     done += Math.min(propLevel(id), p.levels.length); total += p.levels.length;
     if (!districtOpen(p.district)) continue;
     const n = nextPropLevel(id);
@@ -361,7 +369,7 @@ export const fameMult = () => 1 + fameLevel() * FAME.pricePerLevel;
 export function fameUnlocksAt(level) {
   const out = [];
   for (const k in TOWN_CAR_TYPES) if (TOWN_CAR_TYPES[k].fame === level) out.push({ kind: 'car', id: k, label: TOWN_CAR_TYPES[k].label });
-  for (const id in PROPERTIES) PROPERTIES[id].levels.forEach((L, i) => {
+  for (const id in PROPERTIES) if (!isSoon(id)) PROPERTIES[id].levels.forEach((L, i) => {
     if (L.fame === level) out.push({ kind: 'property', id, level: i + 1, label: PROPERTIES[id].name });
   });
   for (const id in DISTRICTS) if (DISTRICTS[id].fame === level && !DISTRICTS[id].withTown) out.push({ kind: 'district', id, label: DISTRICTS[id].label });
@@ -466,10 +474,12 @@ export function takeTill(id) {
 
 // ---- floor managers (academy) ----
 export const hasManager = (id) => T().managers.includes(id);
+/** Can this manager be hired at all (their place is open for business)? Fame and cash are not checked here. */
+export const managerAvailable = (id) => !!MANAGERS[id] && (!MANAGERS[id].property || placeWorks(MANAGERS[id].property));
 /** Hire the floor manager of a facility ('garage' | 'paint' | 'vip'): fame + cash gated. Emits manager:hired { id }. */
 export function buyManager(id) {
   const m = MANAGERS[id];
-  if (!m || hasManager(id) || fameLevel() < (m.fame || 0)) return false;
+  if (!m || hasManager(id) || !managerAvailable(id) || fameLevel() < (m.fame || 0)) return false;
   if (!trySpend(Math.round(m.price * shopMult()))) return false;
   T().managers.push(id);
   save();

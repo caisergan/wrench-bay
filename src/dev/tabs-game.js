@@ -195,7 +195,7 @@ export function tabTown(body, { flash }) {
     const p = PROPERTIES[id];
     props.body.append(row(withIcon(p.icon, p.name), () => {
       const L = propLevel(id), nx = p.levels[L];
-      return `${p.district === 'main' ? 'Main St' : 'Harbor'} · ${L ? `lv ${L}/${p.levels.length}` : 'not owned'}${nx ? ` · next ${money(nx.price)}, fame ${nx.fame || 0}` : ' · maxed'}`;
+      return `${p.district === 'main' ? 'Main St' : 'Harbor'} · ${L ? `lv ${L}/${p.levels.length}` : 'not owned'}${p.soon ? ' · opens soon, not for sale' : nx ? ` · next ${money(nx.price)}, fame ${nx.fame || 0}` : ' · maxed'}`;
     }, stepper(() => propLevel(id), (v) => A.setPropLevel(id, v), { min: 0, max: p.levels.length })));
   }
   // ---- pro gear

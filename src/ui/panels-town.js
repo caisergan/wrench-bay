@@ -23,7 +23,8 @@ const mid = (r) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 });
 const money = (n) => '$' + fmt(n);
 
 // ------------------------------------------------------------------ what is a place right now?
-// s: 'owned' | 'sale' | 'locked'. Used by the map pins, the plots and the list.
+// s: 'owned' | 'sale' | 'locked' | 'soon' (not for sale yet). Used by the map pins, the plots and the list.
+// soon: true on an owned place too: an older save bought it before it had anything to do.
 function placeInfo(id) {
   if (id === 'garage') return { id, s: 'owned', name: 'Your garage', blurb: 'Home. Customers wait here, cash piles up at the lifts.', level: 1, max: 1, next: null, c: mid(C.LAYOUT.bounds) };
   const svc = C.SERVICES[id];
@@ -40,6 +41,10 @@ function placeInfo(id) {
   const next = T.nextPropLevel(id);
   const open = T.districtOpen(p.district);
   const info = { id, name: p.name, blurb: p.blurb, level, max, next, c: mid(p.plot), kind: p.kind };
+  if (p.soon) {
+    if (level > 0) return { ...info, s: 'owned', soon: true, reason: 'Yours, opening soon', short: '' };
+    return { ...info, s: 'soon', soon: true, reason: 'Opening soon', short: 'Soon' };
+  }
   if (!open) {
     const d = C.DISTRICTS[p.district];
     return { ...info, s: 'locked', reason: `Needs the ${d.label} gate (${money(Math.round(d.price * (S.shopMult ? S.shopMult() : 1)))}, fame ${d.fame})`, short: 'Gate' };
@@ -52,7 +57,7 @@ function placeInfo(id) {
   return { ...info, s: 'sale', reason: next ? `${money(next.price)}${next.fame ? ', fame ' + next.fame : ''}` : '', short: next ? money(next.price) : '' };
 }
 function lockReason(n) {
-  return n.reason === 'all' ? 'Own every building and finish the garage first' : `Reach fame level ${n.fame} (you are ${T.fameLevel()})`;
+  return n.reason === 'all' ? 'Own every open building and finish the garage first' : `Reach fame level ${n.fame} (you are ${T.fameLevel()})`;
 }
 const PLACE_IDS = () => ['garage', ...Object.keys(C.PROPERTIES), ...Object.keys(C.SERVICES)];
 
@@ -112,7 +117,7 @@ export function buildTownPanels(hud) {
       sec.appendChild(html(`<div class="fm-next"><span class="fm-lv">${ICON.star}<b>${u.L}</b></span><div>${u.items.map((t) => `<div>${t}</div>`).join('')}</div></div>`));
     }
     frag.appendChild(sec);
-    // collection wall
+    // collection wall: only while classics can be restored (the salvage yard is open), or once there are some
     const have = T.classics();
     const wall = html(`<div class="fm-sec"><h3>Collection <em>${have.length}/${C.CLASSICS.length}</em></h3><div class="fm-wall"></div>
       <p class="hint">Restore each classic once: +${Math.round(C.PROJECT.collectionBonus * 100)}% on every payout, forever.</p></div>`);
@@ -121,13 +126,13 @@ export function buildTownPanels(hud) {
       const got = have.includes(c.id);
       grid.appendChild(html(`<div class="fm-car ${got ? 'got' : ''}">${ICON.car}<span>${got ? c.name : '???'}</span></div>`));
     }
-    frag.appendChild(wall);
-    // golden wrenches
+    if (have.length || !C.PROPERTIES.junkyard.soon) frag.appendChild(wall);
+    // golden wrenches: nothing in the world hands them out yet, so the row only shows for a save that has some
     const found = T.wrenches(), total = C.TOWN.wrenches.length;
     const wr = html(`<div class="fm-sec"><h3>Golden wrenches <em>${found.length}/${total}</em></h3><div class="fm-wr"></div></div>`);
     const dots = wr.querySelector('.fm-wr');
     for (let i = 0; i < total; i++) dots.appendChild(html(`<i class="${i < found.length ? 'on' : ''}">${ICON.wrench}</i>`));
-    frag.appendChild(wr);
+    if (found.length) frag.appendChild(wr);
     fame.body.replaceChildren(frag);
   }
   fame.onOpen = renderFame;
@@ -188,8 +193,10 @@ export function buildTownPanels(hud) {
     if (!q) return;
     youEl.style.left = pctX(Math.min(B.maxX, Math.max(B.minX, q.x))); youEl.style.top = pctZ(Math.min(B.maxZ, Math.max(B.minZ, q.z)));
   }
-  const BADGE = { owned: ICON.check, locked: ICON.lock };
+  const BADGE = { owned: ICON.check, locked: ICON.lock, soon: ICON.clock };
   function statusChip(p) {
+    if (p.s === 'soon') return `<span class="chip soon">${ICON.clock}Soon</span>`;
+    if (p.soon) return '<span class="chip own">Yours, soon</span>';
     if (p.s === 'owned') return p.up ? `<span class="chip up">${ICON.arrowUp}${money(p.next.price)}</span>` : p.max > 1 || p.id === 'garage' ? `<span class="chip own">${p.max > 1 ? `Lv ${p.level}/${p.max}` : 'Yours'}</span>` : '<span class="chip own">Yours</span>';
     if (p.s === 'sale') return `<span class="chip sale">${ICON.cash}${money(p.next.price)}</span>`;
     return `<span class="chip lock">${ICON.lock}${p.short || 'Locked'}</span>`;
@@ -215,11 +222,11 @@ export function buildTownPanels(hud) {
     const tills = T.tills();
     for (const p of infos) {
       const pin = html(`<button class="mp-pin pressable" data-ui data-s="${p.s}" data-id="${p.id}" aria-label="${p.name}">${ico(p.id)}${
-        p.s === 'owned' && !p.up ? `<s class="pb ok">${BADGE.owned}</s>` : p.s === 'locked' ? `<s class="pb lk">${BADGE.locked}</s>` : p.up ? `<s class="pb up">${ICON.arrowUp}</s>` : '<s class="pb sl">$</s>'}</button>`);
+        p.s === 'owned' && !p.up ? `<s class="pb ok">${BADGE.owned}</s>` : p.s === 'locked' ? `<s class="pb lk">${BADGE.locked}</s>` : p.s === 'soon' ? `<s class="pb lk">${BADGE.soon}</s>` : p.up ? `<s class="pb up">${ICON.arrowUp}</s>` : '<s class="pb sl">$</s>'}</button>`);
       pin.style.left = pctX(p.c.x); pin.style.top = pctZ(p.c.z);
       if (p.id === sel) pin.classList.add('sel');
       if (p.id === guide) pin.classList.add('guide');
-      if ((tills[p.id] || 0) >= 1) pin.classList.add('till');
+      if (!p.soon && (tills[p.id] || 0) >= 1) pin.classList.add('till');
       pin.addEventListener('click', () => select(p.id, true));
       wrap.appendChild(pin);
     }
@@ -230,13 +237,13 @@ export function buildTownPanels(hud) {
     wrap.appendChild(youEl);
     placeYou();
     frag.appendChild(wrap);
-    frag.appendChild(html(`<div class="mp-legend"><span><i class="lg own"></i>Yours</span><span><i class="lg sale"></i>For sale</span><span><i class="lg lock"></i>Locked</span><span><i class="lg you"></i>You</span></div>`));
+    frag.appendChild(html(`<div class="mp-legend"><span><i class="lg own"></i>Yours</span><span><i class="lg sale"></i>For sale</span><span><i class="lg lock"></i>Locked</span>${infos.some((p) => p.s === 'soon') ? '<span><i class="lg soon"></i>Opening soon</span>' : ''}<span><i class="lg you"></i>You</span></div>`));
     // selected place
     const cur = infos.find((p) => p.id === sel);
     if (cur) {
       const card = html(`<div class="mp-card" data-s="${cur.s}"><span class="m-ico">${ico(cur.id)}</span>
         <div class="m-mid"><div class="m-text">${cur.name}</div><div class="m-sub">${cur.blurb || ''}</div>
-          <div class="mp-why">${cur.s === 'locked' ? ICON.lock : cur.s === 'sale' ? ICON.tag : ICON.check}<span>${cur.s === 'owned' && cur.max > 1 ? `Level ${cur.level} of ${cur.max}. ` : ''}${cur.reason || 'Yours'}</span></div></div>
+          <div class="mp-why">${cur.s === 'locked' ? ICON.lock : cur.s === 'sale' ? ICON.tag : cur.soon ? ICON.clock : ICON.check}<span>${cur.s === 'owned' && cur.max > 1 ? `Level ${cur.level} of ${cur.max}. ` : ''}${cur.reason || 'Yours'}</span></div></div>
         ${guide === cur.id ? `<button class="btn pressable mp-clear" data-ui>${ICON.flag}<b>Clear</b></button>` : ''}</div>`);
       const clr = card.querySelector('.mp-clear');
       if (clr) clr.addEventListener('click', () => { guide = null; events.emit('ui:mapTarget', { id: null }); renderMap(); });
@@ -244,8 +251,8 @@ export function buildTownPanels(hud) {
     } else {
       frag.appendChild(html('<p class="hint">Tap a place to see what it is. The guide arrow will lead you there.</p>'));
     }
-    // list: what you can buy now first, then for sale, then locked, then owned
-    const order = { sale: 0, locked: 1, owned: 2 };
+    // list: what you can buy now first, then for sale, then locked, then owned, then what opens soon
+    const order = { sale: 0, locked: 1, owned: 2, soon: 3 };
     const list = infos.filter((p) => p.id !== 'garage').sort((a, b) => {
       const aa = a.s === 'sale' && a.next && state.cash >= a.next.price ? -1 : 0, bb = b.s === 'sale' && b.next && state.cash >= b.next.price ? -1 : 0;
       return aa - bb || order[a.s] - order[b.s] || ((a.next ? a.next.price : 0) - (b.next ? b.next.price : 0));
@@ -272,7 +279,10 @@ export function buildTownPanels(hud) {
   // ================= PRO GEAR sheet =================
   const pro = makeSheet('Pro Gear', ICON.depot, 'pro');
   const PRO_ICON = { stock: ICON.crate, crew: ICON.wrench, tips: ICON.coins, truck: ICON.tow, renown: ICON.star };
-  const PRO_SUB = { stock: 'more on every shelf', crew: 'staff work and walk faster', tips: 'bigger tips on every payout', truck: 'faster vehicles', renown: 'fame grows faster' };
+  const PRO_SUB = {
+    stock: 'more parts on each shelf and paint tank', crew: 'your crew works and walks faster', tips: 'on every payout',
+    truck: 'tow truck speed when you drive', renown: 'fame from everything you do',
+  };
   const proEffect = (key, l) => {
     const u = C.PRO_UPGRADES[key];
     return key === 'stock' ? `+${l * u.per} per shelf` : `+${Math.round(l * u.per * 100)}%`;
@@ -301,24 +311,25 @@ export function buildTownPanels(hud) {
   // ================= ACADEMY sheet (floor managers) =================
   const academy = makeSheet('Wrench Academy', ICON.academy, 'academy');
   const MGR = {
-    garage: { name: 'Garage manager', sub: 'Collects every cash pile into one safe', need: null },
-    paint: { name: 'Spray Bay manager', sub: 'Runs the paint shop, safe by the wall', need: 'paint' },
-    vip: { name: 'Club manager', sub: 'Runs the Platinum Club, safe by the door', need: 'vip' },
+    garage: { name: 'Garage manager', sub: 'Carries the cash from every lift to one safe by the back wall' },
+    paint: { name: 'Spray Bay manager', sub: 'Carries the cash from both booths to one safe. Full income while you are away (half without)' },
+    vip: { name: 'Club manager', sub: 'Runs the Platinum Club, safe by the door' },
   };
   academy.render = () => {
     const frag = document.createDocumentFragment();
-    frag.appendChild(html('<p class="hint ac-note">A manager walks the floor, brings every cash pile to one safe and keeps the facility counting while you are away.</p>'));
+    frag.appendChild(html('<p class="hint ac-note">A manager walks the floor and brings the cash to one safe. You collect it there, all at once.</p>'));
     const hired = T.managers(), lvl = T.fameLevel();
     for (const id of Object.keys(C.MANAGERS)) {
-      const m = C.MANAGERS[id], d = MGR[id] || { name: id, sub: '', need: null };
+      const m = C.MANAGERS[id], d = MGR[id] || { name: id, sub: '' }, place = C.PROPERTIES[m.property];
+      if (place?.soon && !hired.includes(id)) continue;          // their place opens soon: nobody to hire yet
       const price = Math.round(m.price * (S.shopMult ? S.shopMult() : 1));
       const isHired = hired.includes(id);
-      const missing = d.need && !T.owns(d.need);
+      const missing = place && !T.owns(m.property);
       const lowFame = lvl < m.fame;
-      const why = isHired ? '' : missing ? `Build ${C.PROPERTIES[d.need].name} first` : lowFame ? `Fame ${m.fame} needed` : '';
+      const why = isHired ? '' : missing ? `Build ${place.name} first` : lowFame ? `Fame ${m.fame} needed` : '';
       const row = html(`
         <div class="urow acrow ${isHired ? 'hired' : ''}"><span class="m-ico">${ICON.academy}</span>
-          <div class="m-mid"><div class="m-text">${d.name}</div><div class="m-sub">${why ? `<span class="why">${why}</span>` : d.sub}</div></div>
+          <div class="m-mid"><div class="m-text">${d.name}</div><div class="m-sub">${why ? `<span class="why">${why}</span>` : place?.soon ? `Starts when ${place.name} opens` : d.sub}</div></div>
           <button class="btn buy pressable ${isHired || why ? 'hi' : ''}" data-ui ${isHired || why || state.cash < price ? 'disabled' : ''}>${
             isHired ? `${ICON.check}<b>HIRED</b>` : why ? `${ICON.lock}<b>${missing ? 'Locked' : 'Fame ' + m.fame}</b>` : `<span class="b-lbl">HIRE</span><b>${fmt(price)}</b>`}</button></div>`);
       row.querySelector('.buy').addEventListener('click', () => {
@@ -367,7 +378,7 @@ export function buildTownPanels(hud) {
     const n = C.SHOP_NAMES;
     const nextName = n[((state.shopLevel || 0) + 1) % n.length];
     const keep = [`${ICON.gem}<span>Your <b>${fmt(state.gems)}</b> gems</span>`,
-      `${ICON.car}<span>The classics collection (<b>${T.classics().length}/${C.CLASSICS.length}</b>, +${Math.round((T.collectionMult() - 1) * 100)}% payouts)</span>`,
+      ...(T.classics().length || !C.PROPERTIES.junkyard.soon ? [`${ICON.car}<span>The classics collection (<b>${T.classics().length}/${C.CLASSICS.length}</b>, +${Math.round((T.collectionMult() - 1) * 100)}% payouts)</span>`] : []),
       `${ICON.bolt}<span>Everything there pays <b>x${C.ECONOMY.shopMultiplier}</b></span>`];
     const lose = [`${ICON.lock}<span>Buildings, fame and Pro Gear</span>`, `${ICON.cash}<span>Cash, garage unlocks and upgrades</span>`];
     const body = html(`
