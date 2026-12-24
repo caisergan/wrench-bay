@@ -1489,10 +1489,11 @@ function wreckGeo(type) {
 
 // shared fx resources
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const puffGeo = new THREE.IcosahedronGeometry(0.62, 1);   // a soft round puff (its normals are smooth)
 const smokeMats = [   // young (dark) -> old (light)
-  new THREE.MeshLambertMaterial({ color: 0x3e434a, flatShading: true }),
-  new THREE.MeshLambertMaterial({ color: 0x737981, flatShading: true }),
-  new THREE.MeshLambertMaterial({ color: 0xb4b9be, flatShading: true }),
+  new THREE.MeshLambertMaterial({ color: 0x3e434a }),
+  new THREE.MeshLambertMaterial({ color: 0x737981 }),
+  new THREE.MeshLambertMaterial({ color: 0xb4b9be }),
 ];
 const warnOn = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 const warnOff = new THREE.MeshLambertMaterial({ color: 0x5a1c1c });
@@ -1708,7 +1709,7 @@ export function createCar(look = randomCarLook()) {
       }
       o.userData.puffs = [];
       for (let i = 0; i < 5; i++) {
-        const m = new THREE.Mesh(unitBox, smokeMats[0]);
+        const m = new THREE.Mesh(puffGeo, smokeMats[0]);
         m.visible = false;
         m.castShadow = false;
         o.add(m);
@@ -1722,7 +1723,7 @@ export function createCar(look = randomCarLook()) {
       o = new THREE.Group();
       chassis.add(o);
       for (let i = 0; i < 10; i++) {
-        const m = new THREE.Mesh(unitBox, smokeMats[0]);
+        const m = new THREE.Mesh(puffGeo, smokeMats[0]);
         m.castShadow = false;
         o.add(m);
         fx.smoke.push({ m, age: i / 10, ox: (Math.random() - 0.5) * 0.5, oz: 0, rot: Math.random() * 3, big: 0.8 + Math.random() * 0.4 });
