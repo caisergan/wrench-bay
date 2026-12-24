@@ -115,7 +115,7 @@ const out = {};
 for (const k in KIND) {
   ['idle', 'low', 'high'].forEach((s, i) => { out[`engine_${k}_${s}`] = { cls: 'engine', rate: 24000, keep: 36, loop: true, trim: [-6, -2, 0][i], make: (_, r) => engineLoop(k, i, r), info: { rpm: KIND[k].revs[i] } }; });
   out['start_' + k] = { cls: 'start', make: (_, r) => start(k, r), fout: 0.05 };
-  const h = HORNS[k]; out['honk_' + k] = { cls: 'alert', tuned: h.notes, trim: -2, n: 3, make: (i) => horn(h.notes, { ...h, beeps: h.beeps[i] }), fout: 0.03 };
+  const h = HORNS[k]; out['honk_' + k] = { cls: 'alert', tuned: h.notes, beeps: h.beeps, trim: -2, n: 3, make: (i) => horn(h.notes, { ...h, beeps: h.beeps[i] }), fout: 0.03 };
 }
 export default {
   ...out,

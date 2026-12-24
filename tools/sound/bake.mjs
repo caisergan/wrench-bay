@@ -53,11 +53,11 @@ function bakeOne(id, spec, dir) {
   return e;
 }
 
-if (!isMainThread) {
+if (!isMainThread && workerData?.dir) {
   const all = await recipes();
   parentPort.on('message', (id) => { const t = performance.now(); parentPort.postMessage({ id, entry: bakeOne(id, all[id], workerData.dir), ms: performance.now() - t }); });
   parentPort.postMessage({ ready: true });
-} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
+} else if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
   const dir = arg('--out') || fileURLToPath(new URL('../../src/audio', import.meta.url)), only = arg('--only')?.split(',');
   const all = await recipes(), ids = Object.keys(all).filter((id) => !only || only.some((o) => o === id || (o.endsWith('*') && id.startsWith(o.slice(0, -1)))));

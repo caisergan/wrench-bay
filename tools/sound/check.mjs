@@ -3,7 +3,8 @@
 //   node tools/sound/check.mjs --table     one line of numbers per sound
 //   node tools/sound/check.mjs --selftest  breaks good files in 12 ways; every one must be caught
 import { readFileSync, readdirSync, statSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { readAudio, writeFlac, quantise } from './lib/file.mjs';
@@ -67,7 +68,7 @@ export function examine(id, e, a, spec = {}) {
   if (e.cls !== 'room' && s < 0.22) say(`only ${(s * 100).toFixed(0)} % of it is above 250 Hz: a phone plays the rest as nothing`);
   let off = null;
   if (e.notes) e.notes.forEach((n, i) => { const f = hz(n), skip = Math.round(0.02 * a.rate), p = peaks(v[i].subarray(skip, skip + Math.round(0.4 * a.rate)), a.rate, { from: f * 0.8, to: f * 1.25, floor: -8 })[0], c = p ? 1200 * Math.log2(p[0] / f) : 999; off = Math.max(off || 0, Math.abs(c)); if (Math.abs(c) > 10) say(`${n} is ${c.toFixed(0)} cents off`); if (Math.abs(cents(f)) > 1) say(n + ' is not in the scale'); });
-  else if (Array.isArray(spec.tuned)) v.forEach((x, i) => { for (const n of spec.tuned) { const f = hz(n), p = peaks(x, a.rate, { from: f * 0.94, to: f * 1.06, floor: -3 })[0], c = p ? 1200 * Math.log2(p[0] / f) : 999; off = Math.max(off || 0, Math.abs(c)); if (Math.abs(c) > 10) say(`${n} is ${c.toFixed(0)} cents off (variation ${i + 1})`); } });
+  else if (Array.isArray(spec.tuned)) v.forEach((x, i) => { for (const n of spec.tuned) { const f = hz(n), [t, d] = spec.beeps[i].reduce((p, q) => (q[1] > p[1] ? q : p)), one = x.subarray(Math.round((t + 0.02) * a.rate), Math.round((t + d) * a.rate)), p = peaks(one, a.rate, { from: f * 0.94, to: f * 1.06, floor: -3 })[0], c = p ? 1200 * Math.log2(p[0] / f) : 999; off = Math.max(off || 0, Math.abs(c)); if (Math.abs(c) > 10) say(`${n} is ${c.toFixed(0)} cents off (variation ${i + 1})`); } });
   else if (spec.tuned) v.forEach((x, i) => { for (const [f, d] of peaks(x, a.rate)) { const c = cents(f); if (d > -9) off = Math.max(off || 0, Math.abs(c)); if (Math.abs(c) > 10 && d > -9) say(`a strong ${f.toFixed(0)} Hz (${d.toFixed(0)} dB) is ${c.toFixed(0)} cents outside the scale (variation ${i + 1})`); } });
   let alike = null;
   if (!e.notes && !e.loop && v.length > 1) for (let i = 0; i < v.length; i++) for (let j = 0; j < i; j++) {
@@ -103,19 +104,26 @@ function selftest(bank, all) {
   rmSync(tmp, { recursive: true }); const ok = res.every(Boolean); console.log(`self-test: ${res.filter(Boolean).length} of ${res.length} caught`); return ok;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (!isMainThread) {
+  const bank = JSON.parse(readFileSync(dir + '/bank.json', 'utf8')), all = await recipes();
+  for (const id of workerData.ids) { const a = readAudio(`${dir}/files/${id}.flac`); parentPort.postMessage({ id, samples: a.x.length, ...examine(id, bank[id], a, all[id]) }); }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t0 = performance.now(), bank = JSON.parse(readFileSync(dir + '/bank.json', 'utf8')), all = await recipes(), has = (f) => process.argv.includes(f); let fail = 0;
   if (has('--selftest')) process.exit(selftest(bank, all) ? 0 : 1);
   const ids = Object.keys(bank), files = readdirSync(dir + '/files').map((f) => f.replace('.flac', '')); let bytes = 0, mem = 0;
   for (const id of Object.keys(all)) if (!bank[id]) { fail++; console.log(`${id}: a recipe without a baked file`); }
   for (const f of files) if (!bank[f]) { fail++; console.log(`${f}: a file the bank does not know`); }
+  // the second bake (4 threads) runs first and alone, then the files are measured on 4 threads
+  const tmp = mkdtempSync(tmpdir() + '/wb-sound-'); mkdirSync(tmp + '/files');
+  await new Promise((ok) => spawn('node', [fileURLToPath(new URL('./bake.mjs', import.meta.url)), '--out', tmp]).on('close', ok));
+  const res = {}, W = 4; await Promise.all([...Array(W)].map((_, w) => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: { ids: ids.filter((x, i) => i % W === w) } }).on('message', (m) => { res[m.id] = m; }).on('error', no).on('exit', ok))));
   for (const id of ids) {
-    const path = `${dir}/files/${id}.flac`, a = readAudio(path), { bad, row } = examine(id, bank[id], a, all[id]); bytes += statSync(path).size; mem += a.x.length * 4;
+    const m = res[id]; if (!m) { fail++; console.log(id + ': not measured'); continue; }
+    const { bad, row } = m; bytes += statSync(`${dir}/files/${id}.flac`).size; mem += m.samples * 4;
     if (bad.length) { fail++; console.log(`${id}: ${bad.slice(0, 3).join('; ')}`); }
     if (has('--table') && row) console.log(`  ${id.padEnd(20)} ${row.cls.padEnd(7)} ${row.n}x ${row.sec.toFixed(2)}s  ${row.loud.toFixed(1)} dB (${row.want})  peak ${row.peak.toFixed(2)}  ${(row.share * 100).toFixed(0)}% >250Hz  ${row.att === null ? '' : `attack ${row.att.toFixed(1)} ms`}  ${row.off === null ? '' : `${row.off.toFixed(1)} ct`}  ${row.alike === null ? '' : `alike ${row.alike.toFixed(2)}`}`);
   }
-  const tmp = mkdtempSync(tmpdir() + '/wb-sound-'); mkdirSync(tmp + '/files'); spawnSync('node', [fileURLToPath(new URL('./bake.mjs', import.meta.url)), '--out', tmp]);
-  let diff = readFileSync(tmp + '/bank.json').equals(readFileSync(dir + '/bank.json')) ? 0 : 1; for (const id of ids) try { if (!readFileSync(`${tmp}/files/${id}.flac`).equals(readFileSync(`${dir}/files/${id}.flac`))) { diff++; } } catch { diff++; } rmSync(tmp, { recursive: true });
+  let diff = readFileSync(tmp + '/bank.json').equals(readFileSync(dir + '/bank.json')) ? 0 : 1; for (const id of ids) try { if (!readFileSync(`${tmp}/files/${id}.flac`).equals(readFileSync(`${dir}/files/${id}.flac`))) diff++; } catch { diff++; } rmSync(tmp, { recursive: true });
   if (diff) { fail++; console.log(`baking again gives ${diff} different files: bake and commit`); }
   if (bytes > LIMIT.bytes || mem > LIMIT.decoded) { fail++; console.log('over the budget'); }
   console.log(`${ids.length} sounds, ${fail} with problems. ${(bytes / 1e6).toFixed(2)} MB of ${LIMIT.bytes / 1e6}, ${(mem / 1e6).toFixed(1)} MB decoded of ${LIMIT.decoded / 1e6}. ${((performance.now() - t0) / 1000).toFixed(1)} s`);

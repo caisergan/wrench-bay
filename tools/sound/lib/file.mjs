@@ -28,11 +28,10 @@ export function writeFlac(path, ints, rate) {
   run(['-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'flac', '-compression_level', '12', '-frame_size', String(BLOCK), path],
     Buffer.from(ints.buffer, ints.byteOffset, ints.byteLength));
 }
-/** Any audio file -> { rate, ch, x } (first channel, Float64Array). */
+/** A baked FLAC file -> { rate, ch, x }. Rate and channels come from its own header, so reading costs one process, not two. */
 export function readAudio(path) {
-  const head = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-of', 'json', '-show_entries', 'stream=sample_rate,channels', path]).stdout.toString() || '{}').streams?.[0];
-  if (!head) throw new Error('unreadable: ' + path);
-  const raw = run(['-i', path, '-f', 'f32le', '-c:a', 'pcm_f32le', 'pipe:1']), f = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), ch = +head.channels;
-  const x = new Float64Array(f.length / ch); for (let i = 0; i < x.length; i++) x[i] = f[i * ch];
-  return { rate: +head.sample_rate, ch, x, bytes: readFileSync(path).length };
+  const file = readFileSync(path); if (file.toString('latin1', 0, 4) !== 'fLaC') throw new Error('not a FLAC file: ' + path);
+  const rate = file.readUIntBE(18, 3) >> 4, ch = ((file[20] >> 1) & 7) + 1, raw = run(['-f', 'flac', '-i', 'pipe:0', '-f', 'f32le', '-c:a', 'pcm_f32le', 'pipe:1'], file);
+  const f = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), x = new Float64Array(f.length / ch); for (let i = 0; i < x.length; i++) x[i] = f[i * ch];
+  return { rate, ch, x };
 }
