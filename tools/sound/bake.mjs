@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, unlinkSync, exists
 import { fileURLToPath } from 'node:url';
 import { decimate, rng, peak, scale, ends, eq, lap } from './lib/dsp.mjs';
 import { loudness, CLASSES } from './lib/loud.mjs';
-import { quantise, writeFlac } from './lib/file.mjs';
+import { quantise, writeFlacs } from './lib/file.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const PAD = 64;          // samples of the loop repeated before and after it, so a player that reads one sample too far still hears the loop
@@ -23,7 +23,7 @@ export async function recipes() {
  * One recipe -> one file. spec = { cls, rate, n | notes, loop, trim (dB against its class), make(i or note, r) -> samples at 96 kHz }.
  * Every variation gets the loudness of its class; the file itself is stored as loud as it goes, the bank says how loud to play it.
  */
-function bakeOne(id, spec, dir) {
+function bakeOne(id, spec, dir, out) {
   const rate = spec.rate || 32000, cls = CLASSES[spec.cls]; if (!cls) throw new Error(id + ': class ' + spec.cls);
   const keys = spec.notes || [...Array(spec.n || 1).keys()], list = keys.map((k, i) => {
     const raw = spec.make(k, rng(id + ':' + k), i), low = (b) => eq(b, 'hp', spec.low || 45);          // no DC, no rumble nobody hears
@@ -45,7 +45,7 @@ function bakeOne(id, spec, dir) {
     v.push([at, x.length]);
     at += x.length + (spec.loop ? PAD * 2 : gap);
   }
-  writeFlac(`${dir}/files/${id}.flac`, quantise(all, spec.keep), rate);
+  out.push({ path: `${dir}/files/${id}.flac`, ints: quantise(all, spec.keep), rate });
   const e = { cls: spec.cls, rate, gain: +(1 / k).toPrecision(4), v };
   if (spec.loop) e.loop = true;
   if (spec.notes) e.notes = spec.notes;
@@ -54,8 +54,11 @@ function bakeOne(id, spec, dir) {
 }
 
 if (!isMainThread && workerData?.dir) {
-  const all = await recipes();
-  parentPort.on('message', (id) => { const t = performance.now(); parentPort.postMessage({ id, entry: bakeOne(id, all[id], workerData.dir), ms: performance.now() - t }); });
+  const all = await recipes(), files = [];
+  parentPort.on('message', (id) => {
+    if (!id) { writeFlacs(files); parentPort.postMessage({ written: true }); return; }
+    const t = performance.now(); parentPort.postMessage({ id, entry: bakeOne(id, all[id], workerData.dir, files), ms: performance.now() - t });
+  });
   parentPort.postMessage({ ready: true });
 } else if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
@@ -66,8 +69,8 @@ if (!isMainThread && workerData?.dir) {
   const bankFile = dir + '/bank.json', bank = only && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, 'utf8')) : {};
   const t0 = performance.now(), todo = ids.slice(), times = []; let bad = 0;
   await Promise.all([...Array(Math.min(4, ids.length))].map(() => new Promise((done) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { dir } }), next = () => { const id = todo.shift(); if (id) w.postMessage(id); else { w.terminate(); done(); } };
-    w.on('message', (m) => { if (m.entry) { bank[m.id] = m.entry; times.push([m.ms, m.id]); } next(); });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { dir } }), next = () => w.postMessage(todo.shift() || null);      // null = write the files
+    w.on('message', (m) => { if (m.written) { w.terminate(); done(); return; } if (m.entry) { bank[m.id] = m.entry; times.push([m.ms, m.id]); } next(); });
     w.on('error', (e) => { bad++; console.error(e); done(); });
   })));
   if (bad) process.exit(1);

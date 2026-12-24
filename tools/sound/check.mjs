@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { readAudio, writeFlac, quantise } from './lib/file.mjs';
+import { readAudio, readAudios, writeFlac, quantise } from './lib/file.mjs';
 import { loudness, highpass, CLASSES } from './lib/loud.mjs';
 import { hz } from './lib/dsp.mjs';
 import { recipes } from './bake.mjs';
@@ -105,8 +105,8 @@ function selftest(bank, all) {
 }
 
 if (!isMainThread) {
-  const bank = JSON.parse(readFileSync(dir + '/bank.json', 'utf8')), all = await recipes();
-  for (const id of workerData.ids) { const a = readAudio(`${dir}/files/${id}.flac`); parentPort.postMessage({ id, samples: a.x.length, ...examine(id, bank[id], a, all[id]) }); }
+  const bank = JSON.parse(readFileSync(dir + '/bank.json', 'utf8')), all = await recipes(), audio = readAudios(workerData.ids.map((id) => `${dir}/files/${id}.flac`));
+  for (const [i, id] of workerData.ids.entries()) { const a = audio[i]; parentPort.postMessage({ id, samples: a.x.length, ...examine(id, bank[id], a, all[id]) }); }
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t0 = performance.now(), bank = JSON.parse(readFileSync(dir + '/bank.json', 'utf8')), all = await recipes(), has = (f) => process.argv.includes(f); let fail = 0;
   if (has('--selftest')) process.exit(selftest(bank, all) ? 0 : 1);

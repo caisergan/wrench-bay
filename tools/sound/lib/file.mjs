@@ -4,7 +4,8 @@
 // lossy ones, the lowest bits are dropped block by block, always about 42 dB under (50 for pure notes, less for noise, which hides it) what is playing in that block; FLAC stores
 // such blocks with fewer bits.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const BLOCK = 1024, KEEP = 42, QUIET = 30;
 /** -1..1 -> 16 bit integers with the inaudible bits set to zero. */
@@ -34,4 +35,28 @@ export function readAudio(path) {
   const rate = file.readUIntBE(18, 3) >> 4, ch = ((file[20] >> 1) & 7) + 1, raw = run(['-f', 'flac', '-i', 'pipe:0', '-f', 'f32le', '-c:a', 'pcm_f32le', 'pipe:1'], file);
   const f = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), x = new Float64Array(f.length / ch); for (let i = 0; i < x.length; i++) x[i] = f[i * ch];
   return { rate, ch, x };
+}
+
+// Many files in one ffmpeg: starting it costs 0.1 s, the work itself next to nothing.
+function inTemp(fn) { const dir = mkdtempSync(tmpdir() + '/wb-flac-'); try { return fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); } }
+/** list = [{ path, ints, rate }, ...]: the same bytes as writeFlac() one by one. */
+export function writeFlacs(list) {
+  if (!list.length) return;
+  inTemp((dir) => {
+    list.forEach(({ ints }, i) => writeFileSync(`${dir}/${i}`, Buffer.from(ints.buffer, ints.byteOffset, ints.byteLength)));
+    run(['-y', ...list.flatMap(({ rate }, i) => ['-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', `${dir}/${i}`]),
+      ...list.flatMap(({ path }, i) => ['-map', `${i}:a`, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'flac', '-compression_level', '12', '-frame_size', String(BLOCK), path])]);
+  });
+}
+/** paths -> [{ rate, ch, x }, ...], the same as readAudio() one by one. */
+export function readAudios(paths) {
+  if (!paths.length) return [];
+  return inTemp((dir) => {
+    run(['-y', ...paths.flatMap((p) => ['-f', 'flac', '-i', p]), ...paths.flatMap((p, i) => ['-map', `${i}:a`, '-f', 'f32le', '-c:a', 'pcm_f32le', `${dir}/${i}`])]);
+    return paths.map((p, i) => {
+      const head = readFileSync(p).subarray(0, 24), raw = readFileSync(`${dir}/${i}`); if (head.toString('latin1', 0, 4) !== 'fLaC') throw new Error('not a FLAC file: ' + p);
+      const rate = head.readUIntBE(18, 3) >> 4, ch = ((head[20] >> 1) & 7) + 1, f = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), x = new Float64Array(f.length / ch); for (let k = 0; k < x.length; k++) x[k] = f[k * ch];
+      return { rate, ch, x };
+    });
+  });
 }
