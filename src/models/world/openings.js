@@ -83,7 +83,7 @@ export function awning(k, { x, y, w = 3, out = 0.9, drop = 0.42, c1 = TONE.coral
     const row = (t, f) => [a, m, b].map((px, j) => k.toned(f, px, -drop * t + (j === 1 ? puff * Math.sin(t * Math.PI * 0.9) : 0), 0.02 + out * t, (j - 1) * 0.16, ny, nz));
     const rows = [row(0, 0.8), row(0.45, 1), row(1, 1.06)];
     k.strip(rows[1], rows[0]); k.strip(rows[2], rows[1]);
-    const top = [a, m, b].map((px) => k.toned(1.02, px, -drop, 0.02 + out, 0, 0, 1)), low = [a, a + q * 0.2, m, b - q * 0.2, b].map((px, j) => k.toned(0.86, px, -drop - skirt * [0.45, 0.85, 1, 0.85, 0.45][j], 0.02 + out, 0, 0, 1));
+    const top = [a, m, b].map((px, j) => k.toned(1.02, px, -drop + (j === 1 ? puff * Math.sin(Math.PI * 0.9) : 0), 0.02 + out, 0, 0, 1)), low = [a, a + q * 0.2, m, b - q * 0.2, b].map((px, j) => k.toned(0.86, px, -drop - skirt * [0.45, 0.85, 1, 0.85, 0.45][j], 0.02 + out, 0, 0, 1));
     k.tri(low[0], low[1], top[0]); k.tri(low[1], low[2], top[1]); k.tri(low[1], top[1], top[0]); k.tri(low[2], low[3], top[1]); k.tri(low[3], top[2], top[1]); k.tri(low[3], low[4], top[2]);
   }
   k.paint(darker(c1, 0.55)); // underside

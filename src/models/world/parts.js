@@ -3,18 +3,25 @@
 import * as THREE from 'three';
 import { PALETTE as P, PAINT_COLORS } from '../../config.js';
 import { Sculpt, softMat } from './sculpt.js';
-import { undersides } from './shade.js';
+import { undersides, ground } from './shade.js';
 import { rectPts, ringPts } from './outline.js';
 import { TONE, darker, lighter } from './color.js';
 
 const cache = new Map();
 /** Shared, cached geometry built by draw(k). */
-export function shape(key, draw) {
+export function shape(key, draw, shades = [undersides()]) {
   let g = cache.get(key);
-  if (!g) { const k = new Sculpt({ shades: [undersides()] }); draw(k); cache.set(key, g = k.geometry()); }
+  if (!g) { const k = new Sculpt({ shades }); draw(k); cache.set(key, g = k.geometry()); }
   return g;
 }
 export function solid(geo, { cast = true, receive = true } = {}) { const m = new THREE.Mesh(geo, softMat); m.castShadow = cast; m.receiveShadow = receive; return m; }
+
+/** A free-standing prop: Group with one mesh, plus plain hidden shapes that throw its shadow (cast(k)) when it has many triangles. */
+export function prop(key, draw, cast = null, { h = 0.6, k = 0.2 } = {}) {
+  const g = new THREE.Group(); g.add(solid(shape(key, draw, [undersides(), ground({ h, k })]), { cast: !cast }));
+  if (cast) g.add(solid(shape(key + '|cast', cast), { receive: false }));
+  return g;
+}
 
 /** Outline of an oil drop, tip up, centre at 0, 0, about 2.3 r tall. */
 export const dropPts = (r, n = 7) => { const p = []; for (let i = 0; i <= n; i++) { const a = -Math.PI * 1.17 + (i / n) * Math.PI * 1.34; p.push([Math.cos(a) * r, Math.sin(a) * r - r * 0.25]); } p.push([0, r * 1.35]); return p; };
