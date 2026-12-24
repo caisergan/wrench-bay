@@ -1,27 +1,35 @@
 // How does pushing feel under a thumb? A person's stick instead of the bot's: decides every 0.15 s, 0.25 s late, a few degrees off, heads
 // straight for the nearest free lift and goes round what is in the way only after leaning against it. node tools/gameplay-check/thumb.mjs [runs]
-// One process per car and lane, four at a time.
+// One process per run (a second game in the same process would keep the first one running), four at a time, about 25 s.
 // Prints per car and lane: seconds from the first shove to the lift, seconds leaning against something, how often it got nowhere in 60 s.
 import { bootGame, presetSave } from './lib/world.mjs';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const CELLS = ['bubble', 'surfvan', 'finback'].flatMap((id) => [[id, false], [id, true]]);
+const CELLS = ['bubble', 'surfvan', 'finback'].flatMap((id) => [[id, ''], [id, 'full']]);
+const mean = (l) => (l.length ? (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1) : '-');
 if (process.argv[2] !== '--one') {
-  const todo = CELLS.slice(), runs = process.argv[2] || '4';
-  const next = () => { const c = todo.shift(); if (c) fork(fileURLToPath(import.meta.url), ['--one', c[0], c[1] ? 'full' : '', runs]).on('exit', next); };
+  const runs = +(process.argv[2] || 4), got = new Map(CELLS.map((c) => [c.join(), []])), todo = CELLS.flatMap((c) => Array.from({ length: runs }, (_, r) => [...c, r]));
+  let open = todo.length;
+  const next = () => {
+    const c = todo.shift(); if (!c) return;
+    fork(fileURLToPath(import.meta.url), ['--one', ...c.map(String)]).on('message', (m) => got.get(c.slice(0, 2).join()).push(m)).on('exit', () => {
+      next(); if (--open) return;
+      for (const [k, l] of got) { const ok = l.filter((m) => m.t >= 0), [id, full] = k.split(','); console.log(`${id.padEnd(8)} ${full ? 'lane full ' : 'crew parks'}  ${mean(ok.map((m) => m.t))} s on average, longest ${Math.max(0, ...ok.map((m) => m.t)).toFixed(1)} s, leaning ${mean(ok.map((m) => m.s))} s, not in 60 s: ${l.length - ok.length} of ${runs} ${l.filter((m) => m.why).map((m) => m.why).join(' | ')}`); }
+    });
+  };
   for (let i = 0; i < 4; i++) next();
 } else {
-const RUNS = +process.argv[5], idle = (G) => { G.stick.x = G.stick.z = G.stick.mag = 0; };
+const idle = (G) => { G.stick.x = G.stick.z = G.stick.mag = 0; };
 {
-  const id = process.argv[3], full = process.argv[4] === 'full';
-  const T = [], S = [], why = []; let lost = 0;
-  for (let run = 0; run < RUNS; run++) {
+  const id = process.argv[3], full = process.argv[4] === 'full', run = +process.argv[5];
+  {
     let s = run * 7919 + 11; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const save = await presetSave('late'); save.cash = 1e5;
     save.town.classics = []; save.town.show = save.town.yard = null; save.town.vehicles = {}; delete save.town.props.showroom;
     save.town.project = { uid: 1, id, hex: 1, at: 'lot', jobs: ['tire', 'oil'].map((t) => ({ t, s: 0 })), runs: false, paint: null, cans: 0, gloss: null, done: false };
     if (full) save.unlocked = save.unlocked.filter((u) => !/valet/.test(u));                       // nobody parks the customers' cars: the lane is full
     const G = await bootGame(save), P = G.ctx.project, me = G.ctx.player, LOT = G.C.PROJECT.lot;
+    if (process.env.NOWAY) G.ctx.facilities.garage.cars.makeWay = () => {};            // NOWAY=1: as it was before the drivers made room
     me.teleport(LOT.x - 2.4, LOT.z); G.step(full ? 26 : 8, 1 / 15, () => idle(G)); me.teleport(LOT.x - 2.5, LOT.z);
     const q = []; let t = 0, stuck = 0, lean = 0, think = 0, round = 0, side = -1, way = null;
     G.step(60, 1 / 30, (dt) => {
@@ -43,10 +51,8 @@ const RUNS = +process.argv[5], idle = (G) => { G.stick.x = G.stick.z = G.stick.m
       if (me.car === c && G.stick.mag > 0.5 && Math.abs(c.speed) < 0.3) { lean += dt; stuck += dt; } else lean = Math.max(0, lean - dt * 2);
       return false;
     });
-    if (P.car?.lift) { T.push(t); S.push(stuck); } else { lost++; const F = G.ctx.facilities.garage; why.push(`${G.ctx.project.state().next}; free lifts ${F.bays.list.filter((l) => l?.canCapture).length}, car ${P.car?.mode} at ${P.car?.pos.x.toFixed(1)} ${P.car?.pos.z.toFixed(1)}, player ${me.mode} ${me.pos.x.toFixed(1)} ${me.pos.z.toFixed(1)}`); }
+    const F = G.ctx.facilities.garage, c = P.car;
+    process.send(c?.lift ? { t, s: stuck } : { t: -1, why: `${P.state().next}; free lifts ${F.bays.list.filter((l) => l?.canCapture).length}, car ${c?.mode} at ${c?.pos.x.toFixed(1)} ${c?.pos.z.toFixed(1)}, player ${me.mode}` }, () => process.exit(0));
   }
-  const mean = (l) => (l.length ? (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1) : '-');
-  console.log(`${id.padEnd(8)} ${full ? 'lane full ' : 'crew parks'}  ${mean(T)} s on average, longest ${T.length ? Math.max(...T).toFixed(1) : '-'} s, leaning ${mean(S)} s, lost ${lost} of ${RUNS} ${why.join(' | ')}`);
 }
-process.exit(0);
 }
