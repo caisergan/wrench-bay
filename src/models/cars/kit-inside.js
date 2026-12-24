@@ -14,11 +14,12 @@ export function inside(k, shape) {
   // the cabin's corners seen from inside: 3 cm in from the pillars
   const col = (n) => top.find((c) => c.name === n), foot = (c) => [Math.max(0, c.base[0] - 0.03), belt, c.base[1] - Math.sign(c.base[1]) * 0.03];
   const head = (c) => [Math.max(0, c.top[0] - 0.035), yt, c.top[1]], m = (p) => [-p[0], p[1], p[2]];
-  const A = col('pa'), R = col('rw'), wsB = foot(A), wsT = head(A), rwB = foot(R), rwT = head(R), Zf = wsB[2] - 0.02, Xf = wsB[0];
+  const A = col('pa'), R = col('rw'), wsB = foot(A), wsT = head(A), rwB = foot(R), rwT = head(R), Zf = Math.min(wsB[2] - 0.02, z0), Xf = wsB[0];       // a cab over the front wheels ends in front of them
   k.with({ part: 'cabin', surf: 'matte' }, () => {
     const q = (...a) => k.quad(...a);
     q([X, y0, z0], [X, y0, z1], [-X, y0, z1], [-X, y0, z0], W2);                                       // floor (seen from above)
     q([-Xf, y0, Zf], [-Xf, belt, Zf], [Xf, belt, Zf], [Xf, y0, Zf], W2);                                   // firewall
+    if (wsB[2] - 0.02 > z0) q([Xf, belt, wsB[2]], [X, belt, Zf], [-X, belt, Zf], [-Xf, belt, wsB[2]], W2);
     q([X, y0, z1], [X, belt, z1], [-X, belt, z1], [-X, y0, z1], W);                                    // behind the bench
     q([X, belt, z1], rwB, m(rwB), [-X, belt, z1], W2);                                                 // parcel shelf over the wheels
     q(m(wsB), m(wsT), wsT, wsB, sky);                                // windshield from inside
@@ -107,7 +108,7 @@ export function engineBay(k, shape) {
     // washer bottle with a blue cap, coolant tank, fuse box
     k.with({ surf: 'lens' }, () => k.box(0.11, 0.05, 0.12, 0xe8edf0, -(X + Wf) / 2 - 0.004, ys + 0.022, zf - 0.09, 0.012));
     k.cyl(0.026, 0.026, 0.016, 0x3f8fd6, -(X + Wf) / 2 - 0.004, ys + 0.053, zf - 0.075, 'y', 8, 0.004);
-    k.box(0.13, 0.04, 0.12, 0x1b1f24, (X + Wr) / 2, ys + 0.02, zr + 0.08, 0.008);
+    if (B.fuse !== false) k.box(0.13, 0.04, 0.12, 0x1b1f24, (X + Wr) / 2, ys + 0.02, zr + 0.08, 0.008);
   });
   // prop rod: from the inner fender up to the open hood
   const hy = shape.lid(0, H.z0), d = 0.42, a = HOOD_OPEN, rx = -(Wf - 0.05);

@@ -240,6 +240,8 @@ export const ngon = (r, n, ry = r, a0 = 0) => Array.from({ length: n }, (_, i) =
 const Q = 5e4;   // positions closer than 0.02 mm are one point
 const pkey = (p) => `${Math.round(p[0] * Q)},${Math.round(p[1] * Q)},${Math.round(p[2] * Q)}`;
 
+const flatTri = (P, a, b, c) => { const p = (v) => P.slice(v * 3, v * 3 + 3); return a === b || b === c || a === c || Math.hypot(...cross(sub(p(b), p(a)), sub(p(c), p(a)))) < 4e-9; };
+
 export class Skin {
   constructor(tris, cosCrease) {
     this.tris = tris;
@@ -284,6 +286,8 @@ export class Skin {
         }
         ix.push(v);
       }
+      const [a, b, c] = ix.slice(-3);
+      if (flatTri(pos, a, b, c)) ix.length -= 3;      // a sliver of a decal: its corners fell onto one point or line
     }
     this.pos = pos; this.nor = nor; this.rol = rol; this.srf = srf;
     this.attrs = null; this.colors = new Map(); this.lists = new Map(); this.geos = new Map();

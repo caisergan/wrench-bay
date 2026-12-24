@@ -17,6 +17,7 @@ const wrap = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
 export class Motion {
   constructor(s) {
+    this.sway = s.sway ?? 1;       // a tall car leans less, or its roof would swing too far
     this.base = s.ax - s.axR; this.half = this.base / 2; this.wx = s.wx;
     this.steer = 0; this.pitch = 0; this.roll = 0; this.lift = 0; this.brake = false; this.reverse = false;
     this.vp = 0; this.vr = 0; this.v = 0; this.acc = 0; this.rate = 0; this.stopT = 9; this.first = true;
@@ -43,7 +44,7 @@ export class Motion {
       const goal = clamp(Math.atan(this.rate * this.base / (Math.sign(speed) * Math.max(av, 0.5))), MAX_STEER);
       this.steer += clamp((goal - this.steer) * (1 - Math.exp(-d * 11)), 4.5 * d);
     } else if (still) this.steer += clamp(-this.steer, 2.5 * d);
-    const tp = still ? 0 : clamp(-this.acc * PITCH, PITCH_MAX), tr = still ? 0 : clamp(this.rate * this.v * ROLL, ROLL_MAX);
+    const tp = still ? 0 : clamp(-this.acc * PITCH, PITCH_MAX) * this.sway, tr = still ? 0 : clamp(this.rate * this.v * ROLL, ROLL_MAX) * this.sway;
     for (let n = Math.ceil(d / 0.017), h = d / n; n > 0; n--) {
       this.vp += ((tp - this.pitch) * W0 * W0 - 2 * ZETA * W0 * this.vp) * h; this.pitch += this.vp * h;
       this.vr += ((tr - this.roll) * W0 * W0 - 2 * ZETA * W0 * this.vr) * h; this.roll += this.vr * h;

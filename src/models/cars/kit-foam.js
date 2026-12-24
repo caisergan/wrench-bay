@@ -59,8 +59,10 @@ export function* foamJob(on, s) {
 
   // one wrap per station along the car: up the right flank, over the hood / glass / roof / deck, down the left flank
   const NZ = 25, TOP = 13, FL = 5, Z = L - 0.045, g = [];
-  // across the car: evenly, but over an open bed one row of points lies on the edge of each rail
-  const X = s.trunk?.bed ? [-1, -0.915, -0.84, -0.725, -0.48, -0.24, 0, 0.24, 0.48, 0.725, 0.84, 0.915, 1] : Array.from({ length: TOP }, (_, k) => k / (TOP - 1) * 2 - 1);
+  // across the car: evenly, but over an open bed one row of points lies on the edge of each rail, and on a tall box
+  // (foamSide: two heights on its flanks) two rows climb the side wall
+  const up = s.foamSide;
+  const X = up ? [-1, -0.95, -0.9, -0.83, -0.5, -0.25, 0, 0.25, 0.5, 0.83, 0.9, 0.95, 1] : s.trunk?.bed ? [-1, -0.915, -0.84, -0.725, -0.48, -0.24, 0, 0.24, 0.48, 0.725, 0.84, 0.915, 1] : Array.from({ length: TOP }, (_, k) => k / (TOP - 1) * 2 - 1);
   for (let i = 0; i < NZ; i++) {
     const z = lerp(-Z, Z, i / (NZ - 1)), w = half(z) - 0.045, row = [];
     const flank = (sx, k) => {      // k: 0 = the hem .. FL - 1 = just under the shoulder
@@ -71,7 +73,8 @@ export function* foamJob(on, s) {
     };
     for (let k = 0; k < FL; k++) row.push(flank(-1, k));
     for (let k = 0; k < TOP; k++) {
-      const h = at('top', X[k] * w, z), flat = h ? smooth(0.35, 0.9, h.n[1]) : 0;
+      const climb = up && (k === 1 || k === 2 || k === TOP - 2 || k === TOP - 3) && on.hit(k < 6 ? 'right' : 'left', z, up[k === 1 || k === TOP - 2 ? 0 : 1], shell);
+      const h = climb && Math.abs(climb.p[0]) > 0.35 ? climb : at('top', X[k] * w, z), flat = h ? smooth(0.35, 0.9, h.n[1]) : 0;
       row.push(h && put(h, 1, [0.038 - 0.006 * flat, 0.07 + 0.035 * flat]));
     }
     for (let k = FL - 1; k >= 0; k--) row.push(flank(1, k));
@@ -90,10 +93,12 @@ export function* foamJob(on, s) {
     }));
     mesh(rows, dir === 'rear');
   }
-  // things that stand above the shell and catch suds too (a rear wing): [half width, z from, z to, thickness of the part]
-  for (const [w, z0, z1, thick] of s.foamOn ?? []) mesh(Array.from({ length: 4 }, (_, j) => Array.from({ length: 11 }, (_, i) => {
-    const h = on.hit('top', lerp(-w, w, i / 10), lerp(z0, z1, j / 3));
-    return h && put(h, i === 0 || i === 10 || j === 0 || j === 3 ? 0 : 1, [0.02, 0.055], thick);
+  // things that stand above the shell and catch suds too (a rear wing): [half width, z from, z to, thickness of the part,
+  // height: the suds lie level there instead of following what is below (a roof rack)]
+  for (const [w, z0, z1, thick, level] of s.foamOn ?? []) mesh(Array.from({ length: level ? 14 : 4 }, (_, j, rows = level ? 13 : 3) => Array.from({ length: 11 }, (_, i) => {
+    const at01 = (i, n) => (level && i && i < n ? lerp(0.06, 0.94, (i - 1) / (n - 2)) : i / n);      // a level sheet has steep edges
+    const x = lerp(-w, w, at01(i, 10)), z = lerp(z0, z1, at01(j, rows)), h = level ? { p: [x, level, z], n: [0, 1, 0], part: 'body' } : on.hit('top', x, z);
+    return h && put(h, i === 0 || i === 10 || j === 0 || j === rows ? 0 : 1, [0.02, 0.055], thick);
   })), false);
 
   return new FoamSkin(pos, away, part, tint, tris);
