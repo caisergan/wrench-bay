@@ -351,7 +351,7 @@ export class Car {
 
 export function createCars(ctx, fac) {
   const L = fac.L;
-  const LANE_Z = L.queueLaneZ;
+  const LANE_Z = L.queueLaneZ, LANE_GAP = 2.5;       // LANE_GAP: how far they back up to let something through
   const RING_DZ = L.queuePickupOffsetZ;
   const list = [];
   const lane = [];
@@ -362,7 +362,7 @@ export function createCars(ctx, fac) {
   const _v = new THREE.Vector3();
 
   const sys = {
-    ctx, fac, list, lane,
+    ctx, fac, list, lane, laneZ: LANE_Z,
     get queued() { return lane; },
     /** Paused spawner (e.g. a facility that is not built yet). */
     paused: false,
@@ -405,17 +405,22 @@ export function createCars(ctx, fac) {
     /** Register a car created elsewhere with this facility (it joins ctx.allCars). */
     add(car) { list.push(car); ctx.allCars.push(car); return car; },
 
+    /** The drivers leave a gap for something that has to cross the lane (a wreck that is pushed): car i and those behind it back up a
+     *  little. null = close up again. Returns nothing; gapAt(i) = the middle of that gap. */
+    gap: null,
+    makeWay(i) { if (sys.gap === i) return; sys.gap = i; sys.relane(); },
+    gapAt: (i) => (i > 0 ? L.queueSlots[i - 1].x : L.queueSlots[0].x + 3.4) - (L.queueSlots[0].x - L.queueSlots[1].x + LANE_GAP) / 2,
     /** Re-target every lane car to its slot (cars behind roll forward). */
     relane() {
       for (let i = 0; i < lane.length; i++) {
         const car = lane[i];
-        const sx = L.queueSlots[i].x;
+        const sx = L.queueSlots[i].x - (sys.gap !== null && i >= sys.gap ? LANE_GAP : 0);
         if (car.slotX === sx) continue;
         car.slotX = sx;
         if (car.mode === 'arriving') {
           car.path[car.path.length - 1].x = sx;
         } else if (car.mode === 'queued') {
-          car.setPath([{ x: sx, z: LANE_Z }], { restYaw: L.laneYaw });
+          car.setPath([{ x: sx, z: LANE_Z }], { restYaw: L.laneYaw, reverse: sx < car.pos.x - 0.1 });
           car.enterT = 0;
         }
       }

@@ -51,6 +51,7 @@ function createProject(ctx) {
   const T = () => state.town, garage = ctx.facilities.garage;
   const Car = projectCarClass(garage.classes.Car);
   let model = null, haul = null, car = null, v = null, roll = null, start = null, truck = null, wait = 0, dirty = false, saveT = 0, uiT = 0, t = 0, glow = 0;
+  let mine = null;                           // the record `model` belongs to
   let ptr = null, chipKey = '', place = null, pushing = false, look = null;
   const arrow = makeArrow(); arrow.visible = false; ctx.root.add(arrow);
   const at = new THREE.Vector3();
@@ -68,7 +69,7 @@ function createProject(ctx) {
       const Y = T().yard ||= { stands: [], t: 0 };
       Y.uid = (Y.uid | 0) + 1;
       T().project = { uid: Y.uid, id, hex, at: 'kerb', jobs: mechJobs().map((k) => ({ t: k, s: 0 })), runs: false, paint: null, cans: 0, gloss: null, done: false };
-      model = m;
+      model = m; mine = T().project;
       keep();
       const body = { pos: m.group.position, yaw: m.group.rotation.y, speed: 0, wheelSpeed: 0 };
       const man = ctx.yard?.man || null;
@@ -336,6 +337,23 @@ function createProject(ctx) {
   sys.busyKerb = () => !!roll;
   sys.steps = steps;
 
+  // ------------------------------------------------------------ through the drop-off lane
+  let way = null, wayT = 0;                  // { i, x }: the drivers have backed up for you, x = the middle of the gap
+  /** You push north and customers wait in the way: they let you through, where it is nearest to you and to the lift. */
+  function updateWay(dt) {
+    const C = garage.cars, c = car, on = pushing && c?.fac === garage && !c.lift;
+    if (way) {
+      wayT = on ? 0 : wayT + dt;
+      if (!c || c.lift || c.pos.z < C.laneZ - 1.7 || (wayT > 3 && c.pos.z > C.laneZ + 1.6) || wayT > 20) { way = null; C.makeWay(null); uiT = 0; }
+      return;
+    }
+    if (!on || c.pos.z < C.laneZ + 0.6 || !(input.vector.z < -0.3) || !C.lane.length) return;
+    if (!C.lane.some((o) => Math.abs(o.pos.x - c.pos.x) < 1.6 + c.radius)) return;
+    const n = next(); let best = null, bs = 1e9;
+    for (let i = 0; i <= C.lane.length; i++) { const x = C.gapAt(i), s = Math.abs(x - c.pos.x) + 0.4 * Math.abs(x - (n?.x ?? x)); if (s < bs) { bs = s; best = { i, x }; } }
+    way = best; wayT = 0; C.makeWay(best.i); uiT = 0;
+  }
+
   // ------------------------------------------------------------ what comes next
   /** The one next step: { text, x, z, up? } (no x: nothing to walk to). null = no project. */
   function next() {
@@ -355,6 +373,7 @@ function createProject(ctx) {
       if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 1.2, quiet: car.beside };
       let best = null, bd = 1e9;
       for (const l of garage.bays.list) if (l?.canCapture) { const d = Math.hypot(l.x - car.pos.x, l.z - car.pos.z); if (d < bd) { bd = d; best = l; } }
+      if (way && car.pos.z > garage.cars.laneZ + 0.2) return { text: 'They let you through', x: way.x, z: garage.cars.laneZ };
       return best ? { text: 'Onto a free lift', x: best.x, z: best.z, quiet: true } : { text: 'Wait for a free lift', x: garage.bays.list[0].x, z: garage.bays.list[0].z, quiet: true };
     }
     return steps.next();
@@ -398,7 +417,7 @@ function createProject(ctx) {
       if (start) updateStart(dt);
       steps.update(dt);
     }
-    updateTrail(dt); updateClose(dt); updateUI(dt);
+    updateWay(dt); updateTrail(dt); updateClose(dt); updateUI(dt);
     if (dirty) { saveT += dt; if (saveT > 1) keep(); }
   }
   function rollCap() {
@@ -427,7 +446,7 @@ function createProject(ctx) {
     const r = sys.rec;
     if (!classicOf(r.id)) { T().project = null; return; }
     if (!ctx.rescue) return;
-    model = classicModel(r);
+    model = classicModel(r); mine = r;
     ctx.root.add(model.group);
     if (r.at === 'kerb') return atKerb();
     if (r.runs && (r.at !== 'booth' || r.paint)) return void toCar();
@@ -441,8 +460,8 @@ function createProject(ctx) {
 
   function dispose() {
     const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1);
-    if (sys.rec && car) keep();
-    ptr?.remove(); place?.dispose(); smoke.dispose(); sys.wide(); steps.dispose?.();
+    if (sys.rec && sys.rec === mine && car) keep();          // (a save that was swapped under us keeps its own car)
+    ptr?.remove(); place?.dispose(); smoke.dispose(); garage.cars.makeWay?.(null); sys.wide(); steps.dispose?.();
     ui.chip?.('project', null);
     detach(arrow); detach(model?.group);
     if (live === sys) live = null;
