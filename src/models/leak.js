@@ -6,7 +6,8 @@
 // (gameplay's car system does it; the model preview calls it from its own loop). No engine import on purpose: the
 // models stay usable without the game (preview, icon renderer).
 import * as THREE from 'three';
-import { Builder, litMat } from './voxel.js';
+import { litMat } from './voxel.js';
+import { blobGeo, dropGeo } from './world/puddle.js';
 
 const MAX_SPOTS = 240;
 const MAX_PUDDLES = 24;
@@ -22,36 +23,10 @@ const SPOT_LIFE = 11;      // seconds a spot stays at full size (every drop that
 const PUDDLE_LIFE = 16;
 const SHRINK = 1.8;        // seconds to shrink away
 
-const OIL = 0x2c343f, SHEEN = 0x52637c, GLINT = 0x8ea4bf, H = 0.005;
-// unit radius, flat, scaled in x/z per instance
-const dripGeo = (() => {   // one drop: a round spot with a couple of splash dots
-  const b = new Builder();
-  b.cyl(1, 1, H, OIL, 0, 0, 0, 10);
-  b.cyl(0.3, 0.3, H, OIL, 1.12, 0, 0.25, 6);
-  b.cyl(0.2, 0.2, H, OIL, -0.85, 0, -0.75, 6);
-  b.cyl(0.36, 0.36, 0.003, SHEEN, -0.3, H, -0.28, 8);
-  return b.build();
-})();
-const puddleGeo = (() => {   // organic blob; broad sheen patches spread out so the rim peeking from under a car reads as oil
-  const b = new Builder();
-  b.cyl(1, 1, H, OIL, 0, 0, 0, 16);
-  for (const [x, z, r] of [[0.8, 0.3, 0.55], [-0.84, 0.26, 0.45], [0.18, -0.92, 0.4], [-0.45, -0.75, 0.3], [0.3, 0.9, 0.32]]) {
-    b.cyl(r, r, H, OIL, x, 0, z, 10);
-  }
-  b.cyl(0.2, 0.2, H, OIL, 1.32, 0, -0.2, 7);   // a splash beside it
-  b.cyl(0.42, 0.42, 0.003, SHEEN, -0.3, H, -0.3, 10);
-  b.cyl(0.26, 0.26, 0.003, SHEEN, 0.78, H, 0.28, 8);
-  b.cyl(0.2, 0.2, 0.003, SHEEN, -0.8, H, 0.3, 8);
-  b.cyl(0.09, 0.09, 0.004, GLINT, -0.46, H, -0.44, 6);
-  return b.build();
-})();
-const dropGeo = (() => {
-  const b = new Builder();
-  b.box(0.07, 0.11, 0.07, 0x1d232b, 0, -0.055, 0);
-  b.box(0.05, 0.05, 0.05, 0x1d232b, 0, -0.085, 0);
-  b.box(0.025, 0.03, 0.02, GLINT, -0.015, -0.02, 0.03);
-  return b.build();
-})();
+// unit radius, flat, scaled in x/z per instance (shapes: world/puddle.js)
+export const dripGeo = blobGeo({ seg: 12, wobble: (a) => 1 + 0.08 * Math.sin(a * 2 + 0.6) + 0.05 * Math.sin(a * 3), glint: [3, 3, 0.45, 0.7] });
+export const puddleGeo = blobGeo({ seg: 26, wobble: (a) => 1.1 + 0.13 * Math.sin(a * 2 + 0.4) + 0.1 * Math.sin(a * 3 + 1.9) + 0.06 * Math.sin(a * 5 + 0.8), glint: [7, 5, 0.68, 0.8] });
+const fallGeo = dropGeo(0.042, 0.15, 0x232a34, 0x8ea4bf);
 
 let parent = null, dripMesh = null, puddleMesh = null, dropMesh = null;
 const spots = [];   // { x, z, y, rot, sx, sz, r, target, age, life, owner }
@@ -75,7 +50,7 @@ function ensure(p) {
   if (!dripMesh) {
     dripMesh = instanced(dripGeo, MAX_SPOTS);
     puddleMesh = instanced(puddleGeo, MAX_PUDDLES);
-    dropMesh = instanced(dropGeo, MAX_DROPS);
+    dropMesh = instanced(fallGeo, MAX_DROPS);
     dropMesh.receiveShadow = false;
   }
   if (parent !== p) {   // first use, or the world was rebuilt: start clean in the new parent
@@ -169,12 +144,8 @@ const W_LIFE = 1.6;                  // seconds a damp spot stays before it soak
 const W_DRY = 1.4;
 const damp = new THREE.MeshBasicMaterial({ color: 0x24313b, transparent: true, opacity: 0.4, depthWrite: false });
 const waterMat = new THREE.MeshLambertMaterial({ color: 0xbfe6fa, transparent: true, opacity: 0.85, flatShading: true });
-const wSpotGeo = (() => {
-  const g = new THREE.CylinderGeometry(1, 1, 0.003, 10);
-  g.translate(0, 0.0015, 0);
-  return g;
-})();
-const wDropGeo = new THREE.BoxGeometry(0.035, 0.07, 0.035);
+const wSpotGeo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).translate(0, 0.003, 0);
+const wDropGeo = dropGeo(0.026, 0.09, 0xffffff, 0xffffff).translate(0, 0.045, 0);
 let wParent = null, wSpotMesh = null, wDropMesh = null;
 const wSpots = [];   // { x, z, r, rot, age }
 const wDrops = [];   // { x, y, z, vy }

@@ -30,6 +30,13 @@ const geoCache = new Map();
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 const unitBoxL = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0);   // origin at the left edge
 
+/** Upright tyre facing +x, centre (x, y, z). */
+function tireX(b, x, y, z, r, w, rim = CHROME) {
+  b.cyl(r, r, w, RUBBER, x, y - w / 2, z, 12, 0, 0, R90);
+  b.cyl(r * 0.9, r * 0.9, w + 0.012, RUBBER_L, x, y - (w + 0.012) / 2, z, 12, 0, 0, R90);
+  b.cyl(r * 0.56, r * 0.56, w + 0.024, rim, x, y - (w + 0.024) / 2, z, 10, 0, 0, R90);
+  b.cyl(r * 0.2, r * 0.2, w + 0.036, TRIM, x, y - (w + 0.036) / 2, z, 8, 0, 0, R90);
+}
 // ---------------------------------------------------------------- pads
 function padGeo(key, size, baseColor, innerColor, build) {
   return memo(geoCache, key, () => {

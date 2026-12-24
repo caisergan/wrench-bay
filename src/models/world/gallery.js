@@ -15,6 +15,8 @@ import { buildGarage } from './garage.js';
 import { createLift } from './lift.js';
 import { kitPart, createCashStack } from './parts.js';
 import { kitStation } from './stations.js';
+import * as E from './effects.js';
+import { dripGeo, puddleGeo } from '../leak.js';
 
 const raised = (h) => () => { const l = createLift(); l.setHeight(h); return l.group; };
 
@@ -30,6 +32,17 @@ export const BOARDS = {
   ...Object.fromEntries(['tire', 'oil', 'battery', 'engine', 'paint'].map((t) => ['station-' + t, () => kitStation(t)])),
   ...Object.fromEntries(['tire', 'oil', 'battery', 'engine', 'paint', 'premium', 'lunch', 'spray:red', 'spray:white', 'spray:black'].map((t) => ['part-' + t.replace(':', '-'), () => kitPart(t)])), cash: createCashStack,
   'parts-all': () => { const g = new THREE.Group(); ['tire', 'oil', 'battery', 'engine', 'paint', 'premium', 'lunch', 'spray:red', 'spray:gold', 'spray:black', 'spray:white', 'spray:lime'].forEach((t, i) => { for (let y = 0; y < (i > 6 ? 1 : 3); y++) { const p = kitPart(t); p.position.set((i % 6) * 0.62 - 1.55, y * 0.26, i < 6 ? -0.35 : 0.45); g.add(p); } }); return g; },
+  // all effects side by side, again and again: poof, dust, foam, splash in front, confetti, sparkle, sparks, mist behind
+  fx: () => {
+    const group = new THREE.Group(), cam = new THREE.Object3D(), at = (x, z, y = 0.3) => ({ x, y, z }); let t = 9, q = 0; cam.rotation.x = -1.03;
+    [dripGeo, puddleGeo].forEach((g, i) => { const m = new THREE.Mesh(g, softMat); m.position.set(i * 0.9 - 0.4, 0.01, 2.4); m.scale.setScalar(i ? 0.5 : 0.11); group.add(m); });
+    return { group, update(dt) {
+      t += dt; q += dt;
+      if (t > 1.6) { t = 0; E.poof(group, at(-2.4, 0.9), 0xf6c453); E.dust(group, at(-0.8, 0.9, 0.1)); E.foam(group, at(0.8, 0.9)); E.splash(group, at(2.4, 0.9, 0)); E.confetti(group, at(-2.4, -1)); E.sparkle(group, at(-0.8, -1)); E.sparks(group, at(0.8, -1)); }
+      if (q > 0.04 && t < 0.8) { q = 0; E.mist(group, at(2.0, -1, 0.8), 0x2a9d8f, { x: 1, y: 0, z: 0 }); }
+      E.tick(dt, cam);
+    } };
+  },
   lift: raised(0), 'lift-up': raised(1),
   'kit-walls': board((k) => {
     const H = 2.6, all = [(o) => W.plasterWall(k, { ...o, c: TONE.plaster }), (o) => W.brickWall(k, o), (o) => W.ribbedWall(k, o), (o) => W.boardWall(k, { ...o, c: 0x6fa8a0 }), (o) => W.battenWall(k, o), (o) => W.tileWall(k, o)];

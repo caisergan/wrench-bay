@@ -123,7 +123,7 @@ function lunch(k) {
   k.tube([[-0.09, 0.214, 0], [-0.085, 0.252, 0], [0.085, 0.252, 0], [0.09, 0.214, 0]], 0.014, TONE.steelDark, 0, 0, 0, { sides: 5, bend: 0.03, bendN: 1, caps: false });
   for (const x of [-1, 1]) k.box(0.05, 0.075, 0.014, 0xd7dde0, x * 0.11, 0.09, 0.139, { r: 0.006, open: 'z', fade: 0 });
 }
-const PARTS = { tire, oil, battery: (k) => battery(k, 0.42, 0.24, 0.28, { mark: true }), engine, paint, premium, lunch, other: (k) => k.box(0.4, 0.22, 0.4, TONE.paint, 0, 0, 0, { r: 0.03 }) };
+const PARTS = { tire, oil, battery: (k) => battery(k, 0.42, 0.215, 0.28, { mark: true }), engine, paint, premium, lunch, other: (k) => k.box(0.4, 0.22, 0.4, TONE.paint, 0, 0, 0, { r: 0.03 }) };
 export function kitPart(type) {
   if (type.startsWith('spray:')) return solid(shape('part-' + type, (k) => spray(k, PAINT_COLORS[type.slice(6)]?.hex ?? 0xcccccc)));
   const t = PARTS[type] ? type : 'other';
