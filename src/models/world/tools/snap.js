@@ -40,11 +40,26 @@ export async function preset(id, slot, patch = {}) {
   localStorage.setItem('wrench-bay-save-v1:' + slot, JSON.stringify(s));
   return s.unlocked.length;
 }
+/** The same inside a running game: writes the preset with these properties (levels) and reloads. */
+export async function jump(id, props = null, patch = {}) {
+  const A = await import(location.origin + '/src/dev/actions.js'), { state } = await import(location.origin + '/src/core/state.js'), s = JSON.parse(JSON.stringify(state));
+  A.PRESETS.find((p) => p.id === id).build(s);
+  if (props) s.town.props = props;
+  Object.assign(s.town, patch); Object.assign(s, { tutorialDone: true, lastSeen: Date.now() });
+  setTimeout(() => A.replaceSave(s), 50);
+}
 /** Stop everything that moves so old and new show the same garage. */
 export function freeze() { const w = window.__game.world; if (w?.cars) w.cars.paused = true; return !!w; }
 /** The standard set of views. */
 export const VIEWS = {
   back: { x: 0, z: -5 }, left: { x: -5.2, z: -4 }, right: { x: 5.2, z: -4 }, front: { x: 0, z: 2.4 }, lot: { x: 3, z: 7 },
+};
+/** The home block: tow shed, wash, lounge, paint hall. */
+export const HOME = {
+  wash: { x: 19.3, z: 4.4, k: 0.62 }, washg: { x: 19.3, z: 4.4 }, washc: { pos: [20.2, 7.5, 13], look: [20.2, 1.0, 3.6], fov: 36 },
+  paintA: { x: -34.5, z: -4 }, paintB: { x: -26, z: -4 }, paintc: { pos: [-34.6, 9, 6], look: [-34.6, 0.6, -5], fov: 40 },
+  lounge: { x: 17.4, z: -4.6 }, loungec: { pos: [17.4, 10, 8.5], look: [17.4, 0.6, -4.6], fov: 46 },
+  tow: { x: -11.7, z: -2 }, towc: { pos: [-12.6, 7.5, 7], look: [-11.7, 0.8, -2.4], fov: 36 },
 };
 export async function sheet(prefix, keys = Object.keys(VIEWS)) {
   const out = {};

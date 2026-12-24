@@ -3,6 +3,8 @@
 // come in as `M` = { THREE, C (cars.js), H (characters.js), V (vehicles.js), P (props.js), cfg (config.js), ... }.
 // To add a set (props, buildings, ...) add one entry to SETS below.
 
+import { HOME, homeBudget, makeHome } from './home.js';
+
 const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 
 /** Run fn with Math.random replaced: a number = always that value, a function = that source. */
@@ -65,6 +67,8 @@ export const SETS = {
   // the world remake: kit sample boards (kit-*), the finished parts of the garage, and the props made with the kit
   props: { kind: 'model', modules: { W: M_ + 'world/gallery.js' }, ids: (M) => (M.W ? Object.keys(M.W.BOARDS) : []), create: (M, id) => M.W.BOARDS[id](),
     budget: (id) => (id === 'garage' ? { tris: 36000, calls: 9, shadow: 9000 } : {}), view: { dist: 13, half: 3, look: 1, el: 35, az: 20 } },
+  // the home block: car wash, spray bay, lounge, tow shed, turntable (its table is lab/home.js)
+  home: { kind: 'model', modules: { BH: M_ + 'buildings-home.js' }, ids: (M) => (M.BH ? Object.keys(HOME) : []), create: makeHome, budget: homeBudget, view: { dist: 14, half: 3, look: 1, el: 40, az: 15 } },
   vehicles: { kind: 'vehicle', ids: (M) => ['tow-1', 'tow-2', ...Object.keys(M.cfg.TRAFFIC_TYPES), 'ferry'], create: makeVehicle },
 };
 /** Modules every set may use; an entry's own `modules` come on top. */
