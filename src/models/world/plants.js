@@ -21,8 +21,8 @@ export function tree(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, tr
     k.tube([[lean * 0.7, 1.05, 0], [0.42, 1.65, 0.12]], 0.05, trunk, 0, 0, 0, { sides: 5, caps: false });
     clump(k, lean, 2.2, 0, 0.82, g, rnd() * 9, { flat: 0.86 });
     const n = 4 + ((rnd() * 2) | 0);
-    for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + rnd() * 0.5, d = 0.56 + rnd() * 0.16; clump(k, lean + Math.sin(a) * d, 1.82 + rnd() * 0.34, Math.cos(a) * d, 0.5 + rnd() * 0.14, mix(g, pick(rnd, GREENS), 0.4), rnd() * 9); }
-    clump(k, lean + (rnd() - 0.5) * 0.3, 2.74, (rnd() - 0.5) * 0.3, 0.48, lighter(g, 0.06), rnd() * 9);
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + rnd() * 0.5, d = 0.56 + rnd() * 0.16; clump(k, lean + Math.sin(a) * d, 1.82 + rnd() * 0.34, Math.cos(a) * d, 0.5 + rnd() * 0.14, mix(g, pick(rnd, GREENS), 0.4), rnd() * 9, { cut: -0.75 }); }
+    clump(k, lean + (rnd() - 0.5) * 0.3, 2.74, (rnd() - 0.5) * 0.3, 0.48, lighter(g, 0.06), rnd() * 9, { cut: -0.2 });
     if (blossom !== null) for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.6; k.ball(0.07, 0.06, 0.07, blossom, lean + Math.sin(a) * d, 2.85 - d * d * 0.5, Math.cos(a) * d, { detail: 0 }); }
   }, s);
 }
@@ -38,17 +38,18 @@ export function pine(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x3f8f68
 export function bush(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, flower = null } = {}) {
   const rnd = mulberry32(seed), g = c ?? pick(rnd, GREENS);
   k.at(x, y, z, rnd() * 6.28, () => {
-    clump(k, 0, 0.27, 0, 0.36, g, rnd() * 9, { cut: -0.85 });
-    for (let i = 0; i < 3; i++) { const a = i * 2.1 + rnd() * 0.6; clump(k, Math.sin(a) * 0.27, 0.19 + rnd() * 0.05, Math.cos(a) * 0.27, 0.23 + rnd() * 0.06, mix(g, pick(rnd, GREENS), 0.35), rnd() * 9, { cut: -0.8 }); }
-    if (flower !== null) for (let i = 0; i < 7; i++) { const a = i * 0.9 + rnd() * 0.5, d = 0.12 + rnd() * 0.26; k.ball(0.062, 0.05, 0.062, flower, Math.sin(a) * d, 0.55 - d * 0.55, Math.cos(a) * d, { detail: 0, fade: 0 }); }
+    clump(k, 0, 0.27, 0, 0.36, g, rnd() * 9, { cut: -0.1 });
+    for (let i = 0; i < 3; i++) { const a = i * 2.1 + rnd() * 0.6; clump(k, Math.sin(a) * 0.27, 0.19 + rnd() * 0.05, Math.cos(a) * 0.27, 0.23 + rnd() * 0.06, mix(g, pick(rnd, GREENS), 0.35), rnd() * 9, { cut: -0.3 }); }
+    if (flower !== null) for (let i = 0; i < 6; i++) { const a = i * 1.05 + rnd() * 0.5, d = 0.12 + rnd() * 0.26; k.ball(0.062, 0.05, 0.062, flower, Math.sin(a) * d, 0.55 - d * 0.55, Math.cos(a) * d, { detail: 0, fade: 0 }); }
   }, s);
 }
 /** Clipped hedge between two corners, with a soft uneven top. */
 export function hedge(k, x0, x1, z0, z1, { h = 0.62, y = 0, seed = variant(x0, z0), c = 0x4f9f68, flower = null } = {}) {
   const rnd = mulberry32(seed), w = x1 - x0, d = z1 - z0, along = w >= d, len = along ? w : d, n = Math.max(1, Math.round(len / 0.85)), q = len / n;
   for (let i = 0; i < n; i++) {
-    const m = (along ? x0 : z0) + (i + 0.5) * q, t = mix(c, pick(rnd, GREENS), 0.3), hh = h * (0.95 + rnd() * 0.1);
-    k.box(along ? q + 0.03 : w, hh, along ? d : q + 0.03, [darker(t, 0.32), mix(t, SUNLIT, 0.25)], along ? m : (x0 + x1) / 2, y, along ? (z0 + z1) / 2 : m, { r: 0.13, n: 2, open: 'y', fade: 0 });
+    const m = (along ? x0 : z0) + (i + 0.5) * q, t = mix(c, pick(rnd, GREENS), 0.3), hh = h * (0.97 + (i % 3) * 0.025);
+    const e = (i % 2) * 0.03, o = q + 0.3;
+    k.box(along ? o : w - e, hh, along ? d - e : o, [darker(t, 0.32), mix(t, SUNLIT, 0.25)], along ? m : (x0 + x1) / 2, y, along ? (z0 + z1) / 2 : m, { r: 0.13, n: 2, open: 'y', fade: 0 });
     if (flower !== null) for (let j = 0; j < 3; j++) k.ball(0.055, 0.045, 0.055, flower, (along ? m : (x0 + x1) / 2) + (rnd() - 0.5) * (along ? q : w) * 0.7, y + hh + 0.005, (along ? (z0 + z1) / 2 : m) + (rnd() - 0.5) * (along ? d : q) * 0.7, { detail: 0, fade: 0 });
   }
 }
@@ -67,8 +68,8 @@ export function flowers(k, x, y, z, w, d, { n = 9, seed = variant(x, z), colors 
 export function planter(k, x, z, { w = 0.6, d = null, h = 0.42, y = 0, c = TONE.teal, plant = 'bush', flower = TONE.mustard, seed = variant(x, z), ry = 0 } = {}) {
   k.at(x, y, z, ry, () => {
     if (d === null) {
-      k.lathe([[w * 0.36, 0], [w * 0.5, h * 0.86, 0.03], [w * 0.56, h * 0.86, 0.02], [w * 0.56, h, 0.025], [w * 0.46, h, 0.01], [w * 0.44, h - 0.06]], [darker(c, 0.16), lighter(c, 0.06)], 0, 0, 0, { seg: 14 });
-      k.cyl(w * 0.45, w * 0.45, 0.02, TONE.soil, 0, h - 0.08, 0, { seg: 10 });
+      k.lathe([[w * 0.36, 0], [w * 0.5, h * 0.86, 0.03], [w * 0.56, h * 0.86, 0.02], [w * 0.56, h, 0.025], [w * 0.46, h, 0.01], [w * 0.44, h - 0.06]], [darker(c, 0.16), lighter(c, 0.06)], 0, 0, 0, { seg: 12 });
+      k.cyl(w * 0.45, w * 0.45, 0.02, TONE.soil, 0, h - 0.08, 0, { seg: 8, r: 0 });
     } else {
       k.extrude(rectPts(w, d, 0.06), h, [darker(c, 0.16), lighter(c, 0.06)], 0, 0, 0, { flat: true, bevel: 0.02, holes: [rectPts(w - 0.14, d - 0.14, 0.03).reverse()], fade: 0.15 });
       k.box(w - 0.12, 0.02, d - 0.12, TONE.soil, 0, h - 0.07, 0, { r: 0 });
@@ -82,4 +83,10 @@ export function planter(k, x, z, { w = 0.6, d = null, h = 0.42, y = 0, c = TONE.
 export function tuft(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x6fb765 } = {}) {
   const rnd = mulberry32(seed);
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + rnd(), t = 0.12 * s; k.cyl(0, 0.035 * s, (0.2 + rnd() * 0.12) * s, [darker(c, 0.25), lighter(c, 0.15)], x + Math.sin(a) * t * 0.5, y, z + Math.cos(a) * t * 0.5, { seg: 4, rx: Math.cos(a) * 0.4, rz: -Math.sin(a) * 0.4 }); }
+}
+/** Cheap shadow for a plant drawn in a layer that casts none: a few hidden balls. kind 'bush' or 'tree', same x, z, s, y. */
+export function castPlant(k, x, z, { s = 1, y = 0, kind = 'bush' } = {}) {
+  if (kind === 'bush') { k.ball(0.32 * s, 0.26 * s, 0.32 * s, TONE.leafDark, x, y + 0.27 * s, z, { detail: 0, fade: 0 }); k.ball(0.42 * s, 0.12 * s, 0.42 * s, TONE.leafDark, x, y + 0.18 * s, z, { detail: 0, fade: 0 }); return; }
+  k.cyl(0.09 * s, 0.13 * s, 1.7 * s, TONE.woodDark, x, y, z, { seg: 5, r: 0 });
+  k.ball(0.72 * s, 0.4 * s, 0.72 * s, TONE.leafDark, x, y + 1.95 * s, z, { detail: 1, fade: 0 }); k.ball(0.5 * s, 0.4 * s, 0.5 * s, TONE.leafDark, x, y + 2.35 * s, z, { detail: 0, fade: 0 });
 }

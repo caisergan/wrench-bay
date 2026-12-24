@@ -144,3 +144,43 @@ export function pallet(k, x, z, { y = 0, ry = 0, w = 1.1, d = 0.85, c = TONE.woo
     for (let i = 0; i < 5; i++) k.box(w / 5 - 0.045, 0.035, d, mix(c, darker(c, 0.3), (i % 3) * 0.3), -w / 2 + ((i + 0.5) * w) / 5, 0.08, 0, { r: 0.01 });
   });
 }
+/** Park bench along x, facing +z, back rest at the rear: slats on two iron frames. */
+export function bench(k, x, z, { w = 1.6, y = 0, ry = 0, c = TONE.woodLight, iron = TONE.iron } = {}) {
+  k.at(x, y, z, ry, () => {
+    for (const s of [-1, 1]) k.at(s * (w / 2 - 0.18), 0, 0, 0, () => {
+      k.tube([[0, 0, 0.2], [0, 0.36, 0.18], [0, 0.36, -0.17], [0, 0, -0.24]], 0.034, iron, 0, 0, 0, { sides: 5, bend: 0.06, bendN: 1, caps: false });
+      k.tube([[0, 0.36, -0.15], [0, 0.82, -0.27]], 0.03, iron, 0, 0, 0, { sides: 5 });
+    });
+    for (let i = 0; i < 3; i++) k.box(w, 0.05, 0.125, i % 2 ? darker(c, 0.08) : c, 0, 0.385, 0.15 - i * 0.155, { r: 0.018, fade: 0.25 });
+    for (let i = 0; i < 2; i++) k.box(w, 0.14, 0.045, i ? c : darker(c, 0.08), 0, 0.5 + i * 0.17, -0.165 - i * 0.043, { r: 0.018, rx: -0.25, fade: 0.12 });
+  });
+}
+/** Litter bin: ribbed tub, dark opening, domed lid on three posts. */
+export function litterBin(k, x, z, { y = 0, c = TONE.teal, r = 0.24, h = 0.62, seg = 11 } = {}) {
+  k.lathe([[r * 0.86, 0], [r, h * 0.16, 0.04], [r, h * 0.8, 0.02], [r * 1.08, h * 0.84, 0.015], [r * 1.08, h * 0.94, 0.02], [r * 0.9, h * 0.94], [r * 0.88, h * 0.7], [0, h * 0.7]], c, x, y, z, { seg, fade: 0.25, colors: (py, q) => (py > h * 0.8 ? lighter(c, 0.18) : py < h * 0.71 && q < r * 0.89 && py > h * 0.6 ? 0x1f2a33 : c) });
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; k.cyl(0.018, 0.018, h * 0.3, TONE.iron, x + Math.sin(a) * r * 0.95, y + h * 0.9, z + Math.cos(a) * r * 0.95, { seg: 5, r: 0 }); }
+  k.lathe([[0, h * 1.17], [r * 1.05, h * 1.17, 0.012], [r * 0.72, h * 1.34, 0.08], [0, h * 1.4]], darker(c, 0.3), x, y, z, { seg, fade: 0 });
+}
+/** Parasol table: striped fluted canopy, pole, round table; stools = [angle, ...]. top = height of the canopy's rim. */
+export function parasolTable(k, x, z, { y = 0, r = 1.12, top = 1.5, c1 = TONE.coral, c2 = TONE.cream, stools = [], colors = [TONE.teal, TONE.mustard, TONE.coral], turn = 0.2 } = {}) {
+  k.lathe([[0.26, 0], [0.26, 0.06, 0.02], [0.07, 0.1, 0.02], [0.05, 0.6]], TONE.iron, x, y, z, { seg: 10 });
+  k.lathe([[0, 0.62], [0.4, 0.62, 0.012], [0.42, 0.67, 0.02], [0, 0.67]], TONE.cream, x, y, z, { seg: 14, fade: 0 });
+  k.cyl(0.025, 0.025, top + 0.34, TONE.steel, x, y + 0.1, z, { seg: 7 });
+  const n = 8, h = 0.42;
+  for (let i = 0; i < n; i++) {                       // one gore each: ridge lines at the ribs, sagging in between, a short valance
+    const c = i % 2 ? c2 : c1, a0 = turn + (i / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / n, am = (a0 + a1) / 2, sl = Math.atan2(h, r), ny = Math.cos(sl), nr = Math.sin(sl);
+    k.begin(x, y + top, z, null, c, 1, 0);
+    const at = (a, q, e, up = 1) => k.vert(Math.sin(a) * q, e, Math.cos(a) * q, Math.sin(am) * nr * up, ny * up, Math.cos(am) * nr * up);
+    const rib = Math.cos(Math.PI / n) * r;
+    for (const up of [1, -1]) {
+      const d = up > 0 ? 0 : -0.02; if (up < 0) k.paint(darker(c, 0.45));
+      const ids = [at(am, 0, h + d, up), at(a0, r, d, up), at(am, rib * 0.97, d + 0.012, up), at(a1, r, d, up)];
+      for (const [p, q, s] of [[0, 1, 2], [0, 2, 3]]) if (up > 0) k.tri(ids[p], ids[q], ids[s]); else k.tri(ids[p], ids[s], ids[q]);
+    }
+    k.paint(darker(c, 0.1));
+    const v = [[a0, r, 0], [am, rib * 0.97, 0.012], [a1, r, 0]].map(([a, q, e]) => [k.vert(Math.sin(a) * q, e - 0.13, Math.cos(a) * q, Math.sin(a), 0, Math.cos(a)), k.vert(Math.sin(a) * q, e, Math.cos(a) * q, Math.sin(a), 0, Math.cos(a))]);
+    for (const j of [0, 1]) k.quad(v[j][0], v[j + 1][0], v[j + 1][1], v[j][1]);
+  }
+  k.ball(0.05, 0.06, 0.05, TONE.mustard, x, y + top + h + 0.03, z, { detail: 0 });
+  stools.forEach((a, i) => { const sx = x + Math.cos(a) * 0.8, sz = z + Math.sin(a) * 0.8; k.lathe([[0.16, 0], [0.12, 0.2], [0.17, 0.4, 0.02], [0.18, 0.46, 0.03], [0, 0.46]], colors[i % colors.length], sx, y, sz, { seg: 11, fade: 0.25 }); });
+}

@@ -63,7 +63,7 @@ export const SETS = {
   peds: { kind: 'person', group: 'people', ids: () => range(N_PEDS, (i) => `ped-${i}`), create: makePerson },
   // the world remake: kit sample boards (kit-*), the finished parts of the garage, and the props made with the kit
   props: { kind: 'model', modules: { W: M_ + 'world/gallery.js' }, ids: (M) => (M.W ? Object.keys(M.W.BOARDS) : []), create: (M, id) => M.W.BOARDS[id](),
-    budget: (id) => (id === 'garage' ? { tris: 26000, calls: 7, shadow: 9000 } : {}), view: { dist: 13, half: 3, look: 1, el: 35, az: 20 } },
+    budget: (id) => (id === 'garage' ? { tris: 36000, calls: 9, shadow: 9000 } : {}), view: { dist: 13, half: 3, look: 1, el: 35, az: 20 } },
   vehicles: { kind: 'vehicle', ids: (M) => ['tow-1', 'tow-2', ...Object.keys(M.cfg.TRAFFIC_TYPES), 'ferry'], create: makeVehicle },
 };
 /** Modules every set may use; an entry's own `modules` come on top. */

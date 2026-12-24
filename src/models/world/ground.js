@@ -102,15 +102,22 @@ export class Painter {
 
 /**
  * One painted floor over x0..x1 / z0..z1 at height y. draw(p, rnd) gets a Painter. ppm = pixels per metre (90 is sharp at the
- * game camera on a 2x screen). Returns the mesh (receives shadows).
+ * game camera on a 2x screen). `parts` = [[x0, x1, z0, z1], ...]: only these rectangles of the sheet become floor (they must not
+ * overlap). Returns the mesh (receives shadows).
  */
-export function floorSheet({ x0, x1, z0, z1, y = 0, ppm = 90, max = 2048 }, draw) {
+export function floorSheet({ x0, x1, z0, z1, y = 0, ppm = 90, max = 2048, parts = null }, draw) {
   const w = x1 - x0, d = z1 - z0, k = Math.min(ppm, max / w, max / d), c = canvas(Math.round(w * k), Math.round(d * k)), g = c.getContext('2d');
   draw(new Painter(g, x0, z0, k, c.width, c.height), mulberry32(12));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex }));
-  m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false;
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, geo = parts ? new THREE.BufferGeometry() : new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
+  if (parts) {
+    const p = [], n = [], u = [], i = [];
+    parts.forEach(([a, b, e, f], q) => { for (const [x, z] of [[a, f], [b, f], [b, e], [a, e]]) { p.push(x - cx, 0, z - cz); n.push(0, 1, 0); u.push((x - x0) / w, 1 - (z - z0) / d); } i.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3); });
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); geo.setIndex(i);
+  }
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+  m.position.set(cx, y, cz); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 }
 
