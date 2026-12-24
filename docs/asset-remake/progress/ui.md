@@ -56,3 +56,7 @@ Shop, Fame, Map, Pause and all label kinds (`?uitest`) still work in the old sty
 ## Reading list
 `theme.css`, `kit.js`, `hud.css`, this file; `title.js`; `labels.js` lines 50-65 and `addJobApi`; `ui.css`: search `job bubble` and `title`.
 Skip: `panels-town.js`, `board.js`, `paydock.js`, `audio.js`, the rest of `ui.css`.
+
+## From the lead, 2026-12-24
+- The user approved the style. They looked at the Upgrades board and liked its layout: **keep that layout**, only give it the new material (cards, keys, chips), and keep everything about buying.
+- Their one complaint: the ticks in the plan strip sat too low. Fixed (`.pl-t.own::after` in `ui.css`: a centred picture). Check every tick, icon and number for optical centring, zoomed in, before you hand over.

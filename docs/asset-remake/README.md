@@ -9,7 +9,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars` 1: kit, sedan, sports, gold VIP | Opus 5.6, xhigh | **done**, integrated (53c04e1). Report `reports/cars.md`. Town states still empty on these three. **User approved the style 2026-12-24** |
 | `people` 1: skeleton, body kit, all looks, today's poses | Opus 5.6, xhigh | **done**, integrated (64f21f0). 187 looks, 0 failures. Report `reports/people.md`. **User approved the style 2026-12-24** |
 | `world` 1: kit, garage hall, forecourt, lift, two stations | Opus 5.6, xhigh | kit and hall **integrated** (5d06388); second session running: lot, lift, stations, parts, cash (`progress/world.md`) |
-| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | system, HUD, Missions **integrated** (b2a9b10); left: title screen, job bubble (`progress/ui.md`, port 5225). Next free slot. The user sees the style first |
+| `ui` 1: visual system, HUD, one panel, title | Opus 5.6, xhigh | system, HUD, Missions **integrated** (b2a9b10); left: title screen, job bubble (`progress/ui.md`, port 5225). **User approved the style.** Next free slot |
 | **Checkpoints**: the user looks at each pilot | | |
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | running (2026-12-24) |
 | `cars3`: compact, pickup, van (makes the kit ready for the rest) | Opus 5.6, high | brief `cars-types.md`; next free slot after `cars2` |
@@ -33,8 +33,12 @@ At most 3 agents at once (the machine is shared and the disk is nearly full).
 55 % (`STATUS: HANDOFF`, see `briefs/common.md`); the lead then starts a fresh agent in the same worktree. Every new task gets a
 fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 
+## Where everything lives (user, 2026-12-24: keep the old game reachable, do all of this in another worktree)
+- **The old game** is safe: branch `dev` (untouched), tag `before-asset-remake` (407b559), worktree `wrench-bay-worktrees/asset-baseline`, playable on port 5209.
+- **Everything new**, done and to come, is only on branch `asset-remake` in the worktree `wrench-bay-worktrees/asset-remake`, port 5210. Nothing goes into `dev` without the user's OK.
+
 ## Open questions for the user
-- Pilot style: cars and people **approved by the user on 2026-12-24**; world and UI still to be shown.
+- Pilot style: cars and people **approved by the user on 2026-12-24**; UI approved the same day ("onun dışında iyi", after the ticks in the plan strip were centred); world: hall shown, to be asked when lift and stations are in.
 - Map layout: keep today's (default) or first decide on the `map-redesign` proposals A (bay) / B (compact)? Only
   `world-streets` waits for this.
 - The VIP club models (`createVipHall` and friends in `buildings-home.js`) are still empty stubs with no gameplay. Not in this
