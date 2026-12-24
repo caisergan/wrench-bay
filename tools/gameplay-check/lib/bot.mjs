@@ -83,6 +83,8 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
   /** Walk to a check spot of the car on a bay (checks: is there room between two full lifts?). */
   bot.toSpot = (bay, id) => { const q = C.SPECIALS.mystery.spots[id]; if (walk(bay.x + q.x, bay.z + q.z, 0.2)) halt(); };
 
+  /** Carry and work for this bay only (project-bot.mjs). */
+  bot.serveBay = (bay) => serve(bay);
   bot.step = (dt) => {
     const pl = ctx().player, p = pl.driving ? pl.car.pos : pl.pos;
     if (stick.mag > 0 && Math.hypot(p.x - lx, p.z - lz) < 0.6 * dt) stuck += dt; else stuck = Math.max(0, stuck - dt * 0.3);
