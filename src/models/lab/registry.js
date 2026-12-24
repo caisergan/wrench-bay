@@ -4,6 +4,7 @@
 // To add a set (props, buildings, ...) add one entry to SETS below.
 
 import { HOME, homeBudget, makeHome } from './home.js';
+import { MAIN, mainBudget, makeMain } from './main.js';
 
 const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 
@@ -69,6 +70,8 @@ export const SETS = {
     budget: (id) => (id === 'garage' ? { tris: 36000, calls: 9, shadow: 9000 } : {}), view: { dist: 13, half: 3, look: 1, el: 35, az: 20 } },
   // the home block: car wash, spray bay, lounge, tow shed, turntable (its table is lab/home.js)
   home: { kind: 'model', modules: { BH: M_ + 'buildings-home.js' }, ids: (M) => (M.BH ? Object.keys(HOME) : []), create: makeHome, budget: homeBudget, view: { dist: 14, half: 3, look: 1, el: 40, az: 15 } },
+  // Main Street: depot, academy (its table is lab/main.js)
+  main: { kind: 'model', modules: { BM: M_ + 'buildings-main.js' }, ids: (M) => (M.BM ? Object.keys(MAIN) : []), create: makeMain, budget: mainBudget, view: { dist: 26, half: 7, look: 2, el: 45, az: 10 } },
   vehicles: { kind: 'vehicle', ids: (M) => ['tow-1', 'tow-2', ...Object.keys(M.cfg.TRAFFIC_TYPES), 'ferry'], create: makeVehicle },
 };
 /** Modules every set may use; an entry's own `modules` come on top. */

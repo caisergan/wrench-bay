@@ -2,14 +2,15 @@
 //   node src/models/world/tools/compare-old.mjs [this checkout] [old checkout]     (old: WB_BASELINE or ../asset-baseline)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
-import { HOME } from '../../lab/home.js';
+import { HOME as BLOCK } from '../../lab/home.js'; import { MAIN } from '../../lab/main.js';
 
+const HOME = { ...BLOCK, ...MAIN };
 const A = resolve(process.argv[2] ?? fileURLToPath(new URL('../../../..', import.meta.url))), B = resolve(process.argv[3] ?? process.env.WB_BASELINE ?? join(A, '../asset-baseline'));
 await import('./fake-page.mjs');
 const { loadModels } = await import(pathToFileURL(join(A, 'tools/asset-check/lib/load.mjs')).href);
 /** Not through models/index.js: its fx.js starts the engine. */
 async function read(root) {
-  const M = await loadModels(root), T = M.THREE, at = (f) => import(pathToFileURL(join(root, f)).href), I = { ...await at('src/models/environment.js'), ...await at('src/models/props.js'), ...await at('src/models/props-town.js'), ...await at('src/models/props-rescue.js'), ...await at('src/models/buildings-home.js') }, t = await import(pathToFileURL(join(root, 'src/config.town.js')).href), c = await import(pathToFileURL(join(root, 'src/config.js')).href);
+  const M = await loadModels(root), T = M.THREE, at = (f) => import(pathToFileURL(join(root, f)).href), I = { ...await at('src/models/environment.js'), ...await at('src/models/props.js'), ...await at('src/models/props-town.js'), ...await at('src/models/props-rescue.js'), ...await at('src/models/buildings-home.js'), ...await at('src/models/buildings-main.js') }, t = await import(pathToFileURL(join(root, 'src/config.town.js')).href), c = await import(pathToFileURL(join(root, 'src/config.js')).href);
   const scene = new T.Scene(); I.buildEnvironment(scene);
   const out = { town: I.townSolids(), plots: {}, props: {} };
   for (const id of [...Object.keys(t.PROPERTIES ?? {}), ...Object.keys(t.SERVICES ?? {})]) out.plots[id] = I.plotSolids(id) ?? null;

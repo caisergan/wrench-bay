@@ -1,16 +1,16 @@
-// Triangles, draw calls and shadow triangles of the home buildings, old against new.
+// Triangles, draw calls and shadow triangles of the home block and Main Street buildings, old against new.
 //   node src/models/world/tools/cost.mjs [name filter]
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import './fake-page.mjs';
-import { HOME } from '../../lab/home.js';
+import { HOME } from '../../lab/home.js'; import { MAIN } from '../../lab/main.js';
 
 const A = resolve(fileURLToPath(new URL('../../../..', import.meta.url))), B = resolve(process.env.WB_BASELINE ?? join(A, '../asset-baseline')), only = process.argv[2] ?? '';
 const { loadModels } = await import(pathToFileURL(join(A, 'tools/asset-check/lib/load.mjs')).href);
 async function read(root) {
   await loadModels(root);
-  const I = await import(pathToFileURL(join(root, 'src/models/buildings-home.js')).href), out = {};
-  for (const [n, [f]] of Object.entries(HOME)) {
+  const at = (f) => import(pathToFileURL(join(root, 'src/models', f)).href), I = { ...await at('buildings-home.js'), ...await at('buildings-main.js') }, out = {};
+  for (const [n, [f]] of Object.entries({ ...HOME, ...MAIN })) {
     if (!n.includes(only)) continue;
     const r = f(I), o = r.group ?? r, c = { tris: 0, calls: 0, shadow: 0, casts: 0 };
     o.traverse((m) => {

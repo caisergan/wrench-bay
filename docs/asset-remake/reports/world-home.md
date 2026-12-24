@@ -47,7 +47,8 @@ sports car and a camper), `world-home-buy.jpg` (building site, finished place, l
 - Sports car and camper through the wash at level 3, with the one-line change in. The camper fits under everything.
 - A camper resprayed by the player: driven in, masked, three cans loaded, sprayed, cured, paid. My script moved the player; the Mac was so busy that walking by keys missed the mats, so for the
   spraying I put the player on the mat directly. Loading and spraying themselves ran through the normal game code.
-- Tow shed, wash and lounge bought (building site, then the building) and raised to level 2. Tow shed at all three levels with the truck in it; at level 3 the truck had moved while the dispatcher was away on a call.
+- Tow shed, wash and lounge bought (building site, then the building) and raised to level 2. Tow shed at all three levels with the truck in it. In one level 3 picture the truck stands further out and the
+  dispatcher is not to be seen, probably on the way to a call; I did not follow the drive.
 
 ## Not verified
 - Nothing on an iPhone. The turntable only in the lab (the showroom uses it). Buying the paint place was not watched. Wash and kiosk levels 1 and 2 were seen in the game only while buying, without cars.

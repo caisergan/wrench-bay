@@ -380,58 +380,8 @@ function forklift(b, x, z, ry, c = TC.MUSTARD) {
   b.pop();
 }
 
-// ================================================================ 2. DEPOT "Harbor Parts Co."
-function depotSolid(b, g) {
-  const pl = plotOf(SERVICES.depot.plot), x0 = pl.minX + 0.2, x1 = pl.maxX - 0.2, zB = pl.minZ + 0.2, zF = -27.8, h = 4.3;
-  body(b, { x0, x1, zB, zF, h, wall: 0xc9d6dc, base: 0x35525f, band: [3.2, 0.3, TC.TEAL], trim: TC.TEAL, roof: 0x8d9aa2 });
-  for (const sx of [-20.5, -17, -13.5]) g.box(2.0, 0.08, 2.6, TC.GLASS_L, sx, h + 0.22, zB + 9);    // skylights
-  // warehouse hump at the back (taller, hidden behind the front part but gives a silhouette)
-  b.box(x1 - x0 - 3, 1.4, 5, 0xb5c5cd, mid(x0, x1), h + 0.22, zB + 2.8);
-  b.box(x1 - x0 - 2.8, 0.14, 5.2, TC.STEEL_DD, mid(x0, x1), h + 1.62, zB + 2.8);
-  for (let x = x0 + 2.2; x < x1 - 2; x += 1.4) b.box(0.16, 1.1, 0.04, 0x9db0ba, x, h + 0.3, zB + 5.33);
-  // front: shop window (shelves inside), counter, roller door
-  const wx = -20.5;
-  b.box(4.4, 0.08, 0.5, TC.STEEL_DD, wx, 0.5, zF + 0.28);
-  win(b, g, zF, wx, 0.9, 3.8, 1.9, TC.TEAL_D, 0x2b3a44, 3);
-  // shelves + goods seen through the glass (unlit, so they read from far)
-  for (const sy of [1.1, 1.65, 2.2]) g.box(3.6, 0.05, 0.04, TC.STEEL, wx, sy, zF + 0.13);
-  const cols = [TC.CORAL, TC.MUSTARD, TC.TEAL, TC.CREAM, TC.BLUE, TC.RED];
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) g.box(0.4, 0.36, 0.04, cols[(i + r * 2) % 6], wx - 1.5 + i * 0.6, 1.15 + r * 0.55, zF + 0.14);
-  // counter window at the teal pad
-  const cx = SERVICES.depot.pad.x;
-  win(b, g, zF, cx, 1.25, 2.4, 1.1, TC.TEAL_D, TC.GLASS_L, 1);
-  b.box(2.8, 0.14, 0.6, TC.TEAL, cx, 0.95, zF + 0.34);                          // teal counter sill
-  b.box(2.8, 0.6, 0.5, TC.TEAL_D, cx, 0.3, zF + 0.3);                           // counter front
-  for (let i = 0; i < 6; i++) b.box(0.42, 0.18, 0.62, i % 2 ? TC.CREAM : TC.TEAL, cx - 1.1 + i * 0.44, 2.45, zF + 0.5, -0.5);   // awning stripes
-  b.box(0.08, 1.3, 0.08, TC.TEAL_D, cx - 1.4, 1.2, zF + 0.7); b.box(0.08, 1.3, 0.08, TC.TEAL_D, cx + 1.4, 1.2, zF + 0.7);
-  // roller door, a third open on the east side, parts on pallets inside
-  roller(b, g, zF, -12.5, 3.4, 2.9, TC.STEEL, 0.35);
-  b.box(3.0, 0.06, 0.04, TC.GOLD, -12.5, 3.05, zF + 0.14);
-  // person door
-  b.box(1.0, 2.1, 0.1, TC.TEAL_D, -17.9 + 0.0, 0, zF + 0.06 - 0.0);
-  // rooftop: AC units, vent stack
-  acUnit(b, -21.5, h + 0.22, -33, TC.STEEL); acUnit(b, -19.7, h + 0.22, -33, TC.STEEL);
-  b.cyl(0.35, 0.35, 0.9, TC.STEEL_D, -11, h + 0.22, -34, 10); b.cyl(0.4, 0.4, 0.1, TC.STEEL_DD, -11, h + 1.12, -34, 10);
-  // outside stock: pallets with crates (west of the pad), tyre stack, oil drums
-  pallet(b, -22.4, -28.7, 1.1, 0.9); crate(b, -22.4, 0.2, -28.7, 0.7, TC.CORAL); crate(b, -22.4, 0.9, -28.7, 0.55, TC.MUSTARD);
-  pallet(b, -21.2, -28.6, 0.9, 0.9); crate(b, -21.2, 0.2, -28.6, 0.65, TC.TEAL);
-  for (let i = 0; i < 4; i++) tireFlat(b, -10.5, i * 0.26, -28.5, 0.36, 0.26);
-  for (const [x, z, c] of [[-10.4, -29.6, TC.BLUE], [-10.0, -30.2, TC.RED]]) { b.cyl(0.3, 0.3, 0.85, c, x, 0, z, 10); b.cyl(0.31, 0.31, 0.06, TC.STEEL_DD, x, 0.7, z, 10); }
-  // west side yard: a forklift parked in the gap, pallets stacked beside the building
-  forklift(b, -24.4, -31.2, 0.15);
-  pallet(b, -24.4, -34.3, 1.1, 1.0); crate(b, -24.4, 0.2, -34.3, 0.8, TC.CREAM); crate(b, -24.4, 1.0, -34.3, 0.6, TC.CORAL);
-  pallet(b, -24.4, -35.6, 1.1, 1.0); crate(b, -24.4, 0.2, -35.6, 0.8, TC.MUSTARD_D);
-}
-export function createDepot() {
-  const group = worldGroup();
-  group.add(baked('depot|solid', depotSolid));
-  const zF = -27.8;
-  const sign = roofSign(signTex('HARBOR PARTS CO.', { bg: TC.TEAL_D, fg: TC.CREAM_L, shadow: 0x0f4a43, border: TC.MUSTARD, w: 1024, h: 256, size: 0.4, sub: 'TYRES - OIL - PARTS', subColor: TC.MUSTARD }), 7.4, 1.5, { board: TC.NAVY, legs: false });
-  sign.position.set(-16.5, 4.55, zF - 1.0); group.add(sign);
-  const wall = face(signTex('HARBOR PARTS', { bg: TC.TEAL, fg: TC.CREAM_L, shadow: null, border: null, w: 512, h: 96, size: 0.62 }), 4.2, 0.5);
-  wall.position.set(-12.5, 3.55, zF + 0.1); group.add(wall);
-  return group;
-}
+// ================================================================ 2. DEPOT "Harbor Parts Co.": see world/depot.js
+export { createDepot } from './world/depot.js';
 
 // ================================================================ 3. DINER "The Greasy Spoon"
 const DN = { x0: -6.4, x1: 2.2, zB: -34.5, zF: -27.8, h: 3.7, mint: 0xa9e2cf, mintD: 0x7cc4ae, pink: 0xf5a9b8, chrome: 0xdfe4e6 };
