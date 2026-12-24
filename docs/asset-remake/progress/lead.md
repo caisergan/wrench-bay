@@ -10,9 +10,12 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 |---|---|---|---|
 | `mc-agent-gameplay-1564524633482209` | `gameplay` G2 | 5217 | `wiring`, G5b, G3, G4, G5c |
 | `mc-agent-world-2971029662677688` | `world-home` | 5214 | `world-main`, `world-streets` |
-| `mc-agent-ui-5916746169524296` | `ui2` | 5225 | - |
-| `mc-agent-cars2-6750244530198184` | `cars-classics` | 5216 | `cars-club`, `vehicles` |
+| `mc-agent-ui-5916746169524296` | free | 5225 | - |
+| `mc-agent-cars2-6750244530198184` | `cars-classics` | 5216 | `cars-club` |
 | `mc-agent-sound-2792774610211050` | free | 5213 | sound S2 (after G2: brief to write; wishes for new sounds are in `reports/gameplay-5a.md` and G2's report) |
-| `mc-agent-people-2184531450597340` | free | 5212 | - |
+| `mc-agent-people-2184531450597340` | `vehicles` | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
+
+Bake the menu pictures (`src/ui/pics/README.md`) after: `cars-classics`, `vehicles`, `world-home`, `world-main` (take `wait` out of their lines in `shots.js` first).
+A usage limit stopped all agents once (07:50 they went on by themselves, nothing was lost): after such a message look at `agents.list` before you act.

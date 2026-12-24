@@ -16,13 +16,13 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | **done**, integrated (584230c). Report `reports/cars-town.md` (**open cars**), pictures `img/town-*.jpg` |
 | `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | brief `cars-types.md`; after `cars-classics` (needed for the Platinum Club, G3) |
 | `cars-classics`: 6 classics with restore stages | Opus 5.6, xhigh | running (2026-12-24), brief `cars-types.md`, port 5216 |
-| `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |
+| `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | running (2026-12-24), brief `vehicles.md`, port 5219 |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | running (2026-12-24), brief `world-next.md`, port 5214 |
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
-| `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | running (2026-12-24), brief `ui-2.md`, port 5225 |
+| `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 after gameplay G5a, port 5213 |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | after gameplay G2 (same files) |
