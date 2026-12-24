@@ -10,10 +10,11 @@ const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST =
 /** spots: { hood: [x, z], roof: [x, z], deck: [x, z] | null, doors: y of the scratches,
  *  size: of the patch on the hood, rustFace: only where the skin faces the side this squarely (short round corners),
  *  rustOut: how much further from the wheel it starts (outside a trim round the arch),
+ *  lift: this much further off the skin (a car with signs on its paint),
  *  roofCol: colour role of a roof that is not 'paint' }. */
 export function paintDamage(on, s, seed = 7) {
-  const k = new Kit(), rnd = mulberry32(seed), paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
-  const cut = (dir, poly, col, off, o) => on.decal(k, dir, poly, { col, off, filter: paint, ...o });
+  const k = new Kit(), rnd = mulberry32(seed), lift = s.damage.lift ?? 0, paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
+  const cut = (dir, poly, col, off, o) => on.decal(k, dir, poly, { col, off: off + lift, filter: paint, ...o });
   // paint that peeled down to the primer: two overlapping patches with a thin dark edge, a worn-through corner, chips
   const patch = (dir, u, v, ru, rv, o) => {
     const grow = (l, c, g) => l.map(([p, q]) => { const d = Math.hypot(p - c[0], q - c[1]) || 1; return [p + (p - c[0]) / d * g, q + (q - c[1]) / d * g]; });
@@ -40,7 +41,7 @@ export function paintDamage(on, s, seed = 7) {
   };
   const scratch = (dir, u0, v0, u1, v1, w, o) => {
     const m = [u0 + (u1 - u0) * 0.4, v0 + (v1 - v0) * 0.4 + 0.012];
-    on.ribbon(k, dir, [[u0, v0], m, [u1, v1]], [w * 0.35, w, w * 0.3], { col: METAL, off: 0.0196, filter: paint, ...o });
+    on.ribbon(k, dir, [[u0, v0], m, [u1, v1]], [w * 0.35, w, w * 0.3], { col: METAL, off: 0.0196 + lift, filter: paint, ...o });
   };
   const D = s.damage, [hx, hz] = D.hood, [rx, rz] = D.roof, y = D.doors, low = { max: s.top - 0.2 }, high = { min: s.top - 0.12 };
   const Z = D.size ?? 1; patch('top', hx + 0.17, hz, 0.21 * Z, 0.15 * Z, low); dent('top', hx - 0.2, hz + 0.1, 0.13, low);

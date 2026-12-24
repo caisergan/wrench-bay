@@ -90,6 +90,21 @@ export function archTrim(k, on, z, cy, R, w = 0.05, { col = COL.trim, surf = 'pl
     }
   });
 }
+/** A light bar across the roof at (y, z): two coloured halves and a white middle. b: spec.beacon = { y, z, w,
+ *  left, right: [colour dark, colour lit] }. */
+export function lightBar(k, b) {
+  k.with({ surf: 'plastic' }, () => k.box(b.w, 0.045, 0.13, COL.trim, 0, b.y, b.z));
+  k.with({ surf: 'lens' }, () => {
+    for (const [s, c] of [[1, b.left], [-1, b.right]]) k.box(b.w * 0.36, 0.07, 0.115, c[0], s * b.w * 0.3, b.y + 0.052, b.z, 0.016);
+    k.box(b.w * 0.18, 0.05, 0.1, COL.white, 0, b.y + 0.046, b.z);
+  });
+}
+/** The lit half (side 1 = the car's left): drawn over the dark lens. */
+export function beaconLit(k, b, side) {
+  const c = side > 0 ? b.left : b.right;
+  k.box(b.w * 0.36 + 0.016, 0.082, 0.131, c[1], side * b.w * 0.3, b.y + 0.054, b.z, 0.018);
+  k.box(b.w * 0.18 + 0.004, 0.056, 0.108, 0xffffff, 0, b.y + 0.049, b.z);
+}
 /** The driver as seen through the (opaque) windows: hair, face, shoulders cut into the glass. For spec.driver.
  *  o: { front | left | right | rear: [u, y of the head, half width of the shoulders] or null, foot: y of the glass's lower edge }. */
 export function driverGlass(k, on, o) {
