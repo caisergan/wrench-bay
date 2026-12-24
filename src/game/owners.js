@@ -114,7 +114,7 @@ export class Owner extends Walker {
   update(dt) {
     if (this.state === 'hopOut' || this.state === 'boarding') { this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
     if (this.joyT > 0) { this.joyT -= dt; this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
-    if (this.state !== 'lounge' && this.state !== 'toCar' && this.giveWay(dt, this.sys.ctx.allCars)) { this.cur = 0; this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
+    if (this.state !== 'lounge' && this.state !== 'toCar' && this.giveWay(dt, this.sys.ctx.allCars, this.state === 'toLounge' ? this.L.queueLaneZ : null)) { this.cur = 0; this.ch.update(dt, 0); this.emo.update(dt, this.group); return; }
     const idle = this.step(dt);
     switch (this.state) {
       case 'toLounge': if (idle) this.state = 'lounge'; break;
