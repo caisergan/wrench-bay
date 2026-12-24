@@ -292,7 +292,7 @@ export function createCar(spec, look) {
       } else {
         w.def += (w.target - w.def) * Math.min(1, dt * (w.target ? 6 : 10));
         if (w.def < 0.002) w.def = 0;
-        const d = hung ? w.def * (1 - towK) : w.def;                    // off the ground a flat tyre rounds out
+        const d = hung ? w.def * (1 - towK) : allFlat ? w.def * (1 - 0.5 * towK) : w.def;      // off the ground a flat tyre rounds out; a wreck's tail must clear the road
         if ((d > 0) !== w.flatOn) { w.flatOn = d > 0; applyLook(w); }
         w.pivot.position.y = w.r * (1 - FLAT_DROP * d); w.spin.rotation.x += roll;
         if (w.flatOn && (d !== w.flat.d || w.spin.rotation.x !== w.flat.a || towK !== w.flat.k)) { squashTyre(w, d, tow.rotation.x); w.flat.d = d; w.flat.a = w.spin.rotation.x; w.flat.k = towK; }

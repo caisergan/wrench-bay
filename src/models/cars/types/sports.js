@@ -82,6 +82,7 @@ export const sports = {
   damage: { hood: [-0.03, 0.72], size: 0.8, roof: [0, -0.36], deck: [0.12, -1.05], doors: 0.44 },
   glints: [[0.36, 1.03, -0.2], [-0.36, 1.03, -0.5], [0.1, 1.06, -0.35], [0.62, 0.7, 0.9], [-0.62, 0.7, 0.8], [0.62, 0.72, -0.9], [-0.7, 0.5, 0.2], [0.7, 0.5, -0.2], [0, 0.5, 1.2], [-0.3, 0.86, -1.2]],
   smoke: { y: 0.58, z: 0.8 }, sump: 0.98,
+  foamOn: [[0.62, -1.265, -1.075, 0.012]],      // the wing's blade
   build(k, shape) {
     shape.buildWall(k, this.wall).buildCabin(k, this.cab).buildCowl(k);
     shape.buildPanel(k, this.hood, { part: 'hood', nx: 6, nz: 4 });

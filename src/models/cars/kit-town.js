@@ -76,9 +76,20 @@ ${SKY}
 float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float hash1(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float noise(vec3 p) {
-	p += 40.0; vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
+	p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p + 40.0;      // turned, so no blot follows the car's axes
+	vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
 	return mix(mix(mix(hash3(i), hash3(i + e.yxx), f.x), mix(hash3(i + e.xyx), hash3(i + e.yyx), f.x), f.y),
 		mix(mix(hash3(i + e.xxy), hash3(i + e.yxy), f.x), mix(hash3(i + e.xyy), hash3(i + e.yyy), f.x), f.y), f.z);
+}
+// 0 in the crease between two bubbles .. 1 on top of one
+float bubbles(vec3 p) {
+	p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p + 40.0;
+	vec3 i = floor(p - 0.5); float near = 9.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 c = i + vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1), d = c + 0.5 + (vec3(hash3(c), hash3(c + 17.0), hash3(c + 39.0)) - 0.5) * 0.6 - p;
+		near = min(near, dot(d, d));
+	}
+	return clamp(1.0 - near * 1.5, 0.0, 1.0);
 }
 // spray thrown back by a wheel: 1 just behind it, fading out towards the tail
 float spray(float z, float r) { return smoothstep(r * 0.55, r, z) * (1.0 - smoothstep(r + 0.12, r + 0.7, z)); }
@@ -89,7 +100,7 @@ const FRAG_COLOR = /* glsl */`
 #include <color_fragment>
 	vec4 S = vSurf;
 	float shine = 0.0;                      // extra reflection on top of the normal finish
-	vec3 bump = vec3(0.0);                  // bends the normal: creases in paper, bubbles, drops
+	float relief = 0.0;                     // height in metres of creases, bubbles and drops on the surface
 	vec3 N = normalize(vCarN);
 	bool wheel = uKind > 0.5 && uKind < 1.5, damage = uKind > 1.5 && uKind < 2.5, paper = uKind > 2.5 && uKind < 3.5, foam = uKind > 3.5;
 	float up = smoothstep(0.45, 0.9, N.y);
@@ -134,7 +145,7 @@ const FRAG_COLOR = /* glsl */`
 		float a = noise(vCar * 11.0), b = noise(vCar * 11.0 + 23.0);
 		float crease = abs(a - 0.5) + abs(b - 0.5);
 		diffuseColor.rgb *= 0.86 + 0.2 * smoothstep(0.0, 0.3, crease);
-		bump = vec3(a - 0.5, b - 0.5, 0.0) * 0.9;
+		relief = min(crease, 0.35) * 0.05;
 		diffuseColor.rgb = mix(diffuseColor.rgb, uPaint, fresh * (0.25 + 0.3 * a));       // overspray
 		S = vec4(0.0);
 	}
@@ -164,22 +175,25 @@ const FRAG_COLOR = /* glsl */`
 			// how high the road film reaches: up behind the wheels and on the tail, a little on the nose
 			float H = uBody.x + mix(-0.02, 0.2, D);
 			H += spray(uDims.x - vCar.z, uDims.z) * (0.08 + 0.26 * D) + spray(uDims.y - vCar.z, uDims.w) * (0.08 + 0.26 * D);
-			H += smoothstep(0.35, 0.8, -N.z) * (0.08 + 0.3 * D) + smoothstep(0.35, 0.8, N.z) * (0.03 + 0.12 * D);
+			float thrown = max(spray(uDims.x - vCar.z, uDims.z), spray(uDims.y - vCar.z, uDims.w));
+			float end = vCar.z / uBody.w;            // by place, not by normal: no hard line at a corner
+			H += smoothstep(0.84, 0.97, -end) * (0.08 + 0.3 * D) + smoothstep(0.84, 0.97, end) * (0.02 + 0.05 * D);
 			float over = vCar.y - H;
 			mud = (1.0 - smoothstep(-0.12, 0.2, over + (n - 0.5) * 0.36)) * (0.55 + 0.4 * D);
-			float splash = smoothstep(0.71 - 0.07 * D, 0.76 - 0.07 * D, noise(vCar * 14.0 + 7.0)) * (1.0 - smoothstep(0.05, 0.34, over));
-			mud = max(mud, splash * 0.85);
-			dust = up * smoothstep(0.3, 1.0, D) * (0.3 + 0.55 * n);
+			float line = 0.74 - 0.05 * D - 0.1 * thrown;
+			float splash = smoothstep(line, line + 0.05, noise(vCar * 15.0 + 7.0) * 0.8 + r2 * 0.2) * (1.0 - smoothstep(0.02, 0.26, over));
+			mud = max(mud, splash * 0.85 * (1.0 - up)) * (1.0 - 0.75 * up);
+			dust = up * smoothstep(0.3, 1.0, D) * (0.25 + 0.75 * smoothstep(0.25, 0.75, n));
 			if (glass) {                         // the wipers kept two fans of the windshield clear
 				dust = max(dust * 1.1, 0.42 * smoothstep(0.3, 1.0, D) * n);
 				float arm = uLines.w * 0.98;
 				vec2 at = vec2(vCar.x, (uLines.z - vCar.z) * 1.35);
-				float fan = min(length(at - vec2(-0.72 * arm, -0.02)), length(at - vec2(0.12 * arm, -0.02)));
-				float clear = (1.0 - smoothstep(arm * 0.78, arm * 0.84, fan)) * smoothstep(0.25, 0.4, N.z);
+				float fan = min(length(at - vec2(-0.62 * arm, -0.02)), length(at - vec2(0.24 * arm, -0.02)));
+				float clear = (1.0 - smoothstep(arm * 0.84, arm * 0.89, fan)) * smoothstep(0.25, 0.4, N.z);
 				dust *= 1.0 - 0.95 * clear; film *= 1.0 - clear;
 			}
 		}
-		diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0xc4ae8c)}, max(dust, film));
+		diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0xbda27a)}, max(dust, film));
 		diffuseColor.rgb = mix(diffuseColor.rgb, mix(${lin(0x5d4530)}, ${lin(0x94764f)}, r2 * 0.7 + 0.3 * r1), mud);
 		float keep = 1.0 - clamp(mud * 1.05 + dust + film, 0.0, 1.0);
 		S.xyz *= keep; shine *= keep;
@@ -197,7 +211,7 @@ const FRAG_COLOR = /* glsl */`
 			float tail = 1.0 - smoothstep(0.0, 0.4, run);
 			float line = (1.0 - smoothstep(0.1 + 0.14 * tail, 0.2 + 0.14 * tail, w)) * smoothstep(0.0, 0.03, run) * tail * step(0.3, q) * (1.0 - up);
 			drop = max(bead, line) * smoothstep(0.0, 0.35, W);
-			bump += vec3(d.x * bead, 0.0, -d.y * bead) * 1.6;
+			relief += drop * 0.006;
 		}
 		diffuseColor.rgb *= 1.0 - 0.16 * W * (1.0 - S.y);
 		diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3(0.30, 0.36, 0.42), drop * 0.6);
@@ -205,20 +219,26 @@ const FRAG_COLOR = /* glsl */`
 	}
 
 	if (foam) {
-		float a = noise(vCar * 19.0), b = noise(vCar * 19.0 + 31.0), c = noise(vCar * 8.0 + 4.0);
-		bump = vec3(a - 0.5, b - 0.5, 0.0) * 0.75;
-		vec3 white = mix(${lin(0xcfe2ee)}, vec3(1.0), smoothstep(0.15, 0.6, c * 0.6 + a * 0.4));
-		if (uFoam.z > 0.5) {
-			float t = noise(vCar * vec3(3.2, 3.2, 2.4) + 6.0) + 0.1 * (c - 0.5);
-			white *= t < 0.42 ? ${lin(0xff9fc6)} : t < 0.55 ? ${lin(0x93d0ff)} : ${lin(0xffe27a)};
+		// bubbles pressed together: round tops, creases between them, some big, some small
+		float a = bubbles(vCar * 11.0), b = bubbles(vCar * 23.0 + 9.0), c = noise(vCar * 5.0 + 60.0);
+		relief = 0.001 + a * 0.024 + b * 0.007;
+		diffuseColor.rgb = mix(${lin(0xaecbe0)}, vec3(1.0), clamp(0.15 + 0.7 * a + 0.2 * b + 0.25 * c, 0.0, 1.0)) * vColor.rgb;
+		if (uFoam.z > 0.5) {                // wax foam: soft clouds of pink, blue and yellow in the white
+			float p1 = smoothstep(0.50, 0.68, noise(vCar * 3.4 + 6.0)), p2 = smoothstep(0.50, 0.68, noise(vCar * 3.4 + 47.0)), p3 = smoothstep(0.52, 0.70, noise(vCar * 3.4 + 83.0));
+			vec3 tint = mix(mix(mix(vec3(1.0), ${lin(0xffe066)}, 0.85 * p3), ${lin(0x7cc6ff)}, 0.85 * p2), ${lin(0xff86b8)}, 0.85 * p1);
+			diffuseColor.rgb *= tint;
 		}
-		diffuseColor.rgb = white;
 		S = vec4(0.0);
 	}
 `;
 const FRAG_NORMAL = /* glsl */`
 #include <normal_fragment_maps>
-	normal = normalize(normal + bump);
+	{	// bend the normal along the slope of the relief
+		vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
+		float det = dot(px, r1) * faceDirection;
+		vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2);
+		if (relief > 0.0) normal = normalize(abs(det) * normal - grad);
+	}
 `;
 const FRAG_ENV = /* glsl */`
 	if (foam) outgoingLight = mix(outgoingLight, diffuseColor.rgb, 0.28);      // light scatters inside the suds
