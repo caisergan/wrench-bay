@@ -338,6 +338,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0, ride.feet); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     gaze(dt);
     rig.follow = ride ? 0 : ctx.legs * (1 - carry);
+    rig.free = !!ride;                                                       // the hand has to be on the handle in time
     rig.apply(P, dt);
     face(dt);
     applySuit();
