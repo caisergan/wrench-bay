@@ -6,7 +6,8 @@ import { ECONOMY } from '../config.js';
 import { crewMult } from '../core/state.js';
 import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
-import { popIn, hop } from './tween.js';
+import { popIn } from './tween.js';
+import { getIn, getOut, postOf, DOOR } from './getin.js';
 import { damp, lerpAngle } from './util.js';
 
 /** Is this bay's car something a mechanic can work on right now? */
@@ -375,11 +376,10 @@ export class Valet extends Walker {
     const cars = this.fac.cars;
     cars.leaveLane(car);
     car.mode = 'boarding';
-    hop(this.group, this.pos, (out) => out.set(car.pos.x, 0.5, car.pos.z), {
-      duration: 0.3, height: 0.8, scaleFrom: 1, scaleTo: 0.3,
-      onComplete: () => {
-        this.group.visible = false; this.hidden = true;
-        this.group.scale.setScalar(1);
+    getIn(this, car.model, {
+      side: 'L', time: DOOR.staff,
+      onDone: () => {
+        this.hidden = true;
         car.mode = 'valet';
         const sx = car.pos.x;
         car.setPath(this.pathToBay(car, lift, sx), { restYaw: Math.PI });
@@ -399,22 +399,17 @@ export class Valet extends Walker {
     ];
   }
 
-  /** The lift snapped our car: hop out and walk back to the stand. */
+  /** The lift has our car: get out, behind its post, and walk back to the stand. */
   alight(lift) {
     const car = this.car;
     this.car = null; this.lift = null;
     this.hidden = false;
-    const from = new THREE.Vector3(car.pos.x, 0.5, car.pos.z);
-    const to = new THREE.Vector3(lift.x - 1.0, 0, lift.z + 1.9);   // beside the car's tail
-    this.pos.copy(from);
-    this.group.visible = true;
     this.state = 'alighting';
-    hop(this.group, from, to, {
-      duration: 0.34, height: 1.0, scaleFrom: 0.3, scaleTo: 1,
-      onComplete: () => {
-        this.pos.y = 0; this.group.scale.setScalar(1);
+    getOut(this, car.model, {
+      side: 'L', time: DOOR.staffOut, post: postOf(lift), yaw: 0,
+      onDone: () => {
         this.state = 'return';
-        this.path = [{ x: lift.x - 1.0, z: lift.z + 5.6 }, { x: this.home.x, z: this.home.z }];
+        this.path = [{ x: lift.x - 1.15, z: lift.z + 5.6 }, { x: this.home.x, z: this.home.z }];
       },
     });
   }

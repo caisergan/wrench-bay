@@ -14,6 +14,7 @@ import { CashPile } from './cash.js';
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 
+const GET_OUT = 0.5;       // share of the way onto the bay after which the driver gets out (the car has 12 % of its way left)
 export class Bay {
   constructor(sys, index, animate) {
     const ctx = sys.ctx, fac = sys.fac, L = fac.L;
@@ -65,7 +66,7 @@ export class Bay {
   /** Can staff work on this bay's car right now? (Special jobs are the player's alone: specials.js.) */
   isWorkable() { return !!this.car && (this.phase === 'raise' || this.phase === 'up') && !this.car.finished && !this.car.bossOnly; }
 
-  /** Snap `car` onto the lift. who: 'player' | 'valet' (the driver pops out when the snap ends). */
+  /** Snap `car` onto the lift. who: 'player' | 'valet' (the driver gets out while it rolls the last bit). */
   capture(car, who, driver) {
     this.car = car; this.reserved = null; this.outgoing = null;
     car.lift = this; car.mode = 'snap'; car.claim = null;
@@ -76,21 +77,23 @@ export class Bay {
     const ty = sy + angleDiff(sy, Math.PI);
     const dist = Math.hypot(this.x - sx, this.z - sz);
     this.ctx.sfxAt('drop', car.pos, who === 'player');
+    let left = false;
+    const leave = () => { if (left) return; left = true; if (who === 'player') this.ctx.player.exitCar(this); else driver?.alight(this); };
     tween({
       duration: clamp(0.25 + dist * 0.07, 0.3, 0.6), ease: ease.outCubic,
       onUpdate: (e, k) => {
         car.pos.x = sx + (this.x - sx) * e;
         car.pos.z = sz + (this.z - sz) * e;
-        car.pos.y = Math.sin(k * Math.PI) * 0.12;
+        car.pos.y = Math.sin(Math.min(1, k * 2) * Math.PI) * 0.12;
         car.yaw = sy + (ty - sy) * e;
         car.wheelSpeed = (1 - k) * 4;
+        if (k >= GET_OUT) leave();       // nearly there: the driver's door opens
       },
       onComplete: () => {
         car.pos.set(this.x, 0, this.z); car.yaw = Math.PI; car.wheelSpeed = 0;
         car.mode = 'lift';
         car.tag.setVisible(true); car.markJobsDirty();
-        if (who === 'player') this.ctx.player.exitCar(this);
-        else if (driver) driver.alight(this);
+        leave();
         this.onSnapped(car);
       },
     });

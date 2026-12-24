@@ -8,7 +8,7 @@ import * as M from '../models/index.js';
 import { RESCUE, TOWN } from '../config.js';
 import { state, unlockedPartTypes } from '../core/state.js';
 import { Walker } from './walker.js';
-import { hop } from './tween.js';
+import { getIn, getOut, DOOR } from './getin.js';
 import { Tag, clamp, angleDiff, detach } from './util.js';
 import { circleHitsBoxes } from './collision.js';
 
@@ -327,17 +327,11 @@ export function rollStep(ctx, call, dt) {
 }
 /** The owner gets out at the driver's door (road side) with the triangle, puts it down behind the car. */
 function ownerOut(call) {
-  const o = call.owner, f0 = fx(call.yaw), f1 = fz(call.yaw), side = call.model.dims.width / 2 + 0.55;
-  const door = new THREE.Vector3(call.carPos.x - rx(call.yaw) * side + f0 * 0.25, 0, call.carPos.z - rz(call.yaw) * side + f1 * 0.25);
-  const from = new THREE.Vector3(call.carPos.x, 0.5, call.carPos.z);
-  o.ch.group.visible = true;
+  const o = call.owner, f0 = fx(call.yaw), f1 = fz(call.yaw);
   o.state = 'hopOut';
-  o.ch.group.scale.setScalar(0.3);
-  hop(o.ch.group, from, door, {
-    duration: 0.36, height: 0.8, scaleFrom: 0.3, scaleTo: 1,
-    onComplete: () => {
-      o.ch.group.scale.setScalar(1);
-      o.w.pos.y = 0;
+  getOut(o.w, call.model, {
+    side: 'L', time: DOOR.customer,
+    onDone: () => {
       if (o.state !== 'hopOut') return;
       o.state = 'placeTri';
       const b = sidePoints(call, -1);
@@ -393,11 +387,9 @@ export function boardTruck(ctx, call) {
   if (!T || o.state === 'boarding' || o.state === 'riding') return;
   o.state = 'boarding';
   phonePose(o, 1, false);
-  hop(o.ch.group, o.ch.group.position, (out) => out.set(T.pos.x + fx(T.yaw) * 0.55 + rx(T.yaw) * 0.3 * (call.doorSide || 1), 0.9, T.pos.z + fz(T.yaw) * 0.55 + rz(T.yaw) * 0.3 * (call.doorSide || 1)), {
-    duration: 0.34, height: 0.9, scaleFrom: 1, scaleTo: 0.3,
-    onComplete: () => {
-      o.ch.group.visible = false;
-      o.ch.group.scale.setScalar(1);
+  getIn(o.w, T.model, {                                                    // next to the driver, who stays who they are
+    side: (call.doorSide || 1) > 0 ? 'R' : 'L', time: DOOR.truckCrew, driver: false,
+    onDone: () => {
       o.state = 'riding';
       ctx.sfxAt('pickup', T.pos, T.driver === 'player');
     },
@@ -438,7 +430,7 @@ function waveTruck(ctx, c) {
 export function updateOwner(ctx, c, dt, near) {
   const o = c.owner;
   if (!o || o.state === 'riding' || o.state === 'inCar') return;
-  if (o.state === 'hopOut' || o.state === 'boarding') { if (near) o.ch.update(dt, 0); return; }
+  if (o.state === 'hopOut' || o.state === 'boarding') { o.ch.update(dt, 0); return; }        // (near or not: this moves them)
   if (!near && o.state === 'stand') return;
   const idle = o.w.step(dt);
   switch (o.state) {

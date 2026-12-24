@@ -176,7 +176,7 @@ export async function projectShare(t) {
   const d = c.v.doorSpot(new (G.ctx.player.pos.constructor)()); G.ctx.player.teleport(d.x, d.z); G.step(3, 1 / 30, idle);
   t.ok('you can take it back until the buyer sits in it', G.ctx.player.vehicle === c.v && !c.buyer && R.cars.length === 3);
   G.step(40, 1 / 20, idle); t.ok('it is not sold while you drive it', R.cars.includes(c));
-  G.ctx.player.exitVehicle(new (G.ctx.player.pos.constructor)(34, 0, -26)); c.v.driver = null; c.v.mode = 'parked'; c.v.pos.set(c.v.opts.bays()[0].x, 0, c.v.opts.bays()[0].z); c.v.bay = 'tt0';
+  G.ctx.player.exitVehicle(); G.step(1, 1 / 30, idle); G.ctx.player.teleport(34, -26); c.v.driver = null; c.v.mode = 'parked'; c.v.pos.set(c.v.opts.bays()[0].x, 0, c.v.opts.bays()[0].z); c.v.bay = 'tt0';
   c.r.t = 1; const sold = play(G, null, () => R.cars.length === 2, 90);
   t.ok('sold: the cash is on the desk, the place is free', sold > 0 && S.town.show.desk > 1234 + 20000 && R.freeBays().length === 1, S.town.show.desk);
   // the hired driver may be out with the truck: the wreck still comes home

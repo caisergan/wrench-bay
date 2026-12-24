@@ -24,6 +24,7 @@ import { manoeuvre, trackStep } from './roads.js';
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3();
+const _side = new THREE.Vector3();
 
 /** District a parking bay belongs to (north of the hoarding = Main Street). */
 const bayDistrict = (b) => (b.z < DISTRICT_MAIN_Z ? 'main' : 'harbor');
@@ -202,23 +203,28 @@ export class PlayerVehicle {
         this.bay = b.id;
         this.driver = null;
         ui.hint?.(null);
-        this.ctx.player.exitVehicle(this.doorSpot(new THREE.Vector3()));
+        this.ctx.player.exitVehicle(() => { if (homeBay) this.backIntoShed(); });      // nobody moves it while the player is in the door
         this.emit('exit', { bay: b.id });
-        if (homeBay) this.backIntoShed();
+        if (homeBay) this.speed = 0;
         else { this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: b.id }); }
       },
     });
   }
 
-  /** Where the player stands to get in / pops out: the driver door, or in front of the nose when that is blocked. */
+  /** A place beside a front door (1 = left, the driver's; -1 = right); true when nobody can stand there. */
+  besideDoor(side, out) {
+    const f = this.forward(_f), d = (this.width / 2 + 0.75) * side, bd = this.ctx.bounds;
+    out.set(this.pos.x + f.z * d + f.x * 0.35, 0, this.pos.z - f.x * d + f.z * 0.35);
+    return circleHitsBoxes(out.x, out.z, 0.4, this.ctx.obstacles) || out.x < bd.minX + 0.4 || out.x > bd.maxX - 0.4 || out.z < bd.minZ + 0.4 || out.z > bd.maxZ - 0.4;
+  }
+  /** The door to use: the driver's (doorSide -1: the other one, something waits close to it), else the one that is free. */
+  doorAt() {
+    const s = this.doorSide || 1;
+    return this.besideDoor(s, _side) && !this.besideDoor(-s, _side) ? (s > 0 ? 'R' : 'L') : s > 0 ? 'L' : 'R';
+  }
+  /** Where the player stands to get in: beside that door, or in front of the nose when both are blocked. */
   doorSpot(out) {
-    const f = this.forward(_f);
-    const lx = f.z, lz = -f.x;     // left of the nose (yaw 0: +x)
-    const side = (this.width / 2 + 0.75) * (this.doorSide || 1);      // -1: get in on the other side (something waits close to the door)
-    out.set(this.pos.x + lx * side + f.x * 0.35, 0, this.pos.z + lz * side + f.z * 0.35);
-    const bd = this.ctx.bounds;
-    const blocked = circleHitsBoxes(out.x, out.z, 0.4, this.ctx.obstacles) || out.x < bd.minX + 0.4 || out.x > bd.maxX - 0.4 || out.z < bd.minZ + 0.4 || out.z > bd.maxZ - 0.4;
-    if (blocked) out.set(this.pos.x + f.x * (this.length / 2 + 0.95), 0, this.pos.z + f.z * (this.length / 2 + 0.95));
+    if (this.besideDoor(this.doorAt() === 'L' ? 1 : -1, out)) { const f = this.forward(_f); out.set(this.pos.x + f.x * (this.length / 2 + 0.95), 0, this.pos.z + f.z * (this.length / 2 + 0.95)); }
     return out;
   }
 
@@ -342,7 +348,7 @@ export class PlayerVehicle {
     const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75 && !(this.enterStill && pl.speed > 0.6);
     if (inside) {
       this.enterT += dt;
-      if (this.enterT >= PLAYER.enterCarDelay) { this.enterT = 0; pl.enterVehicle(this); }
+      if (this.enterT >= pl.enterDelay(this.pos)) { this.enterT = 0; pl.enterVehicle(this); }
     } else this.enterT = Math.max(0, this.enterT - dt * 2);
     const s = 1 + 0.3 * Math.min(1, this.enterT / PLAYER.enterCarDelay);
     this.ring.scale.set(s, s, s);

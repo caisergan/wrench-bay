@@ -218,7 +218,7 @@ export class ProjectSteps {
     // out you hop, the money is yours, the yard man gets in and drives it off by the west tunnel
     v.mode = 'auto'; v.speed = 0; v.driver = { buyer: true };
     ui.hint?.(null); ctx.cam?.reset?.();
-    ctx.player.exitVehicle(_v.set(v.pos.x, 0, v.pos.z - 1.5).clone());
+    ctx.player.exitVehicle();
     addCash(value, _v.set(v.pos.x, 2.2, v.pos.z));
     ctx.sfxAt('classic-sold', v.pos, true); ctx.fx.confetti({ x: v.pos.x, y: 0.4, z: v.pos.z });
     ui.floatText(_v.set(v.pos.x, 2.6, v.pos.z), '+$' + fmt(value), 'cash');

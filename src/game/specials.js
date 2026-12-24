@@ -19,8 +19,7 @@ import { createBossSpot } from '../models/special/marks.js';
 import '../models/special/people.js';
 import { registerSystem } from './registry.js';
 import { Car } from './cars.js';
-import { Owner } from './owners.js';
-import { hop } from './tween.js';
+import { Owner, seatOwner } from './owners.js';
 import { rand, clamp, damp, fmt } from './util.js';
 
 const KINDS = {};
@@ -74,8 +73,7 @@ export class SpecialCar extends Car {
 // ------------------------------------------------------------------ its driver
 /** Waits by the car and waves; watches from beside the lift; gets in at the lift. Never sits in the lounge, never blocks the exit lane. */
 class Driver extends Owner {
-  constructor(sys, car, look) {
-    car.ownerStart = { look, from: { x: car.pos.x - 0.4, y: 0.5, z: car.pos.z }, door: { x: car.pos.x - 1.08, z: car.pos.z + 0.1 } };
+  constructor(sys, car) {
     sys.reserve();                       // takeSpot() in Owner gives a promised place back: keep the count of the lane's customers right
     super(sys, car);
     sys.freeSpot(this.spot);
@@ -169,6 +167,7 @@ function createSpecials(ctx) {
     const K = KINDS[id];
     if (!K) return null;
     const look = K.look(ctx, opts), car = new SpecialCar(fac.cars, id, look, K.types(ctx, look, opts));
+    car.ownerLook = K.driver?.(car.look); seatOwner(car);
     const s = fac.h('entryPath').spawn, L = LAYOUT;
     car.pos.set(s.x, 0, s.z);
     car.setPath([{ x: L.carEntry[0].x, z: L.carEntry[0].z }, { x: L.carEntry[0].x, z: L.bossLaneZ }, { x: SPOT.x - 2.4, z: L.bossLaneZ }, { x: SPOT.x, z: SPOT.z + 2.4 }, { x: SPOT.x, z: SPOT.z }], { restYaw: Math.PI });
@@ -190,7 +189,7 @@ function createSpecials(ctx) {
   function arrive() {
     const car = cur.car, K = cur.K;
     cur.phase = 'waiting'; cur.t = 0;
-    const o = cur.driver = new Driver(fac.owners, car, K.driver?.(car.look));
+    const o = cur.driver = new Driver(fac.owners, car);
     car.owner = o; fac.owners.list.push(o); drivers.push(o);
     car.tag.setVisible(true); car.jobsDirty = true;
     ctx.sfxAt('offer', car.pos);
@@ -253,7 +252,7 @@ function createSpecials(ctx) {
     cur.enter = near && pl.speed < 1.6 ? cur.enter + dt : Math.max(0, cur.enter - dt * 2);
     const left = 1 - cur.t / SPECIALS.wait;
     if (car.job.offer) car.job.offer(clamp(left, 0, 1)); else car.tag.setPatience(clamp(left, 0, 1));
-    if (cur.enter >= PLAYER.enterCarDelay) {
+    if (cur.enter >= pl.enterDelay(car.pos) && cur.driver.state !== 'hopOut') {
       cur.phase = 'taken'; cur.t = 0; counts.taken++;
       dropPointer(); clearHint();
       cur.driver.taken();

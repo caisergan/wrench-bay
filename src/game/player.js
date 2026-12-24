@@ -1,6 +1,6 @@
 // The player: walks with a mixed part carry stack, hops into waiting cars and drives them onto bays, and drives
 // the player's own vehicles (tow truck ...) around town.
-// Modes: foot | entering (hop into a car / vehicle) | driving (a customer car) | exiting (hop out) | vehicle
+// Modes: foot | entering (into a car / vehicle, by its door) | driving (a customer car) | exiting (out again) | vehicle
 import * as THREE from 'three';
 import { createCharacter, playerLook } from '../models/index.js';
 import { follow } from '../core/engine.js';
@@ -11,8 +11,12 @@ import { upgradeValue, speedBoostActive, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
-import { hop } from './tween.js';
+import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
+
+/** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
+ *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
+const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.35, burstTime: 0.7 };
 
 /**
  * One step of joystick driving (customer cars and player vehicles share the handling).
@@ -64,6 +68,7 @@ export function createPlayer(ctx) {
   const sway = { x: 0, z: 0, vx: 0, vz: 0 };
   let yaw = Math.PI, carrying = false, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
+  let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
 
@@ -89,7 +94,14 @@ export function createPlayer(ctx) {
       resolveCircle(group.position, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
     },
 
-    /** Hop into a waiting customer car (cars.js decides when). */
+    /** Seconds beside a car's door before the player gets in. Whoever stops there or walks at the car means it: they start sooner, so with
+     *  the time at the door they drive off PLAYER.enterCarDelay + 0.3 s after stepping up, as ever. Passing by takes the full time. */
+    enterDelay(p) {
+      const v = input.vector, dx = p.x - group.position.x, dz = p.z - group.position.z;
+      return v.mag < 0.1 || v.x * dx + v.z * dz > 0.6 * Math.hypot(v.x, v.z) * Math.hypot(dx, dz) ? PLAYER.enterCarDelay - (DOOR.player - 0.3) : PLAYER.enterCarDelay;
+    },
+
+    /** Get into a waiting customer car (cars.js decides when). */
     enterCar(car) {
       if (player.mode !== 'foot') return false;
       if (car.pushStart) return grab(car);
@@ -101,11 +113,9 @@ export function createPlayer(ctx) {
       vel.set(0, 0, 0);
       setWorking(false);
       ui.sfx('pickup');
-      hop(group, group.position, (out) => out.set(car.pos.x, 0.5, car.pos.z), {
-        duration: 0.3, height: 0.9, scaleFrom: 1, scaleTo: 0.3,
-        onComplete: () => {
-          group.visible = false;
-          group.scale.setScalar(1);
+      getIn(player, car.model, {
+        side: nearDoor(group.position, car.pos, car.yaw), time: DOOR.player,
+        onDone: () => {
           group.position.set(car.pos.x, 0, car.pos.z);
           player.mode = 'driving';
           car.mode = 'driven';
@@ -118,19 +128,22 @@ export function createPlayer(ctx) {
       return true;
     },
 
-    /** The bay snapped our car: pop out beside it (inside the work zone). */
+    /** The bay takes our car (it rolls its last few centimetres): out by the driver's door. With the stick at rest the player then runs
+     *  round to the work mat by themselves, any touch of the stick takes over. */
     exitCar(bay) {
-      const car = player.car;
+      const car = player.car, post = postOf(bay), at = { x: bay.x, z: bay.z }, mat = bay.exitSpot(new THREE.Vector3());
+      const out = post ? OUT.lift : OUT.booth, way = out.way.map(([side, ahead]) => beside(at, Math.PI, side, ahead));
+      way.push({ x: mat.x, z: mat.z });
       player.car = null;
-      player.mode = 'exiting';
-      const pushed = !!car.pushStart, from = pushed ? group.position.clone() : new THREE.Vector3(car.pos.x, car.pos.y + 0.5, car.pos.z);
-      const to = bay.exitSpot(new THREE.Vector3());
-      resolveCircle(to, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
       stayTag.setVisible(false);
-      popOutTo(from, to, Math.PI, () => events.emit('drive:end', { facility: car.fac.id }), pushed);
+      follow(group);
+      events.emit('drive:end', { facility: car.fac.id });
+      if (car.pushStart) { player.mode = 'foot'; runTo([beside(at, Math.PI, out.way[0][0], -1.6), ...way]); return; }     // on their feet already
+      player.mode = 'exiting';
+      getOut(player, car.model, { side: 'L', time: DOOR.playerOut, post, to: out.to && beside(at, Math.PI, ...out.to), onDone: () => { landed(); runTo(way); } });
     },
 
-    /** Hop into a player vehicle (vehicles.js decides when). */
+    /** Get into a player vehicle (vehicles.js decides when). */
     enterVehicle(v) {
       if (player.mode !== 'foot') return false;
       player.mode = 'entering';
@@ -138,11 +151,9 @@ export function createPlayer(ctx) {
       vel.set(0, 0, 0);
       setWorking(false);
       ui.sfx('pickup');
-      hop(group, group.position, (out) => out.set(v.pos.x, 0.6, v.pos.z), {
-        duration: 0.3, height: 0.9, scaleFrom: 1, scaleTo: 0.3,
-        onComplete: () => {
-          group.visible = false;
-          group.scale.setScalar(1);
+      getIn(player, v.model, {
+        side: v.doorAt?.() ?? nearDoor(group.position, v.pos, v.yaw), time: DOOR.player,
+        onDone: () => {
           group.position.set(v.pos.x, 0, v.pos.z);
           player.mode = 'vehicle';
           drv.dSpeed = 0; drv.vYaw = v.yaw;
@@ -155,13 +166,13 @@ export function createPlayer(ctx) {
       return true;
     },
 
-    /** Leave the vehicle (parked in a bay): pop out at `to` (Vector3). */
-    exitVehicle(to) {
+    /** Leave the vehicle (parked in a bay) by its door; onOut: standing beside it. */
+    exitVehicle(onOut) {
       const v = player.vehicle;
       player.vehicle = null;
       player.mode = 'exiting';
-      resolveCircle(to, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules, v);
-      popOutTo(new THREE.Vector3(v.pos.x, 0.6, v.pos.z), to, Math.atan2(to.x - v.pos.x, to.z - v.pos.z), null);
+      follow(group);
+      getOut(player, v.model, { side: v.doorAt?.() ?? 'L', time: DOOR.truck, onDone: () => { landed(); onOut?.(); } });
       events.emit('vehicle:exit', { id: v.id });
     },
 
@@ -177,9 +188,15 @@ export function createPlayer(ctx) {
     },
     /** From the seat of a vehicle into the same car as a facility's car (a booth or a lift takes it over). */
     vehicleToCar(car) { player.vehicle = null; player.car = car; player.mode = 'driving'; car.claim = 'player'; car.mode = 'driven'; },
-    /** ... and back: the bay is done and the player gets in. */
+    /** ... and back: the bay is done and the player gets in by the door, then sits at the wheel (seat). */
+    board(v, bay) {
+      player.mode = 'entering'; player.vehicle = v; run = null;
+      vel.set(0, 0, 0); setWorking(false);
+      getIn(player, v.model, { side: 'L', time: DOOR.player, post: postOf(bay), onDone: () => player.seat(v) });
+    },
     seat(v) {
       player.car = null; player.vehicle = v; player.mode = 'vehicle'; group.visible = false; group.scale.setScalar(1);
+      v.model?.setDriver?.(shirtOf(ch.look));
       drv.dSpeed = 0; drv.vYaw = v.yaw; vel.set(0, 0, 0); setWorking(false);
       follow(v.group);
       events.emit('vehicle:enter', { id: v.id });
@@ -228,22 +245,23 @@ export function createPlayer(ctx) {
     return true;
   }
 
-  function popOutTo(from, to, faceYaw, onStart, onFeet = false) {
-    group.position.copy(from);
-    group.scale.setScalar(onFeet ? 1 : 0.3);
-    group.visible = true;
-    yaw = faceYaw; group.rotation.y = yaw;
-    follow(group);
-    onStart?.();
-    hop(group, from, to, {
-      duration: 0.36, height: onFeet ? 0.5 : 1.1, scaleFrom: onFeet ? 1 : 0.3, scaleTo: 1,
-      onComplete: () => {
-        group.scale.setScalar(1);
-        group.position.y = 0;
-        player.mode = 'foot';
-        ch.cheer?.();
-      },
-    });
+  /** Out of a car: on foot again, clear of everything solid. */
+  function landed() {
+    yaw = group.rotation.y;
+    vel.set(0, 0, 0); realX = realZ = 0;
+    player.mode = 'foot';
+    fresh = OUT.burstTime;
+  }
+  function runTo(places) { run = { places, t: 0 }; }
+  /** Velocity of the run round to the mat, null when it is over (there, stuck, or it took too long). */
+  function running(dt) {
+    if (!run) return null;
+    const p = run.places[0], dx = p.x - group.position.x, dz = p.z - group.position.z, d = Math.hypot(dx, dz), last = run.places.length === 1;
+    run.t += dt;
+    if (run.t > 2.5) { run = null; return null; }
+    if (d < (last ? 0.12 : 0.35)) { run.places.shift(); if (!run.places.length) { run = null; return null; } return running(0); }
+    const v = Math.min(PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1) * OUT.burst, last ? 1.5 + d * 9 : 99);
+    return { x: dx / d * v, z: dz / d * v };
   }
 
   function setWorking(on) {
@@ -254,8 +272,10 @@ export function createPlayer(ctx) {
 
   function updateFoot(dt) {
     const inp = input.vector;
-    const max = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1);
-    const own = inp.mag > 0 ? null : player.drift; player.drift = null;
+    if (fresh > 0) fresh -= dt;
+    const max = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1) * (fresh > 0 ? OUT.burst : 1);
+    const own = inp.mag > 0 ? null : player.drift ?? running(dt); player.drift = null;
+    if (inp.mag > 0) run = null;
     const tx = own ? own.x : inp.x * inp.mag * max, tz = own ? own.z : inp.z * inp.mag * max;
     const accelerating = tx * tx + tz * tz > vel.x * vel.x + vel.z * vel.z;
     const k = damp(accelerating ? 14 : 18, dt);
@@ -271,7 +291,8 @@ export function createPlayer(ctx) {
     player.stillT = speed < PLAYER.stillSpeed ? player.stillT + dt : 0;
 
     const wl = player.workLift;
-    if (inp.mag > 0) yaw = lerpAngle(yaw, Math.atan2(inp.x, inp.z), damp(16, dt));
+    if (run && speed > 0.5) yaw = lerpAngle(yaw, Math.atan2(vel.x, vel.z), damp(16, dt));
+    else if (inp.mag > 0) yaw = lerpAngle(yaw, Math.atan2(inp.x, inp.z), damp(16, dt));
     else if (wl && wl.car) yaw = lerpAngle(yaw, Math.atan2(wl.car.pos.x - group.position.x, wl.car.pos.z - group.position.z), damp(8, dt));
     else if (player.face) yaw = lerpAngle(yaw, Math.atan2(player.face.x - group.position.x, player.face.z - group.position.z), damp(9, dt));
     player.face = null;

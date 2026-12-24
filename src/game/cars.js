@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { createCar, createZoneRing } from '../models/index.js';
 import { ECONOMY, CAR, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
+import { seatOwner } from './owners.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 
 const ACCEL = 6.5, BRAKE = 10;
@@ -389,6 +390,7 @@ export function createCars(ctx, fac) {
       if (!res && !force && !fac.owners.canReserve()) return null;
       const car = new fac.classes.Car(sys, opts);
       if (res) sys.reserved--; else fac.owners.reserve();
+      seatOwner(car);
       if (opts.bonusText) { car.bonusText = opts.bonusText; car.tag.setBonus(opts.bonusText); }
       const entry = fac.h('entryPath');
       const s = opts.at || entry.spawn;
@@ -503,7 +505,8 @@ export function createCars(ctx, fac) {
         if (inside) {
           if (fac.bays.freeCount() > 0) {
             car.enterT += dt;
-            if (car.enterT >= PLAYER.enterCarDelay) { car.enterT = 0; pl.enterCar(car); }
+            // (the customer is still in the door: a moment, then at once)
+            if (car.enterT >= pl.enterDelay(car.pos) && car.owner.state !== 'hopOut') { car.enterT = 0; pl.enterCar(car); }
           } else { car.enterT = 0; info = car; }
         } else car.enterT = Math.max(0, car.enterT - dt * 2);
         const s = 1 + 0.3 * Math.min(1, car.enterT / PLAYER.enterCarDelay);

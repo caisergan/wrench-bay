@@ -312,8 +312,8 @@ function createProject(ctx) {
     veh.mode = 'auto';
     if (mine) {
       veh.driver = 'player';
-      ctx.player.seat(veh); ui.sfx('pickup');
-      veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') veh.onPlayerIn(); } })];
+      ctx.player.board(veh, bay); ui.sfx('pickup');
+      veh.script = [{ kind: 'fn', fn: () => ctx.player.mode === 'vehicle' }, cruiseStep(ctx, out, { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') veh.onPlayerIn(); } })];
     } else {
       veh.driver = { crew: true };
       veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2 }), cruiseStep(ctx, to.pts, { speed: 4.2, restYaw: to.yaw, onDone: () => { veh.driver = null; veh.bay = to.bay; veh.mode = 'parked'; veh.saveSpot(); } })];
