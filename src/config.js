@@ -221,6 +221,16 @@ export const BOOSTS = {
   speed: { label: 'Speed', duration: 90, cooldown: 240 },
 };
 
+// Daily missions (core/missions.js): what each one asks for, and the gems.
+export const MISSIONS = {
+  gems: 10, townGems: 15, townPerDay: 3,
+  repair: 15, buy: 2, vip: 2, streak: 5, jobs: 30,
+  earnMin: 500,              // "Earn $": at least this much (x shopMult) ...
+  earnMinutes: 7,            // ... or this many minutes of what the player really earns
+  incomeMemory: 480,         // seconds of play the measured income looks back
+  rescue: 3, respray: 5, wash: 10, perfect: 2, tills: 1000, classic: 1,
+};
+
 export const SHOP_NAMES = ['Wrench Bay', 'Piston Pier', 'Gearbox Grove', 'Turbo Terrace'];
 
 // Harbor Town expansion (layout, properties, economy): see TOWN.md

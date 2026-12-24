@@ -6,6 +6,7 @@ import {
   state, save, resetSave, setStreak, streakMult, upgradeValue, offlineRate, refreshOffline, isUnlocked, openTown,
   openDistrict, fameNeed, fameProgress, addFame, propLevel, tillCap, addTill, takeTill, shopMult, progress, nextShop,
 } from '../core/state.js';
+import { finishMissions } from '../core/missions.js';
 import {
   UNLOCKS, UPGRADES, BOOSTS, PROPERTIES, PRO_UPGRADES, MANAGERS, CLASSICS, PAINT_UNLOCKS, VIP_UNLOCKS, BUSINESS, FAME,
   TOWN, SHOP_NAMES,
@@ -124,13 +125,7 @@ export function spawnCar({ type = '', vip = false, problems = [] } = {}) {
 
 /** Mark every mission of today as done (claimable) / roll a fresh day. */
 export function completeMissions() {
-  const m = state.missions;
-  const BIG = -1e15;
-  m.base = { repaired: BIG, cashEarned: BIG, unlocks: BIG, vips: BIG };
-  m.dayStreak = 99;
-  m.tbase = {};
-  for (const id of m.tpick || []) m.tbase[id] = BIG;
-  save();
+  finishMissions();
   events.emit('progress:changed', progress());
 }
 export function newMissionDay() {
@@ -338,13 +333,13 @@ export const PRESETS = [
     } },
 ];
 function up(s, lvl) { for (const k in UPGRADES) s.upgrades[k] = Math.min(UPGRADES[k].max, lvl); }
-/** A clean save on the current garage that keeps the missions and the hints (no tutorial nags). */
+/** A clean save on the current garage that keeps the hints (no tutorial nags). */
 function baseSave(s) {
   return {
     cash: 0, gems: 25, shopLevel: 0, unlocked: [], upgrades: { speed: 0, capacity: 0, repair: 0, supply: 0, price: 0 },
     boosts: { incomeUntil: 0, speedUntil: 0, incomeReadyAt: 0, speedReadyAt: 0 },
     stats: { repaired: 0, jobsDone: 0, cashEarned: 0, unlocks: 0, vips: 0, bestStreak: 0 }, streak: 0,
-    missions: s.missions, tutorialDone: true, lastSeen: 0,
+    missions: { day: '', claimed: [] }, tutorialDone: true, lastSeen: 0,   // the counters restart, so the day must too
     town: {
       open: false, districts: [], props: {}, unlocked: [], fameXp: 0, wrenches: [], classics: [], tills: {}, pro: {},
       managers: [], project: null, vehicles: {}, garageDone: false,

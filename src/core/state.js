@@ -40,7 +40,9 @@ function fresh() {
     unlocked: [],                // ids from UNLOCKS
     upgrades: { speed: 0, capacity: 0, repair: 0, supply: 0, price: 0 },
     boosts: { incomeUntil: 0, speedUntil: 0, incomeReadyAt: 0, speedReadyAt: 0 }, // ms timestamps
-    stats: { repaired: 0, jobsDone: 0, cashEarned: 0, unlocks: 0, vips: 0, bestStreak: 0 },
+    // purchases = everything ever bought with cash; cashWorked = cashEarned without gifts (offline earnings, gem shop)
+    stats: { repaired: 0, jobsDone: 0, cashEarned: 0, cashWorked: 0, unlocks: 0, purchases: 0, vips: 0, bestStreak: 0 },
+    income: { rate: 0, t: 0, from: 0 },   // measured $ per minute of play (core/missions.js)
     streak: 0,                   // consecutive speedy repairs
     missions: { day: '', claimed: [] },
     tutorialDone: false,
@@ -61,6 +63,8 @@ export function load() {
       state.upgrades = { ...base.upgrades, ...data.upgrades };
       state.stats = { ...base.stats, ...data.stats };
       state.boosts = { ...base.boosts, ...data.boosts };
+      state.income = { ...base.income, ...data.income };
+      state.missions = { ...base.missions, ...data.missions };
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;
       state.town = {
@@ -109,11 +113,12 @@ export function upgradeCost(key) {
 }
 
 // ---- cash / gems ----
-export function addCash(amount, worldPos) {
+/** gift: not earned by playing (offline earnings, gem shop, dev tool); it does not count for the "earn" mission. */
+export function addCash(amount, worldPos, { gift = false } = {}) {
   amount = Math.round(amount);
   if (!amount) return;
   state.cash += amount;
-  if (amount > 0) state.stats.cashEarned += amount;
+  if (amount > 0) { state.stats.cashEarned += amount; if (!gift) state.stats.cashWorked += amount; }
   events.emit('cash:changed', { cash: state.cash, delta: amount, worldPos });
 }
 export function trySpend(amount) {
@@ -128,6 +133,9 @@ export function addGems(n) {
   events.emit('gems:changed', { gems: state.gems, delta: n });
 }
 
+/** One more thing bought with cash, of any kind ("Buy 2 ..." mission). */
+function countPurchase() { state.stats.purchases++; }
+
 // ---- unlock progress ----
 export const isUnlocked = (id) => state.unlocked.includes(id);
 export const unlockPrice = (u) => Math.round(u.price * shopMult());
@@ -135,6 +143,7 @@ export function markUnlocked(id) {
   if (isUnlocked(id)) return;
   state.unlocked.push(id);
   state.stats.unlocks++;
+  countPurchase();
   events.emit('progress:changed', progress());
   save();
 }
@@ -152,6 +161,7 @@ export function buyUpgrade(key) {
   if (state.upgrades[key] >= UPGRADES[key].max) return false;
   if (!trySpend(upgradeCost(key))) return false;
   state.upgrades[key]++;
+  countPurchase();
   events.emit('upgrades:changed', { ...state.upgrades });
   save();
   return true;
@@ -236,7 +246,7 @@ export function claimOffline(multiplier = 1) {
   if (!offline) return 0;
   const amount = Math.round(offline.amount * multiplier);
   offline = null;
-  addCash(amount);
+  addCash(amount, undefined, { gift: true });
   save();
   return amount;
 }
@@ -249,6 +259,8 @@ export function nextShop() {
   const keep = state.town;
   state.town = { ...freshTown(), classics: keep.classics.slice(), hints: { ...keep.hints }, stats: { ...keep.stats } };
   state.cash = Math.round(ECONOMY.startCash * shopMult());
+  state.income = fresh().income;           // a new town starts small again
+  state.income.from = state.stats.cashWorked;
   setStreak(0);
   save();
   events.emit('cash:changed', { cash: state.cash, delta: 0 });
@@ -287,6 +299,7 @@ export function openDistrict(id) {
   if (id === 'harbor') return openTown();
   if (T().districts.includes(id)) return false;
   T().districts.push(id);
+  countPurchase();
   save();
   events.emit('district:opened', { id });
   return true;
@@ -328,6 +341,7 @@ export function buyPropLevel(id) {
   if (!p || propLevel(id) >= p.levels.length) return propLevel(id);
   const level = propLevel(id) + 1;
   T().props[id] = level;
+  countPurchase();
   save();
   events.emit('property:changed', { id, level });
   events.emit('progress:changed', progress());
@@ -352,6 +366,7 @@ export const townUnlocked = (id) => T().unlocked.includes(id);
 export function markTownUnlocked(id) {
   if (townUnlocked(id)) return;
   T().unlocked.push(id);
+  countPurchase();
   save();
 }
 
@@ -448,6 +463,7 @@ export function buyPro(key) {
   if (!u || proLevel(key) >= u.max) return false;
   if (!trySpend(proCost(key))) return false;
   T().pro[key] = proLevel(key) + 1;
+  countPurchase();
   events.emit('upgrades:changed', { ...state.upgrades, pro: { ...T().pro } });
   save();
   return true;
@@ -471,7 +487,7 @@ export function addTill(id, amount) {
 export function takeTill(id) {
   const v = Math.round(T().tills[id] || 0);
   T().tills[id] = 0;
-  events.emit('till:changed', { id, amount: 0, cap: tillCap(id) });
+  events.emit('till:changed', { id, amount: 0, cap: tillCap(id), taken: v });
   return v;
 }
 
@@ -485,6 +501,7 @@ export function buyManager(id) {
   if (!m || hasManager(id) || !managerAvailable(id) || fameLevel() < (m.fame || 0)) return false;
   if (!trySpend(Math.round(m.price * shopMult()))) return false;
   T().managers.push(id);
+  countPurchase();
   save();
   events.emit('manager:hired', { id });
   return true;

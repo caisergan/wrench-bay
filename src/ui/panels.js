@@ -3,7 +3,8 @@ import {
   state, save, resetSave, addCash, addGems, shopMult, progress, pendingOffline, claimOffline,
 } from '../core/state.js';
 import { events } from '../core/events.js';
-import { BOOSTS, SHOP_NAMES, ECONOMY, BUSINESS as C_BUSINESS } from '../config.js';
+import { missions as dailyMissions, claimMission } from '../core/missions.js';
+import { BOOSTS, SHOP_NAMES, ECONOMY } from '../config.js';
 import { ICON } from './icons.js';
 import { fmt, html } from './format.js';
 import { sfx, isMuted, setMuted, unlockAudio } from './audio.js';
@@ -17,113 +18,55 @@ import { buildBoard } from './board.js';
 import { buildViewPick } from './title.js';
 import { canChooseView } from '../core/view.js';
 import { canVibrate, vibrationOn, setVibration } from '../core/platform.js';
-import { T } from './townstate.js';
 
 export function buildPanels(root, hud) {
   // ================= MISSIONS =================
   const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard, cls: 'missions', tone: 'gold', sub: 'New every day. Rewards: gems.' });
-  const MDEFS = [
-    { id: 'repair', stat: 'repaired', icon: pic('sedan') || ICON.car, target: () => 15, text: () => 'Repair 15 cars' },
-    { id: 'earn', stat: 'cashEarned', icon: ICON.cash, target: () => 500 * shopMult(), text: () => `Earn $${fmt(500 * shopMult())}` },
-    { id: 'unlock', stat: 'unlocks', icon: pic('lift') || ICON.lock, target: () => 2, text: () => 'Unlock 2 things' },
-    { id: 'vip', stat: 'vips', icon: pic('vip') || ICON.crown, target: () => 2, text: () => 'Repair 2 VIP cars' },
-    { id: 'streak', stat: 'dayStreak', icon: ICON.flame, target: () => 5, text: () => 'Reach a streak of 5' },
-  ];
-  const MISSION_GEMS = 10;
-  // Town pool (only once the town is open): up to 3 a day, each only if the player owns what it needs.
-  const anyBusiness = () => Object.keys(C_BUSINESS).some((id) => T.owns(id));
-  const TDEFS = [
-    { id: 't-rescue', stat: 'rescues', icon: ICON.tow, target: () => 3, text: () => 'Rescue 3 stranded cars', need: () => T.owns('tow') },
-    { id: 't-respray', stat: 'resprays', icon: ICON.paintShop, target: () => 5, text: () => 'Respray 5 cars', need: () => T.owns('paint') },
-    { id: 't-perfect', stat: 'vipPerfect', icon: ICON.starGold, target: () => 2, text: () => 'Give 2 VIPs a perfect service', need: () => T.owns('vip') },
-    { id: 't-tills', stat: 'tillCollected', icon: ICON.coins, target: () => Math.round(1000 * shopMult()), text: () => `Collect $${fmt(Math.round(1000 * shopMult()))} from your tills`, need: anyBusiness },
-    { id: 't-classic', stat: 'restored', icon: ICON.junk, target: () => 1, text: () => 'Restore a classic car', need: () => T.owns('junkyard') },
-  ].map((d) => ({ ...d, town: true, gems: 15 }));
-  const tillNow = (m) => m.tillSum || 0;
-  const tStat = (d, m) => (d.stat === 'tillCollected' ? tillNow(m) : T.stat(d.stat));
-  const hashDay = () => [...dayKey()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
-  /** The town missions of today (picked once per day among those the player can do). */
-  function townDefs() {
-    if (!T.townOpen()) return [];
-    const m = ensureDay();
-    m.tpick = (m.tpick || []).filter((id) => TDEFS.some((d) => d.id === id));
-    const avail = TDEFS.filter((d) => d.need());
-    const rot = Math.abs(hashDay()) % Math.max(1, avail.length);
-    const order = avail.slice(rot).concat(avail.slice(0, rot));
-    let changed = false;
-    for (const d of order) {
-      if (m.tpick.length >= 3) break;
-      if (!m.tpick.includes(d.id)) { m.tpick.push(d.id); (m.tbase ||= {})[d.id] = tStat(d, m); changed = true; }
-    }
-    if (changed) save();
-    return m.tpick.map((id) => TDEFS.find((d) => d.id === id));
-  }
-  const allDefs = () => MDEFS.concat(townDefs());
-  // coins taken from a till count for the "collect from your tills" mission
-  const lastTill = {};
-  for (const [id, v] of Object.entries(T.tills())) lastTill[id] = v;
-  events.on('till:changed', (e) => {
-    if (!e) return;
-    const prev = lastTill[e.id] || 0;
-    if (e.amount < prev) { const m = ensureDay(); m.tillSum = (m.tillSum || 0) + (prev - e.amount); kickMissions(); }
-    lastTill[e.id] = e.amount;
-  });
-
-  const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-  function ensureDay() {
-    const m = state.missions;
-    if (m.day !== dayKey() || !m.base || m.base.vips === undefined) {
-      const fresh = m.day !== dayKey();
-      m.day = dayKey(); if (fresh || !m.claimed) m.claimed = [];
-      if (fresh) { m.dayStreak = 0; m.tpick = []; m.tbase = {}; m.tillSum = 0; }
-      m.base = { repaired: state.stats.repaired, cashEarned: state.stats.cashEarned, unlocks: state.stats.unlocks, vips: state.stats.vips };
-      save();
-    }
-    return m;
-  }
-  const prog = (d) => {
-    const m = ensureDay();
-    if (d.town) return Math.max(0, Math.min(d.target(), tStat(d, m) - ((m.tbase || {})[d.id] || 0)));
-    const v = d.stat === 'dayStreak' ? (m.dayStreak || 0) : (state.stats[d.stat] || 0) - (m.base[d.stat] || 0);
-    return Math.max(0, Math.min(d.target(), v));
+  // Which missions, how far, claiming: core/missions.js. Here: their words and pictures.
+  const MISSION = {
+    repair: [pic('sedan') || ICON.car, (n) => `Repair ${n} cars`],
+    earn: [ICON.cash, (n) => `Earn $${fmt(n)}`],
+    unlock: [pic('lift') || ICON.lock, (n) => `Buy ${n} unlocks or upgrades`],
+    vip: [pic('vip') || ICON.crown, (n) => `Repair ${n} VIP cars`],
+    streak: [ICON.flame, (n) => `Reach a streak of ${n}`],
+    jobs: [ICON.wrench, (n) => `Finish ${n} repair jobs`],
+    't-rescue': [ICON.tow, (n) => `Rescue ${n} stranded cars`],
+    't-respray': [ICON.paintShop, (n) => `Respray ${n} cars`],
+    't-wash': [ICON.wash, (n) => `Wash ${n} cars`],
+    't-perfect': [ICON.starGold, (n) => `Give ${n} VIPs a perfect service`],
+    't-tills': [ICON.coins, (n) => `Collect $${fmt(n)} from your tills`],
+    't-classic': [ICON.junk, () => 'Restore a classic car'],
   };
-  events.on('streak:changed', (e) => {
-    const m = ensureDay();
-    if (e.streak > (m.dayStreak || 0)) { m.dayStreak = e.streak; kickMissions(); }
-  });
 
   // Rows are built once and then only updated: the numbers move while the panel is open, and a row that is replaced under
   // the finger would swallow the tap on its Claim key.
   const rows = new Map();   // mission id -> { el, bar, num, state }
   function missionRow(d) {
     const el = html(`
-      <div class="mi"><span class="mi-pic">${d.icon}</span>
+      <div class="mi"><span class="mi-pic">${MISSION[d.id][0]}</span>
         <div class="mi-mid"><div class="mi-t"></div><div class="mi-p">${barHtml(0)}<span class="mi-n"></span></div></div>
         <div class="mi-r"></div></div>`);
     const q = (s) => el.querySelector(s);
     return { el, bar: q('.kit-bar'), num: q('.mi-n'), text: q('.mi-t'), right: q('.mi-r'), state: '' };
   }
-  function claimMission(d) {
-    const mm = ensureDay();
-    if (mm.claimed.includes(d.id) || prog(d) < d.target()) return;
-    mm.claimed.push(d.id);
-    const g = d.gems || MISSION_GEMS;
-    addGems(g); save(); sfx('unlock');
+  function claim(id) {
+    const g = claimMission(id);
+    if (!g) return;
+    sfx('unlock');
     toast(`+${g} gems!`);
     renderMissions(); updateBadge();
-    rows.get(d.id)?.el.classList.add('stamped');
+    rows.get(id)?.el.classList.add('stamped');
   }
   function renderMissions() {
-    const m = ensureDay(), defs = allDefs();
+    const defs = dailyMissions();
     if (defs.length !== rows.size || defs.some((d) => !rows.has(d.id))) {
       rows.clear();
       for (const d of defs) rows.set(d.id, missionRow(d));
       missions.body.replaceChildren(...[...rows.values()].map((r) => r.el));
     }
     for (const d of defs) {
-      const r = rows.get(d.id), p = prog(d), t = d.target(), gems = d.gems || MISSION_GEMS;
-      const st = m.claimed.includes(d.id) ? 'claimed' : p >= t ? 'done' : 'open';
-      const num = `${fmt(p)}/${fmt(t)}`, text = d.text();
+      const r = rows.get(d.id), p = d.progress, t = d.target, gems = d.gems, st = d.state;
+      const num = `${fmt(p)}/${fmt(t)}`, text = MISSION[d.id][1](t);
       if (r.text.textContent !== text) r.text.textContent = text;
       if (r.num.textContent !== num) { r.num.textContent = num; setBar(r.bar, t ? p / t : 0); }
       if (r.state === st) continue;
@@ -131,14 +74,13 @@ export function buildPanels(root, hud) {
       r.el.classList.remove('stamped');
       if (st === 'done') {
         const key = makeKey(`${ICON.gem}<b>${gems}</b>`, { tone: 'go', cls: 'claim', attr: `aria-label="Claim ${gems} gems"` });
-        key.addEventListener('click', () => claimMission(d));
+        key.addEventListener('click', () => claim(d.id));
         r.right.replaceChildren(key);
       } else r.right.innerHTML = st === 'claimed' ? '<span class="mi-s">DONE</span>' : `<span class="mi-g">${ICON.gem}<b>${gems}</b></span>`;
     }
   }
   function updateBadge() {
-    const m = ensureDay();
-    hud.setBadge(allDefs().some((d) => !m.claimed.includes(d.id) && prog(d) >= d.target()));
+    hud.setBadge(dailyMissions().some((d) => d.state === 'done'));
   }
   missions.onOpen = renderMissions;
   let mTimer = 0;
@@ -146,7 +88,8 @@ export function buildPanels(root, hud) {
     if (mTimer) return;
     mTimer = setTimeout(() => { mTimer = 0; updateBadge(); if (missions.isOpen) renderMissions(); }, 250);
   };
-  ['car:repaired', 'cash:changed', 'unlock', 'progress:changed', 'shop:changed', 'rescue:delivered', 'respray:done', 'vip:done', 'property:changed', 'town:opened', 'project:changed'].forEach((e) => events.on(e, kickMissions));
+  ['car:repaired', 'cash:changed', 'unlock', 'progress:changed', 'shop:changed', 'rescue:delivered', 'respray:done', 'vip:done', 'property:changed', 'town:opened', 'project:changed', 'streak:changed',
+    'till:changed', 'upgrades:changed', 'townunlock', 'manager:hired', 'wash:done', 'missions:changed'].forEach((e) => events.on(e, kickMissions));
   updateBadge();
 
   // ================= SHOP =================
@@ -162,8 +105,8 @@ export function buildPanels(root, hud) {
   const SHOP = () => {
     const mult = shopMult();
     return [
-      { icon: ICON.cash, name: `$${fmt(200 * mult)}`, sub: 'Pocket cash', cost: 10, give: () => addCash(200 * mult), msg: `+$${fmt(200 * mult)}` },
-      { icon: ICON.cash, name: `$${fmt(800 * mult)}`, sub: 'Cash bundle', cost: 30, give: () => addCash(800 * mult), msg: `+$${fmt(800 * mult)}` },
+      { icon: ICON.cash, name: `$${fmt(200 * mult)}`, sub: 'Pocket cash', cost: 10, give: () => addCash(200 * mult, undefined, { gift: true }), msg: `+$${fmt(200 * mult)}` },
+      { icon: ICON.cash, name: `$${fmt(800 * mult)}`, sub: 'Cash bundle', cost: 30, give: () => addCash(800 * mult, undefined, { gift: true }), msg: `+$${fmt(800 * mult)}` },
       { icon: ICON.x2, name: '2x Income', sub: `Instant, ${Math.round(BOOSTS.income.duration / 60)} min`, cost: 15, give: () => giveBoost('income'), msg: '2x Income active!' },
       { icon: ICON.bolt, name: 'Speed boost', sub: `Instant, ${BOOSTS.speed.duration}s`, cost: 10, give: () => giveBoost('speed'), msg: 'Speed boost active!' },
     ];

@@ -78,7 +78,7 @@ export function initGame() {
       if (at) world.ctx.player.teleport(at.x, at.z);
     },
     teleport(x, z) { world.ctx.player.teleport(x, z); },
-    giveCash(n) { addCash(n); },
+    giveCash(n) { addCash(n, undefined, { gift: true }); },
     /** opts: { vip, type, problems: ['tire', ...] } */
     spawnCar(opts = {}) { return world.ctx.cars.spawn(opts, true); },
     /** Unlock the next n entries (default: all, which triggers "garage complete"). */
