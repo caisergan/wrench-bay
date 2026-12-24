@@ -10,9 +10,10 @@ const _p = new THREE.Vector3();
 
 export class CashPile {
   /** (x,y,z) world position of the pile centre. */
-  /** make: optional factory for one bundle (default createCashStack; the wash uses coin stacks). */
-  constructor(ctx, x, y, z, { scale = 1, cap = 24, radius = 1.2, make = null } = {}) {
-    this.ctx = ctx; this.scale = scale; this.cap = cap; this.radius = radius;
+  /** make: optional factory for one bundle (default createCashStack; the wash uses coin stacks).
+   *  cells: where the bundles of one layer lie ([{ x, z }], default two columns of three), e.g. to fit a small tray. */
+  constructor(ctx, x, y, z, { scale = 1, cap = 24, radius = 1.2, make = null, cells = null } = {}) {
+    this.ctx = ctx; this.scale = scale; this.cap = cap; this.radius = radius; this.cells = cells;
     this.make = make || createCashStack;
     this.group = new THREE.Group();
     this.group.position.set(x, y, z);
@@ -26,6 +27,7 @@ export class CashPile {
   }
 
   slot(i, out) {
+    if (this.cells) { const n = this.cells.length, c = this.cells[i % n]; return out.set(c.x, Math.floor(i / n) * CASH_H * this.scale, c.z); }
     const layer = Math.floor(i / 6), r = i % 6, col = r % 2, row = Math.floor(r / 2);
     return out.set((col - 0.5) * 0.46 * this.scale, layer * CASH_H * this.scale, (row - 1) * 0.3 * this.scale);
   }
@@ -59,6 +61,15 @@ export class CashPile {
     b.rotation.set(0, (Math.floor(i / 6) % 2) * 0.25, 0);
     b.scale.setScalar(this.scale);
     this.bundles.push(b);
+  }
+
+  /** Somebody else picks the landed cash up (manager.js): { value, bundles } with the bundles in the world root, or null. */
+  take() {
+    if (this.amount <= 0 || this.flying) return null;
+    const got = { value: Math.round(this.amount), bundles: this.bundles };
+    this.amount = 0; this.bundles = [];
+    for (const b of got.bundles) { b.position.add(this.group.position); this.ctx.root.add(b); }
+    return got;
   }
 
   /** Fly every bundle to `target` (Object3D), then pay out. */

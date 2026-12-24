@@ -23,6 +23,7 @@ function freshTown() {
     tills: {},
     pro: {},
     managers: [],
+    safes: {},                   // manager id -> cash waiting in that facility's safe
     project: null,
     vehicles: {},                // vehicle id -> { bay } where it was parked last ('home' = in its shed)
     garageDone: false,           // garage complete celebration shown
@@ -65,7 +66,7 @@ export function load() {
       state.town = {
         ...bt, ...t,
         stats: { ...bt.stats, ...t.stats }, hints: { ...bt.hints, ...t.hints }, props: { ...t.props },
-        tills: { ...t.tills }, pro: { ...t.pro }, vehicles: { ...t.vehicles },
+        tills: { ...t.tills }, safes: { ...t.safes }, pro: { ...t.pro }, vehicles: { ...t.vehicles },
       };
       for (const k of ['districts', 'unlocked', 'wrenches', 'classics', 'managers']) if (!Array.isArray(state.town[k])) state.town[k] = [];
       // the whole map opens with the town now: saves from before that get the districts that used to be gated

@@ -101,7 +101,7 @@ export function createAway(ctx) {
     /** A pile was collected: true the first time at that place after a trip (cash.js plays `homecoming`). */
     homecoming(pile) {
       for (const p of places.values()) {
-        if (!p.fac.bays.list.some((b) => b.pile === pile)) continue;
+        if (pile.fac !== p.fac && !p.fac.bays.list.some((b) => b.pile === pile)) continue;   // a manager's safe has pile.fac
         if (!p.trip) return false;
         p.trip = false;
         return true;

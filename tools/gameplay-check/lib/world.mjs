@@ -1,6 +1,6 @@
 // The real game world in plain Node: src/core/state.js, src/game/* and the models as they are, with stand-ins only for the
 // renderer, the interface and the joystick. One world per process (the game keeps its state in modules).
-//   const G = await bootGame(save)   save = a save object, or null for a new game
+//   const G = await bootGame(save)   save = a save object, the id of a dev tool preset, or null for a new game
 //   G.step(seconds, dt = 1 / 30)     run the simulation
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -50,9 +50,20 @@ function shim() {
 
 export const src = (p) => import(pathToFileURL(join(REPO, 'src', p)).href);
 
+/** The save a preset of the dev tool makes ('town', 'late', 'max' ...). */
+export async function presetSave(id) {
+  shim();
+  const { PRESETS } = await src('dev/actions.js');
+  const { state } = await src('core/state.js');
+  const s = JSON.parse(JSON.stringify(state));
+  PRESETS.find((p) => p.id === id).build(s);
+  return s;
+}
+
 /** state.js, missions.js, config and events only (no world): for checks of saves, prices and goals. */
 export async function bootCore(save = null) {
   shim();
+  if (typeof save === 'string') save = await presetSave(save);
   if (save) store.set(SAVE_KEY, JSON.stringify(save));
   const [S, C, E] = await Promise.all([src('core/state.js'), src('config.js'), src('core/events.js')]);
   S.load();

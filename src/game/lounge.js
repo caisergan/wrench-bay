@@ -10,15 +10,23 @@
 //   - crossing: owners on it are ctx.movers with `ped` (AI cars stop for them and never ghost through); an owner
 //     waits at the kerb while a car is on the crossing or rolling onto it (at most KERB_MAX s);
 //   - the walk is long, so a lounge owner sets owner.farWalk: the car at the pickup stop waits for them (cars.js);
-//   - patience x LOUNGE.tiers[level].patience (garage.mods.patience.lounge).
+//   - patience x LOUNGE.tiers[level].patience (garage.mods.patience.lounge);
+//   - tips: a customer whose car was done in time (Speedy) leaves LOUNGE.tiers[level].tip of the bill on the tip tray at
+//     reception as they walk out past it. The player collects the tray like any cash pile. Someone who never made it into
+//     the room (the car was done before they arrived) does not pass the tray, so leaves nothing.
 // Owners already waiting on the patio when the lounge opens stay there until their car is done.
-// Not built here yet (TOWN.md 4.7): tips on the tip tray, vending coins, the tier 2 barista / arcade, fame.
+// Not built here yet (TOWN.md 4.7): vending coins, the tier 2 barista / arcade, fame.
 // Debug: __game.lounge.state().
+import * as THREE from 'three';
+import * as M from '../models/index.js';
 import { LOUNGE, LAYOUT } from '../config.js';
-import { propLevel } from '../core/state.js';
+import { state, propLevel } from '../core/state.js';
+import { events } from '../core/events.js';
+import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
 import { Owner } from './owners.js';
-import { angleDiff, damp } from './util.js';
+import { CashPile } from './cash.js';
+import { angleDiff, damp, fmt } from './util.js';
 
 const C = LOUNGE.crossing, D = LOUNGE.door, W = LOUNGE.walls;
 const LANE_Z = (C.minZ + C.maxZ) / 2;
@@ -31,6 +39,12 @@ const STAND_T = 0.3;                               // getting up off the sofa be
 const CAR_HALF = 1.45;                             // car centre -> bumper, with a little air
 const BACK_X = Math.max(...LOUNGE.seats.map((s) => s.x)) + 0.45;   // east of this: behind the last sofa row
 const AISLES = [...LOUNGE.aisleX].sort((a, b) => a - b);
+
+const TRAY = LOUNGE.tipTray, TRAY_Y = 0.875;        // the brass tray's surface (createTipTray)
+const TIP_REACH = 1.1;                             // an owner this close to the tray leaves the tip (the way out passes at 0.75 m)
+// banknotes on the tray, clear of the tip jar and the card at its back edge
+const TRAY_CELLS = [{ x: -0.15, z: 0.02 }, { x: 0.12, z: 0.155 }, { x: -0.15, z: 0.155 }, { x: 0.12, z: 0.02 }];
+const _hand = new THREE.Vector3();
 
 /** The aisle that serves a seat column (the aisle runs in front of the sofas, on their west side). */
 function aisleFor(x) {
@@ -60,6 +74,7 @@ export class LoungeOwner extends Owner {
     this.farWalk = false;
     this.kerbT = 0;
     this.standT = 0;
+    this.tip = 0;                 // $ to leave on the tray on the way out
   }
 
   /** Car door -> seat (lounge spots); patio spots (none while the lounge exists) keep the legacy route. */
@@ -139,6 +154,7 @@ export class LoungeOwner extends Owner {
       if (this.kerbT < KERB_MAX && crossingBusy(this.sys.ctx)) { this.kerbT += dt; this.hold(dt); return; }
     } else this.kerbT = 0;
     super.update(dt);
+    if (this.tip && Math.hypot(this.pos.x - TRAY.x, this.pos.z - TRAY.z) < TIP_REACH) this.sys.leaveTip?.(this);
     // seated waiting: turn round in front of the seat, then sit back onto it
     const s = this.spot;
     if (this.state === 'lounge' && s && s.sit) {
@@ -170,6 +186,24 @@ registerPropertySystem('lounge', (ctx, prop) => {
   const applyTier = () => { garage.mods.patience.lounge = LOUNGE.tiers[tier()].patience; };
   applyTier();
 
+  // ---- tips
+  const tray = M.createTipTray();
+  tray.position.set(TRAY.x, 0, TRAY.z);
+  ctx.root.add(tray);
+  const traySolid = ctx.solids.add({ minX: TRAY.x - 0.31, maxX: TRAY.x + 0.31, minZ: TRAY.z - 0.24, maxZ: TRAY.z + 0.24 });
+  const tips = new CashPile(ctx, TRAY.x, TRAY_Y, TRAY.z, { scale: 0.5, radius: 1.3, cells: TRAY_CELLS });
+  const offRepaired = events.on('car:repaired', (e) => {
+    const o = e.facility === 'garage' && e.speedy && e.car?.owner;
+    if (o instanceof LoungeOwner && inside(o.pos)) o.tip = Math.max(1, Math.round(e.total * LOUNGE.tiers[tier()].tip));
+  });
+  owners.leaveTip = (o) => {
+    const value = o.tip;
+    o.tip = 0;
+    state.town.stats.tips = (state.town.stats.tips || 0) + value;
+    tips.add(value, _hand.set(o.pos.x, 1.0, o.pos.z));
+    if (ctx.near(o.pos)) ui.floatText(_hand.set(TRAY.x, 1.7, TRAY.z), `+$${fmt(value)} tip`, 'cash');
+  };
+
   // people on the crossing: a pool of movers (hidden when unused) the AI cars stop for
   const peds = [];
   function syncPeds() {
@@ -189,6 +223,7 @@ registerPropertySystem('lounge', (ctx, prop) => {
   }
 
   const api = {
+    tips,
     state: () => owners.list.map((o) => ({
       state: o.state, x: +o.pos.x.toFixed(2), z: +o.pos.z.toFixed(2), sitting: !!o.sitting,
       seat: o.spot ? (o.spot.lounge ? (o.spot.sit ? o.spot.i : 'standing') : 'patio') : null, farWalk: !!o.farWalk,
@@ -208,6 +243,9 @@ registerPropertySystem('lounge', (ctx, prop) => {
       owners.setSpots(garage.L.loungeSpots);
       owners.overflowSpot = prevOverflow;
       delete garage.mods.patience.lounge;
+      offRepaired();
+      delete owners.leaveTip;
+      ctx.solids.remove(traySolid);
       for (const m of peds) { const k = ctx.movers.indexOf(m); if (k >= 0) ctx.movers.splice(k, 1); }
       peds.length = 0;
       if (typeof window !== 'undefined' && window.__game?.lounge === api) delete window.__game.lounge;
