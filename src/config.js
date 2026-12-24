@@ -126,6 +126,11 @@ export const LAYOUT = {
   coffeeCart: { x: 9.6, z: 7.2 },
   valetStand: { x: 5.2, z: 5.4 },     // valet idles here
   billboard: { x: -8.6, z: 10.9 },
+  // Boss spot (game/specials.js): special jobs pull up here, between the ways of lifts 1 and 3 at the open hall front. The only
+  // place on the lot no other car drives over: cars reverse out at x 2.1 and 6.3, the exit lane starts at z 2.1. w x d = the
+  // painted mark. The west strip (tow drop zone) and the south strip (shut in behind a full drop-off lane) do not work.
+  bossSpot: { x: 4.2, z: 0.45, w: 2.5, d: 3.15 },
+  bossLaneZ: 4.9,                     // ... and they get there along the free strip between the two lanes
 
   // Hall extras
   upgradePad: { x: 0, z: -0.9 },      // stepping on it (on foot) opens the upgrades sheet
@@ -229,6 +234,46 @@ export const MISSIONS = {
   earnMinutes: 7,            // ... or this many minutes of what the player really earns
   incomeMemory: 480,         // seconds of play the measured income looks back
   rescue: 3, respray: 5, wash: 10, perfect: 2, tills: 1000, classic: 1,
+};
+
+// Special jobs only the player can do (game/specials.js, docs/gameplay-overhaul/ONLY-YOU.md). Times in seconds.
+export const SPECIALS = {
+  crew: 2,                   // they start with this many mechanics: from then on the garage can run without the player
+  first: 60,                 // the first offer comes this long after that ...
+  every: [120, 180],         // ... the next one this long after the last one ended
+  lot: 10,                   // the player must have been on the garage lot this long: nobody is called back from town
+  wait: 40,                  // the driver waits this long for a yes, then drives off (nothing lost)
+  away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
+  stuck: 100,                // ... and also when nothing at all has happened to it for this long
+  order: ['express', 'mystery'],
+  express: {
+    mult: 4,                 // x the normal payout, in time
+    jobs: [2, 3],
+    human: 1.7,              // a person needs this much longer than the shortest way at their upgrade level (game/special-express.js)
+    spare: 0.35,             // ... plus this share on top
+    firstBonus: 1.5,         // the very first one is easy
+    time: [18, 45],
+  },
+  mystery: {
+    mult: 3,                 // x the normal payout, right the first time
+    look: 0.8,               // stand still at a check spot this long to see what is there
+    // check spots around a car on the lift, relative to the lift (the nose points to -z)
+    spots: { nose: { x: -1.5, z: -1.75 }, wheel: { x: -1.5, z: 1.0 }, tail: { x: 0, z: 2.4 }, below: { x: 1.55, z: 1.0 } },
+    radius: 0.55,
+    // what each fault shows: 'fine' or a sign (ui/icons-job.js has the same names). Never a lie: tick and knock are close on purpose.
+    signs: {
+      tire:    { nose: 'fine',  wheel: 'wobble', tail: 'sag',        below: 'fine' },
+      oil:     { nose: 'tick',  wheel: 'fine',   tail: 'blueSmoke',  below: 'drips' },
+      battery: { nose: 'click', wheel: 'fine',   tail: 'flicker',    below: 'fine' },
+      engine:  { nose: 'knock', wheel: 'fine',   tail: 'blackSmoke', below: 'fine' },
+    },
+  },
+};
+
+// Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.
+export const BY_HAND = {
+  special: 3,                // a special job won counts this many
+  wrench: 15, boots: 25, frame: 40, applause: 60, applauseEvery: 20,
 };
 
 export const SHOP_NAMES = ['Wrench Bay', 'Piston Pier', 'Gearbox Grove', 'Turbo Terrace'];
