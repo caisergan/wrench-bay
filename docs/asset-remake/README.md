@@ -20,7 +20,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
-| `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, high | running (2026-12-24), brief `world-next.md`, port 5214 |
+| `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
@@ -44,6 +44,7 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 
 - The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
 - `wiring`: `docs/asset-remake/tools/people-test/moves.mjs` has 16 failures since compact, pickup and van are in (hand not on the handle, body in the door of the compact): fix `boarding.js` for all 22 car types and the truck before `enterCar` is used in the game.
+- `world-streets` also takes the back row of houses (`buildBackdrop` in `env-town.js`), still old. Town views have more draw calls than the old game (worst: the yard, 74 against 58): find out why in `finish`.
 - Bench: the scooter fails two `motion` checks written for cars (it must lean inwards): exempt two-wheelers.
 - `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
