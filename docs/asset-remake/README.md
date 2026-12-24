@@ -18,8 +18,8 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars-classics`: 6 classics with restore stages | Opus 5.6, xhigh | running (2026-12-24), brief `cars-types.md`, port 5216 |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | brief `vehicles.md`; after `cars3` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
-| `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, high | running (2026-12-24), brief `world-next.md`, port 5214 |
-| `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | brief `world-next.md`; after `world2` |
+| `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
+| `world-home`: tow shed, wash, lounge, Spray Bay | Opus 5.6, xhigh | running (2026-12-24), brief `world-next.md`, port 5214 |
 | `world-main`: the 8 Main Street and corner buildings, fillers | Opus 5.6, high | brief `world-next.md`; after `world-home` |
 | `world-streets`: streets, terrain, harbour, plants, street life | Opus 5.6, high | last; the map layout stays as it is today |
 | `ui` 2: all panels, boards, labels, icons | Opus 5.6, high | running (2026-12-24), brief `ui-2.md`, port 5225 |
@@ -42,7 +42,8 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 - Build one car of each new type (and one with a town state, for its shader) behind the title screen: the first build of a type takes 70 to 270 ms, the first town state 45 ms (`reports/cars.md`, `cars2.md`).
 - 40 people cost about 0.6 ms more CPU per frame than before on the Mac (`reports/people.md`): measure on the iPhone.
 
-- The garage view is at 1.49x of the 1.5x triangle budget: `world` 2 must not add triangles there (engine, paint and battery stations, props).
+- The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
+- `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
 ## Decisions
 - **2026-12-24, the user: "from now on go on automatically with your recommendations".** The lead decides checkpoints and open questions, starts the next step at once and reports with pictures. Pushing, PRs and merging into `dev` still need an
