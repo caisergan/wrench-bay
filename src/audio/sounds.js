@@ -114,7 +114,7 @@ const K = (kind, tune = 1, o = {}) => ({ kind, tune, tone: 1, valves: null, horn
 const KINDS = {
   compact: K('compact'), hatch: K('compact', 0.93, { tone: 0.85 }), roadster: K('compact', 0.88, { tone: 1.35, valves: -8 }),
   sedan: K('sedan'), classic: K('sedan', 0.95, { valves: -6 }), taxi: K('sedan', 1.02, { valves: -12 }), pickup: K('sedan', 0.86, { tone: 1.2, valves: -11 }),
-  van: K('van'), camper: K('van', 1.08, { tone: 0.8 }), delivery: K('van', 0.95), tow: K('van', 0.8, { tone: 1.15, valves: -11 }), yardtruck: K('van', 0.84, { tone: 1.2, valves: -8 }),
+  van: K('van'), camper: K('van', 1.08, { tone: 0.8 }), delivery: K('van', 0.95), icecream: K('van', 1.02, { tone: 0.9 }), garbage: K('van', 0.74), bus: K('van', 0.7, { tone: 0.85 }), police: K('sedan', 1.08, { valves: -14 }), tow: K('van', 0.8, { tone: 1.15, valves: -11 }), yardtruck: K('van', 0.84, { tone: 1.2, valves: -8 }),
   sports: K('sports'), rally: K('sports', 1.08, { tone: 1.15, valves: -8 }), supercar: K('sports', 1.2, { tone: 1.35 }),
   suv: K('v8', 1.02, { tone: 0.6, horn: 'sedan' }), gsuv: K('v8', 0.92, { tone: 0.75 }), limo: K('v8', 0.88, { tone: 0.5 }), muscle: K('v8', 1.06, { tone: 1.3, horn: 'sports' }),
   // the six classics

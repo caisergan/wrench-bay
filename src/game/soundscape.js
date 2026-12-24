@@ -181,7 +181,7 @@ registerSystem('soundscape', (ctx) => {
   function places(dt) {
     if ((spotT -= dt) > 0) return; const step = 0.06 - spotT; spotT = 0.06;
     const list = [], S = WASH.stations, me = ctx.player.pos, heard = (x, z) => ctx.hearing({ x, z });
-    const add = (key, id, x, vol, weight, bus = 'ambience', fade = 0.5) => { if (vol > 0.03) list.push({ key, id, pan: x === null ? 0 : pan({ x }), vol, weight: vol * weight * (spots.has(key) ? 1.25 : 1), bus, fade }); };
+    const add = (key, id, x, vol, weight, bus = 'ambience', fade = 0.5) => { if (vol > (bus === 'world' ? 0.04 : 0.12)) list.push({ key, id, pan: x === null ? 0 : pan({ x }), vol, weight: vol * weight * (spots.has(key) ? 1.25 : 1), bus, fade }); };
     // car wash: arches, brushes and blower run while a car is under them
     let water = null, brush = false, blow = false;
     for (const c of ctx.allCars) { const ph = c.wash?.phase; if (ph !== 'tunnel' && ph !== 'pay') continue; if (near(c, S.soap, 1.45)) water = S.soap; else if (near(c, S.rinse, 1.45)) water = S.rinse; brush ||= near(c, S.brush, 1.6); blow ||= near(c, S.dryer, 1.6); }
