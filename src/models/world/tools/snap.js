@@ -61,9 +61,18 @@ export const HOME = {
   lounge: { x: 17.4, z: -4.6 }, loungec: { pos: [17.4, 10, 8.5], look: [17.4, 0.6, -4.6], fov: 46 },
   tow: { x: -11.7, z: -2 }, towc: { pos: [-12.6, 7.5, 7], look: [-11.7, 0.8, -2.4], fov: 36 },
 };
+/** Main Street and the corner buildings. ...c = close and free. */
+export const MAIN = {
+  yard: { x: -36.5, z: -30.5 }, yardw: { x: -36.5, z: -31, k: 0.78 }, yarde: { x: -28.8, z: -30.5 }, yardc: { pos: [-37, 9, -17], look: [-37, 0.6, -33], fov: 46 },
+  showroom: { x: 34, z: -31 }, showroomc: { pos: [34, 10, -17.5], look: [34, 0.6, -32.5], fov: 46 }, showroomw: { x: 34, z: -31.5, k: 0.78 },
+  diner: { x: -0.5, z: -30 }, dinerc: { pos: [-0.5, 8, -16.5], look: [-0.5, 1.4, -30.5], fov: 46 },
+  gas: { x: -54.6, z: 2 }, gasc: { pos: [-54.5, 9, 17], look: [-55.5, 1.2, 2], fov: 46 },
+  quickfit: { x: 54.6, z: 2 }, quickfitc: { pos: [54.5, 9, 17], look: [55.5, 1.2, 2], fov: 46 },
+  ferry: { x: 55, z: 19 }, ferryc: { pos: [55, 7, 31], look: [55.6, 1, 19], fov: 40 },
+};
 export async function sheet(prefix, keys = Object.keys(VIEWS)) {
   const out = {};
-  for (const k of keys) out[k] = await shot(prefix + '-' + k, VIEWS[k]);
+  for (const k of keys) out[k] = await shot(prefix + '-' + k, VIEWS[k] ?? HOME[k] ?? MAIN[k]);
   return out;
 }
 /** Fill the lifts and the lane with fixed cars so both versions show the same busy garage. */

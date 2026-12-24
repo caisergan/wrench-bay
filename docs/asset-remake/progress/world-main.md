@@ -5,11 +5,12 @@
 |---|---|---|---|---|---|
 | Parts depot | `src/models/world/depot.js` | 2,980 / 4,403 | 6 / 5 | 2,220 / 578 | `img/world-main-depot.jpg` |
 | Academy | `src/models/world/academy.js` | 2,250 / 3,366 | 7 / 6 | 1,584 / 835 | `img/world-main-academy.jpg` |
+| Salvage yard | `src/models/world/junkyard.js` | 7,278 / 10,620 | 22 / 9 | 6,832 / 1,586 | `img/world-main-junkyard.jpg` |
 
 Both pads were used in the game: Pro Gear and the managers' sheet open. The player stands at the counter and at the bay without touching a wall.
 
 ## Next
-Junkyard, diner, showroom, gas station, quick-fit, ferry terminal (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
+Showroom, diner, gas station, quick-fit, ferry terminal (in this order) (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
 put them into the table: triangles, draw calls, shadow triangles), build `world/<name>.js`, replace the old block in `buildings-main.js` by a re-export.
 
 ## What worked
