@@ -14,7 +14,7 @@ import { ground, undersides, corner } from './shade.js';
 import { plasterWall, plinth, coping } from './walls.js';
 import { awning } from './openings.js';
 import { SignSheet, lettering, FONT } from './signs.js';
-import { stamp, piece, Jets, jetMat } from './home-kit.js';
+import { stamp, piece, Jets, jetMat, glassRoof } from './home-kit.js';
 
 const PL = PROPERTIES.gas.plot, LANE = VISITS.gas.path[VISITS.gas.stop], ISL = -57.0, R90 = Math.PI / 2;
 const TEAL = 0x2f9d8f, DEEP = 0x1f6d68, CREAM = 0xf8f0de, RED = 0xdc5443, INK = 0x24384a, CHROME = 0xd5dde2;
@@ -80,17 +80,9 @@ function pump(k, n, g, z) {
 }
 function canopy(k, n, g, glass, p, lvl) {
   const [z0, z1] = p.can, x0 = -58.7, x1 = -53.7, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = p.ch, a = p.is[0] + 0.35, b = p.is[1] - 0.35;
-  k.extrude(rectPts(w, d, 0.9), 0.24, [darker(TEAL, 0.15), TEAL], cx, y, cz, { flat: true, bevel: 0, n: 3, fade: 0, holes: [rectPts(w - 0.44, d - 0.44, 0.7).reverse()] });
+  glassRoof(k, n, glass, { x0, x1, z0, z1, y, c: TEAL, cols: 3, rows: lvl >= 2 ? 3 : 2 });
   for (const z of [a, b]) { k.lathe([[0.17, 0.14], [0.12, y - 0.45], [0.3, y + 0.03]], CREAM, ISL, 0, z, { seg: 6, fade: 0.2 }); k.box(w - 0.3, 0.12, 0.16, TEAL, cx, y + 0.02, z, { r: 0, open: 'xX' }); }
   n.box(w - 1.8, 0.02, 0.1, TONE.mustard, cx, y + 0.24, z1 - 0.11, { r: 0, open: 'y' }); n.box(w - 1.8, 0.02, 0.1, TONE.mustard, cx, y + 0.24, z0 + 0.11, { r: 0, open: 'y' });
-  // tinted panes with a glare across each: seen as glass, and everything under it stays visible
-  const m = lvl >= 2 ? 3 : 2, q = (w - 0.4) / 3, u = (d - 0.4) / m, at = (px, pz, c, o) => glass.v([px, y + 0.15, pz], c, o), quad = (v) => glass.i.push(v[0], v[1], v[2], v[0], v[2], v[3]);
-  for (let i = 0; i < 3; i++) for (let j = 0; j < m; j++) {
-    const a0 = x0 + 0.2 + i * q, b0 = z0 + 0.2 + j * u, e = 0.05;
-    quad([[a0 + e, b0 + u - e], [a0 + q - e, b0 + u - e], [a0 + q - e, b0 + e], [a0 + e, b0 + e]].map(([px, pz], t) => at(px, pz, 0x9fd8dc, t < 2 ? 0.2 : 0.34)));
-    quad([[a0 + q * 0.16, b0 + u * 0.88], [a0 + q * 0.4, b0 + u * 0.88], [a0 + q * 0.84, b0 + u * 0.12], [a0 + q * 0.6, b0 + u * 0.12]].map(([px, pz]) => glass.v([px, y + 0.156, pz], 0xffffff, 0.24)));
-  }
-  for (const i of [1, 2]) n.box(0.07, 0.05, d - 0.4, CREAM, x0 + 0.2 + i * q, y + 0.12, cz, { r: 0, open: 'yzZ' }); for (let j = 1; j < m; j++) n.box(w - 0.4, 0.05, 0.07, CREAM, cx, y + 0.12, z0 + 0.2 + j * u, { r: 0, open: 'yxX' });
   if (lvl >= 4) for (let i = 0; i < 5; i++) for (const q of [z0 + 0.11, z1 - 0.11]) g.ball(0.1, 0.1, 0.1, [0xffd884, 0xfffbe8], x0 + 0.9 + (i * (w - 1.8)) / 4, y + 0.3, q, { detail: 0, fade: 0 });
 }
 function kiosk(k, n, g, sheet, p, lvl) {

@@ -9,11 +9,12 @@
 | Showroom | `src/models/world/showroom.js` | 6,628 / 6,424 | 30 / 19 | 2,580 / 540 | `img/world-main-showroom.jpg` |
 | Diner, level 1 to 5 | `src/models/world/diner.js` | 1,232 / 1,660, 2,080 / 2,222, 2,636 / 3,336, 2,828 / 4,020, 3,776 / 4,637 | 6, 6, 11, 11, 11 / 6, 6, 7, 7, 7 | 820 to 3,000 / 678 to 1,266 | `img/world-main-diner.jpg` |
 | Gas station, level 1 to 5 | `src/models/world/gas.js` | see `cost.mjs gas` (1.2x to 1.35x) | 8 / 6 | 856 to 1,792 / 580 to 848 | `img/world-main-gas.jpg` |
+| Quick-fit, level 1 to 5 | `src/models/world/quickfit.js` | see `cost.mjs quickfit` (1.07x to 1.21x) | 9, 13, 13, 15, 15 / 6, 8, 9, 10, 10 | 1,364 to 2,932 / 494 to 1,018 | `img/world-main-quickfit.jpg` |
 
 Both pads were used in the game: Pro Gear and the managers' sheet open. The player stands at the counter and at the bay without touching a wall.
 
 ## Next
-Quick-fit, ferry terminal (in this order) (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
+Ferry terminal (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
 put them into the table: triangles, draw calls, shadow triangles), build `world/<name>.js`, replace the old block in `buildings-main.js` by a re-export.
 
 ## What worked

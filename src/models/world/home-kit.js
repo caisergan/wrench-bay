@@ -1,7 +1,8 @@
 // Shared by the home-block buildings (wash, spray bay, lounge, tow shed): caching, glass, sprays, lamps.
 import * as THREE from 'three';
 import { memo } from '../voxel.js';
-import { linear } from './color.js';
+import { linear, darker, TONE } from './color.js';
+import { rectPts } from './outline.js';
 import { Sculpt, softMat } from './sculpt.js';
 import { undersides } from './shade.js';
 
@@ -54,3 +55,20 @@ export class Jets {
 export const jets = (key, draw) => memo(geos, key, () => { const j = new Jets(); draw(j); return j.geometry(); });
 export const clamp01 = (v) => Math.max(0, Math.min(1, v || 0));
 export const centreOf = (p) => ({ x: (p.minX + p.maxX) / 2, z: (p.minZ + p.maxZ) / 2 });
+
+/**
+ * Flat glass roof in a round-cornered frame of colour c, its underside at y: tinted panes (into `jets`, build with jetMat) with a glare across each, so it is seen
+ * as glass and everything under it stays visible. Posts are up to the caller.
+ */
+export function glassRoof(k, n, jets, { x0, x1, z0, z1, y, c, cols = 3, rows = 3, r = 0.9 }) {
+  const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, q = (w - 0.4) / cols, u = (d - 0.4) / rows, e = 0.05;
+  k.extrude(rectPts(w, d, r), 0.24, [darker(c, 0.15), c], cx, y, cz, { flat: true, bevel: 0, n: 3, fade: 0, holes: [rectPts(w - 0.44, d - 0.44, r - 0.2).reverse()] });
+  const quad = (pts, h, col, o) => { const v = pts.map(([px, pz], t) => jets.v([px, y + h, pz], col, t < 2 ? o[0] : o[1])); jets.i.push(v[0], v[1], v[2], v[0], v[2], v[3]); };
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const a = x0 + 0.2 + i * q, b = z0 + 0.2 + j * u;
+    quad([[a + e, b + u - e], [a + q - e, b + u - e], [a + q - e, b + e], [a + e, b + e]], 0.15, 0x9fd8dc, [0.2, 0.34]);
+    quad([[a + q * 0.16, b + u * 0.88], [a + q * 0.4, b + u * 0.88], [a + q * 0.84, b + u * 0.12], [a + q * 0.6, b + u * 0.12]], 0.156, 0xffffff, [0.24, 0.24]);
+  }
+  for (let i = 1; i < cols; i++) n.box(0.07, 0.05, d - 0.4, TONE.cream, x0 + 0.2 + i * q, y + 0.12, cz, { r: 0, open: 'yzZ' });
+  for (let j = 1; j < rows; j++) n.box(w - 0.4, 0.05, 0.07, TONE.cream, cx, y + 0.12, z0 + 0.2 + j * u, { r: 0, open: 'yxX' });
+}
