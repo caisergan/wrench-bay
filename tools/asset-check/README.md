@@ -15,7 +15,7 @@ Exit code 1 = at least one FAIL, 2 = wrong arguments. `warn` never fails. `--job
 |---|---|
 | `api` | something the old factories returned, or a module export, is gone or has another type; `dims`, wheel centres and radii, the tow hitch path, the ferry ramp or the carry anchor moved more than 2 cm (wheels may move inwards up to 5 cm: the old ones stood outside the 1.5 m box). New contract functions are tested once they exist: door side, closing, `doorSpot`, `seatSpot`, bone names, right hand at local -x |
 | `budget` | over the table in DESIGN.md section 3 (`src/models/lab/stats.js` holds the numbers); people also with a tool in hand |
-| `fit` | a car state leaves the 1.5 x 2.8 m box, a body goes below the floor or a tyre more than 2 cm into it; a person is wider than 0.35 m around the axis while idle or taller than 1.75 m, both without the hat |
+| `fit` | a car state leaves the 1.5 x 2.8 m box, a body goes below the floor or a tyre more than 2 cm into it; a person reaches over 0.45 m from the axis while idle (warns over 0.35, the collision circle) or taller than 1.75 m, both without the hat |
 | `coplanar` | two colours overlap by more than 1 cm2 less than 3 mm apart, facing the same way, and somebody can see it from the game camera, above or a side: that flickers. Cars in every state, people in every pose. `polygonOffset` counts as separated |
 | `mesh` | NaN, triangles without area, missing colours or normals. Warns about faces that look inside out |
 | `tyres` | anything of the body enters a tyre's real, measured shape by more than 5 mm (5 mm is the measuring step: a warning), in every tyre state and at both steering limits |

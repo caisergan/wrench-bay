@@ -1,5 +1,5 @@
 // fit: every car in every state inside 1.5 x 2.8 m with its doors shut and not below the floor; traffic inside its
-// config size; people within 0.35 m of their axis while idle and at most 1.75 m tall, both without the hat.
+// config size; people within 0.45 m of their axis while idle (warns over 0.35) and at most 1.75 m tall, both without the hat.
 import { CAR_STATES, settleCar } from '../../../src/models/lab/registry.js';
 import { parts, boxOf, effectParts, keyOf, worldVerts } from '../lib/mesh.mjs';
 import { findWheels, ofWheel } from '../lib/wheels.mjs';
@@ -62,7 +62,9 @@ function person(ctx) {
     tall = Math.max(tall, boxOf(parts(h.group)).max[1]);
   }
   ctx.info(`${r.toFixed(3)} m around its axis while idle, ${tall.toFixed(2)} m tall (both without a hat)`);
-  if (r > 0.35 + EPS) ctx.fail(`reaches ${r.toFixed(3)} m from its axis while idle, limit 0.35 m`);
+  // 0.35 m is the collision circle. A hand in a fidget or a ponytail may pass it a little; 0.45 m would reach into a neighbour.
+  if (r > 0.45 + EPS) ctx.fail(`reaches ${r.toFixed(3)} m from its axis while idle, limit 0.45 m`);
+  else if (r > 0.35 + EPS) ctx.warn(`reaches ${r.toFixed(3)} m from its axis while idle, the collision circle is 0.35 m`);
   if (tall > 1.75 + EPS) ctx.fail(`is ${tall.toFixed(2)} m tall without a hat, limit 1.75 m`);
   if (low < -0.01) ctx.fail(`stands ${cm(-low)} below the floor`);
 }
