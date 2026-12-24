@@ -262,7 +262,7 @@ export function buildTownPanels(hud) {
     // list: what you can buy now first, then for sale, then locked, then owned, then what opens soon
     const order = { sale: 0, locked: 1, owned: 2, soon: 3 };
     const list = infos.filter((p) => p.id !== 'garage').sort((a, b) => {
-      const aa = a.s === 'sale' && a.next && state.cash >= a.next.price ? -1 : 0, bb = b.s === 'sale' && b.next && state.cash >= b.next.price ? -1 : 0;
+      const aa = canPay(a) ? -1 : 0, bb = canPay(b) ? -1 : 0;
       return aa - bb || order[a.s] - order[b.s] || ((a.next ? a.next.price : 0) - (b.next ? b.next.price : 0));
     });
     const lst = html('<div class="mp-list"></div>');

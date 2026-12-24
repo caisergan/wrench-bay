@@ -2,7 +2,7 @@
    The world is a die-cast diorama, so the interface is its packaging: stickers with a die-cut rim over the world, printed
    cardbacks with a hang tab for panels, clear blisters for pictures of things, moulded plastic keys to press.
 
-   1 tokens   2 sticker   3 key   4 hold key   5 bar   6 chip, badge, counter   7 card, blister   8 panel, head   9 sheet
+   1 tokens   2 sticker   3 key   4 hold key   5 bar   6 chip, badge, counter   7 card, blister   8 panel, head
    Class prefix kit-; the small helpers that go with it are in kit.js. Pieces (HUD, title, ...) have their own files. */
 
 /* ------------------------------------------------------------------ 1 tokens */
@@ -139,9 +139,4 @@ button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
 .kit-head .art { position: absolute; z-index: 1; left: 14px; bottom: -6px; width: 68px; height: 68px; font-size: 54px; display: grid; place-items: center; }
 .kit-body { position: relative; padding: 14px 14px 18px; border-radius: 0 0 var(--k-r4) var(--k-r4); background: var(--k-paper); box-shadow: 0 7px 0 var(--k-paper-edge), 0 7px 0 1px rgba(31,51,64,.12), var(--k-high); }
 
-/* ------------------------------------------------------------------ 9 sheet: the same cardback, pushed in from below */
-.kit-sheet { position: absolute; left: 0; right: 0; bottom: 0; transform: translateY(105%); transition: transform var(--k-slow) var(--k-ease); visibility: hidden; }
-.kit-sheet.open { transform: none; visibility: visible; }
-.kit-sheet .kit-body { border-radius: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); box-shadow: none; }
-
-@media (prefers-reduced-motion: reduce) { .kit-key > span, .kit-sticker, .kit-bar > i, .kit-badge, .kit-sheet { transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .kit-key > span, .kit-sticker, .kit-bar > i, .kit-badge { transition-duration: .01s !important; } }

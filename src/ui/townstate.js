@@ -93,7 +93,7 @@ export const T = {
     if (T.fameLevel() < m.fame) return false;
     const price = Math.round(m.price * shopMult());
     if (mock) { if (!S.trySpend(price)) return false; mock.managers.push(id); return true; }
-    const fn = S.buyManager || S.hireManager;
+    const fn = S.buyManager;
     if (fn) return !!fn(id);
     if (!state.town || !S.trySpend(price)) return false;
     (state.town.managers ||= []).push(id);

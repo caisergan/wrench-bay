@@ -11,25 +11,24 @@
 @import './fame.css';
 @import './menus.css';
 
+/* The interface of Wrench Bay. This file: the page, the joystick, the backdrop, stacking, the pointers at the screen edge.
+   theme.css has the system (tokens, keys, cards, panels); every piece has its own file. */
 :root {
-  --navy: #2f4858; --navy-d: #1f3340; --navy-l: #3d5b6d;
-  --cream: #fff6e6; --cream-d: #ecd9b8;
-  --coral: #f26b5b; --coral-d: #c4483a;
-  --mustard: #f6c453; --mustard-d: #cf9c26;
-  --teal: #2a9d8f; --teal-d: #1c7468;
+  /* the old names: only the developer tool (src/dev/dev.css) still reads them */
+  --navy: #2f4858; --navy-d: #1f3340; --cream: #fff6e6; --cream-d: #ecd9b8; --coral: #f26b5b; --coral-d: #c4483a;
+  --mustard: #f6c453; --mustard-d: #cf9c26; --teal: #2a9d8f; --teal-d: #1c7468; --bounce: cubic-bezier(.34, 1.9, .5, 1);
   --font: 'Fredoka', ui-rounded, 'SF Pro Rounded', 'Nunito', 'Avenir Next Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --bounce: cubic-bezier(.34, 1.9, .5, 1);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; width: 100%; height: 100%; overflow: hidden;
   background: radial-gradient(120% 90% at 50% 30%, #1d3340 0%, #121f28 70%);
-  font-family: var(--font); color: var(--navy);
+  font-family: var(--font); color: var(--k-ink);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
@@ -64,16 +63,24 @@ body { display: flex; align-items: center; justify-content: center; height: 100d
   box-shadow: 0 4px 10px rgba(0,0,0,.28);
 }
 
-/* ---------- shared button feel ---------- */
-.pressable { transition: transform .38s var(--bounce), filter .15s, box-shadow .15s; cursor: pointer; }
+/* ---------- buttons ---------- */
+.pressable { transition: transform .38s var(--k-pop), filter .15s, box-shadow .15s; cursor: pointer; }
 .pressable:active:not(:disabled) { transform: scale(.94); transition-duration: .05s; }
 button { border: 0; padding: 0; color: inherit; background: none; }
 button:disabled { cursor: default; }
 
-/* ---------- modal panels ---------- */
+/* the developer tool (src/dev/) borrows its head, its level pips and a pulse from here */
+.pips { display: flex; gap: 3px; margin-top: 4px; }
+.pips i { width: 14px; height: 8px; border-radius: 4px; background: #e6d4b2; }
+.pips i.on { background: var(--k-go); }
+@keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+.ph-icon, .x-btn { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--k-gold); }
+.x-btn { background: var(--k-hot); font-size: 20px; --ico: #fffaf0; }
+
+/* ---------- modal panels: the dimmed world behind them ---------- */
 .backdrop {
   position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
-  padding: calc(var(--safe-t) + 20px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 20px) calc(var(--safe-l) + 20px); background: rgba(20,35,44,.55); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
+  padding: calc(var(--safe-t) + 20px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 20px) calc(var(--safe-l) + 20px); background: rgba(12,24,32,.58); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
 }
 .backdrop.open { opacity: 1; visibility: visible; transition-delay: 0s; }
 /* a panel that is fading out no longer swallows the next tap */
@@ -93,11 +100,11 @@ button:disabled { cursor: default; }
 
 /* ---------- edge pointers ---------- */
 #ui .layer.pointers { z-index: 1; }
-.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--cream); --c2: var(--navy); }
+.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-paper); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
-.pt[data-k='rescue'] { --c1: var(--coral); }
+.pt[data-k='rescue'] { --c1: var(--k-hot-hi); }
 .pt[data-k='vehicle'] { --c1: #4bc4b4; }
-.pt[data-k='sale'] { --c1: var(--mustard); }
+.pt[data-k='sale'] { --c1: var(--k-gold-pale); }
 .pt[data-k='cash'] { --c1: #7fdc86; }
 .pt[data-k='alert'] { --c1: #ef4b3b; }
 .pt[data-k='goal'] { --c1: var(--k-shell); }
@@ -116,17 +123,16 @@ button:disabled { cursor: default; }
 .pt.on[data-k='alert'] .pt-chip { animation: ptAlert 1s ease-in-out infinite; }
 @keyframes ptAlert { 50% { transform: scale(1.1); } }
 .pt-text {
-  position: absolute; display: none; max-width: 116px; padding: 1px 9px 2px; border-radius: 11px; background: var(--navy); color: var(--cream);
-  font-size: 12.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--k-low);
+  position: absolute; display: none; max-width: 124px; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--k-shell); color: var(--k-shell-ink);
+  font-size: 13.5px; font-weight: 700; line-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--k-low);
 }
-.pt[data-k='alert'] .pt-text { background: #c4483a; }
-.pt[data-e='l'] .pt-text { display: block; left: 26px; top: -11px; }
-.pt[data-e='r'] .pt-text { display: block; right: 26px; top: -11px; }
+.pt[data-k='alert'] .pt-text { background: var(--k-hot-d); }
+.pt[data-e='l'] .pt-text { display: block; left: 27px; top: -12px; }
+.pt[data-e='r'] .pt-text { display: block; right: 27px; top: -12px; }
 .pt[data-e='t'] .pt-text { display: block; top: 28px; left: 0; translate: -50% 0; }
 .pt[data-e='b'] .pt-text { display: block; bottom: 28px; left: 0; translate: -50% 0; }
 .pt-text[hidden] { display: none !important; }
 
-/* ---------- town panels ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pt-arrow i { animation: none; }
 }
