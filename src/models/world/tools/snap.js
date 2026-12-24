@@ -134,7 +134,7 @@ export async function handPaint(type, color, view, bay = 0) {
   if (!(await until(() => (car = f.cars.list.find((c) => c.id === id)) && /wait|queue/i.test(car.mode)))) { note('stuck: ' + car?.mode); return log; }
   note(car.mode + ' at ' + car.pos.x.toFixed(1)); g.teleport(car.pos.x, car.pos.z + (L.queuePickupOffsetZ ?? -1.55) - 0.6); await go(car.pos.x, car.pos.z - 1.5);
   note('in car: ' + (await until(() => g.player.mode === 'driving', 12000)));
-  await go(bx + 1.2, 4.2, 0.7); await go(bx, 2.6, 0.5); await go(bx, bz + 1.6, 0.6); note('booth: ' + (await until(() => B.phase === 'up' && g.player.mode === 'foot', 12000)) + ' ' + B.phase);
+  await go(car.pos.x + 1.2, 4.6, 0.8, 6000); await go(bx + 1.6, 4.0, 0.9, 9000); await go(bx, 2.6, 0.5, 9000); await go(bx, bz + 1.6, 0.6); note('booth: ' + (await until(() => B.phase === 'up' && g.player.mode === 'foot', 12000)) + ' ' + B.phase);
   await shot(`hand-${type}-1`, view, 640, 720, 1.5);
   const T = L.stations[color], cans = car.jobs.length; g.teleport(T.x, T.z + 1.9); await go(T.x, T.z + 1.2, 0.25); note('carrying: ' + (await until(() => (g.player.stack.items ?? g.player.stack.list ?? []).length >= cans || g.player.stack.count >= cans, 12000)));
   await go(bx - 2.87, bz - 3.4, 0.4); await go(bx - 2.87, bz - 1.95, 0.25); note('loaded: ' + (await until(() => B.cans.filter(Boolean).length >= cans, 12000)));
@@ -148,5 +148,13 @@ export async function handSpray(type, view, bay = 0, log = []) {
   await wait(1200); await shot(`hand-${type}-3`, view, 640, 720, 1.5);
   note('cure: ' + (await until(() => B.phase === 'cure', 40000))); await wait(900); await shot(`hand-${type}-4`, view, 640, 720, 1.5);
   note('done: ' + (await until(() => B.phase !== 'cure', 30000)) + ' ' + B.phase); await wait(1500); await shot(`hand-${type}-5`, view, 640, 720, 1.5);
+  return log;
+}
+/** Cost of the standard town views with only the world in the picture. */
+export async function townCost(keys = ['tow', 'washg', 'lounge', 'paintA', 'paintB']) { freeze(); onlyWorld(); const o = {}; for (const k of keys) { const r = await shot(null, HOME[k]); o[k] = [r.main.calls, r.main.tris, r.shadow.calls, r.shadow.tris]; } return (window.__o = o); }
+/** Buys a place (or its next level) and takes pictures while it is built and after it. */
+export async function buyShots(id, view, times = [1.6, 3.55, 5.5], tag = 'buy') {
+  const g = window.__game, t0 = performance.now(), log = [g.buy(id)];
+  for (const t of times) { await until(() => performance.now() - t0 > t * 1000, 60000); await shot(`${tag}-${id}-${t}`, HOME[view], 430, 640, 1); log.push(+((performance.now() - t0) / 1000).toFixed(1)); }
   return log;
 }
