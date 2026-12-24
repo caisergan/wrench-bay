@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wrench Bay sesleri</title>
+<!-- The listening page of the sound overhaul: old and new next to each other, for the user's ears. Open it on the dev server:
+     http://127.0.0.1:<port>/docs/sound-overhaul/listen.html   (?soundtest = plays into a dead end, for tests) -->
+<style>
+  :root { --bg: #f4ecdd; --card: #fffaf0; --ink: #26323b; --soft: #6d7780; --line: #e2d6c0; --teal: #1f7f75; --old: #8a7f70; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 560px; margin: 0 auto; padding: 22px 14px calc(120px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 27px; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 30px 2px 8px; }
+  p { margin: 0 0 10px; color: var(--soft); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr 74px 74px 40px; gap: 8px; align-items: center; padding: 10px 10px 10px 14px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row b { display: block; font-weight: 700; }
+  .row small { display: block; color: var(--soft); font-size: 13px; line-height: 1.3; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 44px; padding: 0 10px; cursor: pointer; color: #fff; background: var(--teal); touch-action: manipulation; }
+  button.old { background: #fff; color: var(--old); box-shadow: inset 0 0 0 2px #cfc3ae; }
+  button:active { transform: translateY(1px); }
+  button.on { background: #d9482f; color: #fff; box-shadow: none; }
+  button.no { background: transparent; box-shadow: none; color: #a89c89; font-weight: 500; font-size: 13px; padding: 0; cursor: default; }
+  button.flag { background: transparent; color: #b9ad99; min-width: 40px; padding: 0; font-size: 20px; }
+  button.flag[aria-pressed=true] { color: #d9482f; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+  .motor { padding: 12px 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 104px; gap: 6px 10px; align-items: center; }
+  .motor:first-child { border-top: 0; }
+  .motor input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--teal); margin: 0; }
+  .wide { padding: 14px; border-top: 1px solid var(--line); }
+  .wide:first-child { border-top: 0; }
+  .wide .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--teal); }
+  textarea { width: 100%; min-height: 110px; font: inherit; color: inherit; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+  #state { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sesleri dinle</h1>
+  <p>Solda eski, sağda yeni. Beğenmediğin sesin yanındaki bayrağa dokun, istersen en alta not yaz.</p>
+  <p id="state" role="status">Telefonun sesini aç. Sen dokunmadan hiçbir şey çalmaz.</p>
+  <div id="list"></div>
+
+  <h2>Çalışan motorlar</h2>
+  <p>Bunlar eskiden yoktu. Çalıştır, sonra gaza bas: çubuğu sağa çek.</p>
+  <div class="card" id="motors"></div>
+
+  <h2>Kalabalık garajda 1 dakika</h2>
+  <div class="card"><div class="wide"><span>Aynı bir dakika, oyundan kaydedildi. Motorlar, tamirler ve adımlar hep birlikte.</span>
+    <div class="two"><button class="old" data-file="garage-old" data-was="Eski">Eski</button><button data-file="garage-new" data-was="Yeni">Yeni</button></div><div class="bar"><i data-bar="garage"></i></div></div></div>
+
+  <h2>Müzik olsun mu?</h2>
+  <p>Oyunda henüz yok. Garajda duran küçük bir radyodan geliyormuş gibi, uzaklaştıkça kısılır.</p>
+  <div class="card">
+    <div class="wide"><b>A: Ağır öğleden sonra</b><br><span>Sakin ve sıcak: kalimba, yumuşak elektrikli piyano, hafif fırça.</span><div class="two"><button data-file="radio-a" data-was="Dinle">Dinle</button></div><div class="bar"><i data-bar="radio-a"></i></div></div>
+    <div class="wide"><b>B: Liman radyosu</b><br><span>Daha nostaljik: titrek gitar, küçük bir org, sallanan üç vuruş.</span><div class="two"><button data-file="radio-b" data-was="Dinle">Dinle</button></div><div class="bar"><i data-bar="radio-b"></i></div></div>
+  </div>
+
+  <h2>Notların</h2>
+  <textarea id="note" aria-label="Notların" placeholder="Örnek: lastik tamiri fazla sert, para sesi güzel"></textarea>
+  <p style="margin-top:8px"><button id="copy">Notları kopyala</button></p>
+</main>
+<script type="module" src="./listen.js"></script>
+</body>
+</html>
