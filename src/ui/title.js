@@ -63,6 +63,7 @@ export function buildTitle(root, hud, { returning = false } = {}) {
     el.querySelector('.play').before(html('<p class="vp-label">Play on</p>'), pick.el);
   }
   root.appendChild(el);
+  root.classList.add('titled');   // no world tags behind the title
   flags.title = true; refreshInput();
   hud.setHidden(true);
 
@@ -75,7 +76,7 @@ export function buildTitle(root, hud, { returning = false } = {}) {
     else if (pickView && (k === 'ArrowRight' || k === '2')) setViewMode('browser');
   }
   window.addEventListener('keydown', onKey);
-  const cleanup = () => { window.removeEventListener('keydown', onKey); offHow(); pick?.dispose(); };
+  const cleanup = () => { root.classList.remove('titled'); window.removeEventListener('keydown', onKey); offHow(); pick?.dispose(); };
 
   function play() {
     if (!flags.title) return;

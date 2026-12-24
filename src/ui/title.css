@@ -25,6 +25,8 @@
 .title .play { animation: ttAsk 1.8s 1.2s ease-in-out infinite; }
 .how { margin: 14px 0 0; max-width: 330px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--k-ink-2); text-wrap: balance; }
 
+#ui.titled .layer { opacity: 0; }
+
 .title.leaving { pointer-events: none; }
 .title.leaving::before { opacity: 0; }
 .title.leaving .tt-top { transform: translateY(-115%); }
