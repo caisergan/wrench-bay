@@ -1,14 +1,17 @@
-// Vehicles preview (vehicles role). ?focus=tow|towed|traffic|doors|ferry  (row views; cx cz h d az override the camera)
+// Vehicles preview (vehicles role). ?view=sheet&ids=tow-1,tow-2 : one row per vehicle, a column per camera (cams=front,rear,side,top,game,close)
+//   old=1 puts the old model below each; car=sedan hangs a car on the truck; run=<js with v> sets a state; sedan, camper ... = a customer's car
+//   In the console: __look([[camera xyz], [target xyz], fov], ...) draws close-ups of the first vehicle. ?focus=tow|towed|traffic|doors|ferry  (row views; cx cz h d az override the camera)
 // ?view=game&scene=tow|traffic|ferry : real game camera (offset 0,29,17.3, fov 44, portrait). &noenv skips buildEnvironment.
 import * as THREE from 'three';
 import { TRAFFIC_TYPES, TOWN, RESCUE } from '../config.js';
 import * as C from './cars.js';
 import { createTowTruck, createTrafficVehicle, createFerry, TOW_BOOM, FERRY_DOCK } from './vehicles.js';
+import * as OLD from './vehicles/legacy.js';
 
 const q = new URLSearchParams(location.search);
 const view = q.get('view') || 'row';
 const canvas = document.getElementById('pv');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: view === 'sheet' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -79,7 +82,73 @@ const lookAt = (cx, cz, h, d, az = 0, ty = 0.6) => {
   sun.position.set(cx - 8, 18, cz + 10); sun.target.position.set(cx, 0, cz);
 };
 
-if (view === 'row') {
+if (view === 'sheet') {
+  const make = (id, V = null) => {
+    if (id.startsWith('tow-')) return (V?.createTowTruck ?? createTowTruck)(+id.slice(4));
+    if (id === 'ferry') return (V?.createFerry ?? createFerry)();
+    if (TRAFFIC_TYPES[id]) return (V?.createTrafficVehicle ?? createTrafficVehicle)(id);
+    return C.createCar(C.SERVICE_IDS.includes(id) ? { service: id } : { type: id, color: q.get('color') ? parseInt(q.get('color'), 16) : 0x5aa9e6 });
+  };
+  scene.background = new THREE.Color(0xd9dad6); scene.fog = null;
+  plane(-60, 60, -60, 60, 0xd9dad6);
+  sun.position.set(-8, 18, 10); sun.target.position.set(0, 0, 0);
+  const rows = (q.get('ids') || 'tow-1,tow-2').split(',').flatMap((id) => (q.has('old') ? [[id, null], [id, OLD]] : [[id, null]])).map(([id, V]) => {
+    const v = make(id, V), g = new THREE.Group();
+    g.add(v.group); g.visible = false; scene.add(g);
+    if (q.get('car')) {
+      const c = C.createCar({ type: q.get('car'), color: 0x5aa9e6 });
+      v.setBoom(TOW_BOOM); c.setTowed(1); v.group.updateMatrixWorld(true);
+      c.group.position.z = v.hitch.position.z - c.dims.ax; g.add(c.group);
+      for (let i = 0; i < 90; i++) { v.update(1 / 60, 0); c.update(1 / 60, 0); }
+    }
+    if (q.get('run')) new Function('v', 'THREE', q.get('run'))(v, THREE);
+    for (let i = 0; i < 60; i++) v.update(1 / 60, 0);
+    return { id: id + (V ? ' (old)' : ''), v, g };
+  });
+  const cams = (q.get('cams') || 'front,rear,game').split(','), k = +(q.get('k') || 1), len = +(q.get('len') || 3.6);
+  const VIEWS = { front: [[4.6, 3.9, 5.8], 24], rear: [[-4.5, 4.2, -5.4], 24], side: [[9, 1.6, 0], 24], right: [[-9, 1.6, 0], 24], nose: [[0, 2, 9], 22], back: [[0, 2.4, -9], 22], top: [[0, 12, 0.01], 19] };
+  const draw = () => {
+    const w = Math.floor(innerWidth / cams.length), h = Math.floor(innerHeight / rows.length);
+    renderer.setSize(innerWidth, innerHeight); renderer.setScissorTest(true); renderer.shadowMap.autoUpdate = true;
+    rows.forEach((r, j) => cams.forEach((c, i) => {
+      r.g.visible = true;
+      const cam = camera, o = VIEWS[c];
+      cam.aspect = w / h;
+      if (o) { const f = len / 2.8 * k; cam.fov = o[1]; cam.position.set(...o[0].map((x) => x * f)); cam.lookAt(0, 0.75 * Math.min(1, f), q.has('car') ? -1.6 : 0); r.g.rotation.y = 0; }
+      else { cam.fov = 2 * Math.atan(Math.tan(23.5 * Math.PI / 180) * h * k / 932) * 180 / Math.PI / (+(q.get('mag') || 1.6)); cam.position.set(0, 29, 17.3); cam.lookAt(0, 0, -0.4); r.g.rotation.y = c === 'game2' ? 0 : c === 'game3' ? Math.PI : Math.PI / 2; }
+      cam.updateProjectionMatrix();
+      renderer.setViewport(i * w, innerHeight - (j + 1) * h, w, h); renderer.setScissor(i * w, innerHeight - (j + 1) * h, w, h);
+      renderer.render(scene, cam);
+      r.g.visible = false; r.g.rotation.y = 0;
+    }));
+  };
+  window.__rows = rows; window.__draw = draw;
+  window.__look = (views, { row = 0, cols = 2 } = {}) => {
+    const n = Math.ceil(views.length / cols), w = Math.floor(innerWidth / cols), h = Math.floor(innerHeight / n), r = rows[row];
+    renderer.setSize(innerWidth, innerHeight); renderer.setScissorTest(true); r.g.visible = true;
+    views.forEach(([p, t, fov = 14], i) => {
+      camera.fov = fov; camera.aspect = w / h; camera.position.set(...p); camera.lookAt(...t); camera.updateProjectionMatrix();
+      const X = (i % cols) * w, Y = innerHeight - (Math.floor(i / cols) + 1) * h;
+      renderer.setViewport(X, Y, w, h); renderer.setScissor(X, Y, w, h); renderer.render(scene, camera);
+    });
+    r.g.visible = false;
+  };
+} else if (view === 'enter') {      // ?view=enter&id=tow-1&n=6&out=1 : the player getting in (or out), frame by frame
+  const H = await import('./characters.js'), n = +(q.get('n') || 6), id = q.get('id') || 'tow-1', side = q.get('side') || 'L';
+  scene.background = new THREE.Color(0xd9dad6); scene.fog = null; plane(-60, 60, -60, 60, 0xd9dad6);
+  for (let i = 0; i < n; i++) {
+    const v = id.startsWith('tow-') ? createTowTruck(+id.slice(4)) : C.createCar({ type: id, color: 0x5aa9e6 }), p = H.createCharacter(H.playerLook()), g = p.group;
+    v.group.position.set((i % 3 - 1) * 2.6, 0, Math.floor(i / 3) * 4.5); v.group.rotation.y = side === 'L' ? -Math.PI / 2 * 0 : Math.PI;
+    scene.add(v.group, g); v.update(0, 0);
+    const d = v.doorSpot(side, new THREE.Vector3()); g.position.copy(d);
+    let dur;
+    const run = (t) => { for (let a = 0; a < t; a += 1 / 60) { p.update(1 / 60, 0); v.update(1 / 60, 0); } };
+    if (q.get('out')) { v.setDriver(0xf26b5b); run(0.2); dur = p.exitCar(v, { side }); } else { g.rotation.y = -Math.PI / 2; run(0.5); dur = p.enterCar(v, { side, hide: false }); }
+    run(dur * i / (n - 1));
+  }
+  const cam = (q.get('cam') || '4.5,2.6,8.5,0.6,0.7,2.4,38').split(',').map(Number);
+  camera.fov = cam[6]; camera.position.set(cam[0], cam[1], cam[2]); camera.lookAt(cam[3], cam[4], cam[5]);
+} else if (view === 'row') {
   plane(-30, 30, -30, 30, 0xd9e0e3, 0);
   const focus = q.get('focus') || 'tow';
   let F;
@@ -147,7 +216,7 @@ function resize() {
   camera.aspect = w / innerHeight;
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', () => (view === 'sheet' ? window.__draw() : resize())); resize();
 const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
@@ -155,5 +224,5 @@ function frame() {
   for (const u of updaters) u(dt);
   renderer.render(scene, camera);
 }
-frame();
+if (view === 'sheet') { window.__draw(); setTimeout(window.__draw, 60); document.getElementById('nav').style.display = 'none'; } else frame();
 window.__pv = { scene, camera, renderer };
