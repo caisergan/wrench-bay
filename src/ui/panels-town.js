@@ -12,7 +12,7 @@ import { toast } from './toast.js';
 import { makeModal } from './modal.js';
 import { T } from './townstate.js';
 import { flags, refreshInput } from './uistate.js';
-import { keyHtml } from './kit.js';
+import { barHtml, keyHtml } from './kit.js';
 import { pic } from './pics/index.js';
 
 const { state } = S;
@@ -88,13 +88,16 @@ function makeSheet(title, icon, cls = '') {
 
 export function buildTownPanels(hud) {
   // ================= FAME =================
-  const fame = makeModal({ title: 'Fame', icon: ICON.star, cls: 'fame' });
-  const RING = '<svg viewBox="0 0 50 50" aria-hidden="true"><circle class="fb-bg" cx="25" cy="25" r="21"/><circle class="fb-fg" cx="25" cy="25" r="21" pathLength="100" style="stroke-dashoffset:{off}"/></svg>';
+  const fame = makeModal({ title: 'Fame', icon: `<span class="fm-star">${ICON.star}<b></b></span>`, cls: 'fame', tone: 'gold', sub: ' ' });
+  const fameHead = { lv: fame.el.querySelector('.fm-star b'), h2: fame.el.querySelector('.kit-head h2').firstChild, sub: fame.el.querySelector('.kit-head small') };
+  /** What the next levels bring: [{ L, items: [{ text, art }] }], at most three levels. */
   function upcoming(level) {
     const out = [];
     const at = S.fameUnlocksAt ? S.fameUnlocksAt : () => [];
     for (let L = level + 1; L <= (C.FAME.maxLevel || 25) && out.length < 3; L++) {
-      const items = at(L).map((u) => (u.kind === 'car' ? `New cars: ${u.label}` : u.kind === 'district' ? `${u.label} opens` : u.level > 1 ? `${u.label} upgrade` : u.label));
+      const items = at(L).map((u) => (u.kind === 'car' ? { text: `New cars: ${u.label}`, art: pic(u.id) || ICON.car }
+        : u.kind === 'district' ? { text: `${u.label} opens`, art: ICON.map }
+          : { text: u.level > 1 ? `${u.label} upgrade` : u.label, art: placePic(u.id) }));
       if (items.length) out.push({ L, items });
     }
     return out;
@@ -102,34 +105,29 @@ export function buildTownPanels(hud) {
   function renderFame() {
     const f = T.fameProgress(), maxed = !f.need;
     const frac = Math.max(0, Math.min(1, f.frac ?? 0));
-    const pct = Math.round((T.fameMult() - 1) * 100);
+    const pct = Math.round((T.fameMult() - 1) * 100), extra = Math.round((T.collectionMult() - 1) * 100);
+    fameHead.lv.textContent = f.level;
+    fameHead.h2.textContent = `Fame level ${f.level}`;
+    fameHead.sub.textContent = `+${pct}% on every payout${state.town && T.collectionMult() > 1.0001 ? `, +${extra}% collection` : ''}`;
     const frag = document.createDocumentFragment();
-    frag.appendChild(html(`
-      <div class="fm-hero">
-        <div class="fm-badge">${RING.replace('{off}', String(100 - (maxed ? 100 : frac * 100)))}<span class="fb-star">${ICON.star}</span><b>${f.level}</b></div>
-        <div class="fm-info">
-          <div class="fm-title">Fame level ${f.level}</div>
-          <div class="m-bar"><i style="transform:scaleX(${maxed ? 1 : frac})"></i><span>${maxed ? 'Max level!' : `${fmt(Math.floor(f.xp))} / ${fmt(f.need)} XP`}</span></div>
-          <div class="fm-bonus">+${pct}% on every payout${state.town && T.collectionMult() > 1.0001 ? `, +${Math.round((T.collectionMult() - 1) * 100)}% collection` : ''}</div>
-        </div>
-      </div>`));
+    frag.appendChild(html(`<div class="fm-xp"><span>${maxed ? 'Max level!' : 'To the next level'}</span><b>${maxed ? '' : `${fmt(Math.floor(f.xp))} / ${fmt(f.need)} XP`}</b>${barHtml(maxed ? 1 : frac)}</div>`));
     frag.appendChild(html(`<div class="fm-perk">${ICON.gem}<span>Every level: <b>+${Math.round(C.FAME.pricePerLevel * 100)}%</b> payouts and <b>+${C.FAME.gemsPerLevel}</b> gems</span></div>`));
     // what the next levels bring
     const up = upcoming(f.level);
-    const sec = html('<div class="fm-sec"><h3>Coming up</h3></div>');
-    if (!up.length) sec.appendChild(html('<p class="hint">Nothing new is waiting at higher levels. Keep going for the payout bonus!</p>'));
-    for (const u of up) {
-      sec.appendChild(html(`<div class="fm-next"><span class="fm-lv">${ICON.star}<b>${u.L}</b></span><div>${u.items.map((t) => `<div>${t}</div>`).join('')}</div></div>`));
-    }
+    const sec = html('<div class="fm-sec"><h3>Coming up</h3><div class="fm-road"></div></div>');
+    if (!up.length) sec.lastChild.replaceWith(html('<p class="fm-hint">Nothing new is waiting at higher levels. Keep going for the payout bonus!</p>'));
+    else sec.lastChild.append(...up.map((u) => html(`<div class="fm-next"><span class="fm-star">${ICON.star}<b>${u.L}</b></span><div class="fm-items">${
+      u.items.map((t) => `<div><span>${t.text}</span><i>${t.art}</i></div>`).join('')}</div></div>`)));
     frag.appendChild(sec);
-    // collection wall: only while classics can be restored (the salvage yard is open), or once there are some
+    // collection wall: only while classics can be restored (the salvage yard is open), or once there are some.
+    // The same picture twice: in colour in its blister, or as a dark outline until it is restored.
     const have = T.classics();
     const wall = html(`<div class="fm-sec"><h3>Collection <em>${have.length}/${C.CLASSICS.length}</em></h3><div class="fm-wall"></div>
-      <p class="hint">Restore each classic once: +${Math.round(C.PROJECT.collectionBonus * 100)}% on every payout, forever.</p></div>`);
+      <p class="fm-hint">Restore each classic once: +${Math.round(C.PROJECT.collectionBonus * 100)}% on every payout, forever.</p></div>`);
     const grid = wall.querySelector('.fm-wall');
     for (const c of C.CLASSICS) {
       const got = have.includes(c.id);
-      grid.appendChild(html(`<div class="fm-car ${got ? 'got' : ''}">${ICON.car}<span>${got ? c.name : '???'}</span></div>`));
+      grid.appendChild(html(`<div class="fm-car ${got ? 'got' : ''}"><span class="kit-blister">${pic(c.id) || ICON.car}</span><b>${got ? c.name : '???'}</b></div>`));
     }
     if (have.length || !C.PROPERTIES.junkyard.soon) frag.appendChild(wall);
     // golden wrenches: nothing in the world hands them out yet, so the row only shows for a save that has some

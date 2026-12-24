@@ -48,19 +48,24 @@ patch.renderOrder = -2; ground.renderOrder = -1;
 
 const _v = new THREE.Vector3();
 /** Screen rectangle (NDC) of everything visible, from the real vertices. */
-function screenBox(obj, cam) {
+function screenBox(obj, cam, above = -Infinity) {
   const b = new THREE.Box2();
   obj.traverseVisible((o) => {
     const p = o.isMesh && o.geometry.attributes.position;
     if (!p) return;
     const idx = o.geometry.index, dr = o.geometry.drawRange, n = Math.min(idx ? idx.count : p.count, dr.start + dr.count);
-    for (let i = dr.start; i < n; i++) { _v.fromBufferAttribute(p, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld).project(cam); b.expandByPoint(_v); }
+    for (let i = dr.start; i < n; i++) { 
+      const k = idx ? idx.getX(i) : i;
+      if (o.isSkinnedMesh) o.getVertexPosition(k, _v); else _v.fromBufferAttribute(p, k);       // people: where the bones put it
+      _v.applyMatrix4(o.matrixWorld);
+      if (_v.y >= above) b.expandByPoint(_v.project(cam));
+    }
   });
   return b;
 }
 
 function shoot(s) {
-  const { size: [w, h], yaw = 32, pitch = 24, fov = 16, pad = 0.05, shadow = true } = s;
+  const { size: [w, h], yaw = 32, pitch = 24, fov = 16, pad = 0.05, shadow = true, above } = s;
   const obj = s.build(M);
   scene.add(obj);
   obj.updateMatrixWorld(true);
@@ -82,11 +87,12 @@ function shoot(s) {
   ground.position.set(mid.x, box.min.y + 0.001, mid.z); ground.scale.setScalar(R * 8);
 
   // crop: move the thing's own rectangle into the frame, a little room below for the shadow
-  const b = screenBox(obj, cam), bw = b.max.x - b.min.x, bh = b.max.y - b.min.y;
-  const k = Math.min((2 - pad * 4) / bw, (2 - pad * 5) / bh);
+  // (a portrait stands on the lower edge instead)
+  const b = screenBox(obj, cam, above), bw = b.max.x - b.min.x, bh = b.max.y - b.min.y;
+  const k = Math.min((2 - pad * 4) / bw, (2 - pad * (above ? 2 : 5)) / bh);
   const crop = new THREE.Matrix4().set(
     k, 0, 0, -k * (b.min.x + b.max.x) / 2,
-    0, k, 0, -k * (b.min.y + b.max.y) / 2 + pad * 0.6,
+    0, k, 0, above ? -1 - k * b.min.y : -k * (b.min.y + b.max.y) / 2 + pad * 0.6,
     0, 0, 1, 0, 0, 0, 0, 1);
   cam.projectionMatrix.premultiply(crop);
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
@@ -104,9 +110,13 @@ function shoot(s) {
 const q = new URLSearchParams(location.search), only = q.get('only')?.split(','), to = q.get('to');
 const out = document.getElementById('out'), say = document.getElementById('say');
 let n = 0;
+const waiting = [];
 for (const s of SHOTS) {
-  if (only && !only.includes(s.id)) continue;
-  const t0 = performance.now(), c = shoot(s), ms = Math.round(performance.now() - t0);
+  if (only ? !only.includes(s.id) && !only.includes('all') : s.wait) { if (s.wait && !only) waiting.push(`${s.id} (${s.wait})`); continue; }
+  let c;
+  const t0 = performance.now();
+  try { c = shoot(s); } catch (e) { say.textContent += `${s.id}: ${e.message}  `; console.error(s.id, e); continue; }
+  const ms = Math.round(performance.now() - t0);
   for (const navy of [false, true]) {
     const f = document.createElement('figure'), i = new Image(s.size[0], s.size[1]);
     f.className = navy ? 'navy' : ''; i.src = c.toDataURL(); f.append(i, navy ? `${ms} ms` : s.id); out.append(f);
@@ -118,5 +128,5 @@ for (const s of SHOTS) {
   n++;
 }
 if (to) await fetch(`http://127.0.0.1:${to}/done`, { method: 'POST' });
-say.textContent = `${n} pictures${to ? ' saved' : ''}`;
+say.textContent += `${n} pictures${to ? ' saved' : ''}${waiting.length ? `. Left out, old model: ${waiting.join(', ')}` : ''}`;
 document.title = 'done';

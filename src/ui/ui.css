@@ -8,6 +8,7 @@
 @import './dock.css';
 @import './moments.css';
 @import './map.css';
+@import './fame.css';
 
 :root {
   --navy: #2f4858; --navy-d: #1f3340; --navy-l: #3d5b6d;
@@ -85,19 +86,6 @@ button:disabled { cursor: default; }
 .btn.cream:disabled { background: #d8d2c6; color: #8c9aa1; }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 0%,100% { scale: 1; } 50% { scale: 1.07; } }
-
-/* fame level on the fame panel: gold star with the level inside it, XP ring around it (the HUD has its own, hud.css) */
-.fm-badge {
-  position: relative; display: grid; place-items: center; border-radius: 50%; background: var(--cream); border: 3px solid var(--navy);
-  box-shadow: 0 4px 0 var(--navy-d), 0 8px 14px rgba(0,0,0,.25);
-}
-.fm-badge > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.fb-bg, .fb-fg { fill: none; stroke-width: 4; }
-.fb-bg { stroke: rgba(47,72,88,.14); }
-.fb-fg { stroke: var(--mustard-d); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .6s cubic-bezier(.3,1.2,.5,1); }
-.fb-star { display: grid; place-items: center; position: absolute; inset: 0; }
-#ui .fb-star svg.ico { width: 91%; height: 91%; }
-.fm-badge b { position: relative; font-size: 14px; font-weight: 700; letter-spacing: -.3px; color: var(--navy-d); margin-top: 3px; }
 
 /* ---------- modal panels ---------- */
 .backdrop {
@@ -256,35 +244,6 @@ button:disabled { cursor: default; }
 .pt-text[hidden] { display: none !important; }
 
 /* ---------- town panels ---------- */
-.fame .panel-body { gap: 12px; }
-.fm-hero { display: flex; align-items: center; gap: 14px; }
-.fm-badge { width: 84px; height: 84px; flex: none; }
-.fm-badge b { font-size: 25px; margin-top: 5px; }
-.fm-info { flex: 1; min-width: 0; }
-.fm-title { font-size: 21px; font-weight: 700; line-height: 1.1; }
-.fm-bonus { margin-top: 5px; font-size: 13px; font-weight: 600; color: var(--teal-d); }
-.fm-perk { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; background: #e8f6f3; font-size: 13.5px; font-weight: 500; }
-.fm-perk b { font-weight: 700; color: var(--teal-d); }
-#ui .fm-perk svg.ico { width: 22px; height: 22px; }
-.fm-sec h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; font-size: 15px; font-weight: 700; letter-spacing: .3px; color: var(--navy); }
-.fm-sec h3 em { font-style: normal; font-size: 13px; color: var(--coral-d); }
-.fm-next { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 6px; border-radius: 14px; background: #fff; border: 2.5px solid #e3d3b4; font-size: 14px; font-weight: 600; line-height: 1.25; }
-.fm-lv { position: relative; flex: none; width: 36px; height: 36px; display: grid; place-items: center; }
-#ui .fm-lv svg.ico { position: absolute; inset: 0; width: 36px; height: 36px; }
-.fm-lv b { position: relative; font-size: 14px; margin-top: 2px; color: var(--navy-d); }
-.fm-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.fm-car { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 14px; background: #efe5cf; font-size: 11.5px; font-weight: 700; text-align: center; line-height: 1.1; }
-#ui .fm-car svg.ico { width: 34px; height: 34px; filter: brightness(0) opacity(.28); }
-.fm-car span { color: #8a9aa2; }
-.fm-car.got { background: #fff; border: 2.5px solid var(--mustard-d); padding: 4px 0 3px; }
-#ui .fm-car.got svg.ico { filter: none; }
-.fm-car.got span { color: var(--navy); }
-.fm-wr { display: flex; flex-wrap: wrap; gap: 4px; }
-.fm-wr i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; background: #efe5cf; }
-#ui .fm-wr i svg.ico { width: 18px; height: 18px; filter: brightness(0) opacity(.25); }
-.fm-wr i.on { background: #ffe9a0; box-shadow: 0 0 0 2px var(--mustard-d); }
-#ui .fm-wr i.on svg.ico { filter: none; }
-
 .u-fx { font-weight: 700; color: var(--teal-d); }
 .acrow.hired { opacity: .75; }
 .acrow .why { color: var(--coral-d); font-weight: 700; }

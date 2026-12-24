@@ -10,7 +10,7 @@
 //          change?: [{ icon?, color?, label, from?, to }] (chips: "Colours 3 -> 4", "Stripe jobs pay x1.5") }
 import { ICON } from './icons.js';
 import { html, fmt } from './format.js';
-import { pic } from './pics/index.js';
+import { picOf } from './pics/index.js';
 
 let el = null, R = null, owner = null, info = null, hideTimer = 0, last = '';
 
@@ -62,7 +62,7 @@ const fill = (p) => { R.fill.style.transform = `translateX(${((Math.max(0, Math.
 function paint(i) {
   el.dataset.k = i.kind;
   text(R.rib, i.rib);
-  R.icon.innerHTML = pic(i.icon) || ICON[i.icon] || ICON.tag;
+  R.icon.innerHTML = picOf(i) || ICON[i.icon] || ICON.tag;
   if (i.iconColor) R.icon.style.setProperty('--c', i.iconColor); else R.icon.style.removeProperty('--c');
   R.chg.replaceChildren(...(i.change || []).map(chip));
   R.chg.hidden = !i.change?.length;

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const base = process.argv[2] || 'http://127.0.0.1:5173', only = process.argv[3];
 const tmp = mkdtempSync(path.join(tmpdir(), 'pics-'));
+const files = new Set();
 let total = 0;
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', '*');
@@ -21,16 +22,20 @@ const server = http.createServer((req, res) => {
   req.on('end', () => {
     res.end('ok');
     if (name === 'done') {
-      console.log(`${(total / 1024).toFixed(0)} KB in all`);
+      // written only now: every new file makes the dev server load the page again, in the middle of the work
+      for (const f of files) {
+        const webp = path.join(here, f.replace('.png', '.webp'));
+        execFileSync('cwebp', ['-quiet', '-q', '86', '-alpha_q', '92', '-m', '6', path.join(tmp, f), '-o', webp]);
+        const kb = statSync(webp).size; total += kb;
+        console.log(`${path.basename(webp)}  ${(kb / 1024).toFixed(1)} KB`);
+      }
+      console.log(`${files.size} pictures, ${(total / 1024).toFixed(0)} KB in all`);
       rmSync(tmp, { recursive: true }); server.close(); server.closeAllConnections?.();
       return;
     }
     if (!/^[\w-]+\.png$/.test(name)) return;
-    const png = path.join(tmp, name), webp = path.join(here, name.replace('.png', '.webp'));
-    writeFileSync(png, Buffer.concat(parts));
-    execFileSync('cwebp', ['-quiet', '-q', '86', '-alpha_q', '92', '-m', '6', png, '-o', webp]);
-    const kb = statSync(webp).size; total += kb;
-    console.log(`${path.basename(webp)}  ${(kb / 1024).toFixed(1)} KB`);
+    writeFileSync(path.join(tmp, name), Buffer.concat(parts));
+    files.add(name);
   });
 });
 server.listen(0, '127.0.0.1', () => {

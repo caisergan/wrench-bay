@@ -13,7 +13,7 @@ import { html } from './format.js';
 import { sfx } from './audio.js';
 import { flags, refreshInput } from './uistate.js';
 import { bindHold, burst, cancelHold, holdHtml, keyHtml, money, nudge, paintHold, popWord } from './kit.js';
-import { pic } from './pics/index.js';
+import { picOf } from './pics/index.js';
 
 const BOOST_ICON = { speed: 'speed', capacity: 'capacity', repair: 'wrench', supply: 'crate', price: 'price' };
 const ico = (key, color) => `<span class="bi"${color ? ` style="--c:${color}"` : ''}>${ICON[key] || ICON.tag}</span>`;
@@ -89,7 +89,7 @@ export function buildBoard(root) {
     const cards = p.filter((e) => e.sale).map((e) => {
       const chips = (e.info.change || []).map((c) => `<span class="chg">${c.icon ? ico(c.icon, c.color) : ''}${c.label} ${c.from != null ? `<s>${c.from}</s><i>→</i>` : ''}<b>${c.to}</b></span>`).join('');
       return `<div class="bc kit-card${enterId === e.id ? ' enter' : ''}" data-k="${e.info.kind}" data-id="${e.id}" data-done="${doneWord(e.info.rib)}">
-        <span class="bc-pic kit-blister">${pic(e.info.icon) || ico(e.info.icon, e.info.color)}</span>
+        <span class="bc-pic kit-blister">${picOf(e.info) || ico(e.info.icon, e.info.color)}</span>
         <div class="bc-mid"><div class="bc-top"><span class="bc-name">${e.info.name}</span><span class="bc-rib">${e.info.rib}</span></div>
           <div class="bc-what">${e.info.what}</div></div>
         <div class="bc-row"><span class="chgs">${chips}</span>${holdHtml('bkey')}</div></div>`;

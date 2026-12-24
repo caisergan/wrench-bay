@@ -71,6 +71,7 @@
 .bc { flex: none; display: grid; grid-template-columns: 62px 1fr; gap: 0 12px; padding: 9px 10px 8px 9px; transition: background .2s, box-shadow .2s; }
 .bc-pic { width: 62px; height: 62px; --print: #bfe3da; }
 #ui .bc-pic svg.ico { width: 40px; height: 40px; }
+.bc-pic .pic, .dk-icon .pic { width: 100%; }
 .bc-mid { min-width: 0; padding-top: 2px; }
 .bc-top { display: flex; align-items: center; gap: 8px; }
 .bc-name { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
