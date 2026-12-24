@@ -167,3 +167,11 @@ export async function buyShots(id, view, times = [1.6, 3.55, 5.5], tag = 'buy') 
   for (const t of times) { await until(() => performance.now() - t0 > t * 1000, 60000); await shot(`${tag}-${id}-${t}`, HOME[view], 430, 640, 1); log.push(+((performance.now() - t0) / 1000).toFixed(1)); }
   return log;
 }
+/** Every level of a place in one go: hides the building that stands there and shows createX(level) instead. Writes `${prefix}-${level}`. */
+export async function levels(id, make, view, list = [1, 2, 3, 4, 5], prefix = id, w = 430, h = 700, dpr = 1.5) {
+  const I = await import(location.origin + '/src/models/buildings-main.js'), b = window.__game.world.town.building(id), old = b?.group ?? b, sc = E().scene, out = {};
+  if (old) old.visible = false;
+  for (const l of list) { const m = I[make](l), o = m.group ?? m; for (let i = 0; i < 40; i++) (m.update ?? o.update)?.(0.05); sc.add(o); const r = await shot(`${prefix}-${l}`, VIEWS[view] ?? HOME[view] ?? MAIN[view], w, h, dpr); out[l] = r.main.calls; sc.remove(o); }
+  if (old) old.visible = true;
+  return out;
+}

@@ -7,11 +7,12 @@
 | Academy | `src/models/world/academy.js` | 2,250 / 3,366 | 7 / 6 | 1,584 / 835 | `img/world-main-academy.jpg` |
 | Salvage yard | `src/models/world/junkyard.js` | 7,278 / 10,620 | 22 / 9 | 6,832 / 1,586 | `img/world-main-junkyard.jpg` |
 | Showroom | `src/models/world/showroom.js` | 6,628 / 6,424 | 30 / 19 | 2,580 / 540 | `img/world-main-showroom.jpg` |
+| Diner, level 1 to 5 | `src/models/world/diner.js` | 1,232 / 1,660, 2,080 / 2,222, 2,636 / 3,336, 2,828 / 4,020, 3,776 / 4,637 | 6, 6, 11, 11, 11 / 6, 6, 7, 7, 7 | 820 to 3,000 / 678 to 1,266 | `img/world-main-diner.jpg` |
 
 Both pads were used in the game: Pro Gear and the managers' sheet open. The player stands at the counter and at the bay without touching a wall.
 
 ## Next
-Diner, gas station, quick-fit, ferry terminal (in this order) (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
+Gas station, quick-fit, ferry terminal (in this order) (`buildings-main.js`), then the filler houses of `env-town.js`. For each: add it to `src/models/lab/main.js` (cost.mjs prints the old numbers,
 put them into the table: triangles, draw calls, shadow triangles), build `world/<name>.js`, replace the old block in `buildings-main.js` by a re-export.
 
 ## What worked
