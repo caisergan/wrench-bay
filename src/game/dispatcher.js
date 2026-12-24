@@ -26,7 +26,9 @@ import { registerPropertySystem } from './registry.js';
 import { shedManoeuvre } from './vehicles.js';
 import { getRoads, PathFollower } from './roads.js';
 import { Walker } from './walker.js';
-import { hop, popIn, tween } from './tween.js';
+import { popIn, tween } from './tween.js';
+import { act } from './moods.js';
+import { getIn, getOut, nearDoor, DOOR } from './getin.js';
 import { angleDiff, clamp } from './util.js';
 
 const DSP = RESCUE.dispatcher;
@@ -258,7 +260,6 @@ const SHED = PROPERTIES.tow.plot, HOME = RESCUE.truck.home;
 const SPOT = { x: SHED.minX + 0.45, z: HOME.z - 1.5 };
 const CAB = { x: SHED.minX + 0.45, z: HOME.z + 0.65 };
 
-const RADIO_X = -1.15, RADIO_Z = -0.32;                            // right arm up, hand at the ear (rescue's phone pose)
 
 const WALK_SPEED = 2.7;
 
@@ -273,14 +274,7 @@ class TowDriver extends Walker {
     this.state = 'idle';           // idle | toTruck | hopping | in | back
     this.lookT = 4 + Math.random() * 3;
     // a handheld radio in the right hand: up to his ear while he takes a call
-    this.arm = this.ch.sprayTip?.parent || null;
-    this.radio = null; this.radioK = 0; this.radioOn = false;
-    if (this.arm && M.createPhone) {
-      this.radio = M.createPhone();
-      this.radio.position.set(0, -0.47, 0.06);
-      this.radio.visible = false;
-      this.arm.add(this.radio);
-    }
+    this.radioOn = false;
   }
   get home() { return SPOT; }
   /** Walk along the truck's west side to the cab. */
@@ -293,39 +287,30 @@ class TowDriver extends Walker {
     this.state = 'back';
     this.path = [{ x: SPOT.x, z: SPOT.z }];
   }
-  /** Hop into the cab (the player's hop): shrinks into the truck, then hidden. */
+  /** Into the cab by the door on this side, then hidden (the driver behind the glass). */
   hopIn(truck, onDone) {
     this.state = 'hopping';
     this.path = [];
-    hop(this.group, this.pos, (out) => out.set(truck.pos.x, 0.6, truck.pos.z), {
-      duration: 0.3, height: 0.9, scaleFrom: 1, scaleTo: 0.3,
-      onComplete: () => {
-        this.group.visible = false; this.group.scale.setScalar(1);
+    getIn(this, truck.model, {
+      side: nearDoor(this.pos, truck.pos, truck.yaw), time: DOOR.truckCrew,
+      onDone: () => {
         this.state = 'in';
         onDone?.();
       },
     });
   }
-  /** Pop out of the cab at `to` (the player's pop-out), then walk home. */
+  /** Out of the cab on the side of `to`, then walk home. */
   hopOut(truck, to, onDone) {
     this.state = 'hopping';
-    const from = new THREE.Vector3(truck.pos.x, 0.6, truck.pos.z);
-    this.pos.copy(from);
-    this.group.scale.setScalar(0.3);
-    this.group.visible = true;
-    this.yaw = Math.atan2(to.x - from.x, to.z - from.z); this.group.rotation.y = this.yaw;
-    hop(this.group, from, to, {
-      duration: 0.36, height: 1.1, scaleFrom: 0.3, scaleTo: 1,
-      onComplete: () => { this.group.scale.setScalar(1); this.pos.y = 0; onDone?.(); },
-    });
+    getOut(this, truck.model, { side: nearDoor(to, truck.pos, truck.yaw), time: DOOR.truckCrew, onDone });
   }
   update(dt, truck) {
     this.speed = WALK_SPEED * crewMult();
     if (this.state === 'in') { this.pos.set(truck.pos.x, 0, truck.pos.z); return; }
-    if (this.state === 'hopping') return;
+    if (this.state === 'hopping') { this.ch.update(dt, 0); return; }
     const near = this.ctx.near(this.pos, 2);
     if (this.state === 'idle') {
-      if (!near && this.radioK < 0.01) return;
+      if (!near && !this.radioOn && !this.actName) return;
       if (this.radioOn) this.idleYaw = 0;
       // now and then a glance at the garage (or along the alley), then back to the street
       this.lookT -= dt;
@@ -336,13 +321,7 @@ class TowDriver extends Walker {
     }
     const arrived = this.step(dt);
     if (this.state === 'back' && arrived) { this.state = 'idle'; this.idleYaw = 0; this.lookT = 3; }
-    // radio pose on top of the walk / idle animation (the arm comes up in front, the radio at his ear)
-    this.radioK += ((this.radioOn && this.state === 'idle' ? 1 : 0) - this.radioK) * Math.min(1, dt * 7);
-    if (this.radio) this.radio.visible = this.radioK > 0.45;
-    if (this.arm && this.radioK > 0.01) {
-      this.arm.rotation.x += (RADIO_X - this.arm.rotation.x) * this.radioK;
-      this.arm.rotation.z += (RADIO_Z - this.arm.rotation.z) * this.radioK;
-    }
+    act(this, this.radioOn && this.state === 'idle' ? 'radio' : null);
   }
   dispose() { this.group.parent?.remove(this.group); }
 }

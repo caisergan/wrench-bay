@@ -338,6 +338,7 @@ export function createCharacter(look = {}, opts = {}) {
     if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0, ride.feet); rig.reachL.copy(rl); rig.reachR.copy(rr); }
     gaze(dt);
     rig.follow = ride ? 0 : ctx.legs * (1 - carry);
+    rig.free = !!ride;                                                       // the hand has to be on the handle in time
     rig.apply(P, dt);
     face(dt);
     applySuit();
@@ -438,7 +439,8 @@ export function createCharacter(look = {}, opts = {}) {
   }
   /** Get into (out = false) or out of a car; from now on update() moves the group, see boarding.js. */
   function board(car, out, o) {
-    rig.bridge(0.16); shot = null;
+    if (!out || group.visible) rig.bridge(0.16);                            // out of hiding there is nothing to blend from
+    shot = null;
     ride = boarding(api, car, p, out, o || NO, l.role === 'player', P);
     return ride.total;
   }

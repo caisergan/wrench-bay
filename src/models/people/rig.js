@@ -25,6 +25,9 @@ export const REST = new Float32Array(NCH);
 for (const s of ['L', 'R']) { REST[CH[`a${s}lift`]] = 0.06; REST[CH[`a${s}out`]] = 0.085; REST[CH[`a${s}bend`]] = 0.24; REST[CH[`a${s}twist`]] = 0.25; REST[CH[`f${s}yaw`]] = 0.14; }
 REST[CH.headRx] = -0.13;                              // chin up a little: faces show from the high camera
 
+/** How far the top of the head / a hand goes when a bone of its chain turns by one radian; the speeds allowed, m/s. */
+const LEVER_T = [0.95, 0.75, 0.6, 0.38, 0.3], LEVER_A = [0.5, 0.27, 0.07], FAST_T = 5.8, FAST_A = 16;
+
 /** A pull on one hand: palm at p with weight w; q: the hand's orientation (weight wq); pole: where the elbow points. */
 export class Reach {
   constructor() { this.w = 0; this.wq = 0; this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.pole = new THREE.Vector3(0, -1, 0); }
@@ -103,6 +106,32 @@ export class Rig {
       bones.thighL, bones.shinL, bones.footL, bones.thighR, bones.shinR, bones.footR];
     this.gap = null; this.gapT = 0; this.gapLen = 0; this.gapNew = false;
     this.gapHip = new THREE.Vector3(); this.gapRoot = new THREE.Vector3();
+    // the pose shown last (trunk and arms), for the speed limit
+    this.last = this.list.slice(0, 11).map(() => new THREE.Quaternion()); this.lastHip = new THREE.Vector3(); this.known = false; this.free = false;
+  }
+  /** Nobody moves faster than a person can, whatever was cut off by what: the trunk (at the top of the head) and each hand get
+   *  there a few frames later instead of jumping. No single movement reaches these speeds by itself. */
+  brake(dt, P) {
+    const L = this.list, Q = this.last, hip = this.b.hips.position;
+    if (this.known && !this.free && dt > 0 && dt < 0.1) {
+      if (this.slow(0, 5, LEVER_T, hip.distanceTo(this.lastHip), FAST_T * dt) && !(this.gapLen > 0)) {       // the feet stay where they are
+        pH.copy(hip); qH.copy(this.b.hips.quaternion);
+        this.leg(P, 1, CH.fLx, this.b.thighL, this.b.shinL, this.b.footL); this.leg(P, -1, CH.fRx, this.b.thighR, this.b.shinR, this.b.footR);
+      }
+      this.slow(5, 8, LEVER_A, 0, FAST_A * dt); this.slow(8, 11, LEVER_A, 0, FAST_A * dt);
+    }
+    for (let i = 0; i < 11; i++) Q[i].copy(L[i].quaternion);
+    this.lastHip.copy(hip); this.known = true;
+  }
+  slow(from, to, lever, sum, most) {
+    const L = this.list, Q = this.last;
+    // angle between two turns a hair apart = 2 * sqrt(1 - dot^2)
+    for (let i = from; i < to; i++) { const d = L[i].quaternion.dot(Q[i]); sum += lever[i - from] * 2 * Math.sqrt(Math.max(0, 1 - d * d)); }
+    if (sum <= most) return false;
+    const k = most / sum;
+    for (let i = from; i < to; i++) setQ(L[i], qB.copy(Q[i]).slerp(L[i].quaternion, k));
+    if (from === 0) this.b.hips.position.lerpVectors(this.lastHip, this.b.hips.position, k);
+    return true;
   }
   /** The next pose may be anything: the body gets there smoothly within `secs` instead of jumping. */
   bridge(secs = 0.22) {
@@ -157,6 +186,7 @@ export class Rig {
     this.leg(P, 1, CH.fLx, b.thighL, b.shinL, b.footL);
     this.leg(P, -1, CH.fRx, b.thighR, b.shinR, b.footR);
     if (this.gapLen > 0) this.heal(dt);
+    this.brake(dt, P);
   }
 
   /** Where a shoulder is, and where the wrist has to go for this pull: the palm's place minus the palm's offset in the hand. */

@@ -343,12 +343,8 @@ function createRescue(ctx) {
       // the owner gets out of the truck's passenger door and walks to the waiting area as this car's owner
       const P = { x: T.pos.x, z: T.pos.z, yaw: T.yaw };
       const side = doorSide(ctx, P);
-      const door = doorAt(P, side, {});
-      car.ownerStart = {
-        look: call.owner?.look,
-        from: { x: T.pos.x + fx(T.yaw) * 0.55 + rx(T.yaw) * 0.3 * side, y: 0.9, z: T.pos.z + fz(T.yaw) * 0.55 + rz(T.yaw) * 0.3 * side },
-        door,
-      };
+      car.model.setDriver?.(null);
+      car.ownerStart = { look: call.owner?.look, model: T.model, side: side > 0 ? 'R' : 'L', driver: false };
       fac.owners.spawnFor(car);
       // its own waypoints stay short of its lane slot (never past it and back)
       for (let i = 0; i < car.path.length - 1; i++) if (car.slotX != null) car.path[i].x = Math.min(car.path[i].x, car.slotX - 1.2);

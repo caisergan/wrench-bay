@@ -4,16 +4,19 @@
 // updateActive(dt), isWorkable(), finish() (see TOWN.md 6a).
 import * as THREE from 'three';
 import { scene, camera } from '../core/engine.js';
-import { createZoneRing, createFloorMat, LIFT_RISE, sparks, confetti } from '../models/index.js';
+import { createZoneRing, createFloorMat, LIFT_RISE, sparks, mist, confetti } from '../models/index.js';
 import { ECONOMY, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn, hop } from './tween.js';
+import { dipFor, moveFor, playerAt } from './repair.js';
+import { hands, offerHighFive } from './moods.js';
 import { angleDiff, clamp, detach, fmt, makeArrow, onMat } from './util.js';
 import { CashPile } from './cash.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _down = { x: 0, y: -1, z: 0 };
 const _w = new THREE.Vector3();
 
+const GET_OUT = 0.52;      // share of the time onto the bay after which the driver gets out (the car has 23 % of its way left)
 export class Bay {
   constructor(sys, index, animate) {
     const ctx = sys.ctx, fac = sys.fac, L = fac.L;
@@ -45,6 +48,7 @@ export class Bay {
 
     this.car = null; this.reserved = null; this.outgoing = null;
     this.phase = 'empty'; this.h = 0;
+    this.jobDip = 0; this.jobDipTo = 0; this.rate = 0;      // the same for a job at the bonnet (repair.js); work-seconds per second right now
     this.dip = 0; this.dipTo = 0;          // 0..1: a raised car let down onto its wheels for a look (special-mystery.js)
     this.sparkT = 0; this.wrenchT = 0; this.t = Math.random() * 5;
     this.playerHere = false;
@@ -65,7 +69,7 @@ export class Bay {
   /** Can staff work on this bay's car right now? (Special jobs are the player's alone: specials.js.) */
   isWorkable() { return !!this.car && (this.phase === 'raise' || this.phase === 'up') && !this.car.finished && !this.car.bossOnly; }
 
-  /** Snap `car` onto the lift. who: 'player' | 'valet' (the driver pops out when the snap ends). */
+  /** Snap `car` onto the lift. who: 'player' | 'valet' (the driver gets out while it rolls the last bit). */
   capture(car, who, driver) {
     this.car = car; this.reserved = null; this.outgoing = null;
     car.lift = this; car.mode = 'snap'; car.claim = null;
@@ -76,21 +80,23 @@ export class Bay {
     const ty = sy + angleDiff(sy, Math.PI);
     const dist = Math.hypot(this.x - sx, this.z - sz);
     this.ctx.sfxAt('drop', car.pos, who === 'player');
+    let left = false;
+    const leave = () => { if (left) return; left = true; if (who === 'player') this.ctx.player.exitCar(this); else driver?.alight(this); };
     tween({
-      duration: clamp(0.25 + dist * 0.07, 0.3, 0.6), ease: ease.outCubic,
+      duration: clamp(0.2 + dist * 0.055, 0.28, 0.5), ease: ease.outQuad,
       onUpdate: (e, k) => {
         car.pos.x = sx + (this.x - sx) * e;
         car.pos.z = sz + (this.z - sz) * e;
-        car.pos.y = Math.sin(k * Math.PI) * 0.12;
+        car.pos.y = Math.sin(Math.min(1, k * 2) * Math.PI) * 0.12;
         car.yaw = sy + (ty - sy) * e;
         car.wheelSpeed = (1 - k) * 4;
+        if (k >= GET_OUT) leave();       // nearly there: the driver's door opens
       },
       onComplete: () => {
         car.pos.set(this.x, 0, this.z); car.yaw = Math.PI; car.wheelSpeed = 0;
         car.mode = 'lift';
         car.tag.setVisible(true); car.markJobsDirty();
-        if (who === 'player') this.ctx.player.exitCar(this);
-        else if (driver) driver.alight(this);
+        leave();
         this.onSnapped(car);
       },
     });
@@ -120,7 +126,7 @@ export class Bay {
   release(car) {
     if (this.car !== car) return;
     this.car = null; this.outgoing = car;
-    this.phase = 'empty'; this.h = 0; this.dip = this.dipTo = 0;
+    this.phase = 'empty'; this.h = 0; this.dip = this.dipTo = this.jobDip = this.jobDipTo = 0;
     this.model.setHeight?.(0);
     this.model.setLight?.('idle');
     this.setWorkMat(false);
@@ -170,6 +176,7 @@ export class Bay {
       if (!job) continue;
       const part = pl.stack.takeAt(i);
       this.deliverPart(part, job, null, true);
+      if (pl.speed < 1) hands(pl.ch, 'handOver', 0.95);
       pl.dropTimer = ECONOMY.deliverInterval;
       break;
     }
@@ -184,7 +191,8 @@ export class Bay {
     this.playerHere = false;
     if (car && car.mode !== 'snap') {
       if (this.dip !== this.dipTo) this.dip += clamp(this.dipTo - this.dip, -dt / 0.45, dt / 0.45);
-      const h = this.h * (1 - this.dip * this.dip * (3 - 2 * this.dip));
+      if (this.jobDip !== this.jobDipTo) this.jobDip += clamp(this.jobDipTo - this.jobDip, -dt / 0.6, dt / 0.6);
+      const dip = Math.max(this.dip, this.jobDip), h = this.h * (1 - dip * dip * (3 - 2 * dip));
       this.model.setHeight?.(h);
       car.pos.y = h * LIFT_RISE;
     }
@@ -208,9 +216,12 @@ export class Bay {
       const ready = this.phase === 'up' ? car.firstReady() : null;
       const works = !!ready && this.playerCanWork(inZone);
       if (ready) {
-        if (works) { rate += this.fac.h('playerRate'); pl.working = true; }
+        if (works) { rate += this.fac.h('playerRate'); pl.working = true; if (this.repairs) playerAt(pl, this, ready); }
         rate += this.mechanicRate();
       }
+      this.rate = rate;
+      // the car comes down for what is done at the bonnet, and stays there until the next job needs it elsewhere
+      if (this.repairs && ready && rate > 0) this.jobDipTo = dipFor(ready);
       // while the player repairs, the job bubble stays opaque over them so the progress stays readable
       car.tag.setSolid(works);
       if (ready && rate > 0) {
@@ -218,7 +229,7 @@ export class Bay {
         ready.progress += (rate * dt) / time;
         if (works) ready.mine = (ready.mine || 0) + (this.fac.h('playerRate') * dt) / time;
         this.sparkT -= dt;
-        if (this.sparkT <= 0) { this.sparkT = 0.16 + Math.random() * 0.12; if (this.ctx.near(car.pos)) sparks(scene, car.nose(_v, 0.7)); }
+        if (this.sparkT <= 0) { this.sparkT = 0.16 + Math.random() * 0.12; if (this.ctx.near(car.pos)) this.workFx(ready, works); }
         if (works) {
           this.wrenchT -= dt;
           if (this.wrenchT <= 0) { this.wrenchT = 1 / 6; ui.sfx('wrench'); }
@@ -233,6 +244,21 @@ export class Bay {
       }
       if (this.phase === 'up' && car.finished) this.finish();
     }
+  }
+
+  /** People do these jobs with their hands at the car (a spray booth has its own way). */
+  get repairs() { return true; }
+  /** Seconds of work left on the job in hand at the present rate. */
+  timeLeft() { const j = this.car?.firstReady(); return j ? (1 - j.progress) * this.fac.h('workTime', j) / Math.max(0.01, this.rate || this.fac.h('staffRate')) : 0; }
+  /** What flies where the tool works: sparks from metal, drops of old oil, a breath of paint. */
+  workFx(job, works) {
+    let who = works ? this.ctx.player : null;
+    if (!who) for (const m of this.fac.staff.mechanics) if (m.workingAt === this && (m.workShown || !who)) who = m;
+    if (!who) return;
+    const at = this.repairs && who.ch.workPoint ? who.ch.workPoint(_v) : this.car.nose(_v, 0.7), move = moveFor(job);
+    if (move === 'drain' || move === 'pour') mist(scene, at, move === 'drain' ? 0x3a2c1c : 0xe0a93a, _down);
+    else if (move === 'touchUp') mist(scene, at, this.car.look.color ?? 0xffffff);
+    else sparks(scene, at);
   }
 
   /** Free-bay highlight while the player drives a car of this facility. */
@@ -288,6 +314,7 @@ export class Bay {
     if (car.vip) ui.floatText(_w.set(car.pos.x + 0.9, car.pos.y + 2.2, car.pos.z), '+' + ECONOMY.vipGems, 'gem');
 
     if (car.owner) car.owner.carReady(speedy, car.vip);
+    if (speedy && this.repairs) offerHighFive(this);
     this.fac.h('onFinished', car, pay);
     this.lowerAndRelease(car);
   }

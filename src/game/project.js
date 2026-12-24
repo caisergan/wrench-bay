@@ -82,6 +82,8 @@ function createProject(ctx) {
     /** A lift has to stay free: the player stands at the wreck and wants to push it (the valet leaves one),
      *  or a booth while the player drives it over for its colour. */
     holdBay: (fac) => (fac === garage ? !!car && !car.lift && car.mode === 'parked' && !!car.beside : steps.holdBooth(fac)),
+/** A wreck stands on the lot and waits to be pushed. */
+    pushing: () => !!car && car.mode === 'parked' && !car.lift && !!car.pushStart,
     wantsBay: (bay) => steps.wantsBay(bay),
     /** The tow driver leaves the truck alone while your wreck waits for it, for the first minute. */
     wantsTruck: () => !!haul && haul.state === 'waiting' && wait < 60,
@@ -312,8 +314,8 @@ function createProject(ctx) {
     veh.mode = 'auto';
     if (mine) {
       veh.driver = 'player';
-      ctx.player.seat(veh); ui.sfx('pickup');
-      veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') veh.onPlayerIn(); } })];
+      ctx.player.board(veh, bay); ui.sfx('pickup');
+      veh.script = [{ kind: 'fn', fn: () => ctx.player.mode === 'vehicle' }, cruiseStep(ctx, out, { reverse: true, speed: 3.2, restYaw: Math.PI, onDone: () => { if (veh.driver === 'player') veh.onPlayerIn(); } })];
     } else {
       veh.driver = { crew: true };
       veh.script = [cruiseStep(ctx, out, { reverse: true, speed: 3.2 }), cruiseStep(ctx, to.pts, { speed: 4.2, restYaw: to.yaw, onDone: () => { veh.driver = null; veh.bay = to.bay; veh.mode = 'parked'; veh.saveSpot(); } })];

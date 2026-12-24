@@ -7,6 +7,7 @@
 //     pickupExtraInterval. So walking across a mat never takes parts nobody needs.
 // The mat glows while a bay needs its part and the player has a free hand. One system per facility; a station is
 // keyed by its layout key (garage: part type; paint: colour id) and hands out fac.h('partType', key).
+import { hands } from './moods.js';
 import * as THREE from 'three';
 import { createFloorMat, PART_H } from '../models/index.js';
 import { ECONOMY, PLAYER } from '../config.js';
@@ -102,7 +103,7 @@ export class Station {
     if (n > 0 && free > 0 && stock && (v.fast === 0 || free - reserve >= 1)) {
       v.still = 0; v.ring = 0;
       if (pl.pickTimer <= 0) {
-        this.stack.transferTo(pl.stack);
+        this.stack.transferTo(pl.stack); hands(pl.ch, 'pick', 0.85);
         pl.pickTimer = ECONOMY.pickupInterval;
         v.fast++;
         ui.sfx('pickup');
@@ -116,7 +117,7 @@ export class Station {
         if (v.ring >= 1) {
           v.ring = 0;
           if (quick) v.still = 0;          // one to try; more of the same only at the usual pace
-          this.stack.transferTo(pl.stack);
+          this.stack.transferTo(pl.stack); hands(pl.ch, 'pick', 0.85);
           ui.sfx('pickup');
         }
       }

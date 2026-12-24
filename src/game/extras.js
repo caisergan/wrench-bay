@@ -60,6 +60,7 @@ export function createExtras(ctx) {
         });
       }
       tween({ duration: 0.01, delay: 0.3 + n * 0.05, onComplete: () => poof(scene, _v.set(b.x, 0.6, b.z), 0x8f9aa3) });
+      if (stack === ctx.player.stack) ctx.player.ch.play('throwBin');
       ctx.sfxAt('trash', b, stack === ctx.player.stack);
       return n;
     },

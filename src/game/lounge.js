@@ -24,6 +24,8 @@ import { state, propLevel } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
+import { beside } from './getin.js';
+import { act } from './moods.js';
 import { Owner } from './owners.js';
 import { CashPile } from './cash.js';
 import { angleDiff, damp, fmt } from './util.js';
@@ -35,7 +37,7 @@ const KERB_N = { x: C.x, z: C.minZ - 0.45 };      // lounge side
 const FRONT_Z = W.maxZ - 1.05;                     // walkway inside the glass front (clear of the column-end tables)
 const SEAT_STEP = 0.45;                            // stop this far in front of the seat, turn round, sit back onto it
 const KERB_MAX = 4;                                // never wait at the kerb longer than this (a car parked on it)
-const STAND_T = 0.3;                               // getting up off the sofa before walking
+const STAND_T = 0.5;                               // getting up off the sofa before walking
 const CAR_HALF = 1.45;                             // car centre -> bumper, with a little air
 const BACK_X = Math.max(...LOUNGE.seats.map((s) => s.x)) + 0.45;   // east of this: behind the last sofa row
 const AISLES = [...LOUNGE.aisleX].sort((a, b) => a - b);
@@ -119,6 +121,7 @@ export class LoungeOwner extends Owner {
   }
 
   standUp() {
+    act(this, null);
     if (!this.sitting) return;
     this.sitting = false;
     this.ch.setSitting(false);
@@ -129,8 +132,12 @@ export class LoungeOwner extends Owner {
     this.standUp();
     super.board(car);
     if (this.state !== 'toCar') return;
-    const pre = this.toKerb();
+    let pre = this.toKerb();
     this.farWalk = pre.length > 0;
+    // from the lounge's side the driver's door is the near one: along the hall's edge, not across the lane and through the car
+    const n = pre.findIndex((p) => p.x === KERB_N.x && p.z === KERB_N.z);
+    if (n >= 0) { pre = pre.slice(0, n + 1); pre.push({ x: car.pos.x + 1.7, z: car.pos.z - 1.12 }); this.path = [beside(car.pos, car.yaw, 1.12, -0.35)]; }
+    else if (pre.length) this.path = [beside(car.pos, car.yaw, -1.12, -0.35)];
     this.path = [...pre, ...this.path];
   }
   abandon() { this.standUp(); this.farWalk = false; super.abandon(); }

@@ -1,5 +1,6 @@
 // Gameplay entry: one rebuildable world per garage (the static environment is built by main.js).
 import * as engine from '../core/engine.js';
+import { warmCars } from './warmup.js';
 import { onUpdate } from '../core/engine.js';
 import { events } from '../core/events.js';
 import { state, addCash, isUnlocked, markUnlocked, openTown, openDistrict, addFame, fameNeed, fameLevel } from '../core/state.js';
@@ -23,6 +24,10 @@ export function initGame() {
   events.on('ui:play', start);
   const params = new URLSearchParams(location.search);
   if (params.has('autoplay') || state.tutorialDone) start();
+  // (a saved game already runs behind the title screen: what counts is PLAY)
+  let play = params.has('autoplay');
+  events.on('ui:play', () => { play = true; });
+  if (!play) warmCars(() => play);
 
   events.on('shop:changed', () => {
     world.dispose();
