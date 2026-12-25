@@ -1,17 +1,18 @@
 // Nobody drives by themselves: whenever a car or a truck moves on its own wheels, somebody sits behind the glass. A rescue from the call to the
 // lane, the tow truck backing into its shed, cars that come, are parked, washed and leave.
-// Known and as before (open, see reports/gameplay-5b.md): a car that rolls up in the lane, and one that backs off its lift to the pick-up stop, is empty.
-import { bootGame } from '../lib/world.mjs';
+// The owner stays in until the car is first in the lane or somebody comes for it; off the lift a yard hand (HAND) drives. Nobody is in two places at once.
+import { bootGame, src } from '../lib/world.mjs';
 import { stageSave } from './specials.mjs';
 
-const OPEN = ['car queued', 'car reversing', 'car toPickup', 'car waitOwner'];
 export async function atTheWheel(t) {
   const G = await bootGame(await stageSave('town'), { env: true }), empty = {}, seen = {}, watch = new Map();
   // setDriver(null) = nobody there: listen at every model
-  const listen = (o) => { if (watch.has(o)) return; const m = o.model, set = m.setDriver, w = { on: null }; watch.set(o, w); if (!set) { w.on = true; return; } m.setDriver = (c = null, ...a) => { w.on = c !== null && c !== undefined; return set.call(m, c, ...a); }; };
+  const listen = (o) => { if (watch.has(o)) return; const m = o.model, set = m.setDriver, w = { on: null }; watch.set(o, w); if (!set) { w.on = true; return; } m.setDriver = (c = null, ...a) => { w.on = c !== null && c !== undefined; w.col = c; return set.call(m, c, ...a); }; };
+  let twice = 0, whoT = ''; const { HAND, shirtOf } = await src('game/getin.js');
   const look = (dt) => {
     for (const o of [...G.ctx.allCars, ...G.ctx.vehicles.list]) {
       listen(o); const w = watch.get(o); if (w.on === null || o.mode === 'snap' || o.mode === 'lift') continue;       // not told yet since the check began
+      const own = o.owner; if (w.on && !['valet', 'driven', 'boarding'].includes(o.mode) && own?.group?.visible && ['toLounge', 'lounge', 'toCurb', 'toCar'].includes(own.state) && w.col === shirtOf(o.ownerLook) && w.col !== HAND) { twice++; whoT = `${o.mode} ${own.state}`; }
       const v = o.px === undefined ? 0 : Math.hypot(o.pos.x - o.px, o.pos.z - o.pz) / dt; o.px = o.pos.x; o.pz = o.pos.z;
       if (v > 0.4 && v < 30) { const k = `${o.id === 'tow' ? 'truck' : 'car'} ${o.mode}`; seen[k] = (seen[k] || 0) + dt; if (!w.on) empty[k] = (empty[k] || 0) + dt; }
     }
@@ -39,6 +40,6 @@ export async function atTheWheel(t) {
   G.step(20, 1 / 30, look); t.ok('... and nobody is left in it or beside it', !T.hand && !T.handInside);
   t.ok('the player can take it again', G.game.drive('tow') && (G.step(4, 1 / 30, look), pl.mode === 'vehicle'), pl.mode);
   G.step(60, 1 / 30, look);
-  for (const k of OPEN) delete empty[k];
-  t.ok('nobody missing: cars that come, are parked, washed, rescued or leave town, and the truck', !Object.keys(empty).length && Object.keys(seen).length > 4, JSON.stringify(Object.keys(empty).length ? empty : Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, Math.round(v) + ' s']))));
+  t.ok('nobody is behind the glass and on foot at the same time', !twice, `${twice} frames, ${whoT}`);
+  t.ok('nobody missing: cars that come, roll up, leave the lift, are parked, washed, rescued or leave town, and the truck', !Object.keys(empty).length && Object.keys(seen).length > 4, JSON.stringify(Object.keys(empty).length ? empty : Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, Math.round(v) + ' s']))));
 }

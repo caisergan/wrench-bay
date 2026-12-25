@@ -24,6 +24,7 @@ import { createCar, createZoneRing } from '../models/index.js';
 import { ECONOMY, CAR, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { seatOwner } from './owners.js';
+import { HAND } from './getin.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 
 const ACCEL = 6.5, BRAKE = 10;
@@ -250,6 +251,8 @@ export class Car {
       case 'queued':
         if (this.path.length) this.drive(dt); else this.coast(dt);
         this.queuedT = this.path.length ? 0 : this.queuedT + dt;
+        // its owner is out already (a wreck passes, they were called for nothing): somebody from the yard moves it up
+        if (!!this.path.length !== !!this.hand && this.owner && this.owner.state !== 'inCar') { this.hand = !this.hand; this.model.setDriver?.(this.hand ? HAND : null); }
         break;
       case 'valet':
         if (this.drive(dt) && this.onArrive) { const f = this.onArrive; this.onArrive = null; f(this); }
@@ -351,6 +354,7 @@ export class Car {
   }
 }
 
+const CALL = 2.8;                        // metres: the player walks straight at a waiting car, so its driver gets out
 export function createCars(ctx, fac) {
   const L = fac.L;
   const LANE_Z = L.queueLaneZ, LANE_GAP = 2.5;       // LANE_GAP: how far they back up to let something through
@@ -450,6 +454,7 @@ export function createCars(ctx, fac) {
       lastDepart = clock;
       if (fac.hooks.depart && fac.h('depart', car)) return;   // facility moves it its own way
       const lift = car.lift;
+      if (!car.ownerIn) car.model.setDriver?.(HAND);          // its owner waits at the pick-up stop
       lift.release(car);
       car.lift = null;
       car.mode = 'reversing';
@@ -504,12 +509,13 @@ export function createCars(ctx, fac) {
         if (!waiting) { car.enterT = 0; continue; }
         const rx = car.pos.x, rz = car.pos.z + RING_DZ;
         car.ring.position.x = rx; car.ring.position.z = rz;
-        const inside = pl.onFoot && Math.hypot(pl.pos.x - rx, pl.pos.z - rz) < L.queuePickupRadius;
+        const far = Math.hypot(pl.pos.x - rx, pl.pos.z - rz), inside = pl.onFoot && far < L.queuePickupRadius;
+        car.called = (inside || (pl.onFoot && far < CALL && pl.speed > 1 && pl.enterDelay(car.ring.position) < PLAYER.enterCarDelay)) && fac.bays.freeCount() > 0;      // here comes somebody for this one
         if (inside) {
           if (fac.bays.freeCount() > 0) {
             car.enterT += dt;
             // (the customer is still in the door: a moment, then at once)
-            if (car.enterT >= pl.enterDelay(car.pos) && car.owner.state !== 'hopOut') { car.enterT = 0; pl.enterCar(car); }
+            if (car.enterT >= pl.enterDelay(car.pos) && car.owner.state !== 'hopOut' && car.owner.state !== 'inCar') { car.enterT = 0; pl.enterCar(car); }
           } else { car.enterT = 0; info = car; }
         } else car.enterT = Math.max(0, car.enterT - dt * 2);
         const s = 1 + 0.3 * Math.min(1, car.enterT / PLAYER.enterCarDelay);

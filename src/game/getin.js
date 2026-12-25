@@ -3,9 +3,11 @@
 // While somebody gets in or out only ch.update(dt) may run (every frame, also far from the camera): it moves the group.
 import { postsOf, besidePost } from '../models/people/doors.js';
 
+/** The yard hand: whoever moves a customer's car when nobody you know can be the one (they are busy or somewhere else): only seen behind the glass. */
+export const HAND = 0x66707a;
 export const shirtOf = (look) => look?.outfitColor ?? look?.shirt ?? 0x4a7fb5;
-/** Seconds at the door. staff: they do it all day; customer: in the lane; leave: the car behind waits. */
-export const DOOR = { player: 0.45, playerOut: 0.42, staff: 0.42, staffOut: 0.45, customer: 0.75, leave: 0.38, truck: 0.5, truckCrew: 0.7 };
+/** Seconds at the door. staff: they do it all day; customer: in the lane; called: somebody stands there to take the car; leave: the car behind waits. */
+export const DOOR = { player: 0.45, playerOut: 0.42, staff: 0.42, staffOut: 0.45, customer: 0.75, called: 0.4, leave: 0.38, truck: 0.5, truckCrew: 0.7 };
 /** A lift's posts stand right beside the front doors. What the bay's own model says about them (postsOf), or null: nothing in the way. */
 export const postOf = (bay) => (bay && bay.L.bayPostOffsetX < 1.4 ? postsOf(bay.model) : null);
 /** What boarding.js needs to know about the post beside this door: where the body passes (post), how far the door may open (open). */

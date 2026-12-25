@@ -372,7 +372,7 @@ export class Valet extends Walker {
           const last = this.path[this.path.length - 1];
           if (!last || Math.hypot(last.x - d.x, last.z - d.z) > 0.3) this.path = [d];
         }
-        if (arrived && !car.path.length && car.speed < 0.05) this.board();
+        if (arrived && !car.path.length && car.speed < 0.05 && car.owner?.state !== 'inCar' && car.owner?.state !== 'hopOut') this.board();
         break;
       }
     }

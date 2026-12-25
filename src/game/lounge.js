@@ -155,7 +155,7 @@ export class LoungeOwner extends Owner {
   }
 
   update(dt) {
-    if (this.state === 'hopOut' || this.state === 'boarding') { super.update(dt); return; }
+    if (this.state === 'inCar' || this.state === 'hopOut' || this.state === 'boarding') { super.update(dt); return; }
     if (this.standT > 0) { this.standT -= dt; this.hold(dt); return; }
     if (this.atKerb()) {
       if (this.kerbT < KERB_MAX && crossingBusy(this.sys.ctx)) { this.kerbT += dt; this.hold(dt); return; }
@@ -218,7 +218,7 @@ registerPropertySystem('lounge', (ctx, prop) => {
     const list = owners.list;
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
-      if (o.state === 'gone' || o.state === 'boarding' || o.state === 'hopOut') continue;
+      if (o.state === 'gone' || o.state === 'boarding' || o.state === 'hopOut' || o.state === 'inCar') continue;
       const p = o.pos;
       if (p.x < C.minX - 0.3 || p.x > C.maxX + 0.3 || p.z < C.minZ - 0.25 || p.z > C.maxZ + 0.25) continue;
       let m = peds[n];
