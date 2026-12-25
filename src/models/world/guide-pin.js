@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { iconImage } from '../mat-face.js';
 
-export const PIN_TIP = 1.86;            // from the middle of the head to the tip, in head radii
+export const PIN_TIP = 1.7;             // from the middle of the head to the tip, in head radii
 const COUNT = 2, CELL = 128, GRID = 4;  // the pictures: 16 cells, the one not used for longest is drawn over
 
 /** Pictures of the game's icon family on one texture. cell(name) -> its number. */
@@ -61,7 +61,7 @@ const float TIP = ${PIN_TIP.toFixed(2)}, R2 = 0.17;
 float shape(vec2 p, out float lr) {
   float h = TIP - R2, b = (1.0 - R2) / h, a = sqrt(1.0 - b * b), k;
   p.x = abs(p.x);
-  p.x += 0.13 * smoothstep(0.35, 1.0, p.y) * (1.0 - smoothstep(1.15, 1.9, p.y));
+  p.x += 0.11 * smoothstep(0.35, 0.95, p.y) * (1.0 - smoothstep(1.05, 1.7, p.y));
   k = dot(p, vec2(-b, a));
   float t = clamp((p.y + p.x * b / a) / h, 0.0, 1.0);
   lr = mix(1.0, R2, t);
@@ -81,7 +81,7 @@ void main() {
   vec2 up = vUp, right = vec2(up.y, -up.x);
   float lr, d = shape(vP, lr), px = vPx, aa = 0.75 * px;
   vec3 INK = vec3(0.122, 0.2, 0.251), PAPER = vec3(1.0, 0.965, 0.902);
-  const float RIM = 0.2;
+  const float RIM = 0.155;
   // a soft shade that lifts it off the ground behind it
   float sh = shape(vP + up * 0.16) - RIM;
   vec4 c = vec4(INK, 0.42 * (1.0 - smoothstep(-0.12, 0.42, sh)));
@@ -107,18 +107,16 @@ void main() {
   // the round face, let into the front: it travels when the pin turns
   float turn = vFace.x, ct = max(0.05, cos(turn * 1.5708));
   vec2 f = vec2(dot(vP, right), dot(vP, up)); f.x = (f.x - sin(turn * 1.5708) * 0.6) / ct;
-  float fd = (length(f) - 0.755), ring = length(f + vec2(-0.02, 0.05)) - 0.80;
+  float fd = (length(f) - 0.715), ring = length(f + vec2(-0.02, 0.05)) - 0.77;
   c.rgb = mix(c.rgb, deep * 0.92, (1.0 - smoothstep(-aa, aa, ring)) * 0.75);
   vec3 plate = mix(vec3(1.0, 0.985, 0.95), vec3(0.965, 0.905, 0.80), smoothstep(0.5, -0.7, f.y));
   plate = mix(plate, plate * 0.86, smoothstep(-0.10, 0.0, fd) * smoothstep(-0.1, 0.75, f.y));
   c.rgb = mix(c.rgb, plate, 1.0 - smoothstep(-aa, aa, fd));
   // the picture
-  vec2 uv = f / 0.6 * vec2(0.5, -0.5) + 0.5;
-  if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-    float i = floor(vFace.y + 0.5);
-    vec4 t = texture2D(uIcons, (vec2(mod(i, ${GRID}.0), floor(i / ${GRID}.0)) + uv) / ${GRID}.0);
-    c.rgb = c.rgb * (1.0 - t.a) + t.rgb;      // premultiplied, so no dark edge
-  }
+  vec2 uv = f / 0.6 * vec2(0.5, -0.5) + 0.5, q = clamp(uv, 0.0, 1.0);
+  float i = floor(vFace.y + 0.5), in1 = uv == q ? 1.0 : 0.0;
+  vec4 t = texture2D(uIcons, (vec2(mod(i, ${GRID}.0), floor(i / ${GRID}.0)) + q) / ${GRID}.0) * in1;
+  c.rgb = c.rgb * (1.0 - t.a) + t.rgb;      // premultiplied, so no dark edge
   c.a *= vAlpha;
   if (c.a < 0.004) discard;
   gl_FragColor = c;                 // the interface's own colours: no tone mapping, so it matches the pointers at the edge
@@ -139,7 +137,7 @@ export function createGuidePins({ shape = SHAPE, icons = new IconSheet() } = {})
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 40; mesh.visible = false; mesh.name = 'guide-pin';
-  const list = Array.from({ length: COUNT }, () => ({ x: 0, y: 0, dir: Math.PI / 2, r: 18, sx: 1, sy: 1, turn: 0, alpha: 0, icon: 'flag', tone: 0 }));
+  const list = Array.from({ length: COUNT }, () => ({ x: 0, y: 0, dir: Math.PI / 2, r: 19, sx: 1, sy: 1, turn: 0, alpha: 0, icon: 'flag', tone: 0 }));
   return {
     mesh, list, icons,
     /** Write the pins for this frame. w, h: the view in the same pixels as x, y. */

@@ -42,8 +42,8 @@ void main() {
 const CHEVRON = /* glsl */`
 float chevron(vec2 p) {                       // a rounded V, tip at +y
   p.x = abs(p.x);
-  vec2 a = vec2(0.0, 0.115), b = vec2(0.205, -0.075), pa = p - a, ba = b - a;
-  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.072;
+  vec2 a = vec2(0.0, 0.125), b = vec2(0.225, -0.085), pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.078;
 }`;
 
 export const floorFrag = (chevron) => /* glsl */`

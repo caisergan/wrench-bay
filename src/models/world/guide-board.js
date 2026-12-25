@@ -71,7 +71,7 @@ function scene(shape, pattern) {
   floor.mesh.onBeforeRender = (renderer, _s, cam) => {
     renderer.getSize(size);
     const w = size.x, h = size.y, hop = Math.max(0, Math.sin((t % 2.5) * 4.6)) * (t % 2.5 < 0.68 ? 1 : 0);
-    const put = (p, icon, x, z, up, tilt = 0) => { const [ax, ay] = px(cam, w, h, x, up, z); p.r = 18; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = ax - Math.cos(p.dir) * PIN_TIP * p.r; p.y = ay - Math.sin(p.dir) * PIN_TIP * p.r; };
+    const put = (p, icon, x, z, up, tilt = 0) => { const [ax, ay] = px(cam, w, h, x, up, z); p.r = 19; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = ax - Math.cos(p.dir) * PIN_TIP * p.r; p.y = ay - Math.sin(p.dir) * PIN_TIP * p.r; };
     put(pins.list[0], 'cash', cash.x, cash.z, 0.55 + 0.1 * Math.sin(t * 3.9) + hop * 0.35);
     put(pins.list[1], 'oil', L.stations.oil.x, L.stations.oil.z + L.stationPickupOffsetZ, 0.5);
     pins.sync(w, h);
