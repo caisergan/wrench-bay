@@ -41,7 +41,7 @@
   P.overdraw = () => {
     const THREE_ADD = 2, kept = [], bg = E.scene.background, fog = E.scene.fog, tm = R.toneMapping, cs = R.outputColorSpace, made = new Map(); let Basic = null;
     E.scene.traverse((o) => { if (!Basic && o.material && !Array.isArray(o.material) && o.material.isMeshBasicMaterial) Basic = o.material.constructor; });
-    const swap = (m) => { if (!made.has(m)) { const q = new Basic({ color: 0x080808, blending: THREE_ADD, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, fog: false, toneMapped: false }); if (m.map && m.transparent && 0) q.map = m.map; made.set(m, q); } return made.get(m); };
+    const swap = (m) => { if (!made.has(m)) { const q = new Basic({ blending: THREE_ADD, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, fog: false, toneMapped: false }); q.color.setRGB(8 / 255, 8 / 255, 8 / 255); made.set(m, q); } return made.get(m); };
     E.scene.traverse((o) => { if (o.isMesh && o.material) { kept.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); } });
     E.scene.background = null; E.scene.fog = null; R.toneMapping = 0; R.outputColorSpace = 'srgb-linear'; const cc = R.getClearColor(new (E.scene.background?.constructor ?? E.sun.color.constructor)()), ca = R.getClearAlpha(); R.setClearColor(0x000000, 1);
     R.shadowMap.autoUpdate = false; draw.call(R, E.scene, E.camera);
