@@ -37,11 +37,12 @@ export function readAudio(path) {
   return { rate, ch, x };
 }
 
-// Many files in one ffmpeg: starting it costs 0.1 s, the work itself next to nothing.
+// Many files in one ffmpeg: starting it costs 0.1 s, the work itself next to nothing. But every file is a few threads, so not more than MOST in one go.
+const MOST = 48, parts = (list) => Array.from({ length: Math.ceil(list.length / MOST) }, (_, i) => list.slice(i * MOST, (i + 1) * MOST));
 function inTemp(fn) { const dir = mkdtempSync(tmpdir() + '/wb-flac-'); try { return fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); } }
 /** list = [{ path, ints, rate }, ...]: the same bytes as writeFlac() one by one. */
 export function writeFlacs(list) {
-  if (!list.length) return;
+  if (!list.length) return; if (list.length > MOST) return parts(list).forEach(writeFlacs);
   inTemp((dir) => {
     list.forEach(({ ints }, i) => writeFileSync(`${dir}/${i}`, Buffer.from(ints.buffer, ints.byteOffset, ints.byteLength)));
     run(['-y', ...list.flatMap(({ rate }, i) => ['-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', `${dir}/${i}`]),
@@ -50,7 +51,7 @@ export function writeFlacs(list) {
 }
 /** paths -> [{ rate, ch, x }, ...], the same as readAudio() one by one. */
 export function readAudios(paths) {
-  if (!paths.length) return [];
+  if (!paths.length) return []; if (paths.length > MOST) return parts(paths).flatMap(readAudios);
   return inTemp((dir) => {
     run(['-y', ...paths.flatMap((p) => ['-f', 'flac', '-i', p]), ...paths.flatMap((p, i) => ['-map', `${i}:a`, '-f', 'f32le', '-c:a', 'pcm_f32le', `${dir}/${i}`])]);
     return paths.map((p, i) => {

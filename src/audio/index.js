@@ -56,16 +56,16 @@ export const audio = {
   /** fn(name, o) -> what is known about the cause ({ part, kind, streak ... }), or false: this sound has no place here. */
   setResolver(fn) { resolver = fn; },
   play(name, o) {
-    const now = performance.now(), gap = MIN_GAP[name] || 30, vol = o?.vol ?? 1;
+    const now = performance.now(), gap = MIN_GAP[name] || 30, { vol = 1, pan = 0, haptic, x: given, ...said } = o || {};      // said: what the caller knows about it ({ row, band, n ... }), also as x: { ... }
     if (vol < 0.02 || now - (last[name] || 0) < gap) return;
     const r = run[name] ||= { n: -1, at: 0 }; r.n = now - r.at < (RUN[name] || 0) ? r.n + 1 : 0; r.at = now; last[name] = now;
     if (silent() || !ensure()) return;
     if (ctx.state !== 'running') { ctx.resume().catch(() => {}); if (ctx.state !== 'running') return; }
-    if (TEST) push({ t: ctx.currentTime, k: 'call', name, vol, pan: o?.pan || 0 });
+    if (TEST) push({ t: ctx.currentTime, k: 'call', name, vol, pan });
     try {
       const x = resolver ? resolver(name, o) : null; if (x === false) return;
       if (!player.has(name)) { if (TEST) push({ t: ctx.currentTime, k: 'missing', name }); return; }
-      player.play(name, { vol, pan: o?.pan || 0, bus: hushed ? 'ui' : o?.haptic === false ? 'world' : 'player', gain: x?.gain || 0, x: { ...x, run: r.n } });
+      player.play(name, { vol, pan, bus: hushed ? 'ui' : haptic === false ? 'world' : 'player', gain: x?.gain || 0, x: { ...said, ...given, ...x, run: r.n } });
     } catch { /* a sound must never stop the game */ }
   },
 };
