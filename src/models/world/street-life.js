@@ -151,7 +151,7 @@ function chess(t, x, z) {
 function verge(t) {
   const { S, N } = t, k = baseKeep(), x = -44.2, put = k.put;
   const t1 = (z, s) => put(x, z, 0.6, 0.6, () => { tree(N, x, z, { s }); castPlant(S, x, z, { s, kind: 'tree' }); }), b1 = (z, c) => put(x, z, 0.45, 0.45, () => { bush(N, x, z, { s: 0.85, flower: c }); castPlant(S, x, z, { s: 0.85 }); });
-  t1(-12.8, 0.72); b1(-10.6, TONE.coral); put(x, -8.4, 0.3, 0.8, () => P.bench(t, x + 0.15, -8.4, -HALF)); t1(-3.6, 0.76); b1(-1.4, 0xfff6e6); b1(0.6, TONE.mustard); t1(3.4, 0.7); b1(5.9, TONE.coral);
+  t1(-12.8, 0.72); b1(-10.6, TONE.coral); put(x, -8.4, 0.3, 0.8, () => P.bench(t, x + 0.15, -8.4, -HALF)); t1(-3.6, 0.76); b1(-1.4, 0xfff6e6); b1(0.6, TONE.mustard); t1(3.4, 0.7); b1(6.1, TONE.coral);
   put(x, -6.0, 0.55, 0.9, () => P.bikes(t, x, -6.0, HALF, [TONE.mustard, 0x3f7fb8]));
   for (const z of [-11.5, -7.2, -2.4, 2.2, 7.6]) tuft(N, x + 0.45, z, { s: 0.8, y: Y.lot });
 }

@@ -31,14 +31,14 @@ function clearZones() {
 // ------------------------------------------------------------------ things on lots. c = { S, N, sol, rnd, free }
 const block = (c, a, b, d, e) => c.sol.push({ minX: a, maxX: b, minZ: d, maxZ: e });
 /** Low open fence along x or z with gaps [[from, to], ...] measured along it. kind: 'wood' (two boards), 'tube' (two round bars), 'hoop' (park railing). */
-function fence(c, x0, z0, x1, z1, { h = 0.86, kind = 'wood', gaps = [], col = null, thick = 0.08 } = {}) {
+function fence(c, x0, z0, x1, z1, { h = 0.86, kind = 'wood', gaps = [], col = null, thick = 0.08, end = true } = {}) {
   const { S, N } = c, len = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / len, uz = (z1 - z0) / len, ry = Math.atan2(-uz, ux), C = col ?? (kind === 'wood' ? 0xc9a074 : 0x7d98a6); let s = 0; const parts = [];
   for (const [a, b] of gaps) { if (a > s) parts.push([s, a]); s = b; } if (s < len) parts.push([s, len]);
   for (const [a, b] of parts) {
     const ax = x0 + ux * a, az = z0 + uz * a, n = Math.max(1, Math.round((b - a) / (kind === 'wood' ? 1.9 : 2.1)));
-    N.at(ax, 0, az, ry, () => { for (let i = 0; i <= n; i++) { const u = ((b - a) * i) / n; if (kind === 'wood') N.box(0.1, h + 0.06, 0.1, darker(C, 0.14), u, 0, 0, { r: 0.02, open: 'y' }); else N.cyl(0.03, 0.035, h + 0.04, darker(C, 0.18), u, 0, 0, { seg: 6, r: 0.01 }); }
+    N.at(ax, 0, az, ry, () => { for (let i = 0; i <= n - (end ? 0 : 1); i++) { const u = ((b - a) * i) / n; if (kind === 'wood') N.box(0.1, h + 0.06, 0.1, darker(C, 0.14), u, 0, 0, { r: 0.02, open: 'y' }); else N.cyl(0.03, 0.035, h + 0.04, darker(C, 0.18), u, 0, 0, { seg: 6, r: 0.01 }); }
       if (kind === 'hoop') for (let u = 0.2; u < b - a - 0.1; u += 0.34) N.box(0.022, h - 0.16, 0.022, C, u, 0.1, 0, { r: 0, open: 'yY' }); });
-    S.at(ax, 0, az, ry, () => { const m = (b - a) / 2; for (const y of [h * 0.42, h - 0.08]) if (kind === 'wood') S.box(b - a, 0.11, 0.045, C, m, y - 0.05, 0.055, { r: 0.015, open: 'xX' }); else S.drum(0.024, b - a, C, m, kind === 'hoop' && y < h * 0.5 ? 0.12 : y, 0, { axis: 'x', seg: 5, r: 0 }); });
+    S.at(ax, 0, az, ry, () => { const m = (b - a) / 2; for (const y of [h * 0.42, h - 0.08]) if (kind === 'wood') S.box(b - a - 0.1, 0.11, 0.045, C, m, y - 0.05, 0.055, { r: 0.015, open: 'xX' }); else S.drum(0.024, b - a - 0.04, C, m, kind === 'hoop' && y < h * 0.5 ? 0.12 : y, 0, { axis: 'x', seg: 5, r: 0 }); });
     const cx = x0 + ux * b, cz = z0 + uz * b; block(c, Math.min(ax, cx) - thick, Math.max(ax, cx) + thick, Math.min(az, cz) - thick, Math.max(az, cz) + thick);
   }
 }
@@ -87,10 +87,10 @@ const LOTS = {
   },
   // Platinum Club to be: an old garden. Blossoming young trees in long grass, stepping stones across, a bench in the shade
   vip(c, p) {
-    const { N } = c, F = { h: 0.74, thick: 0.07 }; fence(c, p.minX + 0.15, 10.8, p.maxX - 0.15, 10.8, { ...F, gaps: [[2.0, 4.2], [7.0, 9.6]] }); fence(c, p.maxX - 0.15, p.minZ + 0.2, p.maxX - 0.15, 10.8, F); fence(c, p.minX + 0.15, p.minZ + 0.2, p.maxX - 0.15, p.minZ + 0.2, { ...F, gaps: [[13.6, 15.6]] });
+    const { N } = c, F = { h: 0.74, thick: 0.07 }; fence(c, p.minX + 0.15, 10.8, p.maxX - 0.15, 10.8, { ...F, gaps: [[2.0, 4.2], [7.0, 9.6]] }); fence(c, p.maxX - 0.15, p.minZ + 0.2, p.maxX - 0.15, 10.8, { ...F, end: false }); fence(c, p.minX + 0.15, p.minZ + 0.2, p.maxX - 0.15, p.minZ + 0.2, { ...F, gaps: [[13.6, 15.6]] });
     for (const [x, z, a, b] of [[31.5, -6, 3.0, 2.0], [40, -7, 3.2, 2.2], [32.5, 2, 2.6, 1.8], [41, 6.5, 2.6, 1.7]]) oval(N, x, z, a, b, 0x8cc77e, L0 + 0.004);
     const way = [[30.7, 10.6], [32.6, 8.6], [35.2, 6.4], [36.6, 4.0], [38.6, 0.0], [40.6, -5.0], [42.2, -9.6], [42.5, -12.2]]; let carry = 0; for (let i = 0; i < way.length - 1; i++) { const [a, b] = [way[i], way[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = carry; s < l; s += 0.82) { const t = s / l; oval(N, a[0] + (b[0] - a[0]) * t + ((i + Math.round(s)) % 2 ? 0.09 : -0.09), a[1] + (b[1] - a[1]) * t, 0.34, 0.27, (Math.round(s * 3) % 2) ? 0xe2d8c6 : 0xd3c8b4, L0 + 0.012); carry = s + 0.82 - l; } }
-    for (const [x, z, s, b] of [[30.0, -2.0, 0.86, 0xfbdbe4], [33.2, -8.6, 0.95, 0xffffff], [40.9, 3.4, 0.82, 0xfbdbe4], [43.2, -1.2, 0.86, 0xffffff], [29.6, 5.6, 0.78, 0xffffff], [37.4, -10.2, 0.9, 0xfbdbe4]]) sapling(c, x, z, s, b);
+    for (const [x, z, s, b] of [[30.0, -2.0, 0.86, 0xfbdbe4], [33.2, -8.6, 0.95, 0xffffff], [40.8, 3.5, 0.84, 0xfbdbe4], [43.2, -1.2, 0.86, 0xffffff], [29.6, 5.6, 0.78, 0xffffff], [37.4, -10.2, 0.9, 0xfbdbe4]]) sapling(c, x, z, s, b);
     bench({ S: c.S, N }, 35.2, -7.4, 0.3); green(c, p.minX + 0.6, p.maxX - 0.6, p.minZ + 0.6, p.maxZ - 0.6, 13, blooms(c)); green(c, p.minX + 0.5, p.maxX - 0.5, p.minZ + 0.5, p.maxZ - 0.5, 26, grass(c)); shrub(c, 28.4, -11.3, 1.1, 0xf6a8b8); shrub(c, 44.0, -8.6, 0.9);
   },
   // Harbor Lounge to be: the floor of an old tea room, teal and cream, its low walls, a neat pile of saved bricks
@@ -106,7 +106,7 @@ const LOTS = {
     const { N } = c, F = { kind: 'hoop', h: 0.9, col: 0x6f9ab0 }; fence(c, p.minX + 0.1, p.maxZ - 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.maxX - 0.1, p.minZ + 0.1, F); fence(c, p.maxX - 0.1, p.minZ + 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.minX + 0.1, p.maxZ - 0.1, { ...F, gaps: [[0.9, 2.9]] });
     for (const s of [0, 1]) N.at(p.minX + 0.1, 0, p.minZ + 1.12 + s * 0.88, -HALF, () => { N.frame; for (let u = 0.06; u < 0.8; u += 0.17) N.box(0.022, 0.68, 0.022, TONE.mustard, u, 0.1, 0, { r: 0, open: 'yY' }); for (const y of [0.1, 0.78]) N.drum(0.022, 0.84, TONE.mustard, 0.42, y, 0, { axis: 'x', seg: 5, r: 0 }); }); block(c, p.minX, p.minX + 0.2, p.minZ + 0.9, p.minZ + 3.1);
     for (const x of [15.9, 18.1, 20.3, 22.5]) N.line([[x, 2.4], [x, 5.0]], 0.09, 0xe9e6dc, PAINT); for (const x of [17.0, 19.2, 21.4]) N.box(1.3, 0.1, 0.18, 0xe2dccf, x, L0, 2.36, { r: 0.03 });
-    oval(N, 18.9, 4.1, 0.95, 0.5, 0x7ba4b8, PAINT); oval(N, 19.55, 3.8, 0.55, 0.3, 0x7ba4b8, PAINT + 0.0045); oval(N, 18.75, 4.0, 0.5, 0.2, 0xa9cfdd, PAINT + 0.009); cone(N, 22.9, 2.6); coneShade(c.S, 22.9, 2.6);
+    oval(N, 18.9, 4.1, 0.95, 0.5, 0x7ba4b8, PAINT + 0.0045); oval(N, 19.55, 3.8, 0.55, 0.3, 0x7ba4b8, PAINT + 0.009); oval(N, 18.75, 4.0, 0.5, 0.2, 0xa9cfdd, PAINT + 0.0135); cone(N, 22.9, 2.6); coneShade(c.S, 22.9, 2.6);
   },
   // the tow shed's corner: something with a cab and a boom sleeps under a tarpaulin
   tow(c) {

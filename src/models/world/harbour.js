@@ -32,10 +32,10 @@ function pier(S, N, shores, x, w, z1) {
 const layerTimber = (N) => N.layer;
 function pile(S, N, shores, x, z, top = 0.42) { N.cyl(0.1, 0.12, top + 1.1, [darker(TONE.woodDark, 0.35), TONE.woodDark], x, -1.1, z, { seg: 8, r: 0 }); N.lathe([[0.125, 0], [0.125, 0.05, 0.015], [0.05, 0.1], [0, 0.1]], IRON, x, top, z, { seg: 8, fade: 0 }); shores.push(toDisc(x, z, 0.1)); }
 /** Iron mooring post with a mustard ring. */
-function bollard(S, N, x, z, y = TOP) { N.lathe([[0.17, 0], [0.13, 0.05, 0.02], [0.11, 0.24, 0.02], [0.19, 0.31, 0.03], [0.19, 0.37, 0.03], [0, 0.42]], [darker(IRON, 0.2), IRON], x, y, z, { seg: 11, fade: 0, colors: (q) => (q > 0.05 && q < 0.13 ? TONE.mustard : IRON) }); castRound(S, x, z, 0.12, 0.38, y); }
+function bollard(S, N, x, z, y = TOP) { N.lathe([[0.16, 0], [0.11, 0.06], [0.11, 0.25], [0.19, 0.3], [0.19, 0.37, 0.03], [0, 0.42]], [darker(IRON, 0.2), IRON], x, y, z, { seg: 9, fade: 0 }); castRound(S, x, z, 0.095, 0.36, y); }
 function lifeRing(S, N, x, z, y = TOP) {
   N.cyl(0.03, 0.035, 1.12, TONE.steelDark, x, y, z, { seg: 6, r: 0 }); N.box(0.6, 0.62, 0.04, TONE.cream, x, y + 0.62, z + 0.02, { r: 0.05 });
-  N.tube(Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * 6.283) * 0.19, y + 0.93 + Math.sin((i / 12) * 6.283) * 0.19, z + 0.1, 0]), 0.06, 0xfbf6ea, 0, 0, 0, { sides: 6, closed: true, bend: 0 });
+  N.tube(Array.from({ length: 10 }, (_, i) => [x + Math.cos((i / 10) * 6.283) * 0.19, y + 0.93 + Math.sin((i / 10) * 6.283) * 0.19, z + 0.1, 0]), 0.06, 0xfbf6ea, 0, 0, 0, { sides: 5, closed: true, bend: 0 });
   for (let i = 0; i < 4; i++) { const a = i * HALF + 0.785, p = (d) => [x + Math.cos(a + d) * 0.19, y + 0.93 + Math.sin(a + d) * 0.19, z + 0.1, 0]; N.tube([p(-0.26), p(0), p(0.26)], 0.067, TONE.coral, 0, 0, 0, { sides: 6, bend: 0, caps: false }); }
   S.box(0.5, 0.5, 0.03, 0x7a7368, x, y + 0.67, z + 0.02, { r: 0 });
 }
@@ -66,7 +66,7 @@ function hut(S, N, M, x, z) {
     N.box(1.4, 0.32, 0.05, darker(TONE.navy, 0.1), 0, 1.5, d / 2 + 0.03, { r: 0.02 }); N.face('harbour-master', 1.32, 0.27, 0, 1.66, d / 2 + 0.062, { bright: 1.15 });
   });
   S.box(w - 0.1, h, d - 0.1, 0x2b3037, x, DECK + 0.05, z, { r: 0, open: 'y' }); S.lathe([[1.1, 0], [0, 0.72]], 0x2b3037, x, DECK + h + 0.02, z, { seg: 4, fade: 0, turn: Math.PI / 4 });
-  M.move = [x, z, 1.4, -0.5]; M.at(x, DECK + h + 0.9, z, 0.6, () => { M.cyl(0.012, 0.016, 0.42, IRON, 0, 0, 0, { seg: 4, r: 0 }); M.box(0.42, 0.02, 0.02, IRON, 0, 0.36, 0, { r: 0 }); M.extrude([[0.18, -0.06], [0.34, 0], [0.18, 0.06]], 0.02, TONE.mustard, 0, 0.37, -0.01, { back: true, bevel: 0 }); M.extrude([[-0.3, 0.08], [-0.3, -0.08], [-0.14, 0]], 0.02, TONE.mustard, 0, 0.37, -0.01, { back: true, bevel: 0 }); }); M.move = [0, 0, 0, 0];
+  M.move = [x, z, 1.4, -0.5]; M.at(x, DECK + h + 0.9, z, 0.6, () => { M.cyl(0.012, 0.016, 0.42, IRON, 0, 0, 0, { seg: 4, r: 0 }); M.box(0.42, 0.02, 0.02, IRON, 0, 0.36, 0, { r: 0 }); M.extrude([[0.18, -0.06], [0.34, 0], [0.18, 0.06]], 0.034, TONE.mustard, 0, 0.37, -0.017, { back: true, bevel: 0 }); M.extrude([[-0.3, 0.08], [-0.3, -0.08], [-0.14, 0]], 0.034, TONE.mustard, 0, 0.37, -0.017, { back: true, bevel: 0 }); }); M.move = [0, 0, 0, 0];
 }
 /** Pennant on a pole, swinging a little. */
 function flag(S, N, M, x, z, y, h = 3.2, c = TONE.coral) {

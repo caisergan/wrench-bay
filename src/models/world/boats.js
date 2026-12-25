@@ -20,7 +20,7 @@ function hull(k, L, W, { free = 0.5, rise = 0.4, top, under, strake, deck, floor
   for (let i = 1; i < rows.length; i++) k.strip(rows[i], rows[i - 1], true);
   // transom, then the deck
   k.paint(deck); const d = ring.map((p) => k.vert(p.x * 0.88, sheer(p.u) * floor, p.z * 0.993, 0, 1, 0)), N = d.length;
-  for (let i = 0; i < n; i++) { const a = d[i], b = d[i + 1], c = d[(N - 1 - i) % N], e = d[(N - i) % N]; if (i === n - 1) k.tri(a, e, b); else { k.tri(a, e, c); k.tri(a, c, b); } }
+  for (let i = 0; i < n; i++) { const a = d[i], b = d[i + 1], c = d[N - 2 - i], e = d[N - 1 - i]; if (i === n - 1) k.tri(a, e, b); else { k.tri(a, e, c); k.tri(a, c, b); } }
   return (z) => sheer((z + L / 2) / L);
 }
 const fender = (k, x, z, h = 0.34) => { k.lathe([[0, 0], [0.07, 0.03, 0.03], [0.07, h - 0.05, 0.03], [0, h]], [0xe8e4da, TONE.cream], x, 0.14, z, { seg: 7, fade: 0 }); };
@@ -79,7 +79,7 @@ const KINDS = {
 /** Shallow box with ice and three fish. y = where it stands. */
 export function fishBox(k, x, y, z, ry = 0, c = 0x4f9fc0, full = true) {
   k.at(x, y, z, ry, () => {
-    k.box(0.56, 0.03, 0.36, darker(c, 0.2), 0, 0, 0, { r: 0 }); for (const s of [-1, 1]) { k.box(0.56, 0.19, 0.035, [darker(c, 0.12), c], 0, 0, s * 0.165, { r: 0.01, open: 'y' }); k.box(0.035, 0.19, 0.3, [darker(c, 0.12), c], s * 0.262, 0, 0, { r: 0.01, open: 'y' }); }
+    k.box(0.5, 0.03, 0.31, darker(c, 0.2), 0, 0, 0, { r: 0 }); for (const s of [-1, 1]) { k.box(0.56, 0.19, 0.035, [darker(c, 0.12), c], 0, 0, s * 0.165, { r: 0.01, open: 'y' }); k.box(0.035, 0.19, 0.3, [darker(c, 0.12), c], s * 0.262, 0, 0, { r: 0.01, open: 'y' }); }
     k.box(0.49, 0.11, 0.3, full ? 0xeef7fa : darker(c, 0.35), 0, 0.02, 0, { r: 0, open: 'y' });
     if (full) for (let i = 0; i < 3; i++) { k.ball(0.15, 0.035, 0.045, [0x7fa6b8, 0xc9dde4], -0.02 + (i % 2) * 0.05, 0.15, -0.09 + i * 0.09, { detail: 0, fade: 0, ry: 0.15 - i * 0.12 }); k.flat([[-0.05, 0], [0.03, 0.045], [0.03, -0.045]], 0x8fb3c2, 0.17 + (i % 2) * 0.05, 0.158, -0.09 + i * 0.09); }
   });

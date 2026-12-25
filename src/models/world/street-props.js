@@ -17,7 +17,7 @@ export const both = (t, x, y, z, ry, fn) => { t.S.push(x, y, z, ry); t.N.push(x,
 export function crate(k, x, y, z, { s = 0.55, c = TONE.woodLight, ry = 0 } = {}) {
   k.at(x, y, z, ry, () => {
     const d = darker(c, 0.14), h = s / 2; k.box(s - 0.04, s - 0.02, s - 0.04, [darker(c, 0.2), c], 0, 0.01, 0, { r: 0, open: 'y' });
-    for (const q of [0, s - 0.09]) k.box(s, 0.09, s, d, 0, q, 0, { r: 0, open: 'yY' }); for (const u of [-1, 0, 1]) k.box(s * 0.27, 0.012, s, lighter(c, u ? 0.1 : 0.02), u * s * 0.33, s - 0.006, 0, { r: 0, open: 'y' });
+    for (const q of [0, s - 0.09]) k.box(s, 0.09, s, d, 0, q, 0, { r: 0, open: 'yY' }); for (const u of [-1, 0, 1]) k.box(s * 0.27, 0.012, s - 0.014, lighter(c, u ? 0.1 : 0.02), u * s * 0.33, s - 0.006, 0, { r: 0, open: 'y' });
     k.at(0, h, h - 0.012, 0, () => k.box(0.07, s * 1.05, 0.016, d, 0, -s * 0.52, 0, { r: 0, open: 'yYz' }), 1, 0, 0.72);
   });
 }
@@ -61,7 +61,7 @@ export function bin(t, x, z, c = 0x3f6f74) { t.N.lathe([[0.17, 0], [0.2, 0.5], [
 export function hydrant(t, x, z, c = 0xdf6353) {
   const { S, N } = t;
   N.lathe([[0.15, 0], [0.15, 0.05, 0.015], [0.1, 0.07], [0.095, 0.4], [0.135, 0.42], [0.135, 0.46, 0.012], [0.11, 0.47], [0.09, 0.56, 0.05], [0, 0.6]], [darker(c, 0.2), c], x, 0, z, { seg: 8 });
-  N.drum(0.05, 0.36, lighter(c, 0.1), x, 0.32, z, { axis: 'x', seg: 7, r: 0.012 }); N.cyl(0.03, 0.03, 0.05, TONE.mustard, x, 0.59, z, { seg: 6, r: 0.008 }); castRound(S, x, z, 0.1, 0.56);
+  N.drum(0.05, 0.36, lighter(c, 0.1), x, 0.32, z, { axis: 'x', seg: 7, r: 0.012 }); N.cyl(0.03, 0.03, 0.05, TONE.mustard, x, 0.59, z, { seg: 6, r: 0.008 }); castRound(S, x, z, 0.08, 0.5);
 }
 /** Letter box: a rounded pillar with a slot under a small hood. */
 export function postBox(t, x, z, ry = 0, c = 0x2f6fa5) {
@@ -113,7 +113,7 @@ export function goods(t, x, z, ry = 0, { n = 1, kind = 'crates', seed = variant(
     if (kind === 'crates') { crate(N, -0.26, y, -0.02, { s: 0.48, ry: 0.06 }); crate(N, 0.27, y, 0.03, { s: 0.46, ry: -0.1, c: 0xc08a58 }); if (rnd() < 0.6) crate(N, -0.02, y + 0.485, 0, { s: 0.42, ry: 0.25 }); }
     else if (kind === 'cartons') { carton(N, -0.25, y, 0, 0.48, 0.42, 0.7); carton(N, 0.27, y, -0.12, 0.46, 0.34, 0.44, { c: 0xd6ab78 }); carton(N, 0.25, y, 0.26, 0.4, 0.24, 0.28); carton(N, -0.2, y + 0.42, -0.06, 0.42, 0.3, 0.42, { ry: 0.12, c: 0xd6ab78 }); }
     else for (let i = 0; i < 5; i++) N.box(0.5, 0.17, 0.34, [0xb9a686, 0xdccaa6], (i % 2 ? 0.26 : -0.26) * (i < 4 ? 1 : 0.2), y + Math.floor(i / 2) * 0.165, i < 4 ? (i < 2 ? -0.02 : 0.03) : 0, { r: 0.07, ry: (rnd() - 0.5) * 0.14, open: 'y' });
-    for (const q of [-1, 1]) S.box(0.36, 0.2 + (q < 0 ? 0.16 : 0), 0.3, 0xa87d50, q * 0.26, y - 0.01, kind === 'cartons' && q > 0 ? -0.12 : 0, { r: 0, open: 'y' }); S.box(0.9, y - 0.03, 0.7, 0x5a4636, 0, 0, 0, { r: 0, open: 'y' });
+    for (const q of [-1, 1]) S.box(0.26, 0.17 + (q < 0 ? 0.1 : 0), 0.22, 0xa87d50, q * 0.26, y - 0.01, kind === 'cartons' && q > 0 ? -0.12 : 0, { r: 0, open: 'y' }); S.box(0.9, y - 0.03, 0.7, 0x5a4636, 0, 0, 0, { r: 0, open: 'y' });
   });
 }
 /** Two or three drums. */

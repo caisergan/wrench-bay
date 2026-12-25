@@ -104,6 +104,6 @@ export function tuft(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x6fb765
 /** Cheap shadow for a plant drawn in a layer that casts none: a few hidden balls. kind 'bush' or 'tree', same x, z, s, y. */
 export function castPlant(k, x, z, { s = 1, y = 0, kind = 'bush' } = {}) {
   if (kind === 'bush') { k.ball(0.32 * s, 0.26 * s, 0.32 * s, TONE.leafDark, x, y + 0.27 * s, z, { detail: 0, fade: 0 }); k.ball(0.42 * s, 0.12 * s, 0.42 * s, TONE.leafDark, x, y + 0.18 * s, z, { detail: 0, fade: 0 }); return; }
-  k.cyl(0.09 * s, 0.13 * s, 1.7 * s, TONE.woodDark, x, y, z, { seg: 5, r: 0 });
+  k.cyl(0.06 * s, 0.09 * s, 1.7 * s, TONE.woodDark, x, y, z, { seg: 5, r: 0 });
   k.ball(0.72 * s, 0.4 * s, 0.72 * s, TONE.leafDark, x, y + 1.95 * s, z, { detail: 1, fade: 0 }); k.ball(0.5 * s, 0.4 * s, 0.5 * s, TONE.leafDark, x, y + 2.35 * s, z, { detail: 0, fade: 0 });
 }

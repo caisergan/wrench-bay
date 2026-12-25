@@ -1,6 +1,6 @@
-// The static town in one material: streets, lots, harbour, terrain, plants and street furniture all end up in two meshes per 30 m
+// The static town in one material: streets, lots, harbour, terrain, plants and street furniture all end up in two meshes per
 // square (what casts a shadow, what does not), so a view of the town costs a handful of draw calls.
-//   const { S, N } = townLayers();                       // S casts shadows, N does not; both are TownSculpts
+//   const { S, N } = townLayers();                       // S casts shadows (squares of 30 m), N does not (20 m); both are TownSculpts
 //   N.area(x0, x1, z0, z1, y, 0xffffff, { kind: 'asphalt' });     // ground with a texture at real scale, cut along the squares
 //   N.kind('brick', () => N.box(...));                   // any shape with a texture (its position comes from the world)
 //   N.glow(() => N.ball(...));                           // unlit, for lamps
@@ -14,7 +14,7 @@ import { css, darker, lighter, mix, TONE } from './color.js';
 import { outline } from './outline.js';
 import { Painter } from './ground.js';
 
-export const CHUNK = 20;
+export const CHUNK = 20, SHADOW_CHUNK = 30;
 const PX = 512, GLOW = 0, PLAIN = 1;
 
 // ------------------------------------------------------------------ ground kinds: metres per tile, how it is drawn
@@ -232,7 +232,7 @@ const GLYPHS = {
   ' ': [0.3],
 };
 
-export const townLayers = (shades = []) => ({ S: new TownSculpt({ shades }), N: new TownSculpt({ shades }) });
+export const townLayers = (shades = []) => ({ S: new TownSculpt({ shades, chunk: SHADOW_CHUNK }), N: new TownSculpt({ shades }) });
 /** Both layers into `parent` (two meshes a square). Returns how many meshes. */
 export function buildLayers(parent, { S, N }) {
   refreshTown();
