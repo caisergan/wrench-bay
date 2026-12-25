@@ -9,17 +9,18 @@ import { fileURLToPath } from 'node:url';
 import { picture } from './lib/picture.mjs';
 const A = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.split('='); return [k, v ?? true]; })), dir = A.out || '/tmp/wb-balance', seed = +(A.seed || 1), t0 = Date.now();
 mkdirSync(dir, { recursive: true });
+const SET = process.env.SET || '';                         // what if: SET='FAME.xp.vip:8;PROPERTIES.ferry.levels.0.price:3e6' node tools/balance/curve.mjs
 const run = (args) => new Promise((done) => { const p = fork(fileURLToPath(new URL('./play.mjs', import.meta.url)), args, { execArgv: ['--no-warnings'], silent: true }); let e = '', m = null; p.stderr.on('data', (d) => { e += d; }); p.on('message', (x) => { m = x; }); p.on('exit', () => { if (!m) console.log(args.join(' '), 'FAILED\n' + e.slice(0, 600)); done(m); }); });
 const hm = (m) => (m === undefined ? '-' : `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`), usd = (n) => (Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? '$' + Math.round(n / 1e3) + 'K' : Math.abs(n) >= 1e3 ? '$' + (n / 1e3).toFixed(1) + 'K' : '$' + Math.round(n));
 const pool = async (jobs) => { const res = []; let i = 0; await Promise.all(Array.from({ length: +process.env.WORKERS || 3 }, async () => { while (i < jobs.length) { const k = i++; res[k] = await run(jobs[k]); } })); return res.filter(Boolean); };
 
 if (A.order) {
-  const kinds = ['usual', 'garage', 'town', 'tools'], list = await pool(kinds.map((p) => ['who=normal', `seed=${seed}`, 'full', 'until=75', `policy=${p}`]));
+  const kinds = ['usual', 'garage', 'town', 'tools'], list = await pool(kinds.map((p) => ['who=normal', `seed=${seed}`, 'full', 'until=75', `policy=${p}`, ...(SET ? [`set=${SET}`] : [])]));
   console.log('order     town   garage  paint   yard     bought by 30 min          earned by 30 / 45 / 60 / 75 min   income a minute then');
   for (const r of list) { const at = (m) => r.minutes.find((q) => q.t === m), earned = (m) => r.buys.filter((b) => b.t <= m).reduce((a, b) => a + b.price, 0) + (at(m)?.cash || 0), inc = (m) => Object.values(at(m)?.r || {}).reduce((a, b) => a + b, 0), M = [30, 45, 60, 74], n = (k) => r.buys.filter((b) => b.t <= 30 && b.kind === k).length;
     console.log(r.policy.padEnd(9), hm(r.marks.town).padEnd(6), hm(r.marks.garage).padEnd(7), hm(r.marks['paint 1']).padEnd(7), hm(r.marks['junkyard 1']).padEnd(8), `${n('garage')} garage, ${n('tool')} tools, ${n('place')} places`.padEnd(30), M.map((m) => usd(earned(m))).join(' / ').padEnd(34), M.map((m) => usd(inc(m))).join(' / ')); }
 } else {
-  const who = (A.who || 'busy,normal,idle').split(','), list = await pool(who.map((w) => [`who=${w}`, `seed=${seed}`, `saves=${dir}/${w}-${seed}`, ...(A.full ? ['full'] : []), ...(A.skip ? [`skip=${A.skip}`] : [])]));
+  const who = (A.who || 'busy,normal,idle').split(','), list = await pool(who.map((w) => [`who=${w}`, `seed=${seed}`, `saves=${dir}/${w}-${seed}`, ...(A.full ? ['full'] : []), ...(A.skip ? [`skip=${A.skip}`] : []), ...(SET ? [`set=${SET}`] : [])]));
   writeFileSync(`${dir}/curve-${seed}.json`, JSON.stringify(list));
   report(list);
   if (A.svg) writeFileSync(A.svg, picture(list));
@@ -33,9 +34,9 @@ function report(list) {
   console.log('\ngarage complete to ferry'.padEnd(27), list.map((r) => `${r.who} ${hm(r.marks.ferry - r.marks.garage)}`).join(', '), ' (aim: normal 2:30 to 3:30)');
   for (const r of list) {
     const L = (a, b) => r.buys.filter((x) => x.t > a && x.t <= b && x.id !== 'ferry'), most = (l) => l.reduce((a, x) => (x.wait > a.wait ? x : a), { wait: 0, id: '-' }), end = r.marks.ferry || r.end, bands = [[0, 30, 4], [30, 60, 8], [60, 1e9, 12]];
-    const only = r.minutes.filter((m) => m.t < end), rich = only.filter((m) => m.nothing).length, few = r.buys.filter((b) => b.choice < 2 && b.id !== 'ferry');
+    const only = r.minutes.filter((m) => m.t < end); let bare = 0, gap = 0, gapAt = 0; for (const m of only) { bare = m.nothing && m.t < (r.marks['fame for the ferry'] ?? 1e9) ? bare + 1 : 0; if (bare > gap) { gap = bare; gapAt = m.t; } } const few = r.buys.filter((b) => b.choice < 2 && b.id !== 'ferry');
     console.log(`\n${r.who}: longest way to a purchase ${bands.map(([a, b, lim]) => { const m = most(L(a, b)); return `${a === 60 ? 'later' : 'min ' + a + '-' + b}: ${m.wait.toFixed(1)} (aim ${lim}, ${m.id}${m.t ? ' at ' + hm(m.t) : ''})`; }).join('; ')}`);
-    console.log(`  purchases ${r.buys.length}, one every ${(end / r.buys.length).toFixed(1)} min; with fewer than two things in reach: ${few.length}${few.length ? ` (from ${hm(few[0].t)})` : ''}; minutes with nothing left to buy but fame-locked things: ${rich}; cash when the ferry leaves ${usd(r.minutes.at(-1).cash)}`);
+    console.log(`  purchases ${r.buys.length}, one every ${(end / r.buys.length).toFixed(1)} min; with fewer than two things in reach: ${few.length}${few.length ? ` (from ${hm(few[0].t)})` : ''}; longest stretch with nothing at all on sale (everything waits for fame): ${gap} min${gap ? ` (until ${hm(gapAt)})` : ''}; cash when the ferry leaves ${usd(r.minutes.at(-1).cash)}`);
     const fT = r.marks['fame for the ferry'], mT = r.marks['ferry money']; console.log(`  ferry: money for it at ${hm(mT)}, fame for it at ${hm(fT)}; last hour ${r.buys.filter((b) => b.t > end - 60).length} purchases, the hour before ${r.buys.filter((b) => b.t > end - 120 && b.t <= end - 60).length}`);
     const tot = Object.values(r.sums).reduce((a, b) => a + b, 0); console.log('  earned ' + usd(tot) + ': ' + Object.entries(r.sums).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / tot * 100).toFixed(0)} %`).join(', '));
     const row = (m) => r.minutes.find((q) => q.t === m), g = (r.minutes.at(-1).gems - 25) / end * 20; console.log(`  gems ${r.minutes.at(-1).gems}, ${g.toFixed(0)} every 20 min; by hour ${[60, 120, 180, 240].map((m) => row(m)?.gems).filter((x) => x !== undefined).join(', ')} | projects ${r.classics}, rescues ${r.rescues}${r.notes.length ? ', notes: ' + r.notes.slice(0, 2).join(' / ') : ''} | played ${r.played} of ${Math.round(end)} min in ${r.took} s`);

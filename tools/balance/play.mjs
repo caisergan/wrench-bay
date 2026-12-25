@@ -1,17 +1,21 @@
 // One player, one seed: the real game from an empty save (or --save file) to the ferry. Started by curve.mjs; alone for a look:
-//   node tools/balance/play.mjs who=normal seed=1 [full] [policy=garage] [until=60] [save=file.json] [saves=dir] [from=minutes]
+//   node tools/balance/play.mjs who=normal seed=1 [full] [set=FAME.xp.vip:8;...] [policy=garage] [until=60] [save=file.json] [saves=dir] [from=minutes]
 // Not full: `play` seconds for real, then up to `skip` seconds at the rates measured (what is bought meanwhile works from the next real stretch on).
 // The first part, until the garage is complete, is always played for real.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { bootGame } from '../gameplay-check/lib/world.mjs';
+import { bootGame, src } from '../gameplay-check/lib/world.mjs';
 import { createLedger, fakeClock, seeded } from './lib/ledger.mjs';
 import { createPlayer, toysOf, DT } from './lib/player.mjs';
+import { light } from './lib/light.mjs';
 import { offers, createTaste } from './lib/shop.mjs';
 
 const A = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.split('='); return [k, v ?? true]; }));
-const who = A.who || 'normal', full = !!A.full, PLAY = +(A.play || 40), SKIP = +(A.skip || 75), UNTIL = +(A.until || 720) * 60, BLOCK = 240;
+const who = A.who || 'normal', full = !!A.full, PLAY = +(A.play || 30), SKIP = +(A.skip || 75), UNTIL = +(A.until || 330) * 60, BLOCK = 240;
 const clock = fakeClock(); seeded(A.seed || 1);
+// what if: set=FAME.xp.vip:8;PROPERTIES.ferry.levels.0.price:3e6
+if (A.set) { const K = await import('./lib/whatif.mjs'); K.apply(await src('config.js'), A.set); }
 const G = await bootGame(A.save ? JSON.parse(readFileSync(A.save, 'utf8')) : null, { env: true }), { S, C, state } = G, L = createLedger(G), me = await createPlayer(G, who), taste = createTaste(A.policy || 'usual');
+await light();
 const t0 = performance.now(), out = { who, seed: +(A.seed || 1), full, policy: A.policy || 'usual', buys: [], minutes: [], marks: {}, saves: [], toys: {}, notes: [] };
 let t = +(A.from || 0) * 60, next = null, lastBuy = t, minute = t, short = 0, block = 0, blocked = 0, booted = 0, nothing = 0; clock.t = t;
 const cash = () => state.cash, mark = (k) => { if (!(k in out.marks)) out.marks[k] = +(t / 60).toFixed(2); };
@@ -40,7 +44,7 @@ function shopping() {
 const had = {}, HOMELY = { garage: 2, rescue: 2 };
 function choose() {
   if (A.toy) return A.toy; if (who === 'idle') return 'garage';
-  const list = toysOf(G).filter((k) => !(k === me.block && t < blocked)); if (list.includes('project') && state.town.project && me.toy === 'project') return 'project';
+  const list = toysOf(G).filter((k) => !(k === me.block && t < blocked)); me.bots.project.buy = me.toy !== 'project'; if (list.includes('project') && state.town.project && me.toy === 'project') return 'project';      // (this one is finished, but no new wreck is bought before something else had its turn)
   const least = Math.min(...Object.values(had), 1e9); for (const k of list) had[k] ??= least === 1e9 ? 0 : least;       // (a new toy starts level with the others)
   if (list.includes('rescue')) list.splice(list.indexOf('garage'), 1);                      // (calls come while one is in the garage)
   return list.sort((a, b) => had[a] - had[b] || Math.random() - 0.5)[0];

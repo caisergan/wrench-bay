@@ -10,7 +10,7 @@ if (A.one) {
   const clock = fakeClock(), save = JSON.parse(readFileSync(A.save, 'utf8')), E = JSON.parse(A.edit); seeded(1);
   for (const k in E.props || {}) if (E.props[k]) save.town.props[k] = E.props[k]; else delete save.town.props[k];
   if (E.drop) save.town.unlocked = save.town.unlocked.filter((u) => !u.startsWith(E.drop) && !(E.drop === 'paint' && !u.startsWith('vip'))); if (E.add) save.town.unlocked.push(...E.add);
-  save.boosts = {}; save.cash = 0; const G = await bootGame(save, { env: true }), L = createLedger(G), me = await createPlayer(G, 'idle'); let acc = 0; G.ctx.player.teleport(0, 2.4);
+  save.boosts = {}; save.cash = 0; const G = await bootGame(save, { env: true }), L = createLedger(G), me = await createPlayer(G, 'idle'); let acc = 0; G.ctx.player.teleport(0, 2.4); await (await import('./lib/light.mjs')).light();
   const step = (s) => G.step(s, DT, (dt) => { clock.t += dt; me.step(dt); if ((acc += dt) >= 1) { L.sweep(); L.tick(acc); acc = 0; } return false; });
   step(90); const a = { ...L.sums }, f = G.state.town.fameXp, g = G.state.gems; step(MIN * 60); L.sweep(); const r = {}; for (const k in L.sums) r[k] = (L.sums[k] - (a[k] || 0)) / MIN;
   process.send({ r, fame: (G.state.town.fameXp - f) / MIN, gems: (G.state.gems - g) / MIN, all: Object.values(r).reduce((x, y) => x + y, 0) }, () => process.exit(0));

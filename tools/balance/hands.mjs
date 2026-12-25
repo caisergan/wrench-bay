@@ -10,7 +10,7 @@ if (A.one) {
   const clock = fakeClock(); seeded(A.seed || 1); const save = JSON.parse(readFileSync(A.save, 'utf8')); if (A.edit) { const [k, v] = A.edit.split(':'); if (+v) save.town.props[k] = +v; else delete save.town.props[k]; }
   save.boosts = {}; save.cash = A.toy === 'project' ? 400000 : 0; if (A.toy === 'project') save.town.project = null;
   const G = await bootGame(save, { env: true }), { C } = G, L = createLedger(G), me = await createPlayer(G, A.who); let acc = 0; const cars = [];
-  G.events.on('project:bought', (e) => cars.push({ id: e.id, price: C.CLASSICS.find((c) => c.id === e.id).price })); G.events.on('classic:sold', (e) => { const c = cars.find((q) => q.id === e.id && !q.value); if (c) { c.value = e.value; c.t = clock.t; } }); G.ctx.player.teleport(0, 2.4);
+  G.events.on('project:bought', (e) => cars.push({ id: e.id, price: C.CLASSICS.find((c) => c.id === e.id).price })); G.events.on('classic:sold', (e) => { const c = cars.find((q) => q.id === e.id && !q.value); if (c) { c.value = e.value; c.t = clock.t; } }); G.ctx.player.teleport(0, 2.4); await (await import('./lib/light.mjs')).light();
   const step = (s) => G.step(s, DT, (dt) => { clock.t += dt; me.step(dt); if ((acc += dt) >= 1) { L.sweep(); L.tick(acc); acc = 0; if (me.block) me.block = null; } return false; });
   if (A.who !== 'idle' && A.toy !== 'garage') { step(1); for (let i = 0; i < 60 && !me.go(A.toy); i++) step(2); }
   step(60); const a = { ...L.sums }, f = G.state.town.fameXp, g = G.state.gems, b = { ...G.ctx.specials?.counts }; step(MIN * 60); L.sweep();

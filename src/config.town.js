@@ -126,7 +126,7 @@ export const FAME = {
   base: 20, exp: 1.4,
   pricePerLevel: 0.03,          // every level: +3% on every payout (repairs, resprays, VIP, wash, tills)
   gemsPerLevel: 2,
-  xp: { repair: 1, speedy: 2, vip: 6, vipPerfect: 16, rescue: 8, respray: 3, washT3: 1, loungeT3: 1, restore: 30, wrench: 5 },
+  xp: { repair: 1, speedy: 2, vip: 8, vipPerfect: 16, rescue: 8, respray: 3, washT3: 1, loungeT3: 1, restore: 30, wrench: 5 },
 };
 
 // New customer car classes. They join the normal arrivals once the fame level is reached.
@@ -204,7 +204,7 @@ export const PROPERTIES = {
     name: 'Spray Bay', kind: 'facility', district: 'harbor', icon: 'paintShop',
     blurb: 'Paint shop: respray cars in the colour they ask for',
     plot: { minX: -43.5, maxX: -17.5, minZ: -12.5, maxZ: 11.0 }, pad: { x: -30.5, z: 5.0 },
-    levels: [{ price: 12000, fame: 3, label: 'Spray Bay paint shop open!' }],
+    levels: [{ price: 18000, fame: 3, label: 'Spray Bay paint shop open!' }],
   },
   vip: {
     name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown',
@@ -241,7 +241,7 @@ export const PROPERTIES = {
     levels: [
       { price: 60000, fame: 12, label: 'Pump & Go is yours!' },
       { price: 70000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 95000, fame: 14, label: 'Third pump! The attendants fill faster' },
-      { price: 130000, fame: 16, label: 'Charging points! Scooters come to charge' }, { price: 165000, fame: 18, label: 'Harbor market! The garage gets a fifth more customers' },
+      { price: 130000, fame: 16, label: 'Charging points! Scooters come to charge' }, { price: 165000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
     ],
   },
   quickfit: {
@@ -251,7 +251,7 @@ export const PROPERTIES = {
     levels: [
       { price: 100000, fame: 15, label: 'Quick-Fit Express open!' },
       { price: 120000, fame: 16, label: 'Second bay! Two cars at once, two more mechanics' }, { price: 160000, fame: 17, label: 'Tyre tower! The crew works faster' },
-      { price: 210000, fame: 18, label: 'Glass roof! Faster lifts, faster crew' }, { price: 270000, fame: 19, label: 'Crew floor! The quickest pit crew in town' },
+      { price: 210000, fame: 18, label: 'Glass roof! Faster lifts, faster crew' }, { price: 270000, fame: 20, label: 'Crew floor! The quickest pit crew in town' },
     ],
   },
   ferry: {
@@ -489,12 +489,12 @@ export const PAINT = {
 // Unlock chain inside the paint shop (pay pads, the next VISIBLE_PADS shown; same grammar as UNLOCKS).
 // type: 'tank' (key = colour) | 'bay' (index) | 'painter' (index) | 'preptech' | 'irlamps' | 'stripes'
 export const PAINT_UNLOCKS = [
-  { id: 'paint_lime',    type: 'tank', key: 'lime',    price: 1500,  label: 'Lime paint in stock!' },
-  { id: 'painter0',      type: 'painter', index: 0,    price: 4000,  label: 'Painter hired!', pad: { x: -39.8, z: -4.8 } },
-  { id: 'paint_teal',    type: 'tank', key: 'teal',    price: 5000,  label: 'Sea teal paint in stock!' },
-  { id: 'paint_bay1',    type: 'bay', index: 1,        price: 8000,  label: 'Second spray booth!' },
-  { id: 'paint_black',   type: 'tank', key: 'black',   price: 7000,  label: 'Midnight paint in stock!' },
-  { id: 'preptech',      type: 'preptech',             price: 12000, label: 'Prep tech hired! Cars roll into the booths', pad: { x: -25.0, z: 6.2 } },
+  { id: 'paint_lime',    type: 'tank', key: 'lime',    price: 2500,  label: 'Lime paint in stock!' },
+  { id: 'painter0',      type: 'painter', index: 0,    price: 7000,  label: 'Painter hired!', pad: { x: -39.8, z: -4.8 } },
+  { id: 'paint_teal',    type: 'tank', key: 'teal',    price: 8000,  label: 'Sea teal paint in stock!' },
+  { id: 'paint_bay1',    type: 'bay', index: 1,        price: 13000, label: 'Second spray booth!' },
+  { id: 'paint_black',   type: 'tank', key: 'black',   price: 11000, label: 'Midnight paint in stock!' },
+  { id: 'preptech',      type: 'preptech',             price: 18000, label: 'Prep tech hired! Cars roll into the booths', pad: { x: -25.0, z: 6.2 } },
   { id: 'irlamps',       type: 'irlamps',              price: 16000, label: 'Infra-red lamps! Paint cures twice as fast', pad: { x: -31.0, z: -0.4 } },
   { id: 'painter1',      type: 'painter', index: 1,    price: 24000, label: 'Second painter hired!', pad: { x: -39.8, z: -4.8 } },
   { id: 'paint_gold',    type: 'tank', key: 'gold',    price: 36000, label: 'Metallic gold! Premium resprays' },
@@ -685,11 +685,11 @@ export const PROJECT = {
 // ---------------------------------------------------------------- services: Pro Gear (depot) + Academy
 // Second upgrade sheet, same rules as UPGRADES (cost = base * growth^level * shopMult).
 export const PRO_UPGRADES = {
-  stock:  { label: 'Deep shelves',   base: 4000,  growth: 2.3, max: 6, per: 1 },     // +1 part / canister / kit per station
-  crew:   { label: 'Crew training',  base: 6000,  growth: 2.3, max: 6, per: 0.1 },   // +10% staff work + walk speed
-  tips:   { label: 'Service charm',  base: 5000,  growth: 2.4, max: 6, per: 0.03 },  // +3% tips on every payout
-  truck:  { label: 'Truck tuning',   base: 8000,  growth: 2.3, max: 5, per: 0.06 },  // +6% vehicle speed
-  renown: { label: 'Word of mouth',  base: 7000,  growth: 2.5, max: 5, per: 0.15 },  // +15% fame XP
+  stock:  { label: 'Deep shelves',   base: 6000,  growth: 2.15, max: 6, per: 1 },     // +1 part / canister / kit per station
+  crew:   { label: 'Crew training',  base: 9000,  growth: 2.15, max: 6, per: 0.1 },   // +10% staff work + walk speed
+  tips:   { label: 'Service charm',  base: 7500,  growth: 2.25, max: 6, per: 0.03 },  // +3% tips on every payout
+  truck:  { label: 'Truck tuning',   base: 12000, growth: 2.15, max: 5, per: 0.06 },  // +6% vehicle speed
+  renown: { label: 'Word of mouth',  base: 10500, growth: 2.35, max: 5, per: 0.15 },  // +15% fame XP
 };
 // Floor managers carry the cash from every bay of their facility to one safe (game/manager.js). The Spray Bay also earns in
 // full while you are away once it has one (half without); the garage always does. property = the place a manager needs.
