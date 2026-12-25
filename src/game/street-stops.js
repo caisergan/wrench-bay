@@ -31,7 +31,8 @@ registerSystem('stops', (ctx) => {
   const _a = {}, _b = {};
   function busStep(p, dt) {
     const c = p.c; p.t += dt;
-    if (p.step === 0) { const d = c.end - c.s; if (!p.sure && d < 17) { p.sure = true; const calls = ctx.rescue?.calls?.some((q) => Math.abs(q.spot.x - p.stop.x) < 14 && Math.abs(q.spot.z - p.stop.z) < 3); if (behind(p) || calls || c.blockT > 8) { c.through(); p.step = 9; } } else if (c.blockT > 8) { c.through(); p.step = 9; } return; }
+    p.held = c.speed < 0.3 ? (p.held || 0) + dt : Math.max(0, (p.held || 0) - dt * 0.5);      // (its own clock: a few steps back and forth are no progress)
+    if (p.step === 0) { const d = c.end - c.s; if (!p.sure && d < 17) { p.sure = true; const calls = ctx.rescue?.calls?.some((q) => Math.abs(q.spot.x - p.stop.x) < 14 && Math.abs(q.spot.z - p.stop.z) < 3); if (behind(p) || calls || c.blockT > 8) { c.through(); p.step = 9; } } else if (c.blockT > 8 || p.held > 9) { c.through(); p.step = 9; } return; }
     const seen = ctx.near(c.pos, 4), door = beside(c.pos, c.yaw, -1.45, 0.82, _a), inn = beside(c.pos, c.yaw, -0.45, 0.82, _b);
     if (p.step === 1) { p.step = 2; p.t = 0; ctx.sfxAt('bus-stop', c.pos); if (!seen) p.out = 0; p.rider = wk.waiting(p.stop.id).sort((a, b) => Math.hypot(a.pos.x - door.x, a.pos.z - door.z) - Math.hypot(b.pos.x - door.x, b.pos.z - door.z))[0] || null; }
     if (p.step === 2 && p.t > 0.45) { c.model.setDoors(true); p.step = 3; p.t = 0; }
@@ -73,7 +74,7 @@ registerSystem('stops', (ctx) => {
   const host = () => (propLevel('lounge') > 0 ? ctx.facilities.garage.owners.list.find((o) => o.sitting && o.car && !o.car.patienceGone && LOUNGE.seats.some((s) => Math.hypot(s.x - o.pos.x, s.z - o.pos.z) < 0.6)) : null);
   function taxi() { if (friend || !host()) return null; const c = st.send('taxi', { line: 'quay', plan: legsAt(S.taxi.x, HALF('taxi')), to: (r) => atX(r, S.taxi.x) }); return begin('taxi', c, {}); }
   function taxiStep(p, dt) {
-    const c = p.c; p.t += dt; if (p.step === 0) { if (c.blockT > 8) { c.through(); p.step = 9; } return; }
+    const c = p.c; p.t += dt; if (p.step === 0) { p.held = c.speed < 0.3 ? (p.held || 0) + dt : 0; if (c.blockT > 8 || p.held > 9) { c.through(); p.step = 9; } return; }
     if (p.step === 1) { p.step = 2; const h = host(); if (h) { const d = beside(c.pos, c.yaw, 1.05, -0.35), w = wk.person({ x: d.x, z: d.z, yaw: c.yaw + Math.PI / 2 }); if (w) { friend = { w, h, t: 0, state: 'come' }; w.follow([...S.taxi.way, sideOf(h)], () => { friend.state = 'there'; friend.t = 0; }); } } }
     if (p.step === 2 && p.t > 3.2) { p.step = 9; c.go(); }
   }

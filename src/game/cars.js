@@ -179,7 +179,7 @@ export class Car {
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
     if (this.bodyT > 5 && !this.bodyHonk && w.driver === 'player' && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
     if (st && this.bodyT > 2.5 && B.d < (round ? 2.7 : 1.2) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
-    if (this.bodyT > 3) this.makeRoom(dt, w);
+    if (this.bodyT > 3 && w.driver === 'player') this.makeRoom(dt, w);
     if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
