@@ -29,7 +29,7 @@ export function tree(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, tr
     k.tube([[lean * 0.7, 1.05, 0], [0.42, 1.65, 0.12]], 0.05, trunk, 0, 0, 0, { sides: 5, caps: false });
     clump(k, lean, 2.2, 0, 0.82, g, rnd() * 9, { flat: 0.86 });
     const n = 4 + ((rnd() * 2) | 0);
-    for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + rnd() * 0.5, d = 0.56 + rnd() * 0.16; clump(k, lean + Math.sin(a) * d, 1.82 + rnd() * 0.34, Math.cos(a) * d, 0.5 + rnd() * 0.14, mix(g, pick(rnd, GREENS), 0.4), rnd() * 9, { cut: -0.75 }); }
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + rnd() * 0.5, d = 0.56 + rnd() * 0.16; clump(k, lean + Math.sin(a) * d, 1.82 + rnd() * 0.34, Math.cos(a) * d, 0.5 + rnd() * 0.14, mix(g, pick(rnd, GREENS), 0.4), rnd() * 9, { cut: -0.5 }); }
     clump(k, lean + (rnd() - 0.5) * 0.3, 2.74, (rnd() - 0.5) * 0.3, 0.48, lighter(g, 0.06), rnd() * 9, { cut: -0.2 });
     if (blossom !== null) for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.6; k.ball(0.07, 0.06, 0.07, blossom, lean + Math.sin(a) * d, 2.85 - d * d * 0.5, Math.cos(a) * d, { detail: 0 }); }
   }, s);

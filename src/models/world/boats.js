@@ -1,7 +1,8 @@
 // Boats of the harbour: a tug, a fishing boat, a small sailing boat (its sail is stowed: they are all moored) and a rowing boat. Local frame: bow
 // at +z, waterline y = 0. k = the layer that bobs (it throws no shadow), S = the plain hull hidden inside that does.
 import { TONE, darker, lighter, mix } from './color.js';
-import { tyre, crate } from './stuff.js';
+import { tyre } from './stuff.js';
+import { crate } from './street-props.js';
 import { sheet } from './town-kit.js';
 import { css } from './color.js';
 import { FONT } from './signs.js';

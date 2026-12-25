@@ -14,7 +14,7 @@ import { css, darker, lighter, mix, TONE } from './color.js';
 import { outline } from './outline.js';
 import { Painter } from './ground.js';
 
-export const CHUNK = 30;
+export const CHUNK = 20;
 const PX = 512, GLOW = 0, PLAIN = 1;
 
 // ------------------------------------------------------------------ ground kinds: metres per tile, how it is drawn
@@ -137,6 +137,9 @@ export class TownSculpt extends Sculpt {
     gs.forEach((g, i) => g.setAttribute('tex', new THREE.BufferAttribute(new Float32Array(ts[i]), 3)));
     return gs;
   }
+
+  /** Tubes are often given in world coordinates: move their origin to the first point, so that they land in the right square. */
+  tube(path, r, c, x = 0, y = 0, z = 0, o = {}) { const p = path[0]; return super.tube(path.map((q) => [q[0] - p[0], q[1] - p[1], q[2] - p[2], ...q.slice(3)]), r, c, x + p[0], y + p[1], z + p[2], o); }
 
   // ---------------------------------------------------------------- flat things
   /** Ground from x0..x1, z0..z1 at height y (a number or (x, z) => height), cut along the squares and into cells of about `step` metres so that shades and tone(x, z) can draw on it. */

@@ -81,7 +81,7 @@ function buoy(M, shores, x, z, phase, c = 0xf2813a, mark = false) {
 }
 /** Small island: a low mound of sand and grass with rocks round it. */
 function island(S, N, shores, x, z, rx, rz, seed) {
-  N.ball(rx, 0.75, rz, 0xe9d8ae, x, WATER_Y - 0.28, z, { detail: 2, fade: 0, cut: -0.2, bump: (a, b, d) => 0.07 * Math.sin(a * 4 + seed) * Math.cos(d * 5 + seed) }); N.ball(rx * 0.74, 0.62, rz * 0.7, [0x6fb565, 0x94cc7a], x - 0.1, WATER_Y + 0.02, z - 0.05, { detail: 2, fade: 0, cut: -0.1, bump: (a, b, d) => 0.09 * Math.sin(a * 5 + seed * 2) * Math.cos(d * 4) });
+  N.ball(rx, 0.75, rz, 0xe9d8ae, x, WATER_Y - 0.28, z, { detail: 1, fade: 0, cut: -0.2, bump: (a, b, d) => 0.07 * Math.sin(a * 4 + seed) * Math.cos(d * 5 + seed) }); N.ball(rx * 0.74, 0.62, rz * 0.7, [0x6fb565, 0x94cc7a], x - 0.1, WATER_Y + 0.02, z - 0.05, { detail: 2, fade: 0, cut: -0.1, bump: (a, b, d) => 0.09 * Math.sin(a * 5 + seed * 2) * Math.cos(d * 4) });
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + seed, q = 0.96 + (i % 2) * 0.08; rock(N, x + Math.cos(a) * rx * q, z + Math.sin(a) * rz * q, { s: 0.75 + (i % 3) * 0.28, y: WATER_Y - 0.05 }); shores.push(toDisc(x + Math.cos(a) * rx * q, z + Math.sin(a) * rz * q, 0.42 + (i % 3) * 0.1)); }
   shores.push(toDisc(x, z, rx * 0.93, rz / rx));
 }

@@ -53,9 +53,10 @@ function kerb(N, way, low = [], closed = false) {
     for (let t = 7.5 / l; t < 1; t += 7.5 / l) ts.add(t);
     for (const t of [...ts].sort((a, b) => a - b)) if (t < 1 || i === all.length - 2) { const k = t; out.push({ x: p.x + dx * t, z: p.z + dz * t, nx: k < 0.5 ? p.nx : q.nx, nz: k < 0.5 ? p.nz : q.nz }); }
   }
-  // sideways direction of an in-between point: the straight's own
-  for (let i = 0; i < out.length - 1; i += 12) {
-    const run = out.slice(i, i + 13), c = run[run.length >> 1];
+  // pieces of at most 12 m, so that each lies in one square
+  for (let i = 0, e; i < out.length - 1; i = e) {
+    for (e = i + 1; e < out.length - 1 && e - i < 12 && Math.hypot(out[e + 1].x - out[i].x, out[e + 1].z - out[i].z) < 12;) e++;
+    const run = out.slice(i, e + 1), c = run[run.length >> 1];
     N.begin(c.x, 0, c.z, null, INK.kerb, 1, 0);
     let prev = null;
     for (const p of run) {

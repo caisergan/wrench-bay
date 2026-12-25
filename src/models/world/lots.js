@@ -9,9 +9,9 @@ import { outdoors } from './shade.js';
 import { rectPts } from './outline.js';
 import { TownSculpt, townMat } from './town-kit.js';
 import { Y, INK, disc, rim } from './streets.js';
-import { tyre, tyreStack, oilDrum, pallet, castBox, castRound, cone, crate } from './stuff.js';
+import { tyre, tyreStack, castBox, castRound, cone } from './stuff.js';
 import { tree, bush, flowers, tuft, castPlant, rock } from './plants.js';
-import { goods, bench } from './street-props.js';
+import { goods, bench, crate, pallet, oilDrum } from './street-props.js';
 
 const dress = new Map(), HALF = Math.PI / 2, L0 = Y.lot, GR = L0 + 0.005, PAINT = L0 + 0.01;
 export function setPlotCleared(id, cleared) { const d = dress.get(id); if (d) d.group.visible = !cleared; }
@@ -47,7 +47,7 @@ function trailer(c, x, z, ry, col = 0xb9604a, load = null) {
   for (const k of [c.S, c.N]) k.push(x, 0, z, ry); const { S, N } = c;
   for (const a of [-0.4, 0.4]) for (const s of [-1, 1]) tyre(N, a, 0.29, s * 0.98, { r: 0.29, w: 0.2, axis: 'x', rim: TONE.cream, seg: 11, one: true });
   N.at(0, 0, 0, 0, () => { N.box(4.0, 0.13, 1.72, darker(col, 0.3), 0, 0.46, 0, { r: 0.02 }); for (let i = 0; i < 6; i++) N.box(3.9, 0.05, 0.285, i % 2 ? 0xc9a274 : 0xb98f62, 0, 0.6, -0.74 + i * 0.296, { r: 0.008, open: 'y' }); for (const s of [-1, 1]) { N.box(4.0, 0.17, 0.06, col, 0, 0.6, s * 0.92, { r: 0.02 }); N.box(0.06, 0.17, 1.86, col, s * 2.0, 0.6, 0, { r: 0.02 }); N.box(1.4, 0.09, 0.09, darker(col, 0.3), 2.6, 0.42, s * 0.28, { r: 0.015, ry: s * 0.36 }); N.box(0.03, 0.09, 0.26, TONE.coral, -2.04, 0.63, s * 0.7, { r: 0 }); } N.box(0.34, 0.4, 0.34, TONE.concrete, 3.22, 0, 0, { r: 0.03 }); });
-  load?.(N, S); S.box(3.8, 0.12, 1.7, 0x4a3c34, 0, 0.47, 0, { r: 0 }); S.box(1.4, 0.4, 1.9, 0x23272d, 0, 0.04, 0, { r: 0 }); S.pop(); N.pop();
+  load?.(N, S); S.box(3.8, 0.12, 1.7, 0x4a3c34, 0, 0.47, 0, { r: 0 }); S.box(1.2, 0.36, 1.5, 0x23272d, 0, 0.06, 0, { r: 0 }); S.pop(); N.pop();
 }
 /** Builder's skip, 2.7 x 1.5, half full of clean rubble. */
 function skip(c, x, z, ry, col = TONE.mustard) {
@@ -57,6 +57,7 @@ function skip(c, x, z, ry, col = TONE.mustard) {
   for (const s of [-1, 1]) for (const q of [-1, 1]) N.box(0.14, 0.2, 0.06, darker(col, 0.3), s * 0.7, 0.5, q * 0.74, { r: 0.015 }); S.box(2.1, 0.84, 1.3, 0x6b5a2c, 0, 0.04, 0, { r: 0 }); S.pop(); N.pop();
 }
 const tyres = (c, x, z, n, r = 0.33) => { tyreStack(c.N, x, z, n, { r, seed: Math.round(x * 7 + z) }); castRound(c.S, x, z, r, n * 0.2); };
+const coneShade = (S, x, z) => S.cyl(0.01, 0.1, 0.44, 0xc96a3a, x, 0.02, z, { seg: 6, r: 0 });
 const drum = (c, x, z, col) => { oilDrum(c.N, x, z, { c: col, seg: 12 }); castRound(c.S, x, z, 0.29, 0.86); };
 const heap = (c, x, z, r, col, seed = 1) => { c.N.ball(r, r * 0.42, r * 0.85, [darker(col, 0.22), lighter(col, 0.12)], x, 0, z, { detail: 2, cut: -0.15, fade: 0, bump: (a, b, d) => 0.07 * Math.sin(a * 5 + seed) * Math.cos(d * 6 + seed) }); c.S.ball(r * 0.8, r * 0.34, r * 0.68, col, x, -0.03, z, { detail: 1, cut: -0.1, fade: 0 }); };
 /** Low brick wall from x0 to x1 (or along z), its top stepping down to one end. */
@@ -102,16 +103,16 @@ const LOTS = {
   },
   // Suds & Shine to be: a pocket car park behind park railings, three bays, a puddle that never dries
   wash(c, p) {
-    const { N } = c, F = { kind: 'hoop', h: 0.9, col: 0x6f9ab0 }; fence(c, p.minX + 0.1, p.maxZ - 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.maxX - 0.1, p.minZ + 0.1, F); fence(c, p.maxX - 0.1, p.minZ + 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.minX + 0.1, p.maxZ - 0.1, { ...F, gaps: [[0.98, 2.82]] });
+    const { N } = c, F = { kind: 'hoop', h: 0.9, col: 0x6f9ab0 }; fence(c, p.minX + 0.1, p.maxZ - 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.maxX - 0.1, p.minZ + 0.1, F); fence(c, p.maxX - 0.1, p.minZ + 0.1, p.maxX - 0.1, p.maxZ - 0.1, F); fence(c, p.minX + 0.1, p.minZ + 0.1, p.minX + 0.1, p.maxZ - 0.1, { ...F, gaps: [[0.9, 2.9]] });
     for (const s of [0, 1]) N.at(p.minX + 0.1, 0, p.minZ + 1.12 + s * 0.88, -HALF, () => { N.frame; for (let u = 0.06; u < 0.8; u += 0.17) N.box(0.022, 0.68, 0.022, TONE.mustard, u, 0.1, 0, { r: 0, open: 'yY' }); for (const y of [0.1, 0.78]) N.drum(0.022, 0.84, TONE.mustard, 0.42, y, 0, { axis: 'x', seg: 5, r: 0 }); }); block(c, p.minX, p.minX + 0.2, p.minZ + 0.9, p.minZ + 3.1);
     for (const x of [15.9, 18.1, 20.3, 22.5]) N.line([[x, 2.4], [x, 5.0]], 0.09, 0xe9e6dc, PAINT); for (const x of [17.0, 19.2, 21.4]) N.box(1.3, 0.1, 0.18, 0xe2dccf, x, L0, 2.36, { r: 0.03 });
-    oval(N, 18.9, 4.1, 0.95, 0.5, 0x7ba4b8, PAINT); oval(N, 19.55, 3.8, 0.55, 0.3, 0x7ba4b8, PAINT + 0.0045); oval(N, 18.75, 4.0, 0.5, 0.2, 0xa9cfdd, PAINT + 0.009); cone(N, 22.9, 2.6); castRound(c.S, 22.9, 2.6, 0.14, 0.5);
+    oval(N, 18.9, 4.1, 0.95, 0.5, 0x7ba4b8, PAINT); oval(N, 19.55, 3.8, 0.55, 0.3, 0x7ba4b8, PAINT + 0.0045); oval(N, 18.75, 4.0, 0.5, 0.2, 0xa9cfdd, PAINT + 0.009); cone(N, 22.9, 2.6); coneShade(c.S, 22.9, 2.6);
   },
   // the tow shed's corner: something with a cab and a boom sleeps under a tarpaulin
   tow(c) {
     const { S, N } = c, T = 0x4f86ad, sheetOver = (w, h, d, x, y, z, r) => N.box(w, h, d, [darker(T, 0.22), lighter(T, 0.08)], x, y, z, { r, n: 3, open: 'y' });
     sheetOver(1.85, 0.62, 3.4, -11.75, 0.1, -3.45, 0.2); sheetOver(1.7, 0.95, 1.25, -11.75, 0.25, -2.55, 0.26); sheetOver(0.7, 0.55, 1.7, -11.75, 0.4, -4.2, 0.2); for (const z of [-4.4, -3.2, -2.2]) { N.box(1.9, 0.04, 0.045, 0xe6d3a4, -11.75, z > -3 ? 1.19 : 0.72, z, { r: 0.01 }); } for (const s of [-1, 1]) for (const z of [-4.5, -2.5]) tyre(N, -11.75 + s * 0.82, 0.26, z, { r: 0.27, w: 0.2, axis: 'x', seg: 10, one: false });
-    S.box(1.6, 0.62, 3.1, 0x2f4a5f, -11.75, 0.02, -3.45, { r: 0 }); S.box(1.4, 0.45, 0.9, 0x2f4a5f, -11.75, 0.66, -2.55, { r: 0 }); tyres(c, -10.5, -5.15, 3, 0.29); tyres(c, -12.95, -5.2, 2, 0.29); cone(N, -10.45, -1.7); castRound(S, -10.45, -1.7, 0.14, 0.5); block(c, -13.3, -10.15, -5.55, -1.35);
+    S.box(1.6, 0.62, 3.1, 0x2f4a5f, -11.75, 0.02, -3.45, { r: 0 }); S.box(1.4, 0.45, 0.9, 0x2f4a5f, -11.75, 0.66, -2.55, { r: 0 }); tyres(c, -10.5, -5.15, 3, 0.29); tyres(c, -12.95, -5.2, 2, 0.29); cone(N, -10.45, -1.7); coneShade(S, -10.45, -1.7); block(c, -13.3, -10.15, -5.55, -1.35);
   },
   // Pump & Go to be: a petrol station long gone. Its two pump islands are flower beds now, the tank lids still show their colours
   gas(c, p) {
@@ -141,7 +142,7 @@ const LOTS = {
   diner(c) {
     const { S, N } = c, x0 = -6.6, x1 = 5.6, z0 = -36.6, z1 = -29.4; for (const z of [z0, z1]) N.box(x1 - x0 + 0.3, 0.1, 0.3, 0xd6cbb8, (x0 + x1) / 2, 0, z, { r: 0.02, open: 'y' }); for (const x of [x0, x1]) N.box(0.3, 0.095, z1 - z0 - 0.3, 0xd6cbb8, x, 0, (z0 + z1) / 2, { r: 0.02, open: 'yzZ' });
     tiles(c, -6.3, 5.22, -36.3, -29.7, 0.72, 0x55616d, 0xf6efdf); stub(c, 2.6, z0, x1, z0, 1.0); stub(c, x1, z0 + 0.13, x1, z0 + 2.65, 0.7); block(c, 2.45, x1 + 0.15, z0 - 0.15, z0 + 0.15); block(c, x1 - 0.15, x1 + 0.15, z0, z0 + 2.7);
-    N.box(2.8, 0.9, 0.5, [0x9fb0b6, 0xdfe7e6], -3.4, 0, -35.55, { r: 0.05, open: 'y' }); N.box(2.95, 0.08, 0.66, TONE.coral, -3.4, 0.9, -35.55, { r: 0.035 }); S.box(2.6, 0.86, 0.4, 0x6b7478, -3.4, 0, -35.55, { r: 0 }); for (let i = 0; i < 4; i++) { const x = -4.45 + i * 0.7; N.lathe([[0.15, 0], [0.05, 0.05, 0.02], [0.045, 0.5], [0.2, 0.52, 0.02], [0.2, 0.62, 0.035], [0, 0.63]], TONE.steel, x, L0, -34.65, { seg: 11, fade: 0, colors: (y) => (y > 0.515 ? TONE.coral : TONE.steel) }); castRound(S, x, -34.65, 0.18, 0.56); } block(c, -4.9, -1.9, -35.9, -34.1);
+    N.box(2.8, 0.9, 0.5, [0x9fb0b6, 0xdfe7e6], -3.4, 0, -35.55, { r: 0.05, open: 'y' }); N.box(2.95, 0.08, 0.66, TONE.coral, -3.4, 0.9, -35.55, { r: 0.035 }); S.box(2.6, 0.86, 0.4, 0x6b7478, -3.4, 0, -35.55, { r: 0 }); for (let i = 0; i < 4; i++) { const x = -4.45 + i * 0.7; N.lathe([[0.15, 0], [0.05, 0.05, 0.02], [0.045, 0.5], [0.2, 0.52, 0.02], [0.2, 0.62, 0.035], [0, 0.63]], TONE.steel, x, L0, -34.65, { seg: 11, fade: 0, colors: (y) => (y > 0.515 ? TONE.coral : TONE.steel) }); S.cyl(0.17, 0.05, 0.12, 0x8a4038, x, 0.44, -34.65, { seg: 7, r: 0 }); } block(c, -4.9, -1.9, -35.9, -34.1);
     N.at(2.8, 0, -33.0, 0, () => { for (const s of [-1, 1]) { N.box(0.55, 0.42, 1.6, [0xb04a40, 0xe2705f], s * 0.95, L0, 0, { r: 0.08, open: 'y' }); N.box(0.2, 0.86, 1.6, [0xb04a40, 0xe2705f], s * 1.25, L0, 0, { r: 0.08, open: 'y' }); } N.lathe([[0.2, 0], [0.05, 0.06, 0.03], [0.05, 0.6], [0.02, 0.62]], TONE.steel, 0, L0, 0, { seg: 9 }); N.extrude(rectPts(0.85, 1.3, 0.12), 0.06, TONE.cream, 0, 0.62, 0, { flat: true, bevel: 0.02, n: 2 }); }); for (const s of [-1, 1]) S.box(0.4, 0.4, 1.4, 0x6b3a34, 2.8 + s * 1.02, 0, -33, { r: 0 }); S.box(0.7, 0.04, 1.1, 0x6b7478, 2.8, 0.62, -33, { r: 0 }); block(c, 1.4, 4.2, -34.3, -31.7);
     green(c, -7.1, 6.1, -28.9, -25.6, 9, grass(c)); green(c, -7.1, 6.1, -28.9, -25.8, 3, blooms(c));
   },
