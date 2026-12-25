@@ -135,7 +135,7 @@ class TrafficCar {
     for (const c of this.ctx.allCars) if (c.mode !== 'gone' && this.meets(c, r, ax, u, v, sec, c.speed)) return true;
     // a customer who is about to turn across our lane just behind the corner looks at the garage, not at us
     if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = c.mode === 'arriving' && c.pos.z > 12 ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 9 ? 24 : 14) && e.x - c.pos.x > -1.5) return true; }
-    for (const c of this.sys.cars) if (!(c.stopped || c.gone) && this.meets(c, r, ax, u, v, sec, c.speed * (c.back ? -1 : 1))) return true;
+    for (const c of this.sys.cars) if (!(c.stopped || c.gone || (c.by === this && c.speed < 0.3)) && this.meets(c, r, ax, u, v, sec, c.speed * (c.back ? -1 : 1))) return true;      // (one that stands and lets us out is not coming)
     if (this.wait < 14) for (const c of this.ctx.vehicles?.list || []) if (Math.abs(c.wheelSpeed || c.speed || 0) > 0.3 && this.meets(c, r, ax, u, v, sec, Math.abs(c.speed || c.wheelSpeed))) return true;
     return false;
   }

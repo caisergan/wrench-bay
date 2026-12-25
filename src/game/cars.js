@@ -117,11 +117,11 @@ export class Car {
 
   /** Who stands in my way along (ux, uz)? Returns the blocker (car, 'player', 'ped') or null. */
   findBlocker(ux, uz) {
-    if (this.ghostT > 0) return null;
+    const free = this.ghostT > 0;      // squeezing past another customer or the player: people and the town's traffic still count
     const px = this.pos.x, pz = this.pos.z;
     const look = 3.15 + this.speed * 0.22;
     const list = this.ctx.allCars;
-    for (let i = 0; i < list.length; i++) {
+    if (!free) for (let i = 0; i < list.length; i++) {
       const o = list[i];
       if (o === this || o.mode === 'gone' || o.mode === 'snap' || o.mode === 'lift' || o.mode === 'ready') continue;
       const dx = o.pos.x - px, dz = o.pos.z - pz;
@@ -131,7 +131,7 @@ export class Car {
       if (lat < 1.5) return o;
     }
     const pl = this.ctx.player;
-    if (pl && pl.onFoot) {
+    if (!free && pl && pl.onFoot) {
       const dx = pl.pos.x - px, dz = pl.pos.z - pz;
       const along = dx * ux + dz * uz;
       if (along > 0.2 && along < 2.1 && Math.abs(dx * uz - dz * ux) < 1.05) return 'player';
@@ -140,7 +140,7 @@ export class Car {
     const mv = this.ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const o = mv[i];
-      if (o.ignore === this || o.hidden) continue;
+      if (o.ignore === this || o.hidden || (free && !o.ped)) continue;
       const dx = o.pos.x - px, dz = o.pos.z - pz;
       const along = dx * ux + dz * uz;
       const r = o.radius ?? 1;
@@ -198,7 +198,7 @@ export class Car {
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)
       } else if (mutual || (this.blockT > 6 && !b.holding && !b.waits)) this.ghostT = 1.6;   // never ghost through a car held on purpose (wash queue)
-      if (this.ghostT <= 0) vt = 0;
+      if (this.ghostT <= 0 || b === 'ped') vt = 0;
     } else { this.blockT = 0; this.honked = false; }
     this.waits = b === 'ped' || !!b?.waits;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
