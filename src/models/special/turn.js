@@ -53,7 +53,7 @@ void main() {
   lay(c, NAVY, on(h - r - LINE)); lay(c, CREAM, on(h - r));
   for (int i = 0; i < 3; i++) if (float(i) < uStars) {
     float s = star(p - vec2((float(i) - (uStars - 1.0) * 0.5) * 13.5, -vR - 14.0), 5.6);
-    lay(c, NAVY, on(s - LINE - 0.5)); lay(c, GOLD, on(s - 0.5));
+    lay(c, NAVY, on(s - LINE - 0.5)); lay(c, vec3(1.0, 0.745, 0.13), on(s - 0.5));
   }
   c.a *= uShow;
   if (c.a < 0.004) discard;

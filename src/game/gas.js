@@ -34,7 +34,7 @@ class Attendant extends Passer {
 }
 
 registerPropertySystem('gas', (ctx, prop) => {
-  const till = createTill(ctx, 'gas'), root = ctx.root, pl = ctx.player, MID = GAS.mid, ring = createTurnRing({ size: 0.78, tone: GREEN, wide: 4.2 }), count = new Tag({ text: '', kind: 'fill' }, 0);
+  const till = createTill(ctx, 'gas'), root = ctx.root, pl = ctx.player, MID = GAS.mid, ring = createTurnRing({ size: 1.08, tone: GREEN, wide: 4.6 }), count = new Tag({ text: '', kind: 'fill' }, 0);
   root.add(ring.group); count.setVisible(false);
   let level = prop.level, G = null, live = false, stands = [], cars = [], staff = [], n = 0, comeT = 0, row = 0, lit = 0, play = null, stillT = 0, fullT = 0, shut = 0, served = 0;
   const riders = [], counts = { cars: 0, hand: 0, hits: 0, early: 0, late: 0, tips: 0, toGarage: 0 };
@@ -47,7 +47,7 @@ registerPropertySystem('gas', (ctx, prop) => {
     for (const s of [...stands, ...old]) { s.pump = G.pumps.reduce((a, b) => (Math.abs(b.z - s.z + 0.4) < Math.abs(a.z - s.z + 0.4) ? b : a)); if (s.at !== 'rest') s.pump.take(true); }
     while (staff.length < stands.length) { const a = new Attendant(ctx, staff.length); staff.push(a); if (live) enter(a); }
     staff.forEach((a, i) => { const s = stands[i], north = stands.length < 2 || i > 0; a.stand0 = s; a.rest = north ? { x: -56.75, z: Math.min(s.z - 2.2, 0.7), yaw: 0.5 } : { x: -56.6, z: 7.55, yaw: 2.4 }; if (!a.stand) a.home(a.rest); });
-    if (level >= 4 && !riders.length && M.createScooter) [1.25, 5.55].forEach((z, i) => { const m = M.createScooter(i * 3); m.group.position.set(-59.35, 0, z); m.group.rotation.y = -Math.PI / 2; riders.push(m.group); root.add(m.group); });
+    if (level >= 4 && !riders.length) [1.25, 5.55].forEach((z, i) => { const m = M.createTrafficVehicle('scooter', i); m.group.position.set(-59.35, 0, z); m.group.rotation.y = -Math.PI / 2; riders.push(m.group); root.add(m.group); });
   }
   const drop = (s) => { s.hose?.dispose(); s.hose = null; s.pump?.take(false); s.at = 'rest'; };
   function enter(a) { root.add(a.group); a.pos.set(a.rest.x, 0, a.rest.z); a.enter(); a.home(a.rest); }
@@ -181,7 +181,7 @@ registerPropertySystem('gas', (ctx, prop) => {
         for (const s of stands) if (s.hose && s.at !== 'rest') s.hose.set(s.pump.outlet, s.hose.nozzle.hoseEnd, dt); for (const v of cars) if (v.last && v.s.hose && v.s.at !== 'rest') v.s.hose.set(v.s.pump.outlet, v.s.hose.nozzle.hoseEnd, dt);
         if (lit > 0 && (lit -= dt) <= 0) G.setGlobe(false); G.update(dt);
         // the ring and the counter stand over the car that is being filled
-        if (shut > 0 && !play) shut -= dt; const on = play || shut > 0; if (play) { ring.group.position.set(X, 1.75, play.s.z - 0.35); count.place(X, 1.5, play.s.z - 0.35); } count.setVisible(!!on && (!play || play.t >= 0.3)); ring.update(dt, viewSize.w, viewSize.h);
+        if (shut > 0 && !play) shut -= dt; const on = play || shut > 0; if (play) { ring.group.position.set(X + 0.2, 1.3, play.s.z - 0.2); count.place(X + 0.2, 1.02, play.s.z - 0.2); } count.setVisible(!!on && (!play || play.t >= 0.3)); ring.update(dt, viewSize.w, viewSize.h);
       }
       till.update(dt, live); guide.update(dt);
     },

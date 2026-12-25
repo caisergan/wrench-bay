@@ -121,7 +121,7 @@ class TrafficCar {
     const top = this.back ? 1.6 : this.legs[this.leg].speed || TRAFFIC.speed, left = this.end - this.s, r = this.rail;
     // the bends ahead, the end of the leg
     let v = Math.min(top, Math.sqrt(2 * BRAKE * 0.45 * Math.max(0, left)) + 0.06), sharp = 0, bend = 0;
-    for (let d = 0; d < SIGNAL + 2; d += 0.75) { if (this.s + d > this.end) break; at(r, this.s + d, _c); const k = Math.abs(_c.k); if (k > 0.05) { v = Math.min(v, Math.sqrt(Math.max(CORNER * CORNER * clamp(0.32 / k, 0.35, 2.4), 0) + 2 * BRAKE * 0.5 * Math.max(0, d - 0.8))); if (k > sharp) { sharp = k; bend = Math.sign(_c.k); } } }
+    for (let d = 0; d < SIGNAL + 2; d += 0.75) { if (this.s + d > this.end) break; at(r, this.s + d, _c); const k = Math.abs(_c.k); if (k > 0.05) { v = Math.min(v, Math.sqrt(Math.max(CORNER * CORNER * clamp(0.32 / k, 0.35, 2.4), 0) + 2 * BRAKE * 0.5 * Math.max(0, d - 0.8))); if (sharp <= 0.12 && k > sharp) { sharp = k; bend = Math.sign(_c.k); } } }      // (the lamp shows the next bend, not the sharpest one)
     // the street we want to join
     let wait = 0; const j = this.joins.find((q) => q.s > this.s + this.half - 0.15);        // (with the nose over the kerb one goes)
     if (j) { const d = j.s - this.s - this.half - 0.5; if (d < 9 && this.coming(j, this.wait < 14 ? 3.6 : 1.8)) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.55 * Math.max(0, d))); wait = d < 1.2 ? 1 : 0; } }
