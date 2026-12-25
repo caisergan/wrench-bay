@@ -584,10 +584,12 @@ canister parented to `slotAnchor(i)` with an identity transform stands upright i
 `group.userData.obstacles` = local rack box. Gameplay adds it to the booth's group at `PAINT.feed`);
 `createPaintTank(colorId) -> station API` (`{ group, partAnchor, setProgress, update }`, footprint
 `PAINT.stationSize`, colour unmistakable from the camera; a canister fills on its filler while `0 < k < 1`);
-`createVipHall() -> { group, update(dt) }` (shell, marble / dark floor, gold trim, lounge corner with sofas at
-`VIP.loungeSpots`, velvet ropes, sign), `createVipBar()`, `createGoldLift() -> lift API`,
+`createVipHall() -> { group, update(dt) }` (world coordinates, `userData.solids`; hall and forecourt floor in one sheet, sofas at
+`VIP.loungeSpots`, rope, sign, lamps, planting), `createVipBar()`, `createGoldLift() -> lift API` (with `setSill`, `fitTo`; its lamp is a ring of light in the floor),
 `createPremiumCabinet() -> station API`, `createTurntable() -> { group, platform, setAngle(rad), setGlow(bool),
-update(dt) }`, `createRedCarpet()`, `createPaparazziWall()`, `createHostStand()`.
+update(dt) }`, `createRedCarpet()`, `createPaparazziWall() -> { group, setFlash(), update(dt, busy 0..1) }` (soft flash, at most one in 1.6 s; one of
+its own every 8 to 16 s), `createHostStand()`, `createPolishKit()` (trolley with cloths and bottles).
+Where the pieces stand and what they block: `PLACES`, `pieceSolids()` in `src/models/world/vip-places.js`; `BARISTA`, `STOOLS` in `vip-bar.js`.
 **Town kit (`props-town.js`)** — `createForSaleSign() -> { group, setState('sale' | 'locked'), update(dt) }`,
 `createConstructionSite(w, d) -> { group, setProgress(0..1), update(dt) }`, `createHoardingPanel()` (3 m),
 `createBoomGate() -> { group, setOpen(0..1) }`, `createChainBarrier(len)`, `createParkingBay()` (blue painted

@@ -238,6 +238,10 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
     over hood, windshield and roof, with `h` a flat roof; with a number it stays at 1.86 m. Cars drive towards +x. Nothing is allocated per frame.
   - `createWashKiosk(tier) -> Group`, `createLoungeAnnex(level 1..2)` (seats: `LOUNGE.seats`, cushion top 0.44 m), `createPaintHall()`.
   - `createSprayBooth(i)`, `createPaintTank(color)`, `createPaintFeed()`: the way the booth's doors move is approved, leave it alone.
+  - Platinum Club (`world/vip-*.js`): `createVipHall() -> { group, update }` in world coordinates with `userData.solids`; equipment at the origin: `createVipBar()`, `createGoldLift()` (=
+    `createLift('gold')`, the whole lift API), `createPremiumCabinet()` (station API, same counter and anchor as the kit's stations), `createRedCarpet()`, `createPaparazziWall() ->
+    { group, setFlash, update(dt, busy) }`, `createHostStand()`, `createPolishKit()`. Place and turn of each piece: `PLACES` in `world/vip-places.js`, its boxes: `pieceSolids()`. After
+    moving anything run `node src/models/world/tools/vip-plan.mjs` (cars, walkways, pads against the furniture).
   - `createTurntable() -> { group, platform, setAngle(a), setGlow(on), update(dt) }`: deck at 0.06 m, a car on it can be a child of `platform`.
   - `createDepot() -> Group`, `createAcademy() -> Group` (also `.group`, `.update(dt)`: the flag): world coordinates, closed; pads at `SERVICES.*.pad`. No
     solids of their own (`defaultSolids` in `town.js`: to z = -28.1); the wall stands at z = -28.06, the counter reaches to -27.65.

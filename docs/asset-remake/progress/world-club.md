@@ -1,13 +1,15 @@
-# Progress: `world-club` (the Platinum Club)
+# Progress: `world-club` (the Platinum Club): done
 
-Ports: 5219 (vite), 5326 (picture receiver, a copy of `tools/shots.mjs` in /tmp).
-
-- [ ] Plan: `src/models/world/vip-places.js` (where everything stands), `src/models/world/tools/vip-plan.mjs` (cars, walkways, pads against the solids)
-- [ ] `lift.js`: hinge below 0.21 m, a second look for the gold lift
-- [ ] `vip-hall.js`, `vip-bar.js`, `vip-cabinet.js`, `vip-props.js` (carpet, photo wall, host stand, polish kit)
-- [ ] lab set `club`, checks, CONTRACTS.md, TOWN.md 7
-- [ ] pictures `../img/club-hall-*.jpg`, limo and gold SUV at full gloss, report
+- [x] Plan and its check (`world/vip-places.js`, `world/tools/vip-plan.mjs`)  - [x] `lift.js`: hinge ends at 0.195 m, gold look
+- [x] Hall, bar, cabinet, carpet, photo wall, host's desk, polish trolley  - [x] lab set `club`, checks, CONTRACTS, TOWN.md 7, README
+- [x] Club lacquer: flat hoods keep their colour at full gloss (`cars/kit-town.js`, only `deep: 2` cars)
+- [x] Pictures `../img/club-hall-*.jpg`, report `../reports/world-club.md`
 
 ## Decisions
-- Three quiet circles carry the floor: lift rings, turntable ring, lounge rug. One accent: velvet red (sofas, carpet, ropes).
-- The seven placeholders keep their names; equipment is built at the origin, front to +z.
+- Calm circles on a dark floor (lift bays, turntable, lounge rug), one accent: velvet red. The forecourt is pale stone so that dark cars stand out.
+- The name stands on the back wall with the mark, and once more in the paving: from the street the wall is out of the picture.
+
+## Traps
+- `people/doors.js` measures lift posts by VERTICES between 0.35 and 1.6 m: a smooth post without corners there breaks getting in and out. The gold post has a joint at 0.9 m for that.
+- The hall's walnut panels stand 3 cm proud: anything thin on the wall must be further out.
+- A tab needs Fredoka loaded before a sign is drawn; `club-view.js` does it.

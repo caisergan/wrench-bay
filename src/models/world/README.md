@@ -41,6 +41,7 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `booth.js` `booth-doors.js` `paint-tank.js` `paint-feed.js` | spray booth (the user approved how its doors move: leave the kinematics alone), paint tank, feed rack |
 | `lounge.js` | lounge annex, both levels |
 | `tow-shed.js` | tow shed, three levels: curved glass on two hoops, hoist, dispatch desk, mast |
+| `vip-hall.js` `vip-bar.js` `vip-cabinet.js` `vip-props.js` | Platinum Club: hall and forecourt on one painted floor (sunburst from the turntable), bar, premium cabinet, carpet, photo wall, host's desk, polish trolley; `vip-kit.js` = its colours, mark, sofa and rope; `vip-places.js` = where everything stands |
 | `turntable.js` | round deck (one painted disc) with a ring of lamps |
 | `depot.js` `academy.js` | Main Street: parts depot, school; big idea on the roof, an open room on the street side |
 | `diner.js` | five levels: chrome railway diner (`loaf`, `hoop`), giant cup with steam, terrace, neon, second car, roof terrace |
@@ -80,6 +81,8 @@ node tools/asset-check/run.mjs home               # the home block: budgets are 
 node tools/asset-check/run.mjs main               # Main Street (table in lab/main.js)
 node tools/asset-check/run.mjs ground             # the static town in strips of 20 m: flicker between its layers (lab/ground.js)
 node src/models/world/tools/cost.mjs [name]       # triangles, draw calls, shadow of the home block, old against new
+node tools/asset-check/run.mjs club               # the Platinum Club (table in lab/club.js)
+node src/models/world/tools/vip-plan.mjs [out.svg]  # its cars, walkways and pads against its furniture; club-view.js = pictures of the whole club without the game
 node src/models/world/tools/wash-roller.mjs       # top roller against every car type: never inside, touching on the way
 node src/models/world/tools/compare-old.mjs       # solids, prop sizes and API against the old game: must say "all identical"
 ```
