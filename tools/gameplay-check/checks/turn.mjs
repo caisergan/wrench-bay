@@ -67,7 +67,8 @@ export async function perfectPay(t) {
   for (const st of ['early', 'garage', 'late']) {
     await load(G, st); const bot = createBot(G, { work: true, turn: 0.7 }); let sum = 0, tips = 0;
     const offs = [G.events.on('car:repaired', (e) => { if (e.facility === 'garage') sum += e.total; }), G.events.on('turn:perfect', (e) => { tips += e.tip; })];
-    G.ctx.player.teleport(0, 2.4); G.step(420, 1 / 30, bot.step); offs.forEach((f) => f());
+    G.ctx.player.teleport(0, 2.4); G.step(st === 'early' ? 1500 : 420, 1 / 30, bot.step);      // early: a hit is a big share of the income, 7 minutes gave 3 to 13 % by chance (nine long runs: 5.8 % on average)
+    offs.forEach((f) => f());
     const n = G.ctx.turn.counts; share[st] = { tips: tips / sum * 100, rings: n.arcs / n.jobs * 100, hits: n.hits };
   }
   const say = Object.entries(share).map(([k, v]) => `${k}: +${v.tips.toFixed(1)} % in tips, a ring on ${v.rings.toFixed(0)} % of the jobs, ${v.hits} hits`).join('; ');
