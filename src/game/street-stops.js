@@ -24,7 +24,7 @@ registerSystem('stops', (ctx) => {
 
   // ---------------------------------------------------------------- the bus
   function bus(stop) {
-    const l = stop.road === 'harbor' ? 'quayOuterWide' : 'mainOuterWide', c = st.send('bus', { line: l, plan: legsAt(stop.x, HALF('bus')) }); return begin('bus', c, { stop, out: 2, out1: 0, rider: null });
+    const l = stop.road === 'harbor' ? 'quayOuterWide' : 'mainOuterWide', c = st.send('bus', { line: l, plan: legsAt(stop.x, HALF('bus')), to: (r) => atX(r, stop.x) }); return begin('bus', c, { stop, out: 2, out1: 0, rider: null });
   }
   /** Customers for the club who come behind the bus would have to wait for it: then nobody wants to get off here. */
   const behind = (p) => p.stop.road === 'harbor' && ctx.allCars.some((o) => o.mode === 'arriving' && o.pos.z > 13.5 && o.pos.x < p.c.pos.x + 3 && p.c.pos.x - o.pos.x < 60 && (o.fac?.L.carEntry?.[0].x ?? -99) > p.stop.x - 4);
@@ -48,7 +48,7 @@ registerSystem('stops', (ctx) => {
   const mine = () => ctx.player.vehicle || ctx.player.car || ctx.vehicles.list.some((v) => v.bay === PARK || Math.hypot(v.pos.x - PARK.x, v.pos.z - PARK.z) < 5) || ctx.specials?.current;
   function van() {
     if (mine()) return null; const r = st.lines.find((l) => l.id === 'quay'), H = TOWN.roads.harbor.lanes[0], X = TOWN.edge.eastX, V = S.van;
-    const c = st.send('icecream', { line: r.id, plan: (rail, s) => (rail[Math.round((s / rail[rail.length - 1].s) * (rail.length - 1))].x > V.inn[0].x - 9 ? null : [{ pts: [{ x: TOWN.edge.westX, z: H }, ...V.inn], from: s, radius: 2.4 }, { pts: [...V.out, { x: X, z: H }], out: true, radius: 2.4 }]) }); return begin('icecream', c, { queue: [], served: 0, wantT: 1 });
+    const c = st.send('icecream', { line: r.id, to: (rail) => atX(rail, S.van.inn[0].x), plan: (rail, s) => (rail[Math.round((s / rail[rail.length - 1].s) * (rail.length - 1))].x > V.inn[0].x - 9 ? null : [{ pts: [{ x: TOWN.edge.westX, z: H }, ...V.inn], from: s, radius: 2.4 }, { pts: [...V.out, { x: X, z: H }], out: true, radius: 2.4 }]) }); return begin('icecream', c, { queue: [], served: 0, wantT: 1 });
   }
   const place = (i) => ({ x: S.van.queue.x - i * S.van.queue.gap, z: S.van.queue.z });
   function vanStep(p, dt) {
@@ -56,22 +56,22 @@ registerSystem('stops', (ctx) => {
     const over = mine() || p.t > S.van.stay || p.served >= 5; if (p.step === 2 && over) { p.step = 3; for (const w of Q) { act(w, null); w.free(); } Q.length = 0; p.t = 0; }
     if (p.step === 3) { if (p.t > 1.1 && !wk.list.some((w) => Math.abs(w.pos.x - c.pos.x) < 2.6 && Math.abs(w.pos.z - c.pos.z) < 0.9)) { p.step = 9; c.go(); } return; }
     // up to three stand in line; the first gets a cone and walks on with it
-    if ((p.wantT -= dt) <= 0) { p.wantT = rand(1.2, 3); if (Q.length < 3 && p.t < S.van.stay - 14) { const w = wk.nearest(c.pos, 26, (o) => o.state !== 'cross' && o.state !== 'kerb' && !o.cone && !o.sitting && o.pos.z > 5 && o.pos.z < 11.9); if (w) { Q.push(w); w.lineT = 0; line(Q); } } }
+    if ((p.wantT -= dt) <= 0) { p.wantT = rand(1.2, 3); if (Q.length < 3 && p.t < S.van.stay - 14) { const w = wk.nearest(c.pos, 26, (o) => o.state !== 'cross' && o.state !== 'kerb' && !o.cone && !o.sitting && o.pos.z > 11 && o.pos.z < 11.7); if (w) { Q.push(w); w.lineT = 0; line(Q); } } }
     const f = Q[0]; if (f && !f.path.length) { f.lineT += dt; act(f, null); if (f.lineT > 1.2 && !f.asked) { f.asked = true; hands(f.ch, 'nod'); } if (f.lineT > 5) { Q.shift(); f.asked = false; p.served++; cone(f); f.free(); line(Q); } }
   }
-  function line(Q) { Q.forEach((w, i) => { const q = place(i); w.follow([q], null, i ? Math.PI / 2 : Math.PI); }); }
+  function line(Q) { Q.forEach((w, i) => { const q = place(i); const yaw = i ? Math.PI / 2 : Math.PI; if (Math.hypot(w.pos.x - q.x, w.pos.z - q.z) < 3 || !w.come(q, null, yaw)) w.follow([q], null, yaw); }); }
   const cones = [];
   function cone(w) { w.cone = true; act(w, 'cone'); cones.push({ w, t: rand(18, 26) }); }
   function conesStep(dt) { for (let i = cones.length - 1; i >= 0; i--) { const q = cones[i]; q.t -= dt; if (q.t > 0 && q.w.state !== 'off') { if (q.w.actName !== 'cone') act(q.w, 'cone'); continue; } q.w.cone = false; if (q.w.actName === 'cone') act(q.w, null); cones.splice(i, 1); } }
 
   // ---------------------------------------------------------------- the rubbish truck
-  function garbage() { const c = st.send('garbage', { line: 'mainOuterWide', plan: legsAt(S.skip.x, HALF('garbage')) }); return begin('garbage', c, {}); }
+  function garbage() { const c = st.send('garbage', { line: 'mainOuterWide', plan: legsAt(S.skip.x, HALF('garbage')), to: (r) => atX(r, S.skip.x) }); return begin('garbage', c, {}); }
   function garbageStep(p, dt) { const c = p.c; p.t += dt; if (p.step === 1) p.step = 2; if (p.step === 2) { const b = p.t % 0.8 < 0.42; c.lamps[0].visible = c.lamps[1].visible = b; if (p.t > S.skip.stay) { p.step = 9; c.go(); } } }
 
   // ---------------------------------------------------------------- the taxi with a customer's friend
   let friend = null;
   const host = () => (propLevel('lounge') > 0 ? ctx.facilities.garage.owners.list.find((o) => o.sitting && o.car && !o.car.patienceGone && LOUNGE.seats.some((s) => Math.hypot(s.x - o.pos.x, s.z - o.pos.z) < 0.6)) : null);
-  function taxi() { if (friend || !host()) return null; const c = st.send('taxi', { line: 'quay', plan: legsAt(S.taxi.x, HALF('taxi')) }); return begin('taxi', c, {}); }
+  function taxi() { if (friend || !host()) return null; const c = st.send('taxi', { line: 'quay', plan: legsAt(S.taxi.x, HALF('taxi')), to: (r) => atX(r, S.taxi.x) }); return begin('taxi', c, {}); }
   function taxiStep(p, dt) {
     const c = p.c; p.t += dt; if (p.step === 0) { if (c.blockT > 8) { c.through(); p.step = 9; } return; }
     if (p.step === 1) { p.step = 2; const h = host(); if (h) { const d = beside(c.pos, c.yaw, 1.05, -0.35), w = wk.person({ x: d.x, z: d.z, yaw: c.yaw + Math.PI / 2 }); if (w) { friend = { w, h, t: 0, state: 'come' }; w.follow([...S.taxi.way, sideOf(h)], () => { friend.state = 'there'; friend.t = 0; }); } } }
@@ -84,7 +84,7 @@ registerSystem('stops', (ctx) => {
       f.w.idleYaw = Math.atan2(f.h.pos.x - f.w.pos.x, f.h.pos.z - f.w.pos.z); if (f.t > 1) act(f.w, f.t % 9 < 5 ? 'phone' : null); if (f.t > (f.h.sitting ? S.taxi.stay : 9)) { f.state = 'go'; act(f.w, null); f.w.follow([...S.taxi.way].reverse(), (q) => { q.free(); friend = null; }); } }
   }
 
-  const run = { bus: busStep, icecream: vanStep, garbage: garbageStep, taxi: taxiStep }, make = { bus: () => { const l = TOWN.busStops, a = l.filter((s) => near(s, 44)); return bus((a.length ? a : l)[Math.floor(Math.random() * (a.length || l.length))]); }, icecream: van, garbage, taxi };
+  const run = { bus: busStep, icecream: vanStep, garbage: garbageStep, taxi: taxiStep }, make = { bus: () => { const l = TOWN.busStops, a = l.filter((s) => near(s, 44)), v = a.find((s) => ctx.near(s, 0)); return bus(v && Math.random() < 0.7 ? v : (a.length ? a : l)[Math.floor(Math.random() * (a.length || l.length))]); }, icecream: van, garbage, taxi };
   /** Is there any point in sending it now: only for places the player is near enough to. */
   const worth = { bus: () => true, icecream: () => near(PARK, 40), garbage: () => near({ x: S.skip.x, z: -22 }, 40), taxi: () => near({ x: S.taxi.x, z: 8 }, 26) };
   const sys = {

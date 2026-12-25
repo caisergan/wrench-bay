@@ -54,6 +54,8 @@ class Stroller extends Passer {
   nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
   /** Somebody else's play: these points, then `then`. */
   follow(pts, then = null, yaw = null) { this.sit(false); act(this, null); this.state = 'script'; this.cross = -1; this.legs = []; this.spot = null; this.setPath(pts.map((p) => ({ x: p.x, z: p.z }))); this.then = then; this.idleYaw = yaw; }
+  /** The same along the pavement, without crossing a street. false = there is no such way. */
+  come(q, then = null, yaw = null) { const r = route(this.pos, q); if (!r || r.some((p) => p.cross >= 0)) return false; this.follow(r, then, yaw); return true; }
   free() { this.then = null; this.state = 'walk'; this.idleYaw = null; this.stops = 1; this.path = []; }
 
   update(dt) {
@@ -90,7 +92,7 @@ registerSystem('walkers', (ctx) => {
     clear(i, who) {
       const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
       for (const o of cars) { if (z > 0 && o.mode === 'exiting' && x - o.pos.x > 0 && x - o.pos.x < 14 && o.pos.z > 9 && (o.speed || 0) > 0.4) return false;      // (one that comes out of a drive will be here in a moment)
-        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < 2.4 + v * 2.9) return false; }
+        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 0.6 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can)
       return !who || true;
     },
     onIt: (i, me1) => list.some((o) => o !== me1 && o.state === 'cross' && o.cross === i),

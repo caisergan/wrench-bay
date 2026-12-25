@@ -21,7 +21,7 @@ const LINES = [
   { id: 'up', weight: 2, main: true, pts: [p(X0, H0), p(E, H0), p(E, M0), p(X0, M0)] },
   { id: 'down', weight: 2, main: true, pts: [p(X1, M0), p(W, M0), p(W, H0), p(X1, H0)] },
 ];
-const KERB = 0.16;                                                      // m nearer to the kerb: so wide ones have a line of their own there, and the others get past them
+const KERB = 0.08;                                                      // m nearer to the kerb: so wide ones have a line of their own there, and the others get past them
 for (const id of ['quayOuter', 'mainOuter']) { const l = LINES.find((q) => q.id === id), z = l.pts[0].z + (id === 'mainOuter' ? -KERB : KERB); LINES.push({ id: id + 'Wide', weight: l.weight, main: l.main, wide: true, pts: l.pts.map((q) => p(q.x, z)) }); }
 const ONE = new Set(['bus', 'police', 'icecream', 'garbage']);          // never two of them at once
 const WIDE = new Set(['bus', 'garbage']);                               // they keep to the outer lane and do not turn into the avenues
@@ -52,8 +52,10 @@ registerSystem('streets', (ctx) => {
     } else s = r[k].s - rand(-6, 26);
     s = Math.max(half + 0.1, Math.min(r[n - 1].s - 12, s)); const q = r[Math.min(n - 1, Math.round((s / r[n - 1].s) * (n - 1)))]; return seen(q, 3 + half) || !room(q, half) ? null : s;
   }
+  /** The same for somebody who stops at `to` metres: far enough before it, not farther than need be. */
+  function before(l, half, to) { const r = railOf(l), len = r[r.length - 1].s; for (let s = to - 15 - half - rand(0, 4), i = 0; i < 14 && s > half + 0.1; i++, s -= 3) { const q = r[Math.round((s / len) * (r.length - 1))]; if (!seen(q, 3 + half) && room(q, half)) return s; } return null; }
   /** Nobody there, nobody close behind who would have to brake. */
-  function room(q, half) { for (const c of ctx.capsules) { const x = (c.ax + c.bx) / 2 - q.x, z = (c.az + c.bz) / 2 - q.z; if (x * x + z * z < (half + 9.5) ** 2) return false; } for (const c of tr.cars) if (!c.gone && Math.hypot(c.pos.x - q.x, c.pos.z - q.z) < half + 9.5) return false; for (const c of ctx.allCars) if (c.mode !== 'gone' && Math.abs(c.pos.z - q.z) < 1.2 && Math.abs(c.pos.x - q.x) < 17) return false; return true; }
+  function room(q, half) { for (const c of ctx.capsules) { const x = (c.ax + c.bx) / 2 - q.x, z = (c.az + c.bz) / 2 - q.z; if (x * x + z * z < (half + 9.5) ** 2) return false; } for (const c of tr.cars) if (!c.gone && Math.hypot(c.pos.x - q.x, c.pos.z - q.z) < half + 9.5) return false; for (const c of ctx.allCars) if (c.mode !== 'gone' && Math.abs(c.pos.z - q.z) < 1.2) { const d = (c.pos.x - q.x) * (q.z > 0 ? 1 : -1); if (d > -13 && d < half + 6) return false; } return true; }
 
   function kindNow() {
     let sum = 0; const l = Object.keys(TRAFFIC_TYPES).filter((k) => !(k === 'bus' && ctx.stops) && !(ONE.has(k) && list.some((c) => c.kind === k)) && !(k === last && k !== 'car')); for (const k of l) sum += TRAFFIC_TYPES[k].weight; let n = Math.random() * sum; for (const k of l) if ((n -= TRAFFIC_TYPES[k].weight) <= 0) return k; return 'car';
@@ -62,10 +64,10 @@ registerSystem('streets', (ctx) => {
     const l = lines.filter((q) => (!q.main || districtOpen('main')) && WIDE.has(kind) === !!q.wide); let sum = 0; const w = l.map((q) => { const r = railOf(q); let v = 0.25; for (let i = 0; i < r.length; i += 12) if (seen(r[i], 0)) { v = 1; break; } sum += v * q.weight; return v * q.weight; });
     let n = Math.random() * sum; for (let i = 0; i < l.length; i++) if ((n -= w[i]) <= 0) return l[i]; return l[0];
   }
-  /** One more car. at: metres along the line instead of a place nobody sees. plan(line, s) -> legs for somebody who has something to do on the way. */
-  function send(kind = kindNow(), { line = null, at = null, plan = null } = {}) {
-    const l = line ? lines.find((q) => q.id === line) : lineFor(kind), size = TRAFFIC_TYPES[kind].size, r = railOf(l), s = at ?? start(l, size[1] / 2); if (s === null) return null;
-    const legs = plan?.(r, s) || [{ line: r, from: s, out: true }]; if (!legs) return null;
+  /** One more car. at: metres along the line instead of a place nobody sees. plan(line, s) -> legs for somebody who has something to do on the way, to(line) -> metres where they stop. */
+  function send(kind = kindNow(), { line = null, at = null, plan = null, to = null } = {}) {
+    const l = line ? lines.find((q) => q.id === line) : lineFor(kind), size = TRAFFIC_TYPES[kind].size, r = railOf(l), s = at ?? (to ? before(l, size[1] / 2, to(r)) : start(l, size[1] / 2)); if (s === null) return null;
+    const legs = plan ? plan(r, s) : [{ line: r, from: s, out: true }]; if (!legs) return null;
     const c = tr.drive({ kind, street: true, legs, speed: (T.speeds[kind] || T.speed) * rand(0.92, 1.06), onStop: (q, i) => q.plan?.stop?.(i), onGone: () => {} }); c.speed = c.cruise * 0.9; c.wheelSpeed = c.speed; c.lineId = l.id; c.plan = null; list.push(c); last = kind; return c;
   }
   const alive = (c) => !c.gone;

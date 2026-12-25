@@ -144,8 +144,8 @@ export class Car {
       const dx = o.pos.x - px, dz = o.pos.z - pz;
       const along = dx * ux + dz * uz;
       const r = o.radius ?? 1;
-      // out of a drive: whoever stands in the street right behind the corner is in the way as well
-      if (o.ped && this.mode === 'exiting' && this.path.length > 1 && Math.abs(uz) > 0.7) { const w = this.path[0], n = this.path[1], l = Math.hypot(n.x - w.x, n.z - w.z) || 1; if (Math.hypot(w.x - px, w.z - pz) < 3.4 && Math.hypot(w.x + ((n.x - w.x) / l) * 1.9 - o.pos.x, w.z + ((n.z - w.z) / l) * 1.9 - o.pos.z) < 0.9 + r) return 'ped'; }
+      // round a corner, out of a drive or into one: whoever is in the street right behind the corner is in the way as well
+      if (o.ped && this.path.length > 1 && (this.mode === 'exiting' ? Math.abs(uz) > 0.7 : this.mode === 'arriving' && uz > -0.3 && pz > 13.5)) { const w = this.path[0], n = this.path[1], l = Math.hypot(n.x - w.x, n.z - w.z) || 1; if (Math.hypot(w.x - px, w.z - pz) < 3.4 && Math.hypot(w.x + ((n.x - w.x) / l) * 1.9 - o.pos.x, w.z + ((n.z - w.z) / l) * 1.9 - o.pos.z) < 0.9 + r) return 'ped'; }
       if (o.ped && this.path.length === 1) {
         // a car pulling up short of the crossing (the pickup stop) needn't wait for the people on it
         const w = this.path[0], rest = (w.x - px) * ux + (w.z - pz) * uz;

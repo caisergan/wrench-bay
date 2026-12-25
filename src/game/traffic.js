@@ -146,7 +146,7 @@ class TrafficCar {
 
   // ---------------------------------------------------------------- round what stands in the lane
   /** The player's truck, a car on somebody's hook, a bus at its stop: one may drive round it. Whoever waits in a queue, for a crossing or to turn is waited for. */
-  round(o) { return !!o && (o === this.ctx.player ? this.byStill > 3 : o instanceof TrafficCar ? o.street && (o.stopped || o.stay >= 0) && !o.yields : o.driver !== undefined || o.tow !== undefined || o.isTow === true); }
+  round(o) { return !!o && (o === this.ctx.player ? this.byStill > 3 : o instanceof TrafficCar ? o.street && (o.stopped || o.stay >= 0) && !o.yields : o.driver !== undefined || o.tow !== undefined || !!o.spot); }
   /** Changes to the other lane of the street it is on. false = it turns off soon, a crossing is there, or somebody is beside it. */
   relane(why) {
     if (!this.street || this.back || this.laneT > 0) return false; const p = this.pos, r = roadAt(p.x, p.z); if (!r) return false;
@@ -190,7 +190,8 @@ class TrafficCar {
     if (free < far) v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, free - gap)));
     // crossings, drives, junctions: not into one that we could not leave again, and for people we stop at the line
     if (zone && zone.a < nose + far) {
-      const z = zone, d = z.a - LINE - nose, full = free < far && nose + free - gap < clear + this.half * 2 + 0.3 && (this.cross || Math.abs(o?.speed || 0) < 1.5), folk = z.zebra >= 0 && this.sys.folk(z.zebra, this);
+      const z = zone, d = z.a - LINE - nose, stops = o instanceof TrafficCar && o.leg + 1 < o.legs.length ? o.end - o.s : 99,      // (one that is about to stop at the kerb: how far it still goes)
+        full = free < far && nose + free - gap + (stops < 14 ? stops : 0) < clear + this.half * 2 + 0.3 && (this.cross || stops < 14 || Math.abs(o?.speed || 0) < 1.5), folk = z.zebra >= 0 && this.sys.folk(z.zebra, this);
       if ((full || folk) && d > (this.speed * this.speed) / (2 * BRAKE * 1.7) - 0.75) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, d))); this.yields = true; if (folk && this.speed < 0.3 && (this.lineT += dt * 1.5) > 4.5) { this.bold = 9; this.lineT = 0; } }
     }
     if (this.stay >= 0) { v = 0; }      // (its driver waits: streets.js)
