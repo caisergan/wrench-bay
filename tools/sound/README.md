@@ -4,9 +4,10 @@ Every sound is code, rendered to files before the build. No downloaded sounds.
 
 | What | Command |
 |---|---|
-| Bake all (2 s) or some | `node tools/sound/bake.mjs`, `... --only click,work_*` |
+| Bake all (3 s) or some (`WORKERS=2` before it or before the check: fewer at once) | `node tools/sound/bake.mjs`, `... --only click,work_*` |
 | Measure all (4 s) | `node tools/sound/check.mjs`, `--table` for the numbers, `--selftest` for the checker itself |
 | Measure every name as the game plays it, layers together; missing names; clues on a phone speaker (1 s) | `node tools/sound/names.mjs`, `--table`, `--selftest` |
+| Play a place of the real game in Node, with the real sound code and no browser: what is heard, cut off, missing (a minute takes 2 to 6 s) | `node tools/sound/play.mjs garage 60`, scenes garage, drive, rough, star, turns, rod |
 | Pictures | `node tools/sound/look.mjs out.png 'engine_*'` |
 | Music sketches | `node tools/sound/music.mjs` (listening page only) |
 | In a muted Chrome | `node tools/sound/chrome.mjs <url> <file.js> [--save late] [--limit 200]` |
@@ -20,6 +21,12 @@ Every sound is code, rendered to files before the build. No downloaded sounds.
 
 **Why FLAC**: Safari and Chromium both decode it, and it starts on the first sample, so loops close exactly. AAC, MP3 and Opus add silence at the
 front that each browser trims in its own way. Dropping the lowest bits block by block (about 42 dB under what plays) makes it as small as those.
+
+## In Node, without a browser
+
+`lib/node-game.mjs` starts the game of `tools/gameplay-check` with `src/audio` and `src/game/soundscape.js` as they are and an audio context that makes
+nothing. `play.mjs <scene> <seconds> --out log.json` writes the same log as `?soundtest`; `mixdown.html` turns it into a recording. Steps, distance, causes
+and the limit of 16 sounds are real, frame times are not. A sound that depends on the interface (`click`, `charge`) does not occur here.
 
 ## In the running game, without a noise
 

@@ -19,11 +19,13 @@ const node = () => ({ connect() {}, disconnect() {}, start() {}, stop() {}, gain
 class Silent { constructor() { this.state = 'running'; this.destination = {}; } get currentTime() { return now; } resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } }
 for (const k of ['Gain', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'StereoPanner', 'BufferSource', 'MediaStreamDestination']) Silent.prototype['create' + k] = node;
 
+// (before the check's own stand-ins are set up: the later one is asked first)
+registerHooks({
+  resolve(spec, ctx, next) { const r = next(spec, ctx); return r.url.endsWith('/src/ui/index.js') ? { ...r, url: UI, format: 'module', shortCircuit: true } : /\/src\/audio\/index\.js$/.test(r.url) ? { ...r, url: r.url + '?real', format: 'module', shortCircuit: true } : r; },
+  load(url, ctx, next) { const k = Object.keys(FIX).find((f) => url.replace('?real', '').endsWith(f)); return k ? { format: 'module', shortCircuit: true, source: FIX[k](readFileSync(fileURLToPath(url.replace('?real', '')), 'utf8')) } : next(url, ctx); },
+});
+
 export async function boot(save, opts) {
-  registerHooks({
-    resolve(spec, ctx, next) { const r = next(spec, ctx); return r.url.endsWith('/src/ui/index.js') ? { ...r, url: UI, format: 'module', shortCircuit: true } : /\/src\/audio\/index\.js$/.test(r.url) ? { ...r, url: r.url + '?real', format: 'module', shortCircuit: true } : r; },
-    load(url, ctx, next) { const k = Object.keys(FIX).find((f) => url.replace('?real', '').endsWith(f)); return k ? { format: 'module', shortCircuit: true, source: FIX[k](readFileSync(fileURLToPath(url.replace('?real', '')), 'utf8')) } : next(url, ctx); },
-  });
   const { bootGame, REPO } = await import('../../gameplay-check/lib/world.mjs');
   globalThis.AudioContext = Silent;
   const G = await bootGame(save, opts), { audio } = await import(new URL(`file://${REPO}/src/audio/index.js`).href);
