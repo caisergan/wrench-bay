@@ -495,8 +495,8 @@ export const PAINT_UNLOCKS = [
   { id: 'paint_bay1',    type: 'bay', index: 1,        price: 13000, label: 'Second spray booth!' },
   { id: 'paint_black',   type: 'tank', key: 'black',   price: 11000, label: 'Midnight paint in stock!' },
   { id: 'preptech',      type: 'preptech',             price: 18000, label: 'Prep tech hired! Cars roll into the booths', pad: { x: -25.0, z: 6.2 } },
-  { id: 'irlamps',       type: 'irlamps',              price: 16000, label: 'Infra-red lamps! Paint cures twice as fast', pad: { x: -31.0, z: -0.4 } },
-  { id: 'painter1',      type: 'painter', index: 1,    price: 24000, label: 'Second painter hired!', pad: { x: -39.8, z: -4.8 } },
+  { id: 'irlamps',       type: 'irlamps',              price: 10000, label: 'Infra-red lamps! Paint cures twice as fast', pad: { x: -31.0, z: -0.4 } },
+  { id: 'painter1',      type: 'painter', index: 1,    price: 15000, label: 'Second painter hired!', pad: { x: -39.8, z: -4.8 } },
   { id: 'paint_gold',    type: 'tank', key: 'gold',    price: 36000, label: 'Metallic gold! Premium resprays' },
   { id: 'paint_purple',  type: 'tank', key: 'purple',  price: 48000, label: 'Candy purple! Premium resprays' },
   { id: 'stripes',       type: 'stripes',              price: 65000, label: 'Stripe kit! Two-tone jobs pay more', pad: { x: -31.0, z: -0.4 } },
@@ -563,16 +563,16 @@ export const VIP_UNLOCKS = [
   { id: 'vip_host',     type: 'host',         price: 45000,  label: 'Host hired! VIP cars are parked with care', pad: { x: 41.6, z: 9.7 } },
   { id: 'vip_paparazzi', type: 'paparazzi',   price: 60000,  label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
   { id: 'vip_bay1',     type: 'bay', index: 1, price: 70000, label: 'Second gold lift!' },                  // (more guests first, then somewhere to put them)
-  { id: 'vip_detailer', type: 'detailer',     price: 80000, label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
+  { id: 'vip_detailer', type: 'detailer',     price: 60000, label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
 ];
 
 // ---------------------------------------------------------------- side businesses (earn by themselves)
 // income = $ per minute at level 1..5 (x shopMult x fame), with or without the player. Measured against the town (tools/gameplay-check/place-income.mjs): the first level
 // adds 15 to 25 % when it can be bought, all three at level 5 bring what garage, Spray Bay and club bring by staff in the late game ($36K), 1 : 1.5 : 2.2; pay-back 11 to 33 minutes. The till holds at most capMinutes of it (game/business.js).
 export const BUSINESS = {
-  diner:    { income: [1100, 2100, 3300, 4650, 6200], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
-  gas:      { income: [2900, 4200, 5700, 7400, 9300], capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
-  quickfit: { income: [4100, 6100, 8400, 11000, 13900], capMinutes: 10, till: { x: 53.0, z: 0.6 } },
+  diner:    { income: [1100, 2100, 3400, 4900, 6700], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
+  gas:      { income: [2900, 4200, 5900, 7900, 10100], capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
+  quickfit: { income: [4100, 6200, 8800, 11800, 15200], capMinutes: 10, till: { x: 53.0, z: 0.6 } },
 };
 // The Greasy Spoon (game/diner.js). Guests exist only while somebody can see them (`live` m from the hatch); the money is the same without them.
 export const DINER = {
@@ -587,7 +587,7 @@ export const DINER = {
   cook: [0.7, 1.4], think: [0.6, 1.2], eat: [5, 7.5],    // seconds
   leave: 12,                                               // seconds a plate is left to the player while they are there; else the waitress comes at once
   reach: 1.45, every: 0.16,                                // m from the player to the dish's place; seconds between two dishes
-  tip: 0.9, run: 4, runTip: 1.5,                           // average garage cars per dish / dishes in one go / extra for such a run
+  tip: 1, run: 4, runTip: 1.5,                           // average garage cars per dish / dishes in one go / extra for such a run
 };
 // Lunch run (game/lunch.js): carry lunch boxes from the diner to the crew table in the garage. One box = one of the crew (mechanics, valet) works and walks x buff for
 // `duration` s. mat: where the player takes them; table: the crew table; wait: s after which somebody eats although a car waits.
