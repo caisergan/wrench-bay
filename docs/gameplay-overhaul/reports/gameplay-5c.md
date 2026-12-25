@@ -2,7 +2,9 @@ STATUS: DONE
 
 # G5c, first session: the small ones and the garage cat
 
-Branch `mc/agent-world-2971029662677688`, commits from 75f0a75 on, not pushed. Fishing and the time trial are not begun; `../progress/gameplay-5c.md` says how to go on.
+**Paused after this on the user's wish**: fishing and the time trial are not begun.
+
+Branch `mc/agent-world-2971029662677688`, commits from 75f0a75 on, not pushed. How to go on: `../progress/gameplay-5c.md`.
 
 Film: `/tmp/wb-assets/g5c-cat.mp4` (61 s, 2.4 MB, no sound). Picture: `../pictures/g5c-cat.jpg`.
 
@@ -11,8 +13,8 @@ Film: `/tmp/wb-assets/g5c-cat.mp4` (61 s, 2.4 MB, no sound). Picture: `../pictur
 |---|---|---|
 | Yard opens | one wreck a frame; the three are chosen and their shapes made while the building site stands | longest frame at the opening 222 -> 52 ms (Node on this Mac); the work, up to 156 ms, now lies behind the site |
 | Buildings | made 0.5 s into their building site and kept | diner 31 -> 19 ms, club 32 -> 34, **Spray Bay 64 -> 63: no gain**, there the time goes into its equipment, not into the building |
-| Special jobs | today's pay plus 2.1 minutes of what the town brings beyond the garage's own 12 cars a minute | HANDS |
-| `PAINT.spawnInterval` | 11 -> 9 | normal player, garage to ferry 2:40 h (before 2:40, same seed); first hour the same to the minute |
+| Special jobs | today's pay plus 2.1 minutes of what the town brings beyond the garage's own 12 cars a minute | hands against idle at the garage, perfect player: fame 4 1.71 (its pay is unchanged), 5 1.33, 7 1.35, 9 1.38, 11 1.54, 13 1.30, 15 1.33, 17 1.52, 19 1.23. Before, from fame 9 on, 1.02 to 1.12. Two or three runs of six minutes each: one job more or less moves a figure by 0.1 to 0.2 |
+| `PAINT.spawnInterval` | 11 -> 9 | normal player, garage to ferry 2:43 h (seed 1; before 2:40) and 2:38 (seed 2); town at 0:19 and garage at 0:31 as before |
 | `PROJECT.polishBonus` | out, with its text | every classic is polished before it can be sold, so it could never be a choice |
 
 - **Not `state.income.rate`**, as the brief says, but a new measure beside it (`townIncome()`): the old one holds the boost, sold classics and the special jobs themselves, so the pay would have fed itself. In the nine saves it was up to three times what the town earns alone.
@@ -28,9 +30,14 @@ day, looks towards a golden wrench, asks when it is hungry. Three coats by chanc
 - It walks round lifts instead of across them. The bowl's price tag comes back when it has got through 40 % of a meal, so one can fill it early.
 
 ## Checks
-- New jobs: `catBusy`, `catLate`, `catCrew`, `catComes`, `catPlayer`, `catReload`, `catWorth`, `openings`, `specialPay`. SUITE
-- Beyond the fixed random numbers I ran the busy days with 12 to 15 other seeds after each change. The last full round, twelve runs, had no frame under a car; earlier rounds found a tenth of a second now and then, so **expect a rare near miss at full speed**. After it I changed how it goes round standing people and which cars it takes; those were run with the fixed seed and four seeds of bonnets only.
+- New jobs: `catBusy`, `catLate`, `catCrew`, `catComes`, `catPlayer`, `catReload`, `catWorth`, `openings`, `specialPay`.
+- **Whole suite: 1317 ok, 2 failed**, both in `guideTown`, which measures milliseconds (a search under 1.5 ms). The load on this Mac was 28. Alone it passed with my code and with the old code, then failed once more. My work does not touch the way finder;
+  please run it once on a quiet Mac. After that run I only tidied the cat's code; `catPlayer`, `catReload`, `catBusy` passed on it.
+- Beyond the fixed random numbers, on the final code: twelve busy days with four other seeds, 76 minutes of play, not one frame under a car, in a wall or on a lift. Earlier versions did have near misses with the player's own car, so
+  a rare one at full speed cannot be ruled out.
 - Cars a minute with and without the cat: 79 to 83 against 82 in ten minutes at the finished garage, 110 to 111 against 109 at fame 11.
+- **Curve, seed 1**: the normal player's bot stood still at the salvage yard and sold no classic. It had a rescued car on the hook and drove to its wreck all the same; the game rightly takes no second one. A fault of the measuring bot
+  (`tools/balance/lib/player.mjs`), not repaired; so that run had less money than a person would have.
 - `driveRules` failed once: it waited 40 s for the first repair after a load, which takes 24 to 38 s before and after my work, now and then longer. It now waits up to 60 s.
 - In the page (Search, 430 x 932): every scene of the film, tag and tap, no errors. **Found only there, and repaired**: the cat lay in an open engine bay (dead battery), and the bowl stood hidden behind the pillar.
 - Production build works.

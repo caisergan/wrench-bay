@@ -1,6 +1,6 @@
 # Progress: gameplay, step G5c (pastimes)
 
-**First session, 2026-12-25: small ones and the garage cat are done.** Report: `../reports/gameplay-5c.md`. Fishing and the time trial are not begun.
+**First session, 2026-12-25: small ones and the garage cat are done.** Report: `../reports/gameplay-5c.md`. Then paused on the user's wish: nothing is half-done, fishing and the time trial are not begun. Start with a fresh session.
 
 - [x] Small ones: yard, buildings, special jobs' pay, `PAINT.spawnInterval`, `polishBonus`
 - [x] Cat: visits, bowl, acts, walking, save, sounds, checks, pictures, film
@@ -22,7 +22,10 @@
 - The front of the lane is empty or taken within 1.4 s in a running garage, and the lane is nearly always full: anything that wants a parked customer's car has to claim it.
 - Standing still in the exit lane (z 3) or on lifts is no place for a scene: cars push the player away. Quiet: x 5 to 9, z 9 to 10.5.
 - Measure while you work on: `rsync` src and tools to `/tmp/wb-snap/<name>`, link node_modules, run there. Every fork reads the source anew.
-- Other random numbers: `/tmp/wb-g5c/seeds.mjs <job> <seed>` ran the cat's jobs with 12 to 15 seeds; the fixed seed of `run.mjs` alone hid half of the faults.
+- Other random numbers: a small script that seeds `Math.random` and calls a job of `checks/cat.mjs` ran the cat with 12 to 15 seeds; the fixed seed of `run.mjs` alone hid half of the faults.
+
+- `guideTown` measures milliseconds: run it alone on a quiet Mac.
+- `tools/balance` bot: it drives to its wreck with a rescued car on the hook and then waits for ever (`project stuck` in the notes). Worth a condition in `lib/player.mjs` before the next curve.
 
 ## Decisions
 - No file of the other gameplay role was touched and none needs a line for the cat: `car.claim = 'cat'` keeps valet and player away, `car.maxSpeed = 0` keeps the car from rolling up.
