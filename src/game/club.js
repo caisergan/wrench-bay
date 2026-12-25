@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { lookOf } from '../models/cars.js';
 import { VIP, VIP_CAR_TYPES, VIP_UNLOCKS, PROBLEMS, ECONOMY, TOWN } from '../config.js';
-import { state, townUnlocked, setStreak, addFame, addGems, upgradeValue, vipPayout, proValue, crewMult, unlockedPartTypes, isUnlocked } from '../core/state.js';
+import { state, townUnlocked, setStreak, addFame, addGems, upgradeValue, vipPayout, proValue, crewMult, unlockedPartTypes, isUnlocked, addOfflineSource, owns, hasManager } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { PLACES, pieceSolids } from '../models/world/vip-places.js';
@@ -357,6 +357,16 @@ export function onGoodbye(fac, car, pay) {
   events.emit('vip:done', { stars, total: pay.total, gems, perfect: S.vipPerfect, flow: !!car.flow, byHand: car.byHand, facility: fac.id, car });
   return gems;
 }
+
+// ------------------------------------------------------------------ offline income (TOWN.md 4.17)
+// Counts once the club runs itself (host + master tech): their two stars, one car per arrival; in full with the club manager, else at 50 %.
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+addOfflineSource(() => {
+  if (!owns('vip') || !has('vip_host') || !has('vip_tech')) return 0;
+  const kinds = Object.values(VIP_CAR_TYPES), tier = kinds.reduce((a, k) => a + k.tier * k.weight, 0) / kinds.reduce((a, k) => a + k.weight, 0);
+  const perCar = mean(unlockedPartTypes().map((k) => vipPayout([k], { tier, stars: 2 }).total)) * mean(VIP.jobs);
+  return perCar / (VIP.spawnInterval * (has('vip_paparazzi') ? VIP.paparazziMult : 1)) * ECONOMY.offlineEfficiency * (hasManager('vip') ? 1 : 0.5);
+});
 
 // ------------------------------------------------------------------ debug helpers on window.__game
 function debug() {

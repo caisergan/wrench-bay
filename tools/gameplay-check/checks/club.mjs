@@ -3,8 +3,9 @@ import { bootGame, presetSave } from '../lib/world.mjs';
 import { createClubBot, clubSave } from '../lib/club-bot.mjs';
 
 const ALL = ['vip_bar', 'vip_tech', 'vip_host', 'vip_bay1', 'vip_detailer', 'vip_paparazzi'];
-async function boot(pieces, opts = {}) {
-  const G = await bootGame(await clubSave(presetSave, pieces)), done = [], f = () => G.ctx.facilities.vip;
+async function boot(pieces, opts = {}, preset = 'late', edit = null) {
+  const save = await clubSave(presetSave, pieces, preset); edit?.(save);
+  const G = await bootGame(save), done = [], f = () => G.ctx.facilities.vip;
   for (const q of G.ctx.facilityList) q.cars.paused = true;
   G.events.on('vip:done', (e) => done.push(e));
   return { G, f, done, bot: createClubBot(G, opts) };
@@ -96,4 +97,52 @@ export async function clubReload(t) {
     if (!hit || !G.ctx.player.onFoot || f().table.phase !== 'free' || Math.round(f().tray.amount) !== tray || tray < 1000) bad.push(`${name}: ${hit} ${G.ctx.player.mode} ${f().table.phase} tray ${tray} -> ${f().tray.amount}`);
   }
   t.ok('a reload in every phase: runs on, the tray keeps its money', !bad.length, bad.join(' | '));
+}
+
+const usd = (n) => '$' + Math.round(n).toLocaleString('en'), away = (G) => { G.stick.mag = 0; G.ctx.player.teleport(0, 2.4); };
+/** VIP_UNLOCKS: every piece against the club without it, the boss in the garage. Town stage: that is when it is bought. */
+const pair = async (id, measure, others = []) => { const a = await measure(await boot(others, {}, 'town')); return [a, await measure(await boot([...others, id], {}, 'town'))]; };
+const sold = (t, id, promise, effect, pass) => t.row('VIP_UNLOCKS.' + id, promise, effect, pass);
+export async function clubBar(t) {
+  // two guests at once, four faults each, one tech: the second car stands on its lift until he is done with the first
+  const pairInTime = (B) => { const { G, f } = B; away(G); const cars = [0, 1].map(() => { const c = f().cars.spawn({ jobs: 4 }, true); G.step(1.5); return c; }); G.step(110, 1 / 30, () => cars.every((c) => c.finished)); return { sand: Math.round(f().h('patience', cars[0])), n: cars.filter((c) => c.stars.fast === true).length }; };
+  const [a, b] = await pair('vip_bar', pairInTime, ['vip_tech', 'vip_host', 'vip_bay1']);
+  sold(t, 'vip_bar', 'guests wait longer: more time for the fast star', `sand ${a.sand} s -> ${b.sand} s; two cars with four faults each, one tech: ${a.n} -> ${b.n} in time`, b.sand > a.sand * 1.3 && b.n > a.n);
+}
+export async function clubCrew(t) {
+  let a, b;
+  const fixed = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({ jobs: 3 }, true); f().cars.isWaiting(c); G.step(8); const car = f().cars.lane[0], bay = f().bays.active[0]; car.pos.set(bay.x, 0, bay.z); f().cars.lane.splice(0, 1); bay.capture(car, 'valet', null); G.step(60, 1 / 30, () => car.finished); return car.kinds.length - car.remaining.length; };
+  [a, b] = await pair('vip_tech', fixed); sold(t, 'vip_tech', 'repairs without you', `faults repaired without the boss ${a} -> ${b} of 3`, a === 0 && b === 3);
+  const parked = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({}, true); G.step(30); return { up: c.mode === 'lift', star: c.stars.careful === true }; };
+  [a, b] = await pair('vip_host', parked); sold(t, 'vip_host', 'parks the cars, without a scratch', `car on the lift without the boss: ${a.up} -> ${b.up}, careful star ${b.star}`, !a.up && b.up && b.star);
+}
+export async function clubMore(t) {
+  let a, b;
+  const both = (B) => { const { G, f } = B; away(G); f().cars.spawn({}, true); G.step(2); f().cars.spawn({}, true); let most = 0; G.step(40, 1 / 30, () => { most = Math.max(most, f().bays.active.filter((q) => q.car?.mode === 'lift').length); return false; }); return most; };
+  [a, b] = await pair('vip_bay1', both, ['vip_tech', 'vip_host']); sold(t, 'vip_bay1', 'a second gold lift', `cars on the lifts at once ${a} -> ${b}`, a === 1 && b === 2);
+  const shine = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({ jobs: 2 }, true); let n = 0; G.step(120, 1 / 30, () => { if (c.mode === 'table') n = c.done.filter((d) => d >= 1).length; return c.mode === 'gone'; }); return n; };
+  [a, b] = await pair('vip_detailer', shine, ['vip_tech', 'vip_host']); sold(t, 'vip_detailer', 'polishes, leaves the last side to you', `sides polished without the boss ${a} -> ${b} of 4`, a === 0 && b === 3);
+  const guests = (B) => { const { G, f } = B; away(G); f().cars.paused = false; let n = 0; G.step(300, 1 / 30, () => { for (const c of [...f().cars.lane]) if (c.mode === 'queued') { n++; f().cars.remove(c); } return false; }); return n; };
+  [a, b] = await pair('vip_paparazzi', guests); sold(t, 'vip_paparazzi', 'more guests', `guests in 5 minutes ${a} -> ${b}`, a > 3 && b > a * 1.4);
+}
+/** The club itself, its manager (his way to the tray and the safe), what it earns while the game is closed. */
+export async function clubManager(t) {
+  const bare = await presetSave('late'); delete bare.town.props.vip; bare.town.unlocked = bare.town.unlocked.filter((id) => !id.startsWith('vip_')); bare.town.managers = ['garage'];
+  const none = await bootGame(bare), was = !!none.ctx.facilities.vip, off0 = none.S.offlineRate();
+  let B = await boot([]), { G, f } = B; f().cars.paused = false; G.step(60);
+  t.row('PROPERTIES.vip.1', 'its own entrance: luxury cars, care pays', `guests in a minute: ${was ? '?' : 0} -> ${f().cars.list.length}`, !was && f().cars.list.length > 0);
+  const got = [];
+  for (const on of [false, true]) {
+    B = await boot(ALL, {}, 'late', (s) => { s.town.managers = on ? ['garage', 'vip'] : ['garage']; }); ({ G, f } = B); away(G); let paid = 0;
+    G.events.on('vip:done', (e) => { paid += e.total; }); f().cars.paused = false; G.step(on ? 130 : 45); f().cars.paused = true; G.step(on ? 100 : 70);      // (without him nothing ever reaches a safe: a short look is enough)
+    const safe = G.state.town.safes.vip || 0; got.push({ safe, tray: Math.round(f().tray.amount), paid, off: G.S.offlineRate(), left: f().cars.list.length });
+    if (!on) continue;
+    G.S.save(); G.S.load(); G.game.rebuild(); G.step(0.2); t.near('the safe survives a reload', G.state.town.safes.vip, safe, 0.001);
+    const at = G.C.MANAGERS.vip.safe, c0 = G.state.cash; G.ctx.player.teleport(at.x + 0.95, at.z + 0.9); G.step(1.5);
+    t.ok('the player empties the safe in one go', safe > 0 && G.state.cash - c0 >= safe, `${G.state.cash - c0} of ${safe}`);
+  }
+  const [a, b] = got;
+  t.ok('tray + safe = everything paid', [a, b].every((o) => Math.abs(o.safe + o.tray - o.paid) < 2), JSON.stringify(got));
+  t.ok('a club that runs itself earns while the game is closed', a.off > off0 * 1.02, `${usd(off0 * 60)} -> ${usd(a.off * 60)} a minute`);
+  t.row('MANAGERS.vip', 'cash to one safe, full income while away', `in the safe after 4 min ${usd(a.safe)} -> ${usd(b.safe)} of ${usd(b.paid)}; offline income of the town ${usd(a.off * 60)} -> ${usd(b.off * 60)} a minute`, !a.safe && b.safe > b.paid * 0.8 && b.off > a.off);
 }

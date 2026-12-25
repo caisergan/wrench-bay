@@ -534,14 +534,14 @@ export const VIP = {
   look: { x: 37.95, z: 2.45 },                                  // where the owner stands to look at the car on the turntable
   detailer: { x: 30.3, z: 3.75 },                               // beside her trolley
   hostDelay: 3.5,                                               // seconds a guest's car stands before the host takes it: the boss may be faster
-  techPace: 0.55,                                               // the master tech's share of a mechanic's pace: careful rather than quick
+  techPace: 0.4,                                                // the master tech's share of a mechanic's pace: careful rather than quick (one car in time, two at once with the bar)
   detailerPace: 4,                                              // times VIP.polishTime she needs for a side
   finishWait: 9,                                                // seconds the last side is left to the boss
   polishWait: { near: 45, away: 12 },                           // seconds a car waits on the turntable for the cloth while the boss is in the club / somewhere else
 
   // economy
   spawnInterval: 45, paparazziMult: 0.6,
-  patience: 60, barPatienceMult: 1.5,
+  patience: 30, barPatienceMult: 1.5,   // the sand of the fast star, from the moment somebody takes the car: two or three faults in one go, four with the bar or good upgrades
   jobs: [2, 4],                 // jobs per VIP car, any garage problem type (shown with gold icons)
   mult: 5,                      // VIP pays x5 (replaces ECONOMY.vipMult for club cars)
   kitRestock: 3.2, kitMax: 4, work: 2.6,
