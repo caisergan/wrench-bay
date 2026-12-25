@@ -89,6 +89,9 @@ class TrafficCar {
   }
   go() { if (!this.stopped || this.leg + 1 >= this.legs.length) return false; this.next(); return true; }
 
+  /** Does not stop where it was going to: straight on along the same line. */
+  through() { const l = this.legs[this.leg], z = this.legs[this.legs.length - 1]; if (l.rail !== z.rail) return; this.legs[this.leg] = { ...z, from: this.s }; this.legs.length = this.leg + 1; this.end = this.rail[this.rail.length - 1].s; if (this.stopped) { this.stopped = false; this.leg = this.legs.length - 1; } }
+
   /** Metres of free line ahead of the bumper (at most `far`), and who ends it (`by`). */
   free(far) {
     const r = this.rail, ctx = this.ctx, w = this.width / 2, nose = this.s + this.half, sys = this.sys, reach = far + this.half + 2, X = this.pos.x, Z = this.pos.z; this.by = null; this.cross = false; sys.clear();

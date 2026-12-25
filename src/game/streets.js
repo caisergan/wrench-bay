@@ -56,7 +56,7 @@ registerSystem('streets', (ctx) => {
   function room(q, half) { for (const c of ctx.capsules) { const x = (c.ax + c.bx) / 2 - q.x, z = (c.az + c.bz) / 2 - q.z; if (x * x + z * z < (half + 9.5) ** 2) return false; } for (const c of tr.cars) if (!c.gone && Math.hypot(c.pos.x - q.x, c.pos.z - q.z) < half + 9.5) return false; for (const c of ctx.allCars) if (c.mode !== 'gone' && Math.abs(c.pos.z - q.z) < 1.2 && Math.abs(c.pos.x - q.x) < 17) return false; return true; }
 
   function kindNow() {
-    let sum = 0; const l = Object.keys(TRAFFIC_TYPES).filter((k) => !(ONE.has(k) && list.some((c) => c.kind === k)) && !(k === last && k !== 'car')); for (const k of l) sum += TRAFFIC_TYPES[k].weight; let n = Math.random() * sum; for (const k of l) if ((n -= TRAFFIC_TYPES[k].weight) <= 0) return k; return 'car';
+    let sum = 0; const l = Object.keys(TRAFFIC_TYPES).filter((k) => !(k === 'bus' && ctx.stops) && !(ONE.has(k) && list.some((c) => c.kind === k)) && !(k === last && k !== 'car')); for (const k of l) sum += TRAFFIC_TYPES[k].weight; let n = Math.random() * sum; for (const k of l) if ((n -= TRAFFIC_TYPES[k].weight) <= 0) return k; return 'car';
   }
   function lineFor(kind) {
     const l = lines.filter((q) => (!q.main || districtOpen('main')) && WIDE.has(kind) === !!q.wide); let sum = 0; const w = l.map((q) => { const r = railOf(q); let v = 0.25; for (let i = 0; i < r.length; i += 12) if (seen(r[i], 0)) { v = 1; break; } sum += v * q.weight; return v * q.weight; });

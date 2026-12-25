@@ -28,7 +28,7 @@ const RED = 0xe5484d, BLACK = 0x2b3036;
 const PROPS = {
   wrench: [['R', 'wrench']], spray: [['R', 'gun']], polish: [['R', 'cloth']], eat: [['R', 'food']], phone: [['R', 'phone']], radio: [['R', 'radio']],
   tyre: [['W', 'cross']], drain: [['R', 'wrench']], pour: [['R', 'can']], battery: [['R', 'clamp', RED], ['L', 'clamp', BLACK]], engine: [['R', 'wrench']], sand: [['R', 'block']], touchUp: [['R', 'brush'], ['L', 'pot']],
-  sip: [['R', 'cup']], readPhone: [['R', 'phone']], shakeCan: [['R', 'aerosol']], fishWait: [['R', 'rod']], fishBite: [['R', 'rod']], fishPull: [['R', 'rod']], fishShow: [['R', 'rod']],
+  sip: [['R', 'cup']], cone: [['R', 'cone']], bag: [['R', 'bag']], readPhone: [['R', 'phone']], shakeCan: [['R', 'aerosol']], fishWait: [['R', 'rod']], fishBite: [['R', 'rod']], fishPull: [['R', 'rod']], fishShow: [['R', 'rod']],
   feedCat: [['R', 'bowl']], holdUp: [['R', 'trophy']], wipeTable: [['R', 'cloth']],
 };
 const NONE = [], GOLD_WRENCH = [['R', 'wrench', 1]];

@@ -103,3 +103,15 @@ async function folk(t, name, seconds, from) {
 }
 export const folk1 = (t) => folk(t, 'pavements, four places', 480, 0);
 export const folk2 = (t) => folk(t, 'pavements, four other places', 480, 4);
+/** Bus, ice-cream van, rubbish truck, taxi: each comes several times, does what it came for and goes; none gets in the player's or a customer's way. */
+export async function stops(t) {
+  const { watchPeople } = await import('../lib/people.mjs');
+  for (const [kind, x, z, want, secs] of [['bus', -6, 9.8, 'two get out', 170], ['icecream', 21, 4.4, 'people buy', 230], ['garbage', -8, -19.4, 'stands at the skip', 100], ['taxi', 9, 9.6, 'a friend comes', 200]]) {
+    const G = await boot('late'), w = watchStreets(G), p = watchPeople(G, { patience: 25, only: (o) => G.ctx.near(o.pos, 0.5) }), S = G.ctx.stops, r = { sent: 0, stood: 0, out: 0, rode: 0, cones: 0, friend: 0, walk: 0, gone: 0 }; let was = null, wait = 6; const seen = new Set(), eat = new Set();
+    G.ctx.player.teleport(x, z); G.engine.camTarget.set(x, 0, z); G.step(secs, 1 / 30, (dt) => {
+      G.stick.mag = 0; const c = G.ctx.traffic.cars.find((q) => q.kind === kind && q.keep); if (!c && (wait -= dt) <= 0) { wait = 4; if (S.send(kind)) r.sent++; } if (c && c.stopped && was !== c) { was = c; r.stood++; } if (was && was.gone) { was = null; r.gone++; }
+      for (const q of G.ctx.walkers.list) { if (q.step0 > 0 && !seen.has(q)) { seen.add(q); r.out++; } if (!(q.step0 > 0)) seen.delete(q); if (q.cone && !eat.has(q)) { eat.add(q); r.cones++; } if (!q.cone) eat.delete(q); } if (S.state().friend === 'there') r.friend += dt; w.look(dt); p.look(dt); return false;
+    });
+    const did = { bus: r.out >= 4, icecream: r.cones >= 2, garbage: r.stood >= 2, taxi: r.friend > 8 }[kind]; t.ok(`${kind}: it comes, stops, ${want}, it goes`, r.stood >= 1 && r.gone >= 1 && did, JSON.stringify({ ...r, state: S.state() })); w.judge(t, kind); p.judge(t, kind);
+  }
+}

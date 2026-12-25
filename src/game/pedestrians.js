@@ -19,7 +19,7 @@ const P = PEDESTRIANS, Z = DRIVE.zebras, LOOKS = ['readPhone', 'phone', 'wait', 
 
 // ---------------------------------------------------------------- the net: where the lines meet, and the crossings between them
 /** Crossing i as the two kerbs it joins: a and b. */
-const CROSS = Z.map((b) => { const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, along = b.maxZ - b.minZ > b.maxX - b.minX; return along ? { a: { x, z: b.minZ - 0.38 }, b: { x, z: b.maxZ + 0.42 } } : { a: { x: b.minX + 0.35, z }, b: { x: b.maxX - 0.35, z } }; });
+const CROSS = Z.map((b) => { const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, along = b.maxZ - b.minZ > b.maxX - b.minX; return along ? { a: { x, z: b.minZ - 0.38 }, b: { x, z: b.maxZ + 0.42 } } : { a: { x: b.minX - 0.4, z }, b: { x: b.maxX + 0.4, z } }; });
 const on = (l, p) => (l[0] === 'x' ? { x: clamp(p.x, l[2], l[3]), z: l[1] } : { x: l[1], z: clamp(p.z, l[2], l[3]) }), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const NODES = [], LINKS = [];
 function node(p, line) { let i = NODES.findIndex((n) => dist(n, p) < 0.4); if (i < 0) { i = NODES.length; NODES.push({ x: p.x, z: p.z, lines: new Set(), to: [] }); } NODES[i].lines.add(line); return i; }
@@ -27,6 +27,7 @@ P.lines.forEach((l, i) => { node(on(l, { x: -99, z: -99 }), i); node(on(l, { x: 
 CROSS.forEach((c, i) => { const near = (p) => { let b = 0, d = 1e9; P.lines.forEach((l, k) => { const e = dist(on(l, p), p); if (e < d) { d = e; b = k; } }); return node(on(P.lines[b], p), b); }; LINKS.push([near(c.a), near(c.b), i]); });
 P.lines.forEach((l, i) => { const on1 = NODES.map((n, k) => k).filter((k) => NODES[k].lines.has(i)).sort((a, b) => (l[0] === 'x' ? NODES[a].x - NODES[b].x : NODES[a].z - NODES[b].z)); for (let k = 1; k < on1.length; k++) LINKS.push([on1[k - 1], on1[k], -1]); });
 for (const [a, b, c] of LINKS) { const d = dist(NODES[a], NODES[b]) + (c >= 0 ? 7 : 0); NODES[a].to.push([b, d, c]); NODES[b].to.push([a, d, c]); }
+const stray = (p) => P.lines[lineAt(p)][4] ?? 0.16;
 const lineAt = (p) => { let b = 0, d = 1e9; P.lines.forEach((l, k) => { const e = dist(on(l, p), p); if (e < d) { d = e; b = k; } }); return b; };
 /** From p to q over the net: [{ x, z, cross }] (cross = the crossing that leads to this point, or -1). */
 function route(p, q) {
@@ -47,7 +48,7 @@ class Stroller extends Passer {
   /** Off to a spot, or to any place. */
   goTo(q) {
     const r = route(this.pos, q); if (!r) return false; this.sit(false); act(this, null); this.idleYaw = null; this.spot = q.yaw === undefined ? null : q; this.state = 'walk'; this.cross = -1;
-    this.legs = [[]]; r.forEach((p, i) => { if (p.cross >= 0) { const c = CROSS[p.cross], back = dist(c.a, this.legs.at(-1).at(-1) || this.pos) > dist(c.b, this.legs.at(-1).at(-1) || this.pos), a = back ? c.b : c.a, b = back ? c.a : c.b; this.legs.at(-1).push({ x: a.x, z: a.z }); this.legs.push(Object.assign([{ x: b.x, z: b.z }], { cross: p.cross })); this.legs.push([]); } const last = i > r.length - 2, s = last ? 0 : this.side; this.legs.at(-1).push({ x: p.x + s, z: p.z + s }); });
+    this.legs = [[]]; r.forEach((p, i) => { if (p.cross >= 0) { const c = CROSS[p.cross], back = dist(c.a, this.legs.at(-1).at(-1) || this.pos) > dist(c.b, this.legs.at(-1).at(-1) || this.pos), a = back ? c.b : c.a, b = back ? c.a : c.b; this.legs.at(-1).push({ x: a.x, z: a.z }); this.legs.push(Object.assign([{ x: b.x, z: b.z }], { cross: p.cross })); this.legs.push([]); } const last = i > r.length - 2, s = last ? 0 : clamp(this.side, -stray(p), stray(p)); this.legs.at(-1).push({ x: p.x + s, z: p.z + s }); });
     this.nextLeg(); return true;
   }
   nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
@@ -88,7 +89,8 @@ registerSystem('walkers', (ctx) => {
     /** Is the way across free for as long as it takes? */
     clear(i, who) {
       const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
-      for (const o of cars) { const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < 2.4 + v * 2.9) return false; }
+      for (const o of cars) { if (z > 0 && o.mode === 'exiting' && x - o.pos.x > 0 && x - o.pos.x < 14 && o.pos.z > 9 && (o.speed || 0) > 0.4) return false;      // (one that comes out of a drive will be here in a moment)
+        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < 2.4 + v * 2.9) return false; }
       return !who || true;
     },
     onIt: (i, me1) => list.some((o) => o !== me1 && o.state === 'cross' && o.cross === i),

@@ -164,20 +164,29 @@ export const TRAFFIC = {
   clear: [[-43.7, -40.7], [-20.2, -17.2], [-13.7, -10.4], [12.0, 15.1], [25.1, 28.1], [27.9, 30.9], [42.1, 45.1]],
   tow: 4, drive: 0, star: 2,                          // most cars on the street while the player tows, drives a customer's car through the town, has a star customer
 };
-// People on the pavement (game/pedestrians.js). lines = where one walks: [axis, the other coordinate, from, to]; crossings are DRIVE.zebras.
+// People on the pavement (game/pedestrians.js). lines = where one walks: [axis, the other coordinate, from, to, how far they stray from it (0.16)]; crossings are DRIVE.zebras.
 // spots = what they walk to: yaw = where they look, sit = a bench, act = what they do there, bus = the shelter where they wait for it.
 export const PEDESTRIANS = {
   max: 12, inView: 5, speed: 1.75, activeRadius: 40, wave: { near: 13, rest: 40 },
-  lines: [['x', 11.33, -45.5, 45.5], ['x', 11.33, -57, -50.5], ['x', 11.33, 50.5, 57], ['x', 16.0, -57, 49.3], ['x', -19.55, -45.5, 45.5], ['x', -24.35, -44.2, 44.2],
-    ['z', -45.5, -19.55, 11.33], ['z', -50.5, -19.4, 11.33], ['z', 45.5, -19.55, 11.33], ['z', 50.5, -19.4, 11.33]],
+  lines: [['x', 11.33, -45.5, 45.5], ['x', 11.33, -57, -50.5], ['x', 11.33, 50.5, 57], ['x', 15.92, -57, 49.3, 0.1], ['x', -19.95, -45.5, 45.5, 0.05], ['x', -24.35, -44.2, 44.2],
+    ['z', -45.5, -19.95, 11.33], ['z', -50.5, -19.4, 11.33], ['z', 45.5, -19.95, 11.33], ['z', 50.5, -19.4, 11.33]],
   spots: [
-    { x: -36.0, z: 16.5, yaw: 0 }, { x: -12.0, z: 16.5, yaw: 0 }, { x: 11.0, z: 16.5, yaw: 0 }, { x: 27.5, z: 16.5, yaw: 0 }, { x: 45.0, z: 16.5, yaw: 0 },                      // the sea
+    { x: -36.0, z: 16.5, yaw: 0 }, { x: -12.0, z: 16.5, yaw: 0 }, { x: 14.4, z: 16.5, yaw: 0 }, { x: 27.5, z: 16.5, yaw: 0 }, { x: 45.0, z: 16.5, yaw: 0 },                      // the sea
     { x: -42.6, z: 16.45, yaw: 0, sit: true }, { x: -23.4, z: 16.45, yaw: 0, sit: true }, { x: 21.2, z: 16.45, yaw: 0, sit: true }, { x: 32.2, z: 16.45, yaw: 0, sit: true },
     { x: -37.5, z: -19.3, yaw: Math.PI, sit: true }, { x: -2.5, z: -19.3, yaw: Math.PI, sit: true }, { x: 43.5, z: -19.3, yaw: Math.PI, sit: true },
     { x: 29.6, z: -25.0, yaw: Math.PI }, { x: 38.6, z: -25.0, yaw: Math.PI }, { x: 37.4, z: -25.0, yaw: Math.PI }, { x: 7.7, z: -25.0, yaw: Math.PI }, { x: -30.6, z: -25.0, yaw: Math.PI }, { x: 16.2, z: -25.0, yaw: Math.PI },      // showroom, diner, yard, academy
     { x: -28.4, z: 11.25, yaw: Math.PI }, { x: -1.2, z: 11.25, yaw: Math.PI }, { x: 38.0, z: 11.25, yaw: Math.PI }, { x: 18.4, z: 11.25, yaw: Math.PI },      // Spray Bay, garage, club, park
     { x: -6.9, z: 15.75, yaw: Math.PI, bus: 'harbor' }, { x: -6.0, z: 15.75, yaw: Math.PI, bus: 'harbor' }, { x: 10.4, z: -24.15, yaw: 0, bus: 'main' }, { x: 9.5, z: -24.15, yaw: 0, bus: 'main' },
   ],
+};
+
+// Cars with something to do at the kerb (game/street-stops.js). every = seconds between two of a kind.
+export const STOPS = {
+  every: { bus: [38, 60], icecream: [120, 200], garbage: [110, 180], taxi: [100, 170] },
+  // the ice-cream van in the lay-by at the park: its way in and out, where the queue stands (first one at the hatch, the others to the west), seconds it stays
+  van: { stay: 62, inn: [{ x: 13.4, z: 12.8 }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: 12.8 }], queue: { x: 19.75, z: 11.15, gap: 0.72 } },
+  skip: { x: -8.3, stay: 8 },
+  taxi: { x: 7.4, stay: 26, way: [{ x: 7.4, z: 11.3 }, { x: 10.6, z: 10.6 }, { x: 10.6, z: 4.4 }, { x: 10.6, z: 2.6 }, { x: 13.6, z: 1.9 }, { x: 13.9, z: 0.6 }] },
 };
 
 // ---------------------------------------------------------------- properties
