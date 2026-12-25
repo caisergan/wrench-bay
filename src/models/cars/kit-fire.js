@@ -122,17 +122,17 @@ void main() {
 		for (int j = 0; j < 2; j++) {
 			// a tongue that peels off one side, climbs, tears off and dies as a drop
 			float g = T * 0.125 + float(j) * 0.5 + seed * 0.37, f = fract(g), way = float(j) * 2.0 - 1.0;
-			float at = mix(0.16, 0.92, f * (0.55 + 0.45 * f)), l = mix(0.50, 0.30, f) * (1.0 - 0.85 * smoothstep(0.66, 1.0, f)), t = (u - at) / l, tc = clamp(t, 0.0, 1.0);
-			float mid = way * R * (0.42 + 0.50 * f + (1.15 - 0.6 * f) * tc * tc * (1.7 - tc));
-			float w = R * 0.72 * smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.78, 1.0, f)) * 2.6 * sqrt(tc) * (1.0 - tc);
+			float at = mix(0.16, 0.92, f * (0.55 + 0.45 * f)), l = mix(0.58, 0.36, f) * (1.0 - 0.85 * smoothstep(0.66, 1.0, f)), t = (u - at) / l, tc = clamp(t, 0.0, 1.0);
+			float mid = way * R * (0.36 + 0.46 * f + (1.0 - 0.55 * f) * tc * tc * (1.5 - tc));
+			float w = R * 0.68 * smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.78, 1.0, f)) * 2.75 * sqrt(tc) * pow(1.0 - tc, 1.25);
 			k = both(k, w - 0.005 * smoothstep(0.5, 0.8, f) - abs(v - mid) - max(max(-t, t - 1.0), 0.0) * l * len, 0.016);
 		}
 		k -= 0.003;                          // no hair at the tips
-		float soft = max(fwidth(k), 1e-5), rim = max(0.0155, 1.35 * px);
+		float soft = max(fwidth(k), 1e-5), rim = max(0.0125, 1.2 * px);
 		alpha = clamp(k / soft + 0.5, 0.0, 1.0);
-		float body = clamp((k - rim) / soft + 0.5, 0.0, 1.0), heart = clamp((k - rim - R * (0.12 + 0.80 * up)) / soft + 0.5, 0.0, 1.0);
+		float body = clamp((k - rim) / soft + 0.5, 0.0, 1.0), heart = clamp((k - rim - R * (0.05 + 0.74 * up)) / soft + 0.5, 0.0, 1.0);
 		vec3 red = mix(${lin(0xdf3a08)}, ${lin(0xbf1f06)}, smoothstep(0.1, 0.8, u));
-		vec3 orange = mix(${lin(0xffa820)}, ${lin(0xff780e)}, smoothstep(0.12, 0.8, u));
+		vec3 orange = mix(${lin(0xffb42c)}, ${lin(0xff7d10)}, smoothstep(0.1, 0.75, u));
 		vec3 pale = mix(${lin(0xfff8cf)}, ${lin(0xffd23e)}, smoothstep(0.1, 0.62, u));
 		c = mix(red, mix(orange, pale, heart), body);
 		vec3 cold = mix(${lin(0x2f5cf0)}, mix(${lin(0x5b8dff)}, ${lin(0xd5ecff)}, heart), body);
