@@ -5,7 +5,7 @@ import { CORAL, CREAM, EYE, shade } from './util.js';
 
 /** Skull level where the hair stops under each hat (null: the hat leaves the hair visible). */
 export const HAT_LEVEL = {
-  cap: 0.34, valet: 0.34, beanie: 0.3, hardhat: 0.34, fedora: 0.36, sun: 0.38, peaked: 0.34, paintcap: 0.34, goldcap: 0.34, hood: 1.2, beret: 0.46, headband: null, visor: null, none: null,
+  cap: 0.34, valet: 0.34, beanie: 0.3, hardhat: 0.34, fedora: 0.36, sun: 0.38, peaked: 0.34, paintcap: 0.34, goldcap: 0.34, hood: 1.2, beret: 0.46, chef: 0.34, tiara: null, headband: null, visor: null, none: null,
 };
 
 export function addHat(H, l) {
@@ -85,6 +85,15 @@ export function addHat(H, l) {
   } else if (kind === 'beret') {
     rings([[0.115, 0.258, 0.243], [0.18, 0.318, 0.302, -0.02], [0.262, 0.255, 0.235, -0.03], [0.288, 0, 0, -0.03]], [shade(c, 0.85), c, c], null);
     m.blob([0, H.cy + 0.295 * k, -0.03 * k], 0.014 * k, 0.026 * k, 0.014 * k, shade(c, 0.7), bone, { seg: 5, rings: 2 });
+  } else if (kind === 'chef') {                               // cook's toque: a stiff band, the puff leans over it on all sides
+    rings([[0.066, 0.262, 0.247], [0.152, 0.268, 0.253], [0.158, 0.246, 0.231], [0.24, 0.312, 0.295, -0.012], [0.335, 0.3, 0.283, -0.016], [0.4, 0.2, 0.19, -0.016], [0.392, 0, 0, -0.016]],
+      [shade(c, 0.9), shade(c, 0.62), shade(c, 0.86), c, c, shade(c, 0.95)], [1, 2], 2.1);
+    for (const a of [0.3, 1.6, 2.9, 4.1, 5.3]) m.blob([Math.sin(a) * 0.17 * k, H.cy + 0.375 * k, (Math.cos(a) * 0.16 - 0.016) * k], 0.095 * k, 0.05 * k, 0.09 * k, c, bone, { seg: 6, rings: 2, shadow: false });
+  } else if (kind === 'tiara') {                              // waitress: a starched little crown in front of the hair
+    const A = [-1.05, -0.7, -0.35, 0, 0.35, 0.7, 1.05], top = [0.02, 0.075, 0.115, 0.13, 0.115, 0.075, 0.02], y0 = 0.155;
+    const at = (i, y, o) => { const a = A[i]; return [Math.sin(a) * (0.246 + o) * k, H.cy + y * k, Math.cos(a) * (0.206 + o) * k]; };
+    m.grid([A.map((_, i) => at(i, y0, 0.03)), A.map((_, i) => at(i, y0 + 0.035, 0.036)), A.map((_, i) => at(i, y0 + 0.036 + top[i], 0.03)), A.map((_, i) => at(i, y0 + 0.034 + top[i], 0.008)), A.map((_, i) => at(i, y0, 0.004))],
+      { col: (i) => (i === 0 ? badge : i > 1 ? shade(c, 0.84) : c), skin: bone, hard: [1, 2, 3] });
   } else if (kind === 'hood') {
     // paint-suit hood: a thick shell with a round opening for the face, its rim drawn tight
     const A = N, rim = [0.62, 0.6, 0.42, -0.02], D = shade(c, 0.84);

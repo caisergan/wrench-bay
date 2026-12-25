@@ -28,11 +28,11 @@ const PROPS = {
   wrench: [['R', 'wrench']], spray: [['R', 'gun']], polish: [['R', 'cloth']], eat: [['R', 'food']], phone: [['R', 'phone']], radio: [['R', 'radio']],
   tyre: [['W', 'cross']], drain: [['R', 'wrench']], pour: [['R', 'can']], battery: [['R', 'clamp', RED], ['L', 'clamp', BLACK]], engine: [['R', 'wrench']], sand: [['R', 'block']], touchUp: [['R', 'brush'], ['L', 'pot']],
   sip: [['R', 'cup']], readPhone: [['R', 'phone']], shakeCan: [['R', 'aerosol']], fishWait: [['R', 'rod']], fishBite: [['R', 'rod']], fishPull: [['R', 'rod']], fishShow: [['R', 'rod']],
-  feedCat: [['R', 'bowl']], holdUp: [['R', 'trophy']],
+  feedCat: [['R', 'bowl']], holdUp: [['R', 'trophy']], wipeTable: [['R', 'cloth']],
 };
 const NONE = [], GOLD_WRENCH = [['R', 'wrench', 1]];
 /** Seconds an action takes to fade in; crouching down takes longer than lifting a hand. */
-const SLOW = { tyre: 0.42, petCat: 0.45, feedCat: 0.45, drain: 0.36, engine: 0.36, battery: 0.36, sand: 0.34, touchUp: 0.36, pour: 0.34, attention: 0.32, holdUp: 0.3, fishBite: 0.16, fishPull: 0.2 };
+const SLOW = { tyre: 0.42, petCat: 0.45, feedCat: 0.45, drain: 0.36, engine: 0.36, battery: 0.36, sand: 0.34, touchUp: 0.36, pour: 0.34, attention: 0.32, holdUp: 0.3, wipeTable: 0.34, fuel: 0.34, fishBite: 0.16, fishPull: 0.2 };
 /** Below this height (m) one-shots that take an opts.height take 1.35 times as long. */
 export const LOW = 0.5;
 const SHOTS = { ...ONE_SHOTS, ...FIDGETS, ...CONTACT };
@@ -40,7 +40,7 @@ export const ACTIVITIES = Object.keys(ACTS);
 export const ONE_SHOT_NAMES = Object.keys(SHOTS);
 
 // where the right hand is while it holds the sandwich / the old API's phone: used to lay those props in the hand
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _w = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _w = new THREE.Vector3();
 const FOOD_Q = new THREE.Quaternion(), FOOD_P = new THREE.Vector3();
 {
   const z = new THREE.Vector3(0, -0.25, 1).normalize(), y = new THREE.Vector3(-0.75, -0.6, 0); y.addScaledVector(z, -y.dot(z)).normalize();
@@ -157,6 +157,19 @@ export function createCharacter(look = {}, opts = {}) {
       const h = _w.y + P[CH.hop] + suitCover(suitK) * SUIT_H * (p.top / 1.45);
       clip.above.constant = -h; clip.below.constant = h;
     } else { clip.above.constant = 1e4; clip.below.constant = 1e4; }
+  }
+
+  // ---- the cap in the hand and in the air (capToss): c = rig.cap, k 0 on the head .. 1 where the movement says
+  let freeCap = null;
+  function flyCap(c) {
+    if (!c || l.hat === 'none' || suitK > 0) { if (freeCap?.visible) { freeCap.visible = false; body.geometry = bareGeo; } return; }
+    if (!freeCap) { bald ??= personGeometry({ ...l, hat: 'none' }, p); freeCap = new THREE.Mesh(hatGeometry(l, p), vinylMat); freeCap.castShadow = true; group.add(freeCap); }
+    if (!freeCap.visible || body.geometry !== bald) { freeCap.visible = true; body.geometry = bald; }
+    bones.head.updateWorldMatrix(true, false);
+    _m.copy(group.matrixWorld).invert().multiply(bones.head.matrixWorld).decompose(_v, _q, _w);                  // the head, seen from the group
+    freeCap.rotation.set(c.rx, c.ry, c.rz, 'YXZ'); freeCap.quaternion.slerpQuaternions(_q, _q2.copy(freeCap.quaternion), c.k);
+    const mid = p.headH * 1.75; _w.set(0, mid, 0).applyQuaternion(_q).add(_v);                                     // it turns about its own middle
+    _v.set(c.x, c.y, c.z).sub(_w).multiplyScalar(c.k).add(_w); freeCap.position.copy(_v).sub(_w.set(0, mid, 0).applyQuaternion(freeCap.quaternion));
   }
 
   // ---- actions
@@ -303,7 +316,7 @@ export function createCharacter(look = {}, opts = {}) {
 
     // ---- the pose, layer by layer
     P.set(REST);
-    rig.reachL.clear(); rig.reachR.clear(); rig.load.set(0, 0, 0); feelGoal = 0;
+    rig.reachL.clear(); rig.reachR.clear(); rig.load.set(0, 0, 0); rig.cap = null; feelGoal = 0;
     const still = (1 - wG) * (1 - seated), calm = still * (1 - busy) * (1 - turn);
     idle(dt, still, calm);
     const gw = Math.max(wG, turn);
@@ -343,6 +356,7 @@ export function createCharacter(look = {}, opts = {}) {
     rig.apply(P, dt);
     face(dt);
     applySuit();
+    if (rig.cap || freeCap) flyCap(rig.cap);
     if (layers.length || tools.length) props();
   }
 

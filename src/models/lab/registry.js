@@ -37,6 +37,7 @@ const STAFF = {
   'manager-garage': (H) => H.managerLook('garage'), 'manager-paint': (H) => H.managerLook('paint'),
   'manager-vip': (H) => H.managerLook('vip'), barista: (H) => H.baristaLook(), buyer: (H) => H.buyerLook(),
   towdriver: (H) => H.towDriverLook(),
+  cook: (H) => H.cookLook(), 'waitress-0': (H) => H.waitressLook(0), 'waitress-1': (H) => H.waitressLook(1), attendant: (H) => H.attendantLook(), 'pitcrew-0': (H) => H.pitCrewLook(0), 'pitcrew-1': (H) => H.pitCrewLook(1),
 };
 const PEOPLE = {
   player: (H) => H.playerLook(), 'player-gold': (H) => H.playerLook({ goldCap: true }), 'player-suit': (H) => H.playerLook(),

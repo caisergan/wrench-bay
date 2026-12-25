@@ -99,7 +99,7 @@ export class Rig {
     this.elbowL = new THREE.Vector3(); this.elbowR = new THREE.Vector3(); this.knowL = false; this.knowR = false;      // where they point, when known
     // what an action writes besides its pose: the pose array in use, where its tool works, a tool standing in the work,
     // how far the carried stack goes along, the face that belongs to it
-    this.pose = null; this.tip = new THREE.Vector3(); this.place = { x: 0, y: 0, z: 0, turn: 0 }; this.load = new THREE.Vector3(); this.feel = 0;
+    this.pose = null; this.tip = new THREE.Vector3(); this.place = { x: 0, y: 0, z: 0, turn: 0 }; this.load = new THREE.Vector3(); this.feel = 0; this.cap = null;
     this.chestQ = new THREE.Quaternion(); this.chestP = new THREE.Vector3();
     // bridge over a cut: how far every bone was from the new motion when it started, fading out
     this.list = [bones.hips, bones.spine, bones.chest, bones.neck, bones.head, bones.upperArmL, bones.foreArmL, bones.handL, bones.upperArmR, bones.foreArmR, bones.handR,

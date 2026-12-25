@@ -20,6 +20,7 @@ export const DEFAULT_LOOK = {
   // outfit: null (tee) | 'overalls' | 'vest' | 'suit' | 'apron' | 'hiviz' | 'dress' | 'hoodie' | 'jacket' | 'paintsuit'
   tie: null, pocket: null, glasses: null, sunglasses: null, beard: null, beardStyle: 'full', mask: null, scarf: null,
   backpack: null, badge: null, necklace: null, splat: null, trim: null, glove: null, shorts: false, bootColor: null,
+  apron: null,      // colour: a small apron over a dress (waitress)
   goggles: null,    // true: clear safety goggles (paint suit)
   build: null,      // { h, w }: children, tall, stocky ...; changes the proportions, not the scale
   shape: null,      // 0 regular, 1 broad shoulders, 2 waisted, 3 round belly; null: picked from the look

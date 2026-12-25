@@ -38,13 +38,14 @@ function sheet(b, y0, y1, xa, xb, hex, { o = 0.01, base = 0, side = 1, ny = 2, n
   b.m.grid(rows, { col: hex, skin: b.skinTrunk, inside: b.face(0, (y0 + y1) / 2, -0.3, side), hard: [1, rows.length - 2], shadow: false });
 }
 /** Cloth that hangs from the waist and follows the thighs: R = [[y, half width, half depth], ...] downwards. */
-function skirt(b, R, hex, { hem = shade(hex, 0.8), from = -Math.PI, to = Math.PI, seg = 12, follow = 0.62 } = {}) {
+function skirt(b, R, hex, { hem = shade(hex, 0.8), from = -Math.PI, to = Math.PI, seg = 12, follow = 0.62, like = null } = {}) {
   const p = b.p, full = to - from > 6.2, J = full ? seg : seg + 1, y0 = R[0][0], y1 = R[R.length - 1][0];
   const row = ([y, w, d], o = 0) => Array.from({ length: J }, (_, j) => { const t = from + (to - from) * j / seg; return [se(Math.sin(t), 2.2) * (w + o) * p.girth, p.t(y), se(Math.cos(t), 2.2) * (d + o) * (0.35 + 0.65 * p.girth)]; });
   const rows = R.map((r) => row(r));
   rows.push(row([y1, R[R.length - 1][1], R[R.length - 1][2]], -0.022));
+  const [hi, lo] = like ?? [y0, y1];                       // like: the heights of the skirt it lies on, so that both move as one
   const skin = (q) => {
-    const v = clamp((p.t(y0) - q[1]) / (p.t(y0) - p.t(y1)), 0, 1) * follow, s = clamp(q[0] / (0.09 * p.girth), -1, 1);
+    const v = clamp((p.t(hi) - q[1]) / (p.t(hi) - p.t(lo)), 0, 1) * follow, s = clamp(q[0] / (0.09 * p.girth), -1, 1);
     return [B.hips, 1 - v, B.thighL, v * (0.5 + s / 2), B.thighR, v * (0.5 - s / 2)];
   };
   b.m.grid(rows, { wrap: full, col: (i) => (i === rows.length - 3 ? hem : i === rows.length - 2 ? shade(hex, 0.55) : hex), skin, hard: [rows.length - 3, rows.length - 2], inside: full ? null : [0, p.t((y0 + y1) / 2), 0] });
@@ -103,6 +104,11 @@ export function buildBody(m, p, l) {
     skirt(b, [[0.665, 0.202, 0.152], [0.53, 0.24, 0.186], [0.365, 0.272, 0.228], [0.325, 0.279, 0.234]], c, { hem: l.trim ?? cD });
     m.grid([b.ring(0.624, 0.037), b.ring(0.672, 0.03), b.ring(0.68, 0.004)], { wrap: true, col: l.trim ?? cD, skin: B.hips, hard: [1], shadow: false });
     collar(b, shirt, { h: 0.022, o: 0.01 });
+    if (l.apron != null) {                                // bib, half-round lap, a bow at the back
+      sheet(b, 0.665, 0.84, (v) => -0.105 + 0.02 * v, (v) => 0.105 - 0.02 * v, l.apron, { base: top, o: 0.012, nx: 2 });
+      skirt(b, [[0.655, 0.219, 0.17], [0.53, 0.259, 0.206], [0.42, 0.283, 0.238]], l.apron, { from: -1.05, to: 1.05, seg: 6, hem: shade(l.apron, 0.88), like: [0.665, 0.325] });
+      for (const s of [1, -1]) { b.strap(s * 0.075, 0.018, 0.83, 0.93, l.apron, { base: top, o: 0.012, n: 1 }); m.blob(b.face(s * 0.058, 0.655, top + 0.03, -1), 0.058, 0.034, 0.018, l.apron, B.hips, { seg: 6, rings: 2, rot: [0, 0, s * 0.35] }); }
+    }
   } else {
     // shirt tucked into, or hanging over, the trousers
     const stripe = l.stripe != null ? [[0.745, 0.815, l.stripe]] : [];

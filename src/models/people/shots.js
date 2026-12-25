@@ -7,6 +7,7 @@ import { CH } from './rig.js';
 import { LOOPS, sample } from './clips.js';
 import { clamp, lerp, ramp } from './util.js';
 import { add, handsZ, level, low, mix, posture } from './pose.js';
+import { PLAY_SHOTS } from './shots-play.js';
 
 const pulse = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const NECK = 0.95, HOLD_Y = 0.914, HOLD_Z = 0.345;        // hands under the stack at the chest
@@ -130,4 +131,5 @@ export const CONTACT = {
     r.reachL.to(c.free, x + 0.05 * back, y + dy * lerp(0.15, -0.1, back), z + dz * 0.15 + 0.05 * back, 0, dy, dz, -0.9, -0.1, 0.35, 0.9, -0.6, 0.1);
     low(CH.fRz, -0.12); low(CH.fLz, 0.08); low(CH.fRyaw, 0.4); low(CH.hipZ, -0.05 * back + 0.03 * ramp(t, 0.42, 0.64)); mix(CH.spRx, 0.06 - 0.14 * back); mix(CH.spRy, -0.24 * back); mix(CH.headRx, -0.05); mix(CH.headRy, 0.18 * back);
   } },
+  ...PLAY_SHOTS,
 };

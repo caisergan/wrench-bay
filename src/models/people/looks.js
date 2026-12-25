@@ -191,6 +191,38 @@ export function towDriverLook() {
   };
 }
 
+// ---- the places on Main Street and at the harbour: told apart by one colour each. Diner white and pink, pumps bottle green, Quick-Fit yellow
+/** The Greasy Spoon's cook: white jacket, red neckerchief, a toque as wide as the head, moustache. */
+export function cookLook() {
+  return {
+    role: 'cook', shirt: WHITE, outfit: 'jacket', outfitColor: 0xf7f4ee, longSleeves: true, pants: 0x46505c, scarf: 0xe2604f, shoe: 0x23282e,
+    skin: 0xd99a6c, hair: 0x3a2a20, hairStyle: 'short', beard: 0x3a2a20, beardStyle: 'stache', hat: 'chef', hatColor: 0xfffcf6, build: { h: 1.02, w: 1.12 },
+  };
+}
+const WAITRESSES = [{ skin: 0xf6d3b3, hair: 0xb5482f, hairStyle: 'bun' }, { skin: 0x8d5a3b, hair: 0x2b2118, hairStyle: 'pony' }];
+/** Her colleague at the tables: pink dress, white apron with a bow, a starched little crown. index 0 or 1. */
+export function waitressLook(index = 0) {
+  return {
+    role: 'waitress', shirt: WHITE, outfit: 'dress', outfitColor: 0xf08fa6, trim: WHITE, apron: WHITE, pants: 0xf2e8d5, shoe: 0xf7f4ee,
+    hat: 'tiara', hatColor: 0xffffff, hatBadge: 0xf08fa6, ...WAITRESSES[((index % 2) + 2) % 2],
+  };
+}
+/** Pump & Go's attendant as in the good old days: bottle green jacket, cream trousers, peaked cap, yellow bow tie. */
+export function attendantLook() {
+  return {
+    role: 'attendant', shirt: CREAM, outfit: 'jacket', outfitColor: 0x1f6d5f, pants: 0xe9dcc0, bowtie: null, tie: null, patch: MUSTARD, shoe: 0x3a2e2a, scarf: MUSTARD,
+    skin: 0xb97a4f, hair: 0x2b2118, hairStyle: 'short', hat: 'valet', hatColor: 0x1f6d5f, hatBadge: MUSTARD,
+  };
+}
+const PIT = [
+  { skin: 0xf6d3b3, hair: 0x4a3222, hairStyle: 'short', hat: 'cap', hatColor: 0x2b4a60, hatBadge: 0xe2604f, build: { h: 1.06, w: 0.98 } },
+  { skin: 0x8d5a3b, hair: 0x2b2118, hairStyle: 'curly', hat: 'cap', hatColor: 0xe2604f, hatBadge: CREAM, build: { h: 0.97, w: 1.1 } },
+];
+/** Quick-Fit's two mechanics: yellow overalls over navy, one with a navy and one with a red cap (both throw it after a golden pit stop). */
+export function pitCrewLook(index = 0) {
+  return { role: 'pitcrew', shirt: 0x2b4a60, outfit: 'overalls', outfitColor: 0xf0b63c, patch: 0xe2604f, glove: 0x2b3640, ...PIT[((index % 2) + 2) % 2] };
+}
+
 // ---- pedestrians: a wide, curated pool (ages, builds, clothes) ----
 const P_SHIRTS = [0xf26b5b, 0xf6c453, 0x2a9d8f, 0x5aa9e6, 0x9b8fd4, 0xf4a582, 0x8fd1b0, 0xf2e8d5, 0xe07a9a, 0xee8c3a, 0xc9d46a, 0x6c8ebf];
 const P_MUTED = [0x7a8450, 0x6b4f6a, 0x8a6a4a, 0x4a6a7a, 0x9a4a4a, 0x5a7a62, 0xb0a48a, 0x3f4a5a];

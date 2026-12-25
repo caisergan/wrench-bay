@@ -17,6 +17,8 @@ export const PLAY = {
   'tray-held': [(M) => scene(M, (S) => [1, 2, 3, 4, 5, 6, 7, 8].forEach((n, i) => {
     const c = S.person((H) => H.playerLook(), (i % 4 - 1.5) * 2, i < 4 ? -1.2 : 1.2, i * 0.8, (p) => p.setCarrying(true, { grip: 'tray' })), t = loaded(M, n, i); c.carryAnchor.add(t.group);
   }))],
+  // the people of the three places
+  crew: [(M) => scene(M, (S) => [(H) => H.cookLook(), (H) => H.waitressLook(0), (H) => H.waitressLook(1), (H) => H.attendantLook(), (H) => H.pitCrewLook(0), (H) => H.pitCrewLook(1), (H) => H.playerLook()].forEach((l, i) => S.person(l, (i - 3) * 0.95, 0, 0.12 * (3 - i))))],
 };
 export const playBudget = (id) => { const [, tris, calls, shadow] = PLAY[id]; return { tris, calls, shadow }; };
 export const makePlay = (M, id) => PLAY[id][0](M);

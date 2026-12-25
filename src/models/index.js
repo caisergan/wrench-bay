@@ -8,6 +8,7 @@ export { createCar, randomCarLook } from './cars.js';
 export {
   createCharacter, randomCustomerLook, playerLook, mechanicLook, valetLook, painterLook, prepTechLook, hostLook, paintSuitLook,
   masterTechLook, detailerLook, vipCustomerLook, pedestrianLook, baristaLook, managerLook, buyerLook, towDriverLook,
+  cookLook, waitressLook, attendantLook, pitCrewLook,
 } from './characters.js';
 export { buildEnvironment, townSolids, setPlotCleared, plotSolids } from './environment.js';
 export { poof, sparks, confetti, mist, foam, sparkle, dust, splash, rain } from './fx.js';
@@ -30,3 +31,5 @@ export {
 export { createTowTruck, createTrafficVehicle, createFerry } from './vehicles.js';
 export { createWarningTriangle, createTowZone, createPhone } from './props-rescue.js';
 export { TOW_BOOM, TOW_LIFT } from './vehicles.js';
+// Things to play with (diner, pumps, pit stop): see CONTRACTS.md 4a
+export * from './play/index.js';
