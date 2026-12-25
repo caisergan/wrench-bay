@@ -2,3 +2,4 @@
 export * from './dishes.js';
 export { createFuelHose, createNozzle, SPOUT } from './hose.js';
 export { createFlap, flapPlace, FUEL_HAND } from './flap.js';
+export { createLooseWheel, createStopwatchBoard, createPitMat, BANDS, WHEEL_AT, WHEEL_REACH } from './wheel.js';

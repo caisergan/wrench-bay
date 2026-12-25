@@ -50,7 +50,7 @@ export function createFuelHose({ length = 3.6, floor = 0.0 } = {}) {
   const geo = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage), N = new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', P); geo.setAttribute('normal', N); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(); geo.boundingBox = new THREE.Box3();
-  const mesh = new THREE.Mesh(geo, softMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'fuel-hose'; mesh.matrixAutoUpdate = false;
+  const mesh = new THREE.Mesh(geo, softMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'fuel-hose'; mesh.matrixAutoUpdate = false; mesh.visible = false;      // until its ends are known
   const nozzle = createNozzle(), lastA = new THREE.Vector3(NaN), lastB = new THREE.Vector3();
   let len = 1.4, left = 0, still = 0, stretch = 0;
   const y0 = floor + R + 0.004;
@@ -66,7 +66,8 @@ export function createFuelHose({ length = 3.6, floor = 0.0 } = {}) {
     for (let it = 0; it < 14; it++) {
       fix(0, _a, _da, seg); fix(NODES - 1, _b, _db, seg);
       for (let i = 1; i < NODES - 2; i++) link(i, i + 1, seg, false);
-      for (let i = 0; i < NODES - 2; i++) link(i, i + 2, seg * 1.72, true);                   // it is a hose, not a string: no sharp kinks
+      for (let i = 0; i < NODES - 2; i++) link(i, i + 2, seg * 1.86, true);                   // it is a hose, not a string: no sharp kinks
+      for (let i = 0; i < NODES - 4; i++) link(i, i + 4, seg * 3.1, true);
       for (let i = 2; i < NODES - 2; i++) if (p[i * 3 + 1] < y0) p[i * 3 + 1] = y0;
     }
     return far;
@@ -119,7 +120,7 @@ export function createFuelHose({ length = 3.6, floor = 0.0 } = {}) {
   function set(from, to, dt = STEP) {
     end(from, _a, _da); end(to, _b, _db);
     const moved = lastA.distanceToSquared(_a) + lastB.distanceToSquared(_b);
-    if (!(moved < 2.5)) { lastA.copy(_a); lastB.copy(_b); reset(); draw(); return; }              // the first time, or somebody was put elsewhere
+    if (!(moved < 2.5)) { lastA.copy(_a); lastB.copy(_b); reset(); draw(); mesh.visible = true; return; }              // the first time, or somebody was put elsewhere
     if (moved > 1e-8) still = 0; else if (still > 20) return;                                      // it hangs quietly
     lastA.copy(_a); lastB.copy(_b);
     left = Math.min(0.07, left + Math.max(0, dt || 0));

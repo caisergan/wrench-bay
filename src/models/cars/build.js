@@ -9,7 +9,7 @@ import { Kit, shadowMesh } from './kit-mesh.js';
 import { Shape } from './kit-body.js';
 import { Sampler } from './kit-skin.js';
 import { carMat, lampMat } from './kit-mat.js';
-import { wheelGeo, rimGeo, ownFlat, squashTyre, SPARE_K, FLAT_DROP } from './kit-wheel.js';
+import { wheelGeo, rimGeo, hubGeo, ownFlat, squashTyre, SPARE_K, FLAT_DROP } from './kit-wheel.js';
 import { HOOD_OPEN, bust } from './kit-inside.js';
 import { openBust } from './kit-open.js';
 import { paintDamage } from './kit-damage.js';
@@ -155,7 +155,7 @@ export function createCar(spec, look) {
     pivot.position.set(sx * (front ? s.wxf ?? s.wx : s.wx), r, front ? s.ax : s.axR);
     pivot.add(hold); tow.add(pivot);
     wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
-      def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, h: 0 });
+      def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, off: false, stub: null, h: 0 });
   }
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down
   function applyLook(w) {
@@ -179,11 +179,24 @@ export function createCar(spec, look) {
   /** One of: the paper bag of the paint booth, the spare, a flat tyre round its rim, the wheel. */
   function showWheel(w) {
     const bag = !!(town.mask && w.bag);
+    if (w.stub) w.stub.visible = w.off;
+    if (w.off) { for (const m of [w.bag, w.spare, w.spin, w.flat?.m]) if (m) m.visible = false; return; }
     if (w.bag) w.bag.visible = bag;
     if (w.spare) w.spare.visible = !bag && w.spareOn;
     w.spin.visible = !bag && !w.spareOn && !(w.flatOn && w.flat?.whole);
     if (w.flat) w.flat.m.visible = !bag && !w.spareOn && w.flatOn;
   }
+  /** Wheel i on or off (0 front right, 1 front left, 2 rear right, 3 rear left, the car's own sides). Off: brake disc and studs are seen; it does not sag. */
+  function setWheel(i, on = true) {
+    const w = wheels[i]; if (!w || w.off === !on) return;
+    w.off = !on;
+    if (w.off && !w.stub) w.stub = add(w.hold, hubGeo(w.r, w.wr, w.sx));
+    applyTyres(); showWheel(w);
+  }
+  /** What a loose copy of wheel i looks like, for createLooseWheel (play/wheel.js). */
+  function wheelLook(i) { const w = wheels[i], o = { ...style, ...style.odd?.[i] }; return { r: w.r, w: w.wr, rim: o.rim, hub: hubOf(o.hub), side: w.sx, white: !!(style.white ?? s.white), worn: w.worn }; }
+  /** World position of the middle of wheel i. */
+  function wheelSpot(i, out = new THREE.Vector3()) { const w = wheels[i]; w.hold.updateWorldMatrix(true, false); return out.setFromMatrixPosition(w.hold.matrixWorld); }
   function setWheels(look2, flat) { style = look2 ? { ...look2 } : s; if (flat !== allFlat || flat) for (const w of wheels) if (w.flat) w.flat.whole = null; allFlat = flat; for (const w of wheels) applyLook(w); applyTyres(); }
 
   // ---- problems. One bad wheel per 'tire' job; each car has one story for them: flat, flat with the first one already
@@ -193,7 +206,7 @@ export function createCar(spec, look) {
   const rollY = (s.sill + 2 * s.r) / 2;      // the body leans about the middle of the wheel wells
   function applyTyres() {
     TIRE_ORDER.forEach((n, i) => {
-      const w = wheels[n], on = i < nTire || allFlat, worn = on && story === 'worn' && !allFlat;
+      const w = wheels[n], on = (i < nTire || allFlat) && !w.off, worn = on && story === 'worn' && !allFlat;
       if (worn !== w.worn) { w.worn = worn; applyLook(w); }
       if (i === 0 && story === 'spare' && !allFlat) { setSpare(w, on); w.target = 0; }
       else { if (w.spareOn) setSpare(w, false); w.target = on && !worn ? 1 : 0; }
@@ -488,7 +501,7 @@ export function createCar(spec, look) {
     group, look, setProblems, setTyreStory, setShine, update, setHazard, setTowed,
     setColor: states.setColor, setStripe: states.setStripe, setMasked: states.setMasked, setDirt: states.setDirt, setFoam: states.setFoam,
     setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
-    setDoor, doorSpot, seatSpot, setDriver, setBeacon,
+    setDoor, doorSpot, seatSpot, setDriver, setBeacon, setWheel, wheelLook, wheelSpot,
     /** A blip of the gas (0.8 s) of a car that burns: flames, the body shakes, the scoop opens (not finished yet: a cough of smoke).
      *  Every other car ignores it. Returns true if it is one that burns, for the sound. */
     rev(k = 1) { fire?.rev(k); return !!fire && stage === 3; },

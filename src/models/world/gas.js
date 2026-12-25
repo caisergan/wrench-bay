@@ -4,17 +4,19 @@
 //   5 the kiosk becomes a market: higher, awning all along, fruit stand
 // Kept free: the visitors' way (VISITS.gas.path: in from the avenue at z -2, stop at -55, 4, out to the south), the till's cash (BUSINESS.gas.till), the pay
 // pad and the P bay (z above 7). The game has no solids for this place yet: gasSolids(level) lists what one would bump into.
+// Moving parts: setDial(k), setZone(a, b), setGlobe(on), update(dt); pumps[i] = { z, outlet, rest, take(on) } for the live hose (play/hose.js). LIVE = the pump
+// beside the place where visitors stop.
 import * as THREE from 'three';
 import { PROPERTIES, VISITS } from '../../config.js';
 import { glowMat } from '../voxel.js';
 import { TONE, css, darker, lighter } from './color.js';
-import { Sculpt } from './sculpt.js';
+import { Sculpt, softMat } from './sculpt.js';
 import { rectPts } from './outline.js';
 import { ground, undersides, corner } from './shade.js';
 import { plasterWall, plinth, coping } from './walls.js';
 import { awning } from './openings.js';
 import { SignSheet, lettering, FONT } from './signs.js';
-import { stamp, piece, Jets, jetMat, glassRoof } from './home-kit.js';
+import { stamp, part, piece, Jets, jetMat, glassRoof } from './home-kit.js';
 
 const PL = PROPERTIES.gas.plot, LANE = VISITS.gas.path[VISITS.gas.stop], ISL = -57.0, R90 = Math.PI / 2;
 const TEAL = 0x2f9d8f, DEEP = 0x1f6d68, CREAM = 0xf8f0de, RED = 0xdc5443, INK = 0x24384a, CHROME = 0xd5dde2;
@@ -51,7 +53,7 @@ function faces(lvl) {
     box(g, 286, 92, 72, 98, TEAL, 22); g.fillStyle = '#b97a55'; g.beginPath(); g.arc(322, 72, 23, 0, 7); g.fill(); box(g, 298, 44, 48, 16, RED, 7); box(g, 262, 140, w - 262, 50, 0xc78d55); box(g, 276, 112, 34, 28, INK, 4);
     g.fillStyle = css(DEEP); for (const x of [126, 250]) g.fillRect(x, 0, 8, h);
   });
-  sheet.cell('dial', 190, 190, (g, w) => { const c = w / 2; g.fillStyle = css(CHROME); g.beginPath(); g.arc(c, c, 94, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(c, c, 80, 0, 7); g.fill(); g.strokeStyle = css(INK); g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = Math.PI * 0.75 + (i * Math.PI * 1.5) / 8; g.lineWidth = i % 2 ? 5 : 9; g.beginPath(); g.moveTo(c + Math.cos(a) * 68, c + Math.sin(a) * 68); g.lineTo(c + Math.cos(a) * 54, c + Math.sin(a) * 54); g.stroke(); } g.strokeStyle = css(RED); g.lineWidth = 11; g.beginPath(); g.moveTo(c, c); g.lineTo(c + 34, c - 40); g.stroke(); g.fillStyle = css(INK); g.beginPath(); g.arc(c, c, 13, 0, 7); g.fill(); });
+  sheet.cell('dial', 190, 190, (g, w) => { const c = w / 2; g.fillStyle = css(CHROME); g.beginPath(); g.arc(c, c, 94, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(c, c, 80, 0, 7); g.fill(); g.strokeStyle = css(INK); g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = Math.PI * 0.75 + (i * Math.PI * 1.5) / 8; g.lineWidth = i % 2 ? 5 : 9; g.beginPath(); g.moveTo(c + Math.cos(a) * 68, c + Math.sin(a) * 68); g.lineTo(c + Math.cos(a) * 54, c + Math.sin(a) * 54); g.stroke(); } g.fillStyle = css(INK); g.beginPath(); g.arc(c, c, 13, 0, 7); g.fill(); });
   sheet.cell('digits', 190, 80, (g, w, h) => { box(g, 0, 0, w, h, INK); g.font = `700 60px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe27a'; g.fillText('20.00', w / 2, h / 2 + 4); });
   if (lvl >= 3) sheet.cell('wash', 250, 60, (g, w, h) => { box(g, 0, 0, w, h, 0x2f78b8); lettering(g, 'CAR WASH', w / 2, h / 2 + 3, { size: 44, maxW: w - 20, fill: 0xffffff, block: null, shine: false }); });
   // ground: the filling place with its arrow, charging places, shade along the walls
@@ -62,13 +64,16 @@ function faces(lvl) {
 }
 
 // ---------------------------------------------------------------- parts
+const GLOBE = { y: 3.32, r: 0.52 }, DIAL = { y: 1.98, z: 0.6, r: 0.62 };
+/** Where the giant pump stands on the kiosk's roof: x, y, z, turn, size. */
+const headAt = (p, lvl) => [(p.ki.x0 + p.ki.x1) / 2 - 0.35, p.ki.h + 0.02, p.ki.zF - 1.85, 0.16, lvl >= 5 ? 1.1 : 1];
 /** The giant pump: 2 m wide, 3.6 m tall with its globe. Origin = its foot, looking to +z. */
 function giantPump(k, n, g, sheet) {
   k.box(2.3, 0.26, 1.5, INK, 0, 0, 0, { r: 0.06, open: 'y' });
   k.extrude([[-1, 0.24], [1, 0.24], [1, 2.75, 0.85, 4], [-1, 2.75, 0.85, 4]], 1.16, [darker(RED, 0.16), lighter(RED, 0.05)], 0, 0, -0.58, { bevel: 0.08, fade: 0 });
   n.box(1.6, 0.94, 0.05, CREAM, 0, 0.4, 0.59, { r: 0.02, open: 'z' }); sheet.face('digits', 0.96, 0.4, n, 0, 1.06, 0.624, { bright: 1.15 }); sheet.face('dial', 1.24, 1.24, n, 0, 1.98, 0.6, { bright: 1.12 });
   for (const s of [-1, 1]) n.box(0.12, 2.0, 1.22, CHROME, s * 0.99, 0.24, 0, { r: 0, open: 'yY' });
-  n.lathe([[0.34, 0], [0.24, 0.14], [0.3, 0.2]], CHROME, 0, 2.72, 0, { seg: 10, fade: 0 }); g.ball(0.52, 0.5, 0.52, [0xffc95a, 0xfff0bd], 0, 3.32, 0, { detail: 1, fade: 0 });
+  n.lathe([[0.34, 0], [0.24, 0.14], [0.3, 0.2]], CHROME, 0, 2.72, 0, { seg: 10, fade: 0 }); n.ball(GLOBE.r, GLOBE.r * 0.96, GLOBE.r, [0xd9c9a4, 0xfbf3df], 0, GLOBE.y, 0, { detail: 1, fade: 0 });
   // hose down to the roof and up again to the nozzle in its holster
   n.tube([[1.02, 1.75, -0.1], [1.62, 1.75, 0.1, 0.4], [1.7, 0.2, 0.75, 0.4], [1.3, 0.16, 1.1, 0.3], [1.22, 0.9, 0.5]], 0.095, TONE.rubber, 0, 0, 0, { sides: 4, bendN: 1, caps: false });
   n.box(0.24, 0.62, 0.3, INK, 1.2, 0.78, 0.36, { r: 0 }); n.tube([[1.2, 1.36, 0.36], [1.22, 1.62, 0.44], [1.3, 1.72, 0.86]], 0.07, CHROME, 0, 0, 0, { sides: 5, bend: 0.1, bendN: 1 });
@@ -76,7 +81,7 @@ function giantPump(k, n, g, sheet) {
 function pump(k, n, g, z) {
   k.box(0.52, 1.3, 0.72, [darker(TEAL, 0.2), TEAL], ISL, 0.16, z, { r: 0.08, open: 'y' }); n.box(0.56, 0.16, 0.76, CREAM, ISL, 1.44, z, { r: 0 }); g.ball(0.17, 0.17, 0.17, [0xffc95a, 0xfff0bd], ISL, 1.74, z, { detail: 0, fade: 0 });
   n.box(0.36, 0.4, 0.02, CREAM, ISL, 0.94, z + 0.364, { r: 0, open: 'z' }); n.box(0.26, 0.15, 0.02, INK, ISL, 1.14, z + 0.376, { r: 0, open: 'z' });
-  n.box(0.02, 0.34, 0.5, INK, ISL + 0.266, 0.98, z, { r: 0, open: 'x' }); n.tube([[ISL + 0.27, 0.92, z - 0.2], [ISL + 0.44, 0.34, z - 0.05, 0.15], [ISL + 0.34, 0.86, z + 0.18]], 0.035, TONE.rubber, 0, 0, 0, { sides: 4, bendN: 1, caps: false }); n.box(0.09, 0.26, 0.1, RED, ISL + 0.32, 0.8, z + 0.18, { r: 0 });
+  n.box(0.02, 0.36, 0.52, INK, ISL + 0.266, 0.96, z, { r: 0, open: 'x' }); n.box(0.09, 0.09, 0.09, CHROME, ISL + 0.3, 1.2, z - 0.17, { r: 0, open: 'x' }); n.box(0.07, 0.3, 0.12, INK, ISL + 0.31, 0.62, z + 0.16, { r: 0, open: 'x' });
 }
 function canopy(k, n, g, glass, p, lvl) {
   const [z0, z1] = p.can, x0 = -58.7, x1 = -53.7, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = p.ch, a = p.is[0] + 0.35, b = p.is[1] - 0.35;
@@ -100,7 +105,7 @@ function kiosk(k, n, g, sheet, p, lvl) {
   n.pop(); k.pop();
   // the name on the roof's edge, the giant pump behind it
   const nw = lvl >= 3 ? 4.4 : 3.5, nh = nw * 0.29; for (const s of [k, n, g]) s.push(cx - (lvl >= 2 ? 0.2 : 0.1), h - 0.36, zF + 0.16, 0, 1, -0.22); k.extrude(rectPts(nw, nh, 0.22, true), 0.16, TONE.mustard, 0, 0, -0.08, { n: 2, bevel: 0.03, fade: 0.1 }); sheet.face('name', nw - 0.22, nh - 0.2, k, 0, nh / 2, 0.092, { bright: 1.15 }); if (lvl >= 3) for (let i = 0; i < 6; i++) for (const q of [0.05, nh - 0.05]) g.ball(0.08, 0.08, 0.08, [0xffe08c, 0xfffbe8], (i / 5 - 0.5) * (nw - 0.5), q, 0.1, { detail: 0, fade: 0 }); for (const s of [k, n, g]) s.pop();
-  for (const s of [k, n, g]) s.push(cx - 0.35, h + 0.02, zF - 1.85, 0.16, lvl >= 5 ? 1.1 : 1); giantPump(k, n, g, sheet); for (const s of [k, n, g]) s.pop();
+  for (const s of [k, n, g]) s.push(...headAt(p, lvl)); giantPump(k, n, g, sheet); for (const s of [k, n, g]) s.pop();
 }
 function washBay(k, n, g, sheet) {
   const { x0, x1, zB, zF, h, a, b } = BAY, B = 0x4f9ccf, cx = (a + b) / 2, zi = zF - 1.9;
@@ -127,10 +132,57 @@ function building(group, lvl) {
   sheet.floor('lane', 1.9, 4.2, LANE.x, 0.03, LANE.z + 0.35); sheet.floor('shade', p.ki.x1 - p.ki.x0, 0.9, (p.ki.x0 + p.ki.x1) / 2, 0.03, p.ki.zF + 0.45); if (lvl >= 3) sheet.floor('shade', 1.1, 0.8, -52.05, 0.03, BAY.zF + 0.4);
   k.build(group); n.build(group, undefined, { cast: false }); g.build(group, glowMat, { cast: false, receive: false }); const pane = piece(glass.geometry(), jetMat, { order: 1 }); pane.matrixAutoUpdate = false; group.add(pane); sheet.build(group);
 }
+// ---------------------------------------------------------------- what moves
+/** The nozzle in its holster on a pump at 0, 0, 0 and its hose, as they hang when nobody uses them: the same shapes as the live ones. */
+const REST = { out: [0.35, 1.2, -0.17], at: [0.33, 0.86, 0.16] };
+const IDLE = () => part('gas|idle', (k) => {
+  const [x, y, z] = REST.at; k.tube([[...REST.out], [0.52, 1.06, -0.17, 0.16], [0.52, 0.3, -0.05, 0.2], [0.44, 0.34, 0.12, 0.1], [x + 0.02, y - 0.12, z]], 0.036, TONE.rubber, 0, 0, 0, { sides: 4, bendN: 1, caps: false });
+  k.box(0.09, 0.26, 0.09, RED, x + 0.01, y - 0.02, z, { r: 0 }); k.box(0.06, 0.12, 0.06, 0x2b3036, x + 0.03, y - 0.14, z, { r: 0, open: 'Y' });
+});
+const NEEDLE = () => part('gas|needle', (k) => { k.extrude([[-0.05, -0.1], [0.05, -0.1], [0.018, 0.47], [-0.018, 0.47]], 0.03, RED, 0, 0, 0, { bevel: 0, fade: 0 }); k.at(0, 0, 0.012, 0, () => k.cyl(0.085, 0.085, 0.035, INK, 0, 0, 0, { seg: 10, r: 0 }), 1, R90); }, []);
+const LIT = () => part('gas|globe', (k) => { k.ball(GLOBE.r + 0.015, GLOBE.r * 0.96 + 0.015, GLOBE.r + 0.015, [0xff9d14, 0xffe88f], 0, 0, 0, { detail: 1, fade: 0 }); }, []);
+const RAYS = () => part('gas|rays', (k) => { for (let i = 0; i < 7; i++) { const a = -0.1 + (i / 6) * (Math.PI + 0.2), r0 = 0.72, r1 = i % 2 ? 0.98 : 1.14, c = Math.cos(a), s = Math.sin(a); k.box(0.1, r1 - r0, 0.06, 0xffd45e, c * r0, s * r0, 0, { rz: a - R90, r: 0.03, fade: 0 }); } }, []);
+const ZONE = new THREE.MeshBasicMaterial({ color: 0x43c98a, side: THREE.DoubleSide }), ARC = 14;
+const angle = (k) => Math.PI * 1.25 - Math.max(0, Math.min(1, k)) * Math.PI * 1.5;                 // of the dial: 0 at the lower left, 1 at the lower right
+const _m = new THREE.Matrix4();
+
+export const LIVE = 4.0;
 export function createGasStation(level = 1) {
-  const lvl = Math.max(1, Math.min(5, Math.round(level) || 1)), group = new THREE.Group();
+  const lvl = Math.max(1, Math.min(5, Math.round(level) || 1)), group = new THREE.Group(), p = plan(lvl), head = new THREE.Group(), [hx, hy, hz, ry, size] = headAt(p, lvl);
   group.userData.world = true;
   group.add(stamp('gas|' + lvl, (g) => building(g, lvl)));
-  group.group = group;
+  head.position.set(hx, hy, hz); head.rotation.y = ry; head.scale.setScalar(size); group.add(head);
+  const needle = piece(NEEDLE()); needle.position.set(0, DIAL.y, DIAL.z + 0.02); head.add(needle);
+  // idle hoses: one mesh for all pumps; a pump whose hose is in use leaves its place in it empty
+  const idle = new THREE.InstancedMesh(IDLE(), softMat, p.pumps.length); idle.castShadow = true; group.add(idle);
+  const hang = (i, on) => { idle.setMatrixAt(i, on ? _m.makeTranslation(ISL, 0, p.pumps[i]) : _m.makeScale(0, 0, 0)); idle.instanceMatrix.needsUpdate = true; };
+  group.pumps = p.pumps.map((z, i) => {
+    const outlet = new THREE.Object3D(), rest = new THREE.Object3D(); hang(i, true);
+    outlet.position.set(ISL + REST.out[0], REST.out[1], z + REST.out[2]); outlet.rotation.y = R90;
+    // the nozzle hangs spout down, its body against the pump
+    rest.position.set(ISL + REST.at[0] + 0.05, REST.at[1], z + REST.at[2]); rest.rotation.set(0, -R90, 0); group.add(outlet, rest);
+    return { z, outlet, rest, /** true: the idle hose is out of the way, the live one takes over. */ take(on = true) { hang(i, !on); } };
+  });
+  let k = 0, shown = -1, lit = null, rays = null, on = false, glow = 0, t = 0, zone = null;
+  const turn = () => { if (shown !== k) { shown = k; needle.rotation.z = angle(k) - R90; } };
+  /** 0..1: the needle, at once (fill the car as smoothly as you like). */
+  group.setDial = (v) => { k = Math.max(0, Math.min(1, v || 0)); turn(); };
+  /** The part of the dial that is worth stopping in, 0..1; null: none. */
+  group.setZone = (a = null, b = 0) => {
+    if (a === null) { if (zone) zone.visible = false; return; }
+    if (!zone) { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((ARC + 1) * 6), 3)); for (let i = 0; i < ARC; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setIndex(ix); zone = new THREE.Mesh(g, ZONE); zone.position.set(0, DIAL.y, DIAL.z + 0.012); zone.frustumCulled = false; head.add(zone); }
+    const q = zone.geometry.attributes.position; for (let i = 0; i <= ARC; i++) { const u = angle(a + ((b - a) * i) / ARC), c = Math.cos(u), s = Math.sin(u); q.setXYZ(i * 2, c * 0.3, s * 0.3, 0); q.setXYZ(i * 2 + 1, c * 0.5, s * 0.5, 0); } q.needsUpdate = true; zone.visible = true;
+  };
+  /** The globe on the giant pump: lit with a wreath of rays (three round numbers in a row), or frosted glass. */
+  group.setGlobe = (v) => {
+    on = !!v; if (!on || lit) return;
+    lit = piece(LIT(), glowMat); rays = piece(RAYS(), glowMat); lit.position.y = rays.position.y = GLOBE.y; rays.rotation.x = -0.5; head.add(lit, rays); lit.visible = rays.visible = false;
+  };
+  group.update = (dt = 0.016) => {
+    if (!lit || (!on && glow === 0)) return;
+    t += dt; glow = Math.max(0, Math.min(1, glow + (on ? dt / 0.35 : -dt / 0.35))); const e = glow * glow * (3 - 2 * glow);
+    lit.visible = glow > 0.05; lit.scale.setScalar(0.985 + 0.03 * e + 0.012 * Math.sin(t * 5)); rays.visible = glow > 0.05; rays.scale.setScalar(Math.max(0.01, e * (1 + 0.07 * Math.sin(t * 5))));
+  };
+  turn(); group.group = group;
   return group;
 }
