@@ -66,6 +66,7 @@ const hour = (plan, pieces = ALL) => async (t) => {
   t.ok('nobody in two places, no empty car moves', none(twice) && none(empty), J([twice, empty]));
   t.ok('in the end the club is empty and at rest', !f.cars.list.length && !f.owners.list.length && f.table.phase === 'free' && f.table.doorman.state === 'home', `${f.cars.list.map((c) => c.mode)}, ${f.owners.list.map((o) => o.state)}, ${f.table.phase}, ${f.table.doorman.state}`);
 };
+export { hour };
 export const clubHour1 = hour(['works', 'away', 'finishes', 'bumps']);
 export const clubHour2 = hour(['away', 'stands', 'finishes', 'wanders', 'works']);
 export const clubHour3 = hour(['wanders', 'bumps', 'away', 'works', 'stands', 'finishes', 'away', 'works']);

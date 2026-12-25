@@ -95,6 +95,15 @@ export class ClubCar extends Car {
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.4); this.group.rotation.z = 0.035 * Math.sin(this.shake * 18) * this.shake; }
     if (this.mode === 'backing') { if (this.drive(dt)) this.fac.table.arrived(this); }
   }
+  /** Rolling up to the carpet: the car before it that is just being taken goes first, with room to turn. */
+  drive(dt) {
+    if (this.mode === 'arriving' || this.mode === 'queued') for (const c of this.fac.cars.list) {
+      const dx = c.pos.x - this.pos.x;
+      if (c === this || (c.mode !== 'valet' && c.mode !== 'driven' && c.mode !== 'boarding') || c.pos.z < 4.6 || dx < -0.5 || dx > 4.6 || Math.abs(c.pos.z - this.pos.z) > 4) continue;
+      this.speed = Math.max(0, this.speed - 9 * dt); this.vx = this.vz = this.wheelSpeed = 0; return false;
+    }
+    return super.drive(dt);
+  }
   updateTag() {
     if (!this.tag.visible) return;
     this.showStars();
