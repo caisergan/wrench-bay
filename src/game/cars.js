@@ -453,6 +453,7 @@ export function createCars(ctx, fac) {
       const res = !!opts.reserved && sys.reserved > 0;
       if (lane.length + sys.reserved - (res ? 1 : 0) >= L.queueSlots.length) return null;
       if (!res && !force && !fac.owners.canReserve()) return null;
+      if (!opts.at) { const e = fac.h('entryPath').spawn; for (const c of ctx.allCars) if (c.mode === 'arriving' && Math.hypot(c.pos.x - e.x, c.pos.z - e.z) < 3.4) return null; }      // (another hall's customer is just coming out of the tunnel)
       const car = new fac.classes.Car(sys, opts);
       if (res) sys.reserved--; else fac.owners.reserve();
       seatOwner(car);

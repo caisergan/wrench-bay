@@ -32,6 +32,7 @@ export function ahead(ctx, r, self, u, lat, hw, back, reach, room, out = _g) {
   for (let i = 0; i < n; i++) {
     const c = caps[i], o = c.owner; if (o === self) continue; const a = (x ? c.ax : c.az) * dir, b = (x ? c.bx : c.bz) * dir, p = x ? c.az : c.ax, q = x ? c.bz : c.bx;
     const lo = Math.min(p, q) - c.r, hi = Math.max(p, q) + c.r; if (lo > lat + hw || hi < lat - hw) continue; const from = Math.min(a, b) - c.r, to = Math.max(a, b) + c.r;
+    if (back <= 0 && from + to < 2 * u + 0.8) continue;      // (beside or behind us)
     if (c === ctx.keepOff && from < u + 1.4) continue;      // (already on the stretch that is kept free: on, out of it)
     if (to < u - back || from > u + reach || from > best || (o?.driver !== undefined && o.mode === 'parked')) continue; best = from; out.hit = true; out.from = from; out.to = to; out.lo = lo; out.hi = hi; out.v = along(o, r); out.first = o; out.round = roundable(o);
   }

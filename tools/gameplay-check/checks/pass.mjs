@@ -1,6 +1,8 @@
 // Passing the tow truck (TOWN.md 4.10, briefs/pass-the-truck.md): the player tows a car through full traffic, with customers of all three halls on their way. Nobody
 // drives into the truck or the car on its hook (real shapes), nobody drives through anybody in the picture, nobody waits long behind a truck that leaves the other lane open.
 import { boot, deep, watchStreets } from './town-life.mjs';
+import { steerer } from '../lib/steer.mjs';
+export { steerer };
 
 const some = (l) => `${l.length}: ${[...new Set(l)].slice(0, 5).join(' | ')}`;
 /** Hooks a car at once: a call, the truck set down in front of it. */
@@ -11,12 +13,6 @@ export async function hookNow(G, spot = 'h1') {
   const P = R.hookPose?.(call), s = call.spot, f = { x: Math.sin(s.yaw), z: Math.cos(s.yaw) };
   for (const back of [3.6, 3.9, 4.2, 4.6, 5]) { if (call.state !== 'waiting' && call.state !== 'arriving') break; T.pos.set(P?.x ?? s.x + f.x * back, 0, P?.z ?? s.z + f.z * back); T.yaw = pl.drive.vYaw = s.yaw; pl.drive.dSpeed = 0; T.wasMoving = true; G.step(1.2); }
   G.step(25, 1 / 30, () => { G.stick.mag = 0; return call.state === 'towing'; }); return call.state === 'towing' ? { call, T } : null;
-}
-/** Steers along points like a thumb: towards a place a few metres on. */
-export function steerer(G, pts, mid = null) {
-  let i = 0, begun = false; const over = (p, ux, uz) => { let k = 0; for (const c of [...G.ctx.traffic.cars, ...G.ctx.allCars]) { if (c.gone || Math.abs(c.speed || 0) > 1.5) continue; const x = c.pos.x - p.x, z = c.pos.z - p.z, on = x * ux + z * uz; if (on > -9 && on < 13 && Math.abs(x * uz - z * ux) < 1.6 && Math.abs(Math.cos(c.yaw - Math.atan2(ux, uz))) > 0.9) k = 1; } return k; }; let side = 0, held = 0;
-  return (mag) => { const V = G.ctx.player.vehicle; if (!V) return false; const p = V.pos; if (!begun) { begun = true; i = pts.findIndex((q) => q[0] > p.x + 6 && Math.abs(q[1] - p.z) < 5); if (i < 0) i = 0; } while (i < pts.length && Math.hypot(pts[i][0] - p.x, pts[i][1] - p.z) < 2.6) i++; if (i >= pts.length) i = 0; const a = pts[(i + pts.length - 1) % pts.length], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, on = Math.max(0, Math.min(l, (p.x - a[0]) * ux + (p.z - a[1]) * uz + 4.5)), go = mid && l > 20 && on > 8 && on < l - 9 ? (over(p, ux, uz) ? 1.2 : Math.max(0, side - 0.03)) : 0, m = mid && Math.abs(ux) > 0.5 ? [0, (a[1] < 0 ? -22 : 13.6) - a[1]] : [(a[0] < 0 ? -48 : 48) - a[0], 0], dx = a[0] + ux * on - p.x + (go > 0 ? m[0] * 2 : 0), dz = a[1] + uz * on - p.z + (go > 0 ? m[1] * 2 : 0), d = Math.hypot(dx, dz) || 1; side = go; const cross = dx * uz - dz * ux; if (mid && l > 5 && Math.abs(cross) > 0.25 && held < 300) { const s = Math.sign(cross); for (const c of [...G.ctx.traffic.cars, ...G.ctx.allCars]) { if (c.gone || c.mode === 'lift') continue; const x = c.pos.x - p.x, z = c.pos.z - p.z, on2 = x * ux + z * uz, la = (x * uz - z * ux) * s; if (on2 > -17 && on2 < 4 && la > 0.9 && la < 2.9) { G.stick.x = ux; G.stick.z = uz; G.stick.mag = Math.min(mag, on > l - 7 ? 0 : 0.15); held++; return true; } } }
-    held = Math.max(0, held - 0.5); G.stick.x = dx / d; G.stick.z = dz / d; G.stick.mag = mag; return true; };
 }
 /** Watches everybody who comes near the truck. */
 export function watchTruck(G, T, towOf) {
