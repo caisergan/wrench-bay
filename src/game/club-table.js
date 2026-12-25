@@ -27,6 +27,7 @@ export function createTable(fac) {
   const { ctx } = fac, deck = M.createTurntable(), arcs = createPolishArcs(), glints = new Glints(ctx);
   deck.group.position.set(T.x, 0, T.z); ctx.root.add(deck.group);
   arcs.group.position.set(T.x, 0, T.z); arcs.group.rotation.y = Math.PI; arcs.fade(0); ctx.root.add(arcs.group);
+  ctx.guide.toys.push(() => cloth);
   let car = null, phase = 'free', t = 0, clock = 0, idle = 0, arcK = 0, side = -1, sfxT = 0, cloth = false, sweep = null, sweepT = -1, turn = null, lap = null, waited = 0, wasIn = false;
 
   const sys = {

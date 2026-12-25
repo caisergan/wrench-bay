@@ -186,7 +186,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     },
     dispose() { if (run) leave(); live = false; till.dispose(); guide.dispose(); mark.remove(); board.dispose(); mat.dispose(); for (const b of bays) b.v?.car.remove(); for (const m of crew) { m.exit(); detach(m.group); } },
   };
-  ctx.quickfit = sys;
+  ctx.quickfit = sys; ctx.guide.toys.push(() => !!run);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.quickfit = () => ({ live, best: saved.best ?? null, ...counts, till: till.amount, bays: bays.map((b) => b.v && [b.v.state, +b.v.t.toFixed(1), [...b.v.left].join('')]), crew: crew.map((m) => m.state), run: sys.run, goal: sys.goal?.key }); });
   return sys;
 });

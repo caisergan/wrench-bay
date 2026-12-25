@@ -52,7 +52,7 @@ if (args[0] === '--one') {
 } else {
   const plan = args.length ? args : PLAN, runs = 2, list = plan.flatMap((k) => Array.from({ length: runs }, (_, i) => [k, i + 1])), res = {}, t0 = Date.now();
   const work = async () => { for (let j = list.shift(); j; j = list.shift()) await new Promise((done) => { const p = fork(fileURLToPath(import.meta.url), ['--one', ...j.map(String)], { execArgv: ['--no-warnings'] }); p.on('message', (m) => { (res[j[0]] ||= []).push(m); }); p.on('exit', done); }); };
-  await Promise.all([1, 2, 3, 4].map(work));
+  await Promise.all(Array.from({ length: Number(process.env.WORKERS) || 4 }, work));
   const f = (n) => '$' + Math.round(n).toLocaleString('en');
   console.log('stage:car       active/min  crew alone meanwhile/min   price -> sale          one project (bot / person)   profit/min   together vs active');
   for (const k of plan) {

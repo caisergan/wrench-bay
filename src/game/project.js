@@ -356,7 +356,7 @@ function createProject(ctx) {
   /** The showroom has the car now, vehicle and all: only the record of the project ends. */
   sys.moveOut = () => { v = null; model = null; T().project = null; keep(); uiT = 0; };
   sys.busyKerb = () => !!roll;
-  sys.steps = steps;
+  sys.steps = steps; ctx.guide.toys.push(() => steps.side >= 0);
 
   // ------------------------------------------------------------ through the drop-off lane
   let way = null, wayT = 0;                  // { i, x }: the drivers have backed up for you, x = the middle of the gap

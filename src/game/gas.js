@@ -188,7 +188,7 @@ registerPropertySystem('gas', (ctx, prop) => {
     },
     dispose() { if (play) end(null); live = false; till.dispose(); guide.dispose(); ring.dispose(); count.remove(); for (const s of stands) drop(s); for (const v of cars) clear(v); for (const a of staff) { a.exit(); detach(a.group); } delete ctx.facilities.garage?.mods.spawn.gas; },
   };
-  ctx.gas = sys;
+  ctx.gas = sys; ctx.guide.toys.push(() => !!play);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.gas = () => ({ live, row, globe: lit > 0, ...counts, till: till.amount, cars: cars.map((v) => [v.state, v.by, +v.k.toFixed(2), +v.car.pos.x.toFixed(1), +v.car.pos.z.toFixed(1)]), staff: staff.map((a) => a.state), now: sys.now }); });
   return sys;
 });
