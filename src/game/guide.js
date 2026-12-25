@@ -8,6 +8,8 @@
 //     rank  who goes first when several want it (RANK, lower = first)      kind  the sort of step, for "the first two times" (default: id)
 //     to    where one walks or drives to, if that is not pos               ring  a mesh whose pulse the outline follows
 //   ctx.guide.hide(id, done = false)      done: the step has been done (the pin pops, else it sinks)
+//   ctx.guide.stay(id, on)                the player is in the middle of their first visit to a place: only its own steps (RANK.place) and what goes
+//                                         before them are shown, also in the pauses between two steps. A waiting call keeps its chip and its edge pointer
 //   ctx.guide.target                      { id, key, kind, pos, icon } | null: what it shows now
 //
 // Calm: it stays with its target until that is done, or something is clearly better for HOLD seconds; at least GAP seconds between two
@@ -17,27 +19,29 @@ import { createGuideShow } from './guide-show.js';
 import { ZONES, createSteps } from './guide-steps.js';
 
 export { ZONES };
-export const RANK = { bay: 5, rescue: 10, special: 15, project: 20, steps: 30, town: 35, map: 40 };
+export const RANK = { bay: 5, place: 8, rescue: 10, special: 15, project: 20, steps: 30, town: 35, map: 40 };
 const HOLD = 0.45, HOLD_BAY = 0.3, GAP = 1.0, BETTER = 1.5, JUMP = 1.5, THINK = 0.12;
 
 export function createGuide(ctx) {
-  const recs = new Map(), steps = createSteps(ctx), show = createGuideShow(ctx);
+  const recs = new Map(), stays = new Set(), steps = createSteps(ctx), show = createGuideShow(ctx);
   const cur = { on: false, id: '', key: '', kind: '', icon: '', pos: { x: 0, y: 0, z: 0 }, to: null, zone: null, up: 0, yaw: 0, tail: null, mode: 'foot', skip: null, bay: null, ring: null, bounds: null, rank: 0, cost: 0 };
   let since = 9, rival = '', rivalT = 0, think = 0, clock = 0, done = false, bays = false;
+  let turns = 0;
   const wanted = [], log = [];                         // log: the changes, for the check
 
   const sys = {
     log, show: put, hide,
+    stay(id, on) { if (on) stays.add(id); else stays.delete(id); },
     get target() { return cur.on ? cur : null; },
     get view() { return show; },
     ZONES, RANK, update,
-    dispose() { show.dispose(); recs.clear(); },
+    dispose() { show.dispose(); recs.clear(); stays.clear(); },
   };
 
   function put(id, o) {
     let r = recs.get(id);
-    if (!r) recs.set(id, r = { id, key: id, turn: 0, pos: { x: NaN, y: 0, z: 0 } });
-    if (!(Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < JUMP) || (o.key ?? '') !== r.sub) { r.turn++; r.sub = o.key ?? ''; r.key = id + ':' + r.turn; }
+    if (!r) recs.set(id, r = { id, key: id, pos: { x: NaN, y: 0, z: 0 } });
+    if (!(Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < JUMP) || (o.key ?? '') !== r.sub) { r.sub = o.key ?? ''; r.key = id + ':' + ++turns; }      // (counted for all: one that ends and starts again in the same moment is a new target)
     r.pos.x = o.pos.x; r.pos.y = o.pos.y || 0; r.pos.z = o.pos.z;
     r.icon = o.icon || 'flag'; r.kind = o.kind || id; r.zone = o.zone || ZONES.spot; r.rank = o.rank ?? RANK[id] ?? RANK.town; r.up = o.up || 0; r.yaw = o.yaw ?? o.zone?.yaw ?? 0;
     r.to = o.to || null; r.tail = o.tail || null; r.ring = o.ring || null; r.mode = o.mode || null; r.skip = o.skip || null; r.bay = null; r.bounds = null; r.cost = 0;
@@ -65,7 +69,8 @@ export function createGuide(ctx) {
       return pickOf(l, RANK.bay, body);
     }
     let r = null;
-    for (const q of recs.values()) if (!r || q.rank < r.rank) r = q;
+    for (const q of recs.values()) if ((!r || q.rank < r.rank) && (!stays.size || q.rank <= RANK.place)) r = q;
+    if (stays.size) return r;
     if (!r || r.rank > RANK.steps) { const l = steps.first(); if (l.length) return pickOf(l, RANK.steps, null); }
     return r;
   }
@@ -91,7 +96,7 @@ export function createGuide(ctx) {
     since = 0; rival = ''; rivalT = 0; done = false;
   }
   const alive = () => {                                // is what we show still wanted?
-    if (cur.id !== 'steps') { const r = recs.get(cur.id); return !!r && r.key === cur.key; }
+    if (cur.id !== 'steps') { const r = recs.get(cur.id); return !!r && r.key === cur.key && (!stays.size || r.rank <= RANK.place); }
     return !!kept;
   };
 

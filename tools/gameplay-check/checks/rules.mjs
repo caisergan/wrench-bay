@@ -178,7 +178,7 @@ export async function saves(t) {
       const back = JSON.parse(localStorage.getItem(SAVE_KEY)), at = `${name}, ${flags}`;
       const kept = Object.entries(s.town?.props || {}).every(([id, l]) => back.town.props[id] === l);
       const more = ['managers', 'unlocked', 'classics'].every((k) => (s.town?.[k] || []).every((x) => back.town[k].includes(x)));
-      t.ok(at + ': nothing is lost from the save', kept && more && s.unlocked.every((u) => back.unlocked.includes(u)) && JSON.stringify(s.town?.tills || {}) === JSON.stringify(back.town.tills));
+      t.ok(at + ': nothing is lost from the save', kept && more && s.unlocked.every((u) => back.unlocked.includes(u)) && Object.entries(s.town?.tills || {}).every(([id, v]) => back.town.tills[id] >= v - 0.5));      // (a place that works earns on)
       const bad = [];
       (function walk(o, path) { for (const k in o) { const v = o[k]; if (typeof v === 'number' && (!Number.isFinite(v) || v < 0) && !/yaw|base/.test(path + k)) bad.push(path + k + '=' + v); else if (v === null && !/project|pick|earnTarget|rescue/.test(path + k)) bad.push(path + k + '=null'); else if (v && typeof v === 'object') walk(v, path + k + '.'); } })(back, '');
       const tp = S.townProgress();

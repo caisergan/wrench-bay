@@ -25,6 +25,7 @@ import {
 } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn } from './tween.js';
+import { circleHitsBoxes } from './collision.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { Tag, detach } from './util.js';
 import { propertySystems, facilityDefs } from './registry.js';
@@ -101,7 +102,7 @@ function townStaticSolids() {
  * Solid boxes of a property's building when the model does not report its own (group.userData.solids, world
  * coordinates). Halls: walls with the open front; closed Main Street buildings: the plot minus a front strip.
  */
-function defaultSolids(id) {
+function defaultSolids(id, level = 1) {
   const p = PROPERTIES[id] || SERVICES[id];
   const plot = p?.plot;
   switch (id) {
@@ -125,7 +126,9 @@ function defaultSolids(id) {
         box(plot.minX, e, plot.minZ, -35.4), box(-29.5, -26.5, plot.minZ, -35.7),             // the scrap along the back wall, the office
       ];
     }
-    case 'diner': case 'depot': case 'academy':
+    case 'gas': return M.gasSolids?.(level) ?? [];                   // (they grow with the level)
+    case 'quickfit': return M.quickfitSolids?.(level) ?? [];
+    case 'depot': case 'academy':
       return [box(plot.minX + 0.4, plot.maxX - 0.4, plot.minZ, plot.maxZ - 3.0)];
     default: return [];
   }
@@ -156,7 +159,7 @@ function buildingModel(id, level) {
     case 'paint': return makeModel('createPaintHall', [], fb);
     case 'vip': return makeModel('createVipHall', [], fb);
     case 'junkyard': return makeModel('createJunkyard', [], fb);
-    case 'diner': return makeModel('createDiner', [level], fb);
+    case 'diner': return makeModel('createDiner', [level, { bare: true }], fb);     // its tables belong to diner.js
     case 'showroom': return makeModel('createShowroom', [], fb);
     case 'gas': return makeModel('createGasStation', [level], fb);
     case 'quickfit': return makeModel('createQuickFit', [level], fb);
@@ -543,9 +546,23 @@ export function createTown(ctx) {
     if (!g.userData.world) { const c = centre(plot); g.position.set(c.x, 0, c.z); g.rotation.y = 0; }
     root.add(g);
   }
-  function addSolidsFor(id, model) {
-    const list = model.group.userData.solids || defaultSolids(id);
-    return list.map((b) => ctx.solids.add({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
+  /** animate: the building has just been put up or has grown. Whoever stands where it is now solid is moved out of the way first, in a small step. */
+  function addSolidsFor(id, model, level = 1, animate = false) {
+    const list = (model.group.userData.solids || defaultSolids(id, level)).map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
+    const pl = ctx.player, who = pl?.vehicle || pl?.car || pl, r = who === pl ? 0.38 : 1.15, p = who?.pos, to = animate && p && circleHitsBoxes(p.x, p.z, r, list) && freeSpot(p, r, list);
+    if (!to) { for (const b of list) ctx.solids.add(b); return list; }
+    const x = p.x, z = p.z;
+    tween({ duration: 0.35, ease: ease.inOutQuad, onUpdate: (e) => { p.x = x + (to.x - x) * e; p.z = z + (to.z - z) * e; }, onComplete: () => { if (list.gone) return; for (const b of list) ctx.solids.add(b); } });
+    return list;
+  }
+  /** The nearest place round p where a circle of radius r touches neither the new boxes nor anything that stood there before. */
+  function freeSpot(p, r, boxes) {
+    const B = ctx.bounds;
+    for (let d = 0.2; d < 12; d += 0.2) for (let i = 0, n = Math.max(8, Math.ceil(d * 8)); i < n; i++) {
+      const a = (i / n) * Math.PI * 2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+      if (x > B.minX + r && x < B.maxX - r && z > B.minZ + r && z < B.maxZ - r && !circleHitsBoxes(x, z, r + 0.05, boxes) && !circleHitsBoxes(x, z, r, ctx.obstacles)) return { x, z };
+    }
+    return null;
   }
 
   /** The building exists (bought + built, or loaded): model, solids, facility, property systems. */
@@ -560,7 +577,7 @@ export function createTown(ctx) {
     rec.group = rec.building.group;
     placeBuilding(rec.building, rec.def.plot);
     if (animate) popIn(rec.group, 1, 0.5, 0, centre(rec.def.plot));
-    rec.solids = addSolidsFor(id, rec.building);
+    rec.solids = addSolidsFor(id, rec.building, level, animate);
     if (level < 1) return;              // ferry terminal before the ticket is bought: scenery only
     rec.level = level;
     for (const did in facilityDefs) {
@@ -579,11 +596,12 @@ export function createTown(ctx) {
     rec.level = level;
     if (LEVELED.has(rec.id) && rec.building) {
       for (const b of rec.solids) ctx.solids.remove(b);
+      rec.solids.gone = true;
       detach(rec.group);
       rec.building = buildingModel(rec.id, level);
       rec.group = rec.building.group;
       placeBuilding(rec.building, rec.def.plot);
-      rec.solids = addSolidsFor(rec.id, rec.building);
+      rec.solids = addSolidsFor(rec.id, rec.building, level, animate);
       if (animate) { popIn(rec.group, 1, 0.45, 0, centre(rec.def.plot)); ctx.fx.dust(centre(rec.def.plot)); }
     }
     if (animate) ctx.fx.confetti(centre(rec.def.plot));

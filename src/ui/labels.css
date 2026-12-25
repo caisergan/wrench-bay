@@ -6,6 +6,7 @@
 .wl.on { visibility: visible; opacity: 1; }
 /* a bubble covering the player's character goes see-through (labels.js seeThrough) */
 .wl.on.see { opacity: .28; transition-duration: .2s; }
+.wl.on.back { opacity: 0; transition-duration: .2s; }
 .wl b { font-weight: 700; }
 .wl.on .bubble { animation: bubblePop .38s var(--k-pop); }
 .wl.on .bubble.urgent { animation: urgent .6s ease-in-out infinite; }

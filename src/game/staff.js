@@ -89,6 +89,7 @@ export class Mechanic extends Walker {
   }
 
   plan() {
+    if (this.ctx.diner?.lunch.calls(this)) return;          // a lunch box is waiting for them on the crew table
     const lifts = this.fac.bays.list;
     let best = null, bestScore = -1e9;
     for (const l of lifts) {
@@ -196,7 +197,8 @@ export class Mechanic extends Walker {
       if (this.clapT <= 0) act(this, null);
       return;
     }
-    this.speed = ECONOMY.mechanicSpeed * crewMult();
+    this.speed = ECONOMY.mechanicSpeed * crewMult() * (this.pace || 1);
+    if (this.meal) { this.workingAt = null; this.setWorkAnim(false); this.ctx.diner.lunch.eat(this, dt); return; }
     if (this.five && highFive(this, dt, this.ctx.player, () => this.step(dt))) return;
     const arrived = this.step(dt);
     this.stack.settle(dt);
@@ -342,7 +344,8 @@ export class Valet extends Walker {
       if (this.car) this.pos.set(this.car.pos.x, 0, this.car.pos.z);
       return;
     }
-    this.speed = VALET_SPEED * crewMult();
+    this.speed = VALET_SPEED * crewMult() * (this.pace || 1);
+    if (this.meal) { this.ctx.diner.lunch.eat(this, dt); return; }
     if (this.state === 'return' && this.giveWay(dt, this.ctx.allCars)) { this.cur = 0; this.ch.update(dt, 0); return; }
     const arrived = this.step(dt);
     if (this.clapT > 0) this.clapT -= dt;
@@ -352,6 +355,7 @@ export class Valet extends Walker {
         if (this.state === 'return' && arrived) { this.state = 'idle'; this.idleYaw = 0; }
         if (this.timer > 0) break;
         this.timer = 0.25;
+        if (this.ctx.diner?.lunch.calls(this)) break;          // his lunch box
         const car = this.pickCar();
         if (!car) break;
         const lift = this.pickLift(car);

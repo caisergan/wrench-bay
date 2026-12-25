@@ -179,3 +179,19 @@ export async function clubManager(t) {
   t.ok('a club that runs itself earns while the game is closed', a.off > off0 * 1.02, `${usd(off0 * 60)} -> ${usd(a.off * 60)} a minute`);
   t.row('MANAGERS.vip', 'cash to one safe, full income while away', `in the safe after 4 min ${usd(a.safe)} -> ${usd(b.safe)} of ${usd(b.paid)}; offline income of the town ${usd(a.off * 60)} -> ${usd(b.off * 60)} a minute`, !a.safe && b.safe > b.paid * 0.8 && b.off > a.off);
 }
+/** The first visit while the very first rescue call waits (it never runs out): the club's own steps come first, the call keeps its chip and its edge pointer. */
+export async function clubGuide(t) {
+  const B = await boot([], {}, 'late', (s) => { s.town.props.tow = 1; delete s.town.hints.rescueDone; for (const k in s.town.hints) if (k.startsWith('club_')) delete s.town.hints[k]; for (const k of ['junkyard', 'showroom']) delete s.town.props[k]; delete s.town.project; });
+  const { G, f } = B, g = G.ctx.guide, seen = {}, lost = []; G.ctx.player.teleport(0, 2.4);
+  await new Promise((r) => setTimeout(r, 300)); G.game.rescue(); G.step(14);
+  const first = !G.state.town.hints.rescueDone && g.target?.id;
+  t.ok('before: the guide leads to the truck, a call waits', first === 'rescue', `${first}`);
+  const r = visit(B, { each: (c) => {
+    const at = g.target?.id || 'nothing', busy = f().bays.active.some((b) => b.car) || !!f().table.car || G.ctx.player.car?.fac === f(); seen[at] = (seen[at] || 0) + 1;
+    if (busy && G.ctx.player.pos.x > 27.6 && at !== 'club' && at !== 'nothing' && at !== 'bays' && g.target.kind !== 'bay') lost.push(`${at} while ${c.mode}`);
+  } });
+  t.ok('at the club its own steps are shown', seen.club > 100, JSON.stringify(seen));
+  t.ok('... and nothing else while its car is looked after', !lost.length, `${lost.length} frames: ${[...new Set(lost)].slice(0, 4).join(' | ')}`);
+  G.ctx.player.teleport(0, 2.4); G.step(3);
+  t.ok('back in the garage the call has the guide again', g.target?.id === 'rescue', `${g.target?.id}, ${r.gone}`);
+}

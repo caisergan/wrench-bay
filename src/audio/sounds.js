@@ -142,6 +142,8 @@ export const MADE = {
   voice: (x) => ({ parts: [{ id: 'voice_' + x.mood, v: x.mood === 'tsk' ? undefined : [x.who * 2, 2], at: x.wait || 0 }] }),
 };
 /** Shortest time between two of the same name (ms), as before. */
+// Stand-ins for the diner (gameplay G4) until the sound role has made its own: the nearest thing there is, so nothing is silent.
+for (const [name, like] of Object.entries({ 'plate-up': 'step-done', 'plate-take': 'pickup', 'plate-down': 'drop', tip: 'coin', 'terrace-clap': 'applause', 'lunch-open': 'drop', 'lunch-table': 'drop', 'lunch-done': 'done' })) MADE[name] ||= MADE[like];
 export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500, 'perfect-turn': 120, 'gate-pass': 150, cone: 180, 'flame-rev': 700, 'flame-pop': 60, 'polish-wipe': 120, 'club-flash': 250, 'star-fill': 250, 'star-crack': 400 };
 /** Two of the same name closer than this (ms) count as a run. */
 export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300, 'flame-pop': 400 };

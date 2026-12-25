@@ -23,11 +23,13 @@ export class PartStack {
     this.items = [];     // parts that have arrived (index = slot)
     this.pending = 0;    // parts still in flight towards this stack
     this.incoming = {};  // type -> parts of that type in flight
+    this.layout = null;  // (i, n, out) => another arrangement than one on top of the other (the serving tray, diner.js); things glide to their places
+    this.grip = null;    // how the arms hold it then (setCarrying's options)
   }
   get count() { return this.items.length + this.pending; }
   get ready() { return this.items.length; }
 
-  slot(i, out) { return out.set(0, i * this.spacing, 0); }
+  slot(i, out) { return this.layout ? this.layout(i, Math.max(this.count, i + 1), out) : out.set(0, i * this.spacing, 0); }
   slotWorld(i, out) {
     this.slot(i, _l);
     this.anchor.updateWorldMatrix(true, false);
@@ -112,10 +114,11 @@ export class PartStack {
    * Ease every item towards its slot. (ox, oz) = lagging sway in local metres per level^1.3 (carry stacks).
    */
   settle(dt, ox = 0, oz = 0) {
-    const k = damp(18, dt);
+    const k = damp(18, dt), flat = !!this.layout;
     for (let i = 0; i < this.items.length; i++) {
       const it = this.items[i];
       this.slot(i, _l);
+      if (flat) { const q = it.position; q.x += (_l.x - q.x) * k; q.z += (_l.z - q.z) * k; q.y += (_l.y - q.y) * k; continue; }
       if (i > 0 && (ox || oz)) {
         const f = Math.pow(i, 1.3);
         _l.x += clamp(ox * f, -0.4, 0.4);

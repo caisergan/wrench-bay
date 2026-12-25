@@ -114,7 +114,7 @@ export const DEFAULT_HOOKS = {
   workTime(fac, job) { return PROBLEMS[job.type]?.work ?? 2; },
   /** Work rate of the player standing in the work zone / of one mechanic. */
   playerRate(fac) { return upgradeValue('repair'); },
-  staffRate(fac) { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult(); },
+  staffRate(fac, who) { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult() * (who?.pace || 1); },      // (pace: after lunch, lunch.js)
   /** Cash for a finished car: { total, speedy, ... } (garage: repairPayout). */
   payout(fac, car) {
     // a special job done well pays the sum its bubble has shown all along (specials.js)
