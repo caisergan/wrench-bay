@@ -2,6 +2,11 @@
 
 Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. Design as built: TOWN.md 4.10. Checks: `tools/gameplay-check/checks/town-life.mjs`.
 
+## Merge points
+- **`3131cf7` can be merged** (2026-12-25): the whole check in both parts, 595 + 773 ok, 0 failed. `projectHotrod` was a gap in the test player (nobody steered the customer's car it had got into by accident; three of four lifts were free),
+  not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
+- Next one: passing the tow truck (`briefs/pass-the-truck.md`), in work.
+
 ## Done and verified
 - **Oil drops**, **guide steps back while a toy runs** (`ctx.guide.toys.push(() => running)`; `guide.quiet`), **"stuck: Hook up your wreck"** (not reproduced, see the report).
 - **Street traffic**: `streets.js` + `traffic.js`. **Bus, ice-cream van, rubbish truck, taxi**: `street-stops.js`. **People**: `pedestrians.js`.
