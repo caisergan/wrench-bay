@@ -19,7 +19,7 @@ Common rules for agents: `docs/asset-remake/briefs/common.md` (set-up, context l
 
 Decided 2026-12-24: a garage without its manager keeps earning in full while the player is away (TOWN.md 4.17 said half).
 
-Found by the `vehicles` role: **nothing in the game creates street traffic or the ferry** (`createTrafficVehicle`, `createFerry` have models but no caller; TOWN.md 4.10 and 4.14 describe them). New step **G4b "Town life"** after G4: traffic on the ring with yielding, bus stops, the ferry at its pier. Budget: draw calls of the town views stay under the old game's.
+Found by the `vehicles` role: **nothing in the game creates street traffic or the ferry** (`createTrafficVehicle`, `createFerry` have models but no caller; TOWN.md 4.10 and 4.14 describe them). New step **G4b "Town life"** after G4 (brief `briefs/gameplay-4b.md`; G5c: `briefs/gameplay-5c.md`): traffic on the ring with yielding, bus stops, the ferry at its pier. Budget: draw calls of the town views stay under the old game's.
 
 Step **`balance`** after G4 and G4b (lead, 2026-12-25): one pass over the money of the whole game instead of one per place. Known: the club with everything pays back in 55 minutes by staff (Spray Bay 30), being there is worth 1.21 x over all places (aim 1.3 to 1.7), gems 5 a minute at the full club, before the host is hired the club pays twice
 what special jobs do. By thumb still to be judged: 30 s of sand, `bumpSpeed` 1.5, the 0.8 s ring of the perfect turn.
