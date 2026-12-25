@@ -25,7 +25,7 @@ const GROUPS = [
     ['Otobüs', 'Durur, kapı açılır; kapı kapanır, kalkar', () => [[0, 'bus-stop'], [2.6, 'bus-go']], true], ['Sokaktan geçen arabalar', 'Yalnızca lastikler: küçük, orta, büyük', () => ['small', 'mid', 'big'].map((k, i) => [i * 3, '=pass', { sec: 2.8, id: 'car_by_' + k }]), true],
     ['Vapur yanaşıyor', 'Uzakta düdük, halat ve lastik', () => [[0, 'ferry-in']], true],
     ['Balık tuttun', 'Atış, bekleyiş, iki kısa dalış, çekiş, makara, balık', () => fish([['fish-out'], ['catch-new', 1.1]], (u) => 0.45 + 0.35 * Math.sin(u * 12)), true], ['Balık kaçtı', 'Makara gitgide zorlanır', () => fish([['fish-away']], (u) => u), true],
-    ['Şamandıra daldı', 'Gözün kapalıyken de fark ediyor musun?', () => row(3, 0.9, 'float-dip'), true], ['Altın balık', '', () => [[0, 'fish-out'], [1.1, 'catch-gold']], true], ['Eski bir çizme', '', () => [[0, 'fish-out'], [1.1, 'catch-odd']], true],
+    ['Şamandıra daldı', 'Önce iki ürkek dokunuş, sonra gerçek ısırık. Gözün kapalıyken fark ediyor musun?', () => [[0, 'float-dip', { shy: true }], [1.1, 'float-dip', { shy: true }], [2.4, 'float-dip']], true], ['Altın balık', '', () => [[0, 'fish-out'], [1.1, 'catch-gold']], true], ['Eski bir çizme', '', () => [[0, 'fish-out'], [1.1, 'catch-odd']], true],
     ['Zamana karşı: başla', 'Üç kısa, bir uzun', () => [...row(3, 1, 'trial-light'), [3, 'trial-go']], true], ['Hayalet araba geçiyor', 'Motoru yok', () => [[0, 'ghost-by']], true], ['Bitiş çizgisi ve madalyalar', 'Bronz, gümüş, altın', () => row(3, 3, 'trial-lap').flatMap(([t, n], i) => [[t, n], [t + 0.5, 'trial-medal', { band: i + 1 }]]), true], ['Yeni en iyi süre', '', () => [[0, 'trial-lap'], [0.5, 'trial-medal', { band: 3 }], [0.5, 'trial-record']], true],
     ['Garaj kedisi: miyavlama', 'Altı değişik miyav', () => row(6, 1.4, 'cat-meow'), true], ['Seni selamlıyor', '', () => row(3, 1, 'cat-chirp'), true], ['Mırlıyor', 'Telefonun hoparlöründen de duyuluyor mu?', () => [[0, '=cat-purr', { sec: 8 }]], true],
     ['Mama yiyor', '', () => row(9, 0.42, 'cat-eat'), true], ['Zıplayıp iniyor', '', () => [[0, 'cat-jump'], [0.5, 'cat-land'], [1.8, 'cat-jump'], [2.3, 'cat-land']], true], ['Sana bozukluk getirdi', '', () => [[0, 'cat-coin']], true], ['Esniyor', '', () => row(2, 1.8, 'cat-yawn'), true],
@@ -140,7 +140,7 @@ const GROUPS = [
 /** A tank fills: nozzle, fuel that climbs fast and then slowly, and what comes after. */
 function tank(sec, top, after) { return [[0, 'pump-nozzle'], [1.1, '=pump-flow', { sec, say: (u) => ({ fill: top * (1 - (1 - u) ** 1.7) }) }], ...after]; }
 /** One cast of the rod: the float goes under twice, you pull, you reel in; end = [name, seconds later]. */
-function fish(end, load) { return [[0, 'rod-cast'], [0.75, 'float-plop'], [3, 'float-dip'], [3.9, 'float-dip'], [4.3, 'rod-strike'], [4.7, '=reel', { sec: 3.4, say: (u) => ({ load: load(u) }) }], ...end.map(([n, d = 0]) => [8.15 + d, n])]; }
+function fish(end, load) { return [[0, 'rod-cast'], [0.75, 'float-plop'], [2.6, 'float-dip', { shy: true }], [3.9, 'float-dip'], [4.3, 'rod-strike'], [4.7, '=reel', { sec: 3.4, say: (u) => ({ load: load(u) }) }], ...end.map(([n, d = 0]) => [8.15 + d, n])]; }
 /** The knock of an engine: two hits close together, then a pause (models/special/fx.js). */
 function knock(at, n) { return Array.from({ length: n }, (_, i) => [[at + i * 1.15, 'fault-knock'], [at + i * 1.15 + 0.42, 'fault-knock']]).flat(); }
 /** The first start of a wreck, with the times of the game (game/project.js BEATS). */

@@ -175,10 +175,10 @@ export const MADE = {
   'car-by': () => null,                                                  // a loop that follows the car (soundscape)
   'ferry-in': () => ({ parts: [{ id: 'ferry', db: -14 }, { id: 'dock', at: 0.5 }] }),
 
-  // ---- fishing. The bite is the one sound here nobody may miss: always in front, twice quickly
+  // ---- fishing. The bite is the one sound here nobody may miss: always in front, twice quickly. shy = it only nibbles: once, far softer
   'rod-cast': () => ({ parts: [{ id: 'rod_cast' }] }),
   'float-plop': () => ({ parts: [{ id: 'plop' }] }),
-  'float-dip': () => ({ bus: 'player', prio: 8, duck: [-3, 0.3], parts: [{ id: 'dip', db: 1 }, { id: 'dip', at: 0.135, rate: 1.12, db: 2 }] }),
+  'float-dip': (x) => (x.shy ? { bus: 'player', parts: [{ id: 'dip', db: -9, rate: 0.84 }] } : { bus: 'player', prio: 8, duck: [-3, 0.3], parts: [{ id: 'dip', db: 1 }, { id: 'dip', at: 0.135, rate: 1.12, db: 2 }] }),
   'rod-strike': () => ({ bus: 'player', prio: 7, duck: [-4, 0.4], parts: [{ id: 'strike', db: 3 }] }),
   reel: () => null,
   'fish-out': () => ({ parts: [{ id: 'splash' }] }),
