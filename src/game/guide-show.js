@@ -13,7 +13,7 @@ import { bayZone } from './guide-steps.js';
 import { angleDiff, clamp, damp } from './util.js';
 
 const DOWN = Math.PI / 2;
-const T_IN = 0.35, T_SINK = 0.26, T_POP = 0.22, HOP_EVERY = 2.5, HOP = 0.52, RIPPLE = 0.8;
+const T_IN = 0.35, T_SINK = 0.26, T_POP = 0.24, HOP_EVERY = 2.5, HOP = 0.52, RIPPLE = 0.8, T_EDGE = 0.4;
 const FLOW = 1.25;                         // m/s of the chevrons
 const LEARN = 2;                           // so many times a kind of step shows its trail at once
 const WAIT = 1.5;                          // later: after so long standing still or going the wrong way
@@ -36,7 +36,7 @@ export function createGuideShow(ctx) {
   const calm = () => !!still && still.matches === true;
 
   // ---- the pins: `now` is the one that shows the target, the other one goes
-  const actors = [0, 1].map((i) => ({ i, phase: 'off', age: 0, hop: 0, ripple: -1, tilt: 0, vel: 0, want: 0, lift: 0, liftTo: 0, edge: 0, kind: '', icon: 'flag', seen: 0, here: false,
+  const actors = [0, 1].map((i) => ({ i, phase: 'off', age: 0, hop: 0, ripple: -1, tilt: 0, vel: 0, want: 0, lift: 0, liftTo: 0, liftV: 0, gap: 0, sx: 0, sy: 0, g0: 0, x0: 0, y0: 0, edge: 0, edgeT: 0, swing: 0, dir: DOWN, fresh: true, kind: '', icon: 'flag', seen: 0, here: false,
     pos: { x: 0, y: 0, z: 0 }, zone: null, ring: null, glow: 0, sparkled: false }));
   let now = null, next = null, tgt = null, waitIn = 0;
   const seat = ui.pointer?.({ kind: 'guide' });           // the pin's place at the edge: laid out with the other pointers, drawn here
@@ -76,11 +76,13 @@ export function createGuideShow(ctx) {
     a.phase = 'in'; a.age = 0; a.hop = 0; a.ripple = -1; a.kind = t.kind; a.icon = t.icon; a.zone = t.zone; a.yaw = t.yaw; a.ring = t.ring; a.here = false; a.sparkled = false; a.glow = 0;
     a.pos.x = t.pos.x; a.pos.y = t.pos.y; a.pos.z = t.pos.z; a.up = t.up;
     if (ghost) { ghost.setPos(v3.set(t.pos.x, t.up, t.pos.z)); ghost.setVisible(true); }
-    place(a); a.edge = ghost && ghost.look() ? 1 : 0;
+    place(a); a.edge = a.edgeT = ghost && ghost.look() ? 1 : 0; a.fresh = true;
     a.tilt = a.want = a.edge ? 0 : choose(a, true); a.vel = 0;
     now = a; next = null;
   }
-  function leave(a, pop) { a.phase = pop && !a.edge ? 'pop' : 'sink'; a.age = 0; }
+  /** It goes: from the height and the shape it has at this moment (in the middle of a breath or a hop). */
+  function go(a, phase) { a.phase = phase; a.age = 0; a.g0 = a.gap; a.x0 = a.sx; a.y0 = a.sy; }
+  function leave(a, pop) { go(a, pop && !a.edge ? 'pop' : 'sink'); }
   function off(a) { a.phase = 'off'; pins.list[a.i].alpha = 0; floor.zone(a.i, null); floor.spot(a.i, 0, 0, 0, 0.1, 0); }
   const outside = () => !!ghost && ghost.off;
 
@@ -129,7 +131,7 @@ export function createGuideShow(ctx) {
       if (x < R * 1.4 || x > viewSize.w - R * 1.4) c += 6;
       if (c < bc) { bc = c; best = t; }
     }
-    a.liftTo = best === 0 ? lift : 0; if (fresh) a.lift = a.liftTo;
+    const to = best === 0 ? lift : 0; if (fresh || Math.abs(to - a.liftTo) > 3) a.liftTo = to; if (fresh) { a.lift = to; a.liftV = 0; }
     return best;
   }
 
@@ -142,12 +144,12 @@ export function createGuideShow(ctx) {
     place(a);
     // over the target or at the edge of the screen
     const out = a === now ? outside() : a.edge > 0.5;
-    a.edge += ((out ? 1 : 0) - a.edge) * damp(11, dt); if (Math.abs((out ? 1 : 0) - a.edge) < 0.004) a.edge = out ? 1 : 0;
+    a.edgeT = clamp(a.edgeT + (out ? dt : -dt) / T_EDGE, 0, 1); a.edge = smooth(a.edgeT);
     // arrived: it dips and pops, the outline stays lit; it comes back when the player leaves without having done it
     if (a === now) {
       const here = arrived(a);
-      if (here && !a.here && on && a.age > 0.1) { a.here = true; a.phase = 'dip'; a.age = 0; }
-      else if (!here && a.here && a.phase === 'away' && a.age > 0.6) { a.here = false; a.phase = 'in'; a.age = 0; a.sparkled = false; }
+      if (here && !a.here && on && a.age > 0.1) { a.here = true; go(a, 'dip'); }
+      else if (!here && a.here && a.phase === 'away' && a.age > 0.6) { a.here = false; a.phase = 'in'; a.age = 0; a.sparkled = false; a.tilt = a.want = choose(a, true); a.vel = 0; }
       else if (here) a.here = true;
     }
 
@@ -163,34 +165,41 @@ export function createGuideShow(ctx) {
         const h = a.hop - (HOP_EVERY - HOP);
         if (h > 0) {                                     // crouch, jump, land
           const u = h / HOP;
-          if (u < 0.2) { const c = Math.sin((u / 0.2) * Math.PI * 0.5); sy = 1 - 0.13 * c; sx = 1 + 0.09 * c; gap -= 0.1 * m * c; }
-          else if (u < 0.8) { const c = (u - 0.2) / 0.6, j = 4 * c * (1 - c); gap += 0.42 * m * j - 0.1 * m * (1 - c); sy = 1 + 0.09 * j; sx = 1 - 0.05 * j; }
+          if (u < 0.2) { const c = smooth(u / 0.2); sy = 1 - 0.13 * c; sx = 1 + 0.09 * c; gap -= 0.1 * m * c; }
+          else if (u < 0.8) { const c = (u - 0.2) / 0.6, j = 4 * c * (1 - c), q = c < 0.4 ? 1 - smooth(c / 0.4) : 0; gap += 0.42 * m * j - 0.1 * m * q; sy = 1 + 0.09 * j - 0.13 * q; sx = 1 - 0.05 * j + 0.09 * q; }
           else { const c = Math.sin(((u - 0.8) / 0.2) * Math.PI); sy = 1 - 0.15 * c; sx = 1 + 0.1 * c; if (a.ripple < 0) a.ripple = 0; }
           if (u >= 1) a.hop = 0;
         }
       }
     } else if (a.phase === 'dip' || a.phase === 'pop') {
-      k = Math.min(1, a.age / T_POP); const c = Math.min(1, k / 0.45);
-      gap *= 1 - c;
-      if (k < 0.45) { sy = 1 - 0.24 * Math.sin(c * Math.PI * 0.5); sx = 1 + 0.16 * Math.sin(c * Math.PI * 0.5); } else { const e = (k - 0.45) / 0.55; sx = 1.16 + 0.12 * e; sy = 0.76 + 0.5 * e; alpha = 1 - e * e; if (!a.sparkled) { a.sparkled = true; if (!a.edge) ctx.fx.sparkle(v3.set(a.pos.x, a.up + 0.5, a.pos.z)); } }
+      k = Math.min(1, a.age / T_POP); const c = smooth(Math.min(1, k / 0.45));
+      gap = a.g0 * (1 - c);
+      if (k < 0.45) { sy = a.y0 + (0.76 - a.y0) * c; sx = a.x0 + (1.16 - a.x0) * c; } else { const e = (k - 0.45) / 0.55; sx = 1.16 + 0.12 * e; sy = 0.76 + 0.5 * e; alpha = 1 - e * e; if (!a.sparkled) { a.sparkled = true; if (!a.edge) ctx.fx.sparkle(v3.set(a.pos.x, a.up + 0.5, a.pos.z)); } }
       if (k >= 1) { alpha = 0; if (a.phase === 'dip') { a.phase = 'away'; a.age = 0; } else { off(a); return; } }
     } else if (a.phase === 'away') { alpha = 0; } else if (a.phase === 'sink') {
-      k = Math.min(1, a.age / T_SINK); const e = k * k; gap *= 1 - smooth(k); sx = sy = 1 - e; alpha = 1 - Math.max(0, k - 0.6) / 0.4;
+      k = Math.min(1, a.age / T_SINK); const e = k * k; gap = a.g0 * (1 - smooth(k)); sx = a.x0 * (1 - e); sy = a.y0 * (1 - e); alpha = 1 - Math.max(0, k - 0.6) / 0.4;
       if (k >= 1) { off(a); return; }
     }
     // nothing of the interface may hide it when its target is under the head of the screen
     if (a === now && ghost && ghost.off && !ghost.shown) alpha = 0;
 
-    // lean
-    if (a === now && boxT <= 0) a.want = choose(a, false);
-    const f = -150 * angleDiff(a.want, a.tilt) - 21 * a.vel; a.vel += f * Math.min(dt, 0.03); a.tilt += a.vel * Math.min(dt, 0.03);
-    a.lift += (a.liftTo - a.lift) * damp(9, dt);
+    a.gap = gap; a.sx = sx; a.sy = sy;
+
+    // lean, and stand on what lies over the spot: both on soft springs, they never start or stop from one frame to the next
+    if (a === now && on && boxT <= 0) a.want = choose(a, false);
+    const f = -95 * angleDiff(a.want, a.tilt) - 18 * a.vel; a.vel += f * Math.min(dt, 0.03); a.tilt += a.vel * Math.min(dt, 0.03);
+    a.liftV += (100 * (a.liftTo - a.lift) - 20 * a.liftV) * Math.min(dt, 0.03); a.lift += a.liftV * Math.min(dt, 0.03);
     const over = DOWN + a.tilt, len = gap + a.lift + ((a.zone?.pin?.up ?? 0) + PIN_TIP * sy) * R;
     p.x = a.pos.x; p.y = a.up + 0.05; p.z = a.pos.z; p.edge = a.edge;
     p.ox = -Math.cos(over) * len; p.oy = -Math.sin(over) * len;
-    if (a === now && ghost && (ghost.shown || a.edge > 0)) { a.ex = ghost.x; a.ey = ghost.y; a.dir = Math.atan2(ghost.sy - ghost.y, ghost.sx - ghost.x); }
+    if (a === now && ghost && (ghost.shown || a.edge > 0)) { a.ex = ghost.x; a.ey = ghost.y;
+      // (the target crosses the seat when it comes into the picture: on the way back the tip does not look at it any more)
+      if (out || a.fresh) { const to = Math.atan2(ghost.sy - ghost.y, ghost.sx - ghost.x); a.dir = a.fresh ? to : a.dir + angleDiff(a.dir, to) * damp(12, dt); a.fresh = false; }
+    }
     if (a.edge > 0) { p.ex = a.ex || 0; p.ey = a.ey || 0; const nod = a.phase === 'on' && !calm() ? 0.5 - 0.5 * Math.cos((a.age / 1.1) * Math.PI * 2) : 0; p.ex += Math.cos(a.dir) * nod * 4; p.ey += Math.sin(a.dir) * nod * 4; }
-    p.dir = a.edge > 0 ? over + angleDiff(over, a.dir || DOWN) * smooth(a.edge) : over;
+    // from "down at the spot" to "out over the edge": on the way it keeps to the side it has begun to turn to
+    let w = angleDiff(over, a.dir || DOWN); if (a.edge > 0 && a.edge < 1) { if (w - a.swing > Math.PI) w -= Math.PI * 2; else if (a.swing - w > Math.PI) w += Math.PI * 2; } a.swing = w;
+    p.dir = over + w * a.edge;
     p.r = R; p.sx = Math.max(0.01, sx); p.sy = Math.max(0.01, sy); p.out = 0; p.alpha = alpha; p.icon = a.icon;
 
     // its shadow, the outline, the ripple
