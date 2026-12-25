@@ -195,7 +195,9 @@ export function cruiseStep(ctx, pts, { reverse = false, speed = 3.6, restYaw = n
     const look = veh.length / 2 + 1.1 + v * 0.5, hit = (o, r) => { const dx = o.x - veh.pos.x, dz = o.z - veh.pos.z, a = dx * ux + dz * uz; return a > 0.3 && a < look + r && Math.abs(dx * uz - dz * ux) < veh.width / 2 + r; };
     if (ctx.player.onFoot && hit(ctx.player.pos, 0.4)) return true;
     for (const c of ctx.allCars) if (c.mode !== 'gone' && c.mode !== 'lift' && c.mode !== 'snap' && c.mode !== 'ready' && hit(c.pos, 0.85)) return true;
-    for (const m of ctx.movers) if (!m.hidden && m.owner !== veh && m.truck !== veh && hit(m.pos, m.radius ?? 1)) return true;
+    for (const m of ctx.movers) if (!m.hidden && !m.owner?.capsule && m.owner !== veh && m.truck !== veh && hit(m.pos, m.radius ?? 1)) return true;
+    // vehicles and the town's traffic by their real shape: who drives in the other lane is not in the way
+    for (const c of ctx.capsules) { const o = c.owner; if (o === veh || !o || o.fac || o.truck === veh || (o.driver !== undefined && o.mode === 'parked')) continue; for (const k of [0, 0.5, 1]) { const dx = c.ax + (c.bx - c.ax) * k - veh.pos.x, dz = c.az + (c.bz - c.az) * k - veh.pos.z, a = dx * ux + dz * uz; if (a > 0.3 && a < look + c.r && Math.abs(dx * uz - dz * ux) < veh.width / 2 + c.r + 0.06) return true; } }
     return false;
   };
   return {

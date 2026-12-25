@@ -12,7 +12,7 @@ import { clamp } from './util.js';
 const ROADS = Object.values(TOWN.roads);
 export const roadAt = (x, z) => { for (const r of ROADS) { const a = r.axis === 'x', v = a ? z - r.z : x - r.x, u = a ? x : z; if (Math.abs(v) < r.halfWidth && u > r.from && u < r.to) return r; } return null; };
 export const middle = (r) => (r.axis === 'x' ? r.z : r.x);
-export const passLine = (r, side, width) => middle(r) + side * Math.min(1.06, r.halfWidth - width / 2 - 0.09);
+export const passLine = (r, side, width) => middle(r) + side * Math.min(1.06, r.halfWidth - width / 2 - (width > 1.7 ? 0.02 : 0.09));      // (a bus takes the gutter as well)
 
 /** Metres per second along the street. */
 function along(o, r) {
@@ -21,7 +21,7 @@ function along(o, r) {
   const v = o.speed || 0, y = o.yaw ?? 0; return v * (x ? Math.sin(y) : Math.cos(y)) * r.dir * (o.back ? -1 : 1);
 }
 /** A body one drives round when it stands or creeps: a truck, a car on its hook or broken down at the kerb, a bus at its stop. Others queue for a reason: one waits behind them. */
-export function roundable(o) { return !!o && (o.driver !== undefined || !!o.spot || o.tow !== undefined || o.mode === 'rescueHold' || (!!o.rail && !!o.street && (o.stopped || o.stay >= 0) && !o.yields)); }
+export function roundable(o) { return !!o && (o.driver !== undefined || !!o.spot || o.tow !== undefined || o.mode === 'rescueHold' || (!!o.rail && !!o.street && (o.stopped || o.stay >= 0) && !o.yields) || (o.truckWait > 0 && Math.max(o.blockT || 0, o.bodyT || 0) > 6)); }      // (... or somebody who has been behind such a truck for a while and cannot get past it: a bus)
 
 const _g = { hit: false, from: 0, to: 0, lo: 0, hi: 0, v: 0, round: false, first: null };
 /** out: hit, from .. to along u, lo .. hi across, v = the speed of the fastest of them, round = the first one may be passed, first = its owner. */
@@ -48,20 +48,28 @@ export function ahead(ctx, r, self, u, lat, hw, back, reach, room, out = _g) {
  * stands in that stretch, or walks there. ignore(owner) = does not count.
  */
 export function laneFree(ctx, r, self, u, lat, half, hw, to, speed, ignore = null) {
-  const x = r.axis === 'x', dir = r.dir;
+  const x = r.axis === 'x', dir = r.dir, m = hw > 0.85 ? 0 : 0.06;
   for (const c of ctx.capsules) {
     const o = c.owner; if (o === self || (ignore && ignore(o)) || (o?.driver !== undefined && o.mode === 'parked')) continue; const a = (x ? c.ax : c.az) * dir, b = (x ? c.bx : c.bz) * dir, p = x ? c.az : c.ax, q = x ? c.bz : c.bx;
-    if (Math.min(p, q) - c.r > lat + hw + 0.06 || Math.max(p, q) + c.r < lat - hw - 0.06) continue; const from = Math.min(a, b) - c.r, end = Math.max(a, b) + c.r, v = along(o, r);
+    if (Math.min(p, q) - c.r > lat + hw + m || Math.max(p, q) + c.r < lat - hw - m) continue; const from = Math.min(a, b) - c.r, end = Math.max(a, b) + c.r, v = along(o, r);
     if (end < u - half) { if (u - half - end < 1.4 + Math.max(0, v - speed) * 2.8) return false; } else if (from < u + half + 1.6) return false; else if (from < to + 1 && v < 4) return false; else if (v < -0.5 && from < to + 10) return false;
   }
   for (const m of ctx.movers) if (!m.hidden && !m.owner?.capsule && folk(m.pos)) return false; const pl = ctx.player; if (pl.onFoot && folk(pl.pos)) return false; return true;
   function folk(p) { const w = (x ? p.z : p.x) - lat, d = (x ? p.x : p.z) * dir - u; return Math.abs(w) < hw + 0.5 && d > -half && d < Math.min(to - u + 1, 16); }
 }
 
-/** Is a customer's car or a truck coming along this lane that reaches u0 within `sec` seconds, or just passing it? (Whoever stands is not coming.) */
+/** A truck with its nose out of a drive at u0 of this street (side: which kerb), on its way out: it is let out. */
+export function comesOut(ctx, r, u0, side) {
+  const x = r.axis === 'x'; for (const v of ctx.vehicles?.list || []) {
+    if (v.mode === 'parked' || (Math.abs(v.speed || 0) < 0.3 && v.driver === 'player')) continue; const u = (x ? v.pos.x : v.pos.z) * r.dir - u0, w = ((x ? v.pos.z : v.pos.x) - middle(r)) * side, f = (x ? Math.cos(v.yaw) : Math.sin(v.yaw)) * side;
+    if (Math.abs(u) < 5 && w > 0.4 && w < r.halfWidth + 2.8 && f < -0.3) return true;
+  } return false;
+}
+/** Is somebody coming along this lane that reaches u0 within `sec` seconds, or just passing it? (Whoever stands is not coming.) */
 export function comes(ctx, r, self, lat, u0, sec) {
   const x = r.axis === 'x', hit = (o, w, u, v) => { const d = u0 - u; return Math.abs(w - lat) < 1.05 && v > 0.8 && d > -2.6 && d < 2.8 + v * sec; };
   for (const o of ctx.allCars) if (o !== self && o.mode !== 'gone' && o.mode !== 'lift' && !o.reverse && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true;
+  for (const o of ctx.traffic?.cars || []) if (!o.gone && !o.stopped && !o.back) { const v = along(o, r), w = x ? o.pos.z : o.pos.x, d = u0 - (x ? o.pos.x : o.pos.z) * r.dir; if (Math.abs(w - lat) < 1.05 && v > 0.8 && d > -o.half - 1.2 && d < o.half + 1.3 + (v * v) / 7) return true; }      // (the town's traffic lets us go first, as long as it can still stop)
   for (const o of ctx.vehicles?.list || []) if (o.mode !== 'parked' && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true; return false;
 }
 
@@ -108,9 +116,9 @@ export class LaneKeeper {
     if (step < DODGE) { if (gap < 7) { this.to(need, clamp(gap - 0.4, 2.2, 6)); this.out = true; this.side = 0; } return; }
     const line = passLine(r, -own, this.width), way = ((g.to - u + half + SPARE) / Math.max(1, top - g.v)) * top; if (!turn && g.v > 1 && way > 60) return; if (turn && g.v > 1 && way > this.rest + 12) return;
     // it has to look before it goes: indicator first, then out, 6 to 10 m before it
-    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || gap < 1.3) return;
+    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || gap < 2.4 + speed * 0.3) return;
     const end = Math.min(g.to + half, u + left); if (!laneFree(ctx, r, me, u, line, half, this.hw, end, speed) || this.people(u, end)) return;
-    this.to(line, clamp(gap - 0.5, 2.6, 8)); this.out = true; this.signT = 0.9;
+    this.to(line, clamp(gap - 0.9, 1.6, 8)); this.out = true; this.signT = 0.9;
   }
   /** Somebody on a crossing in that stretch? */
   people(from, to) { const tr = this.car.ctx.traffic, x = this.r.axis === 'x', dir = this.r.dir; if (!tr?.zebras) return false; for (let i = 0; i < tr.zebras.length; i++) { const z = DRIVE.zebras[i]; if (tr.zebras[i] <= 0 || (x ? z.minZ < this.lane && z.maxZ > this.lane : z.minX < this.lane && z.maxX > this.lane) === false) continue; const a = (x ? z.minX : z.minZ) * dir, b = (x ? z.maxX : z.maxZ) * dir; if (Math.max(a, b) > from && Math.min(a, b) < to) return true; } return false; }
@@ -152,6 +160,8 @@ export function bodyAhead(ctx, self, point, half, hw, far, squeeze = 0) {
 }
 const nearest = (p, c) => { const sx = c.bx - c.ax, sz = c.bz - c.az; return clamp(((p.x - c.ax) * sx + (p.z - c.az) * sz) / (sx * sx + sz * sz || 1e-6), 0, 1); };
 const dist = (p, ax, az, bx, bz) => { const sx = bx - ax, sz = bz - az, t = clamp(((p.x - ax) * sx + (p.z - az) * sz) / (sx * sx + sz * sz || 1e-6), 0, 1); return Math.hypot(p.x - ax - sx * t, p.z - az - sz * t); };
+/** Places in a queue whose head waits for a truck (1 = right behind it, 0 = another reason): nobody in it honks or squeezes past. It empties by itself when the head drives on, also when two wait for each other. */
+export const queueOf = (head, next) => (head ? 1 : next?.truckWait > 0 && next.truckWait < 9 ? next.truckWait + 1 : 0);
 /** The speed that keeps `keep` metres to something `d` metres away that moves at v. */
 export const follow = (d, v, keep, brake = 4) => Math.sqrt(Math.max(0, Math.max(0, v) ** 2 + 2 * brake * (d - keep)));
 export { ROOM as STAND, NEAR as DRIVE_GAP };

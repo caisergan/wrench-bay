@@ -62,7 +62,7 @@ class TruckDriver {
     this.ignore = null;            // capsule / mover owner the corridor check skips (the call: its stranded car)
     this.ignorePos = null;         // ... and anything centred within 1 m of this point (the stranded car again)
     this.ownTow = null;            // position of the car we tow (its mover is skipped)
-    this.blockT = 0; this.honked = false; this.blocker = null;
+    this.blockT = 0; this.mouthT = 0; this.honked = false; this.blocker = null;
     this.step = this.step.bind(this);
   }
   /** Take the truck: mode 'auto' with our script step, reference pose from where it stands. */
@@ -128,7 +128,7 @@ class TruckDriver {
     const mv = ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const m = mv[i];
-      if (m.hidden || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;
+      if (m.hidden || m.owner?.capsule || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;      // (whoever has a body was measured above)
       if (this.ownTow && Math.hypot(m.pos.x - this.ownTow.x, m.pos.z - this.ownTow.z) < 0.6) continue;
       if (ig && Math.hypot(m.pos.x - ig.x, m.pos.z - ig.z) < 1.0) continue;
       if (Math.hypot(m.pos.x - x, m.pos.z - z) < rad + (m.radius ?? 1) * 0.75) return m;
@@ -150,6 +150,10 @@ class TruckDriver {
       const o = this.hitAt(cx, cz, TRUCK_HALF + 0.05);
       if (o) { who = o; cap = Math.sqrt(2 * 4.0 * Math.max(0, d - STOP_GAP)); break; }
     }
+    // out of the garage's drive: behind the pavement until whoever is about to turn in has done so (they come across our nose)
+    if (dir > 0 && cap > 0 && r.v < 9 && fwdZ(r.yaw) > 0.5 && this.mouthT < 12) {
+      const t = this.truck.pos, left = 8.4 - t.z; if (left > -0.7 && left < 6 && t.x > -17 && t.x < -9 && this.ctx.allCars.some((c) => c.mode === 'arriving' && c.pos.x > -26 && c.pos.x < -10.4 && c.pos.z > 8 && (c.path[0]?.x ?? 99) < -9)) { cap = Math.min(cap, Math.sqrt(2 * 4.0 * Math.max(0, left))); if (left < 1) this.mouthT += dt; }
+    } else if (dir < 0 || fwdZ(r.yaw) < 0.2) this.mouthT = 0;
     this.blocker = who;
     if (who && r.v < 0.3) {
       this.blockT += dt;

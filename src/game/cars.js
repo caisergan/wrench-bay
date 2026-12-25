@@ -25,7 +25,7 @@ import { ECONOMY, CAR, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { seatOwner } from './owners.js';
 import { HAND } from './getin.js';
-import { LaneKeeper, besideTow, bodyAhead, comes, follow, middle, roadAt, roundable, solid, STAND, DRIVE_GAP } from './passing.js';
+import { LaneKeeper, besideTow, bodyAhead, comes, comesOut, follow, middle, queueOf, roadAt, roundable, solid, STAND, DRIVE_GAP } from './passing.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 
 const ACCEL = 6.5, BRAKE = 10;
@@ -64,7 +64,7 @@ export class Car {
     this.owner = null; this.ownerIn = false; this.lift = null; this.claim = null;
     this.enterT = 0; this.queuedT = 0; this.readyT = 0; this.waitT = 0;
     this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.honked = false;
-    this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = 0;      // on a street (passing.js)
+    this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.truckWait = 0;      // on a street (passing.js)
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
     this.tagUp = 0; this.turnUp = 0; this.tagHop = 0;      // the bubble makes room: for a look at the nose, for the ring round the player; a hop
@@ -143,18 +143,18 @@ export class Car {
     const mv = this.ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const o = mv[i];
-      if (o.ignore === this || o.hidden || (free && !o.ped) || solid(o.owner)) continue;      // (a truck and what hangs on it: by their real shape, clearRoad())
-      const dx = o.pos.x - px, dz = o.pos.z - pz;
+      if (o.ignore === this || o.hidden || (free && !(o.ped && o.pass !== this)) || solid(o.owner)) continue;      // (a truck and what hangs on it: by their real shape, clearRoad())
+      const ped = o.ped && o.pass !== this, dx = o.pos.x - px, dz = o.pos.z - pz;
       const along = dx * ux + dz * uz;
       const r = o.radius ?? 1;
       // round a corner, out of a drive or into one: whoever is in the street right behind the corner is in the way as well
-      if (o.ped && this.path.length > 1 && (this.mode === 'exiting' ? Math.abs(uz) > 0.7 : this.mode === 'arriving' && uz > -0.3 && pz > 13.5)) { const w = this.path[0], n = this.path[1], l = Math.hypot(n.x - w.x, n.z - w.z) || 1; if (Math.hypot(w.x - px, w.z - pz) < 3.4 && Math.hypot(w.x + ((n.x - w.x) / l) * 1.9 - o.pos.x, w.z + ((n.z - w.z) / l) * 1.9 - o.pos.z) < 0.9 + r) return 'ped'; }
-      if (o.ped && this.path.length === 1) {
+      if (ped && this.path.length > 1 && (this.mode === 'exiting' ? Math.abs(uz) > 0.7 : this.mode === 'arriving' && uz > -0.3 && pz > 13.5)) { const w = this.path[0], n = this.path[1], l = Math.hypot(n.x - w.x, n.z - w.z) || 1; if (Math.hypot(w.x - px, w.z - pz) < 3.4 && Math.hypot(w.x + ((n.x - w.x) / l) * 1.9 - o.pos.x, w.z + ((n.z - w.z) / l) * 1.9 - o.pos.z) < 0.9 + r) return 'ped'; }
+      if (ped && this.path.length === 1) {
         // a car pulling up short of the crossing (the pickup stop) needn't wait for the people on it
         const w = this.path[0], rest = (w.x - px) * ux + (w.z - pz) * uz;
         if (along > rest + CAR.length / 2 + r) continue;
       }
-      if (along > 0.2 && along < look + r * 0.5 && Math.abs(dx * uz - dz * ux) < 0.85 + r) return o.ped ? 'ped' : 'player';
+      if (along > 0.2 && along < look + r * 0.5 && Math.abs(dx * uz - dz * ux) < 0.85 + r) { this.pedBy = o.owner; return ped ? 'ped' : 'player'; }
     }
     return null;
   }
@@ -177,20 +177,21 @@ export class Car {
     this.bodyT += dt; const w = B.who;
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
     if (this.bodyT > 5 && !this.bodyHonk && w.driver === 'player' && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
-    if (st && this.bodyT > 2.5 && B.d < 1.6 && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
+    if (st && this.bodyT > 2.5 && B.d < (round ? 2.7 : 1.2) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
     if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
   /** Real rules at the drives: who turns across the other lane, or comes out of a drive, lets the cars on the street go by (another customer, a truck). For `GIVE` seconds. */
   giveWay(dt, vt, st) {
     const p = this.path, n = p[1]; if (!n || this.reverse || this.giveT > GIVE) { if (!n) this.giveT = 0; return vt; } let rest = 99, r = null, lat = 0, u0 = 0;
-    if (st) { const K = this.keeper; r = K.r; if (K.rest > 7 || Math.abs(K.lat - K.lane) > 0.6) return vt; const w = r.axis === 'x' ? n.z : n.x, side = Math.sign(w - K.lane), other = r.lanes[r.lanes[0] < middle(r) === K.lane < middle(r) ? 1 : 0]; if (Math.abs(w - K.lane) < 0.5 || side !== Math.sign(other - K.lane)) return vt; rest = K.rest - 1.35; lat = other; u0 = K.u + K.rest; }
+    if (st) { const K = this.keeper; r = K.r; if (K.rest > 7 || Math.abs(K.lat - K.lane) > 0.6) return vt; const w = r.axis === 'x' ? n.z : n.x, side = Math.sign(w - K.lane), other = r.lanes[r.lanes[0] < middle(r) === K.lane < middle(r) ? 1 : 0]; if (Math.abs(w - K.lane) < 0.5 || side !== Math.sign(other - K.lane)) return vt; rest = K.rest - 1.35; lat = other; u0 = K.u + K.rest;
+      if (K.rest > 1.6 && comesOut(this.ctx, r, u0, side)) { if (K.rest < 6) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(Math.max(0, K.rest - 4.6), 0, 0, 5)); } }
     else {
       r = roadAt(p[0].x, p[0].z); if (!r || roadAt(this.pos.x, this.pos.z) || (r.axis === 'x' ? Math.abs(n.z - p[0].z) : Math.abs(n.x - p[0].x)) > 0.5) return vt;
       lat = r.axis === 'x' ? p[0].z : p[0].x; u0 = (r.axis === 'x' ? p[0].x : p[0].z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.15; if (rest < -0.5 || rest > 6) return vt;
     }
     if (rest < -0.3 || !comes(this.ctx, r, this, lat, u0, st ? 1.5 : 1.9)) { if (this.speed > 0.5) this.giveT = 0; return vt; }
-    if (rest < 0.4) { this.giveT += dt; this.waits = true; } return Math.min(vt, follow(rest, 0, 0, 5));
+    if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */
   roomFor(o, st) {
@@ -204,7 +205,7 @@ export class Car {
   drive(dt) {
     let wp = this.path[0]; const K = this.keeper ||= new LaneKeeper(this, CAR.length / 2, CAR.width);
     let st = !!wp && !this.reverse && K.on(this.pos, wp);
-    while (wp && this.path.length > 1 && (st ? K.rest : Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z)) < 1.2) {
+    while (wp && this.path.length > 1 && (st ? K.rest + 0.5 : Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z)) < 1.2) {      // (out of a street a little later: not across the nose of whoever waits there)
       this.path.shift(); wp = this.path[0]; st = !this.reverse && K.on(this.pos, wp);
     }
     if (!wp) { this.coast(dt); return true; }
@@ -252,10 +253,10 @@ export class Car {
       } else if (mutual || (this.blockT > 6 && !b.holding && !b.waits)) this.ghostT = 1.6;   // never ghost through a car held on purpose (wash queue)
       if (this.ghostT <= 0 || b === 'ped') vt = 0;
     } else { this.blockT = 0; this.honked = false; }
-    this.waits = b === 'ped' || !!b?.waits;      // for people on a crossing, or behind somebody who does: no deadlock
+    this.waits = b === 'ped' ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
 
-    vt = this.giveWay(dt, this.clearRoad(dt, vt, st), st); if (this.bodyT > 0) this.waits = true;      // (whoever is behind us waits as well)
+    vt = this.giveWay(dt, this.clearRoad(dt, vt, st), st); if (this.bodyT > 0) this.waits = 1; this.truckWait = queueOf(this.bodyT > 0, b === 'ped' ? this.pedBy : this.blockedBy);      // (whoever is behind us waits as well)
     const dv = vt - this.speed;
     this.speed += clamp(dv, -BRAKE * dt, ACCEL * dt);
     if (last && !st && d < 0.35) {
