@@ -40,7 +40,7 @@ export function createTable(fac) {
     get waits() { return phase === 'polish' && car.stars.careful === true && car.stars.fast === true && !car.byHand && sidesDone() === 3; },
     sideFor() { return phase !== 'polish' || sys.waits ? -1 : sys.left; },
     expect(c) { car = c; phase = 'back'; t = 0; },
-    back, arrived, wipe, atTray, update,
+    back, arrived, wipe, atTray, meet, missed, update, bossNear: () => bossNear(),
     state: () => ({ phase, t: +t.toFixed(1), car: car?.id ?? null, gloss: car ? car.gloss.map((g) => +g.toFixed(2)) : null, flow: !!car?.flow, boss: +Math.min(99, sys.bossT).toFixed(1), left: car && phase === 'polish' ? sys.left : -1, waits: car ? sys.waits : false }),
     dispose() { cloth && wiping(false); arcs.dispose(); sweep?.dispose(); },
   };
@@ -118,9 +118,8 @@ export function createTable(fac) {
     if (car.flow) { ctx.sfxAt('polish-sweep', car.pos, true); if (near) { sweep = createSweep(car.model.dims); car.group.add(sweep.group); sweepT = 0; } }
     if (perfect) { fac.flash(); doorman.applaud(); }
     car.owner?.come?.();
-    if (!bossNear()) car.owner?.viaTray?.();
   }
-  const bossNear = () => ctx.player.onFoot && Math.hypot(ctx.player.pos.x - car.pos.x, ctx.player.pos.z - car.pos.z) < HAND_REACH;
+  const bossNear = () => !!car && ctx.player.onFoot && Math.hypot(ctx.player.pos.x - car.pos.x, ctx.player.pos.z - car.pos.z) < HAND_REACH;
 
   // ------------------------------------------------------------ money: never on the floor
   const due = () => { const p = fac.h('payout', car); return { ...p, left: Math.max(0, p.total - (car.paid || 0)) }; };
@@ -140,31 +139,33 @@ export function createTable(fac) {
     const pl = ctx.player, from = new THREE.Vector3(o.pos.x, 1.1, o.pos.z), to = (out) => { out.copy(pl.pos); out.y += 1.05; return out; };
     for (let i = 0; i < 4; i++) {
       const b = M.createCashStack(); b.scale.setScalar(0.5); b.visible = false; ctx.root.add(b); b.position.copy(from);
-      hop(b, from, to, { duration: 0.42, delay: 0.28 + i * 0.08, height: 0.5, scaleFrom: 0.5, scaleTo: 0.3, onComplete: () => { detach(b); if (i === 0) ctx.sfxAt('cash', pl.pos, true); } });
-      const show = () => { b.visible = true; }; hop(b, from, from, { duration: 0.001, delay: 0.27 + i * 0.08, height: 0, onComplete: show });
+      hop(b, from, to, { duration: 0.3, delay: 0.4 + i * 0.08, height: 0.12, scaleFrom: 0.5, scaleTo: 0.3, onComplete: () => { detach(b); if (i === 0) ctx.sfxAt('cash', pl.pos, true); } });
+      const show = () => { b.visible = true; }; hop(b, from, from, { duration: 0.001, delay: 0.39 + i * 0.08, height: 0, onComplete: show });
     }
     addCash(value, new THREE.Vector3(pl.pos.x, 1.8, pl.pos.z));          // it is yours at once, whatever happens to the notes in the air
     ui.floatText({ x: pl.pos.x, y: 2.3, z: pl.pos.z }, '+$' + fmt(value), 'cash');
     if (!pl.stack.count) hands(pl.ch, 'grabCash', 1.0);
   }
 
+  /** Face to face with the boss: hand over, a bow for a perfect visit, then to the car. */
+  function meet(o) {
+    const pl = ctx.player, p = due(), perfect = car.count === 3;
+    car.paid = p.total; pl.face = { x: o.pos.x, z: o.pos.z };
+    give(o, p.left);
+    o.gesture('handOver', 'wait', { face: pl.pos, least: 0.9, then: () => (perfect ? o.gesture('bow', 'wait', { face: pl.pos, then: () => o.toDoor() }) : o.toDoor()) });
+  }
+  function missed(o) { o.backToTray(); }
+
   /** They stand before the car: one gesture says it, then the money, then the door. */
   function react(o) {
-    const pl = ctx.player, p = due(), perfect = car.count === 3, face = car.pos;
+    const p = due(), perfect = car.count === 3, face = car.pos;
     phase = 'bye'; t = 0;
     const gems = onGoodbye(fac, car, p);
     ui.floatText({ x: car.pos.x, y: 2.5, z: car.pos.z }, '+' + gems, 'gem');
     car.tag.setVisible(false);
     o.emote(perfect ? 'star' : 'happy', 2.2); o.ch.setMood('happy');
     if (perfect) { fac.flash(); ctx.sfxAt('club-goodbye', car.pos, bossNear()); if (ctx.near(car.pos)) ctx.fx.sparkle({ x: car.pos.x, y: 1.3, z: car.pos.z }); }
-    const pay = () => {
-      if (p.left <= 0) { o.toDoor(); return; }
-      car.paid = p.total;
-      if (bossNear()) {
-        give(o, p.left);
-        o.gesture('handOver', 'wait', { face: pl.pos, least: 0.9, then: () => (perfect ? o.gesture('bow', 'wait', { face: pl.pos, then: () => o.toDoor() }) : o.toDoor()) });
-      } else { lay(o, p.left); o.toDoor(); }                              // (the boss just walked off: it still reaches the tray)
-    };
+    const pay = () => { if (p.left <= 0) o.toDoor(); else if (bossNear()) o.toBoss(); else o.backToTray(); };
     o.gesture(perfect ? 'delighted' : 'nod', 'wait', { face, least: perfect ? 1.2 : 0.9, then: pay });
   }
 
@@ -215,7 +216,8 @@ export function createTable(fac) {
         }
       }
       const o = car.owner;
-      if (phase === 'show' && o) { if (o.state === 'look' && !turn) react(o); else if (o.state === 'lounge' || (t > 20 && o.state !== 'toTray' && o.state !== 'gesture' && o.state !== 'down' && o.state !== 'look')) o.come?.(); }
+      if (phase === 'show' && o) { if (o.state === 'look' && !turn) react(o); else if (o.state === 'lounge' || (t > 20 && o.state !== 'toTray' && o.state !== 'gesture' && o.state !== 'toBoss' && o.state !== 'down' && o.state !== 'look')) o.come?.(); }
+      if (phase === 'bye' && o?.state === 'look') o.toDoor();                   // (back from the tray)
       if (phase === 'bye' && car.ownerIn) leave();
       if (!o && !car.ownerIn) { car.model.setDriver?.(HAND); leave(); }        // (cannot happen; it would never stay in the way)
     }

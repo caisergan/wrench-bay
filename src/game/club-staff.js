@@ -10,7 +10,7 @@ import { doormanLook } from '../models/special/club.js';
 import { Walker } from './walker.js';
 import { Mechanic, Valet } from './staff.js';
 import { getIn, getOut, postOf, DOOR } from './getin.js';
-import { spotAt } from './polish.js';
+import { roundCar, spotAt } from './polish.js';
 import { act } from './moods.js';
 import { popIn } from './tween.js';
 import { angleDiff, damp } from './util.js';
@@ -113,7 +113,7 @@ export class Detailer extends Member {
     if (side !== this.side) { this.side = side; this.wiping = false; act(this, null); if (side >= 0) this.toSide(car, side); }
     if (side < 0) {
       if (car && !boss && T.waits) { if (this.state !== 'offer') { this.state = 'offer'; this.toSide(car, T.left, 0.95, 0.8); } }        // three sides shine: the last one is the boss's
-      else if (this.state !== 'home') { this.state = 'home'; this.path = this.round(car || { pos: VIP.turntable }, this.home); this.idleYaw = this.homeYaw; act(this, null); }
+      else if (this.state !== 'home') { this.state = 'home'; this.path = roundCar(this.pos, car ? car.pos : VIP.turntable, this.home); this.idleYaw = this.homeYaw; act(this, null); }
     }
     const arrived = this.go(dt);
     if (this.state === 'offer' && arrived) {
@@ -125,19 +125,7 @@ export class Detailer extends Member {
   }
   toSide(car, side, off = 0.45, along = 0) {
     const s = spotAt(car.pos, car.yaw, car.model.dims, side, off, along);
-    this.path = this.round(car, s); this.idleYaw = s.yaw; if (this.state !== 'offer') this.state = 'side';
-  }
-  /** Round the car, never through it: over the corners of a box about it. */
-  round(car, to) {
-    const c = car.pos, X = 1.5, Z = 2.15, P = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]].map(([x, z]) => ({ x: c.x + x, z: c.z + z })), at = this.pos, hit = (a, b) => { for (let i = 1; i < 12; i++) { const k = i / 12; if (Math.abs(a.x + (b.x - a.x) * k - c.x) < X - 0.12 && Math.abs(a.z + (b.z - a.z) * k - c.z) < Z - 0.12) return true; } return false; };
-    if (!hit(at, to)) return [{ x: to.x, z: to.z }];
-    let best = null, bd = 1e9;
-    for (let i = 0; i < 4; i++) for (const d of [1, -1]) for (let n = 0; n < 4; n++) {
-      const pts = Array.from({ length: n + 1 }, (_, q) => P[(i + d * q + 8) % 4]); if (hit(at, pts[0]) || hit(pts[n], to)) continue;
-      let len = 0, p = at; for (const q of [...pts, to]) { len += Math.hypot(q.x - p.x, q.z - p.z); p = q; }
-      if (len < bd) { bd = len; best = pts; }
-    }
-    return [...(best || []), { x: to.x, z: to.z }].map((p) => ({ x: p.x, z: p.z }));
+    this.path = roundCar(this.pos, car.pos, s); this.idleYaw = s.yaw; if (this.state !== 'offer') this.state = 'side';
   }
 }
 

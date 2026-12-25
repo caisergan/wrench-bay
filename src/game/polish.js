@@ -26,6 +26,19 @@ export function spotAt(pos, yaw, D, side, off, along = 0, out = {}) {
   return out;
 }
 
+/** On foot round a car that stands along x or z, never through it: over the corners of a box about it. c: its middle. */
+export function roundCar(at, c, to, X = 1.5, Z = 2.15) {
+  const P = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]].map(([x, z]) => ({ x: c.x + x, z: c.z + z }));
+  const hit = (a, b) => { for (let i = 1; i < 12; i++) { const k = i / 12; if (Math.abs(a.x + (b.x - a.x) * k - c.x) < X - 0.12 && Math.abs(a.z + (b.z - a.z) * k - c.z) < Z - 0.12) return true; } return false; };
+  let best = [], bd = 1e9;
+  if (hit(at, to)) for (let i = 0; i < 4; i++) for (const d of [1, -1]) for (let n = 0; n < 4; n++) {
+    const pts = Array.from({ length: n + 1 }, (_, q) => P[(i + d * q + 8) % 4]); if (hit(at, pts[0]) || hit(pts[n], to)) continue;
+    let len = 0, p = at; for (const q of [...pts, to]) { len += Math.hypot(q.x - p.x, q.z - p.z); p = q; }
+    if (len < bd) { bd = len; best = pts; }
+  }
+  return [...best, to].map((p) => ({ x: p.x, z: p.z }));
+}
+
 /** A side is done: the light runs along it from one end to the other. */
 export class Glints {
   constructor(ctx) { this.ctx = ctx; this.list = []; }

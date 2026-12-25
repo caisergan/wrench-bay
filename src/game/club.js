@@ -25,6 +25,7 @@ import { Owner } from './owners.js';
 import { CashPile } from './cash.js';
 import { createTable } from './club-table.js';
 import { Host, MasterTech, Detailer, Barista } from './club-staff.js';
+import { roundCar } from './polish.js';
 import { popIn } from './tween.js';
 import { act, hands } from './moods.js';
 import { angleDiff, clamp, damp, rand } from './util.js';
@@ -169,6 +170,7 @@ export class ClubOwner extends Owner {
     this.path = [...this.wayOut(), { x: VIP.look.x, z: VIP.look.z }];
     if (this.spot) { this.sys.freeSpot(this.spot); this.seat = this.spot = null; }
     this.state = 'down'; this.idleYaw = Math.atan2(VIP.turntable.x - VIP.look.x, VIP.turntable.z - VIP.look.z);
+    if (!this.sys.fac.table.bossNear()) this.viaTray();
     return true;
   }
   /** On the way past the tray with nobody at the car to give it to: stop there first. */
@@ -179,6 +181,19 @@ export class ClubOwner extends Owner {
     this.trayPath = [{ x: C.x, z: C.zTo }, { x: VIP.look.x, z: VIP.look.z }];
     this.path = [...pre, { x: T.x + 0.62, z: T.z }]; this.state = 'toTray';
     return true;
+  }
+  /** The boss was here a moment ago and has run off: the rest goes to the tray after all. */
+  backToTray() { const T = VIP.tray; this.trayPath = [{ x: VIP.look.x, z: VIP.look.z }]; this.path = [{ x: 38.6, z: 0.4 }, { x: T.x - 0.6, z: T.z + 0.1 }]; this.state = 'toTray'; }
+  /** Up to the boss, wherever they stand near the car; club-table.js meet() when there, missed() when they are gone. */
+  toBoss() { this.state = 'toBoss'; this.bossT = 0; this.wayT2 = 0; }
+  walkToBoss(dt) {
+    const pl = this.sys.ctx.player, T = this.sys.fac.table, dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+    this.bossT += dt;
+    if (!pl.onFoot || d > 8 || this.bossT > 4.5) { this.path = []; T.missed(this); return; }
+    if (d < 1.35) { this.path = []; T.meet(this); return; }
+    if ((this.wayT2 -= dt) > 0) return;
+    this.wayT2 = 0.25; const c = this.car.pos;
+    this.path = roundCar(this.pos, c, { x: pl.pos.x - dx / d * 1.05, z: pl.pos.z - dz / d * 1.05 }, 2.15, 1.5);      // (the car stands across now)
   }
   carReady() {}
   board() {}
@@ -199,6 +214,7 @@ export class ClubOwner extends Owner {
       case 'lounge': this.lounge(dt); break;
       case 'down': if (idle) this.state = 'look'; break;
       case 'toTray': if (idle) this.sys.fac.table.atTray(this); break;
+      case 'toBoss': this.walkToBoss(dt); break;
       case 'toDoor': if (idle) this.hopIn(); break;
       case 'leaving': if (idle) this.sys.remove(this); break;
     }
@@ -211,7 +227,7 @@ export class ClubOwner extends Owner {
     this.gestT = Math.max(least, this.ch.play(name) || 0);
   }
   /** To the driver's door of the car that stands ready. */
-  toDoor() { this.state = 'toDoor'; this.path = [this.doorOf(this.car)]; this.idleYaw = null; }
+  toDoor() { this.state = 'toDoor'; this.path = roundCar(this.pos, this.car.pos, this.doorOf(this.car), 2.05, 1.02); this.idleYaw = null; }
   doorOf(car, out = {}) { const s = Math.sin(car.yaw), c = Math.cos(car.yaw); out.x = car.pos.x + c * 1.12 - s * 0.35; out.z = car.pos.z - s * 1.12 - c * 0.35; return out; }
 
   /** On the sofa: a drink once there is a bar, else the phone. Nobody taps their foot here. */
