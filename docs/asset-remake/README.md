@@ -23,7 +23,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
 | `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/guide.md` |
 | `hotrod`: the Flame Rod with an open engine and real fire (user, 2026-12-25), reference `img/hotrod-reference.jpg` | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/hotrod.md` |
-| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | started, paused for memory (baseline and plan done); the map layout stays as it is today. Before: `img/streets-before.jpg` |
+| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | **running** (second session, 2026-12-25); the map layout stays as it is today. Before: `img/streets-before.jpg` |
 | `cars-rest`: door part open at the lift, two-wheelers in the bench | Opus 5.6, high | **done**, integrated (dfc3da0). Report `reports/cars-rest.md`, picture `img/rest-door.jpg`. The menu pictures (its job 3) wait for the club |
 | `world-club`: models of the Platinum Club | Opus 5.6, xhigh | brief written, starts after `world-streets` |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |

@@ -9,9 +9,9 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
 | `mc-agent-gameplay-1564524633482209` | free (first half of G5b integrated) | 5217 | **G5b second session** (end of `briefs/gameplay-5b.md`), after `guide` is integrated; then G3, G4, G4b, G5c |
-| `mc-agent-world-2971029662677688` | `world-streets` stopped by the lead for memory, only baseline + plan done (e37aa22) | 5214 | start again: brief `world-streets.md` + its progress file |
-| `mc-agent-ui-5916746169524296` | **`guide`** running (user, 2026-12-25; brief `guide.md`) | 5225 | `world-club` (brief `world-club.md`) |
-| `mc-agent-cars2-6750244530198184` | free (`cars-rest` integrated) | 5211 | menu pictures (job 3 of `cars-rest.md`), after the club |
+| `mc-agent-world-2971029662677688` | **`world-streets2`** running | 5214 | - |
+| `mc-agent-ui-5916746169524296` | **`guide2`** running (second session of `guide`: looks in the game, two checks of the test drive, film) | 5225 | `world-club` (brief `world-club.md`) |
+| `mc-agent-cars2-6750244530198184` | **`hotrod`** running (brief `hotrod.md`) | 5211 | menu pictures (job 3 of `cars-rest.md`), after the club |
 | `mc-agent-sound-2792774610211050` | free | 5213 | - |
 | `mc-agent-people-2184531450597340` | free | 5219 | - |
 
@@ -27,7 +27,7 @@ For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/to
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
 
 **2026-12-25, 03:00: the disk fell to 0.7 GB** (three agents, two game tabs of 2 GB each, other sessions of the user: swap grew from 4 to 10 GB). So: **2 agents at once**, a third only with more than 8 GB free (`df -h /System/Volumes/Data`, `sysctl vm.swapusage`); agents close game tabs after each look, at most 2 Node processes each.
-Order now: **`guide`** and **`hotrod`** run; after `guide`: G5b second session; then -> (`hotrod`: (user, 2026-12-25: the Flame Rod as fiery as in their pixel-art showcase, but in the game's style; brief `hotrod.md`, worktree cars2, port 5211) `world-streets` -> `world-club` -> bake all menu pictures once (job 3 of `cars-rest.md`) . On `src/game`: after `gameplay-5b` and `guide`: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps, then `finish`.
+Order now (2026-12-25, 03:50, 10 GB free again, so three at once): `guide2`, `hotrod`, `world-streets2` run. After `guide2`: **G5b second session** (end of `briefs/gameplay-5b.md`) in the gameplay worktree. Then `world-club` -> menu pictures once. On `src/game` after G5b: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps (nine names of G5b are silent), then `finish`.
 The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).
 The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days. `leaks` failed on cars since the doors open in its last round only: a flaw of the check too, fixed (every round does the same). `WORKERS=2 node tools/gameplay-check/run.mjs` when memory is short.
-`guide`: the user found the gold drop pin not refined enough (03:17). Of four calmer ones (sheet `img/guide-pins.jpg` on its branch) the lead chose **A, the navy drop**, trail in teal; the user has the sheet and may choose another (B, C, D stay switchable on the lab board until the agent's last commit). The agent goes on with the behaviour.
+`guide`: look A, the navy drop, trail in teal; seen in the game by the lead (good). Its branch has `asset-remake` with G5b merged in: integrate with `git merge --no-ff`.
