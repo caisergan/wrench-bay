@@ -66,3 +66,26 @@ The role `play-props` (branch `mc/agent-people-2184531450597340`) has made: dish
 - Film, silent, under 6 MB each: `/tmp/wb-assets/g4-diner.mp4`, `/tmp/wb-assets/g4.mp4`; pictures `pictures/g4-*.jpg`.
 
 Commit after each part.
+
+---
+
+# Second session (lead, 2026-12-25): Pump & Go, Quick-Fit, economy
+
+Read `../progress/gameplay-4.md` first (what is ready, order, traps), then parts 1, 3, 4 and "Its own rules" above. The first session is integrated (846a130) and I played the diner: the tray, the clap and the guests are a joy, keep that tone.
+
+## Before the pumps
+1. **Nobody walks through anybody** at the diner (the user is strict about this): guests, waitresses and the player give way to each other, a waitress waits or goes round, a seated guest is never walked through. The club's hour check has the pattern (`club-hour.mjs`); ask the same of the diner and of the two new places. Waiting couples stand in a line on the pavement and not between the chairs of those who eat.
+2. When the last plate, the tips and the till come in one moment, "All served!", "+$1.2K" and "+$247" lie on top of each other: one after the other or side by side.
+3. The boxes in the truck: look at it once and make it right (they stand on the seat beside the driver or on the bed, not in the air).
+
+## The two places
+As in parts 3 and 4. Look at the visitors' cars in the browser, that has not happened yet: they come from outside the picture, signal, turn in and leave cleanly, and the driver sits at the wheel.
+
+## Economy: the rule
+`BUSINESS.diner.income` went from 560 to 40,000 at level 5; the diner alone then earns more than the late garage, the paint shop and the club together ($38.5K a minute by staff). That kills the game around it. The rule for all three:
+- **All three places at level 5 together earn at most what garage, Spray Bay and club earn by staff at that stage**, about $35K to $38K a minute; diner : gas : Quick-Fit about 1 : 1.5 : 2.2. Playing stays worth it at every moment.
+- Pay-back of a level about 10 minutes for the first, rising to 25 to 35 for the last. Prices go down where they have to; the first level of each place stays a goal one saves for (each dearer than the one before), the last ones are for those who love the place.
+- The first level comes at a stage where it doubles nobody's income: at the moment one can buy it, it adds 15 to 30 %.
+- From the finished garage to the ferry it stays at 2.5 to 3.5 hours (your sum as in `gameplay-3.md`, now with club, diner, gas and Quick-Fit in it).
+- By hand: each toy without pause brings 1.3 to 1.7 x the idle income of that stage, like special jobs. Say what it is for plates, pump and pit stop.
+Put one table of the whole town into the report: place, level, price, income, pay-back, by staff and with you. It is the start for the step `balance`.

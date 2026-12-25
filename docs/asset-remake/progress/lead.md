@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | **`gameplay-4`** (first session: common part, diner, lunch run; brief `docs/gameplay-overhaul/briefs/gameplay-4.md`); G3 integrated 5e2ec42 | 5217 | second session of G4 (pumps, Quick-Fit), G4b, G5c, `balance` |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-4-2`** (second session of G4: pumps, Quick-Fit, economy; end of `briefs/gameplay-4.md`); first session integrated 846a130 | 5217 | G4b, G5c, `balance` |
 | `mc-agent-world-2971029662677688` | free (`world-streets` integrated, bf2b82c) | 5214 | - |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | **`hotrod2`** (brief `briefs/hotrod-2.md`: forked flames, sharper paint) | 5211 | bake menu pictures again after it |
