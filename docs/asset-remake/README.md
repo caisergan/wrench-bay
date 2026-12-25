@@ -22,10 +22,10 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
 | `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
 | `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/guide.md` |
-| `hotrod`: the Flame Rod with an open engine and real fire (user, 2026-12-25), reference `img/hotrod-reference.jpg` | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/hotrod.md` |
+| `hotrod`: the Flame Rod with an open engine and real fire (user, 2026-12-25), reference `img/hotrod-reference.jpg` | Opus 5.6, xhigh | **done**, integrated (6ef3e67). Report `reports/hotrod.md`, pictures `img/hotrod-old-new.jpg`, `img/hotrod-stages.jpg` |
 | `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | **running** (second session, 2026-12-25); the map layout stays as it is today. Before: `img/streets-before.jpg` |
 | `cars-rest`: door part open at the lift, two-wheelers in the bench | Opus 5.6, high | **done**, integrated (dfc3da0). Report `reports/cars-rest.md`, picture `img/rest-door.jpg`. The menu pictures (its job 3) wait for the club |
-| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | brief written, starts after `world-streets` |
+| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | **running** (2026-12-25), port 5219 |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 **integrated**; the user has not listened yet |

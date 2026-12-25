@@ -1,6 +1,6 @@
 # Role `world-club`: the Platinum Club
 
-Port 5225. Read `common.md`, `../DESIGN.md` (sections 2, 3, 6), `src/models/world/README.md`, `../reports/world-home.md`, then as worked examples `src/models/world/lounge.js` (a room without a roof, with seats) and `lift.js`. TOWN.md 4.9 (how the club is played) and 7
+Port 5219. Read `common.md`, `../DESIGN.md` (sections 2, 3, 6), `src/models/world/README.md`, `../reports/world-home.md`, then as worked examples `src/models/world/lounge.js` (a room without a roof, with seats) and `lift.js`. TOWN.md 4.9 (how the club is played) and 7
 (names of the factories); all positions in `VIP` in `src/config.town.js`.
 
 **Why**: the user wants the club to exist. It is for sale in the town and there is nothing behind it: seven factories in `src/models/buildings-home.js` are grey boxes. You build the models; the gameplay (step G3) comes right after you.
