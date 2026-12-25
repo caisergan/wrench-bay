@@ -1,94 +1,42 @@
-// The whole static world of Wrench Bay + Harbor Town (TOWN.md section 8).
-// This file: the water, and the assembly of every env-* module into per-area merged chunk meshes. The garage lot (hall, floors,
-// lanes, patio, planting) is world/garage.js. Streets: env-streets.js. Terrain, quay, tunnels, backdrop:
-// env-terrain.js. Filler buildings: env-town.js. Harbor dressing + street life: env-harbor.js / env-life.js (envdress).
+// The whole static world of Wrench Bay and its town (TOWN.md section 8), built once from the files in world/:
+//   streets.js (roads, pavements, markings, the ground of every plot), terrain.js (hills, cliffs, tunnels, quay wall), harbour.js with boats.js and
+//   water.js, backdrop.js (Rope Walk and the hill), street-life.js (furniture, lanes, park), fillers.js, garage.js, lots.js (empty plots).
+// Everything draws into two shared layers with one material (world/town-kit.js): S casts shadows, N does not; two meshes per 30 m square.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { litMat, glowMat, mulberry32 } from './voxel.js';
-import { layers, SignAtlas, solids, surface, flushSurfaces, greens } from './env-kit.js';
-import { buildStreets, streetGeo } from './world/streets.js';
+import { buildStreets } from './world/streets.js';
 import { townLayers, buildLayers, swayMat, townTime } from './world/town-kit.js';
 import { outdoors } from './world/shade.js';
 import { buildTerrain } from './world/terrain.js';
 import { buildHarbour } from './world/harbour.js';
-import * as Town from './env-town.js';
-// Namespace imports: a missing export (envdress mid-edit) must not break the module graph.
+import { buildBackdrop } from './world/backdrop.js';
+import { createFiller, FILLERS } from './world/fillers.js';
 import { buildStreetLife } from './world/street-life.js';
-import { buildPlots, setPlotCleared, plotSolids } from './env-plots.js';
+import { buildLots, setPlotCleared, plotSolids } from './world/lots.js';
 import { buildGarage } from './world/garage.js';
+import { solids } from './world/keep.js';
 
 export function buildEnvironment(scene) {
-  const root = new THREE.Group();
-  const rnd = mulberry32(2024);
-
-  // Every area builds into the same three chunked layers (per ~30 m chunk one mesh each, so the frustum culls):
-  // S solid lit (casts shadows), F flat ground paint (receives only), G glowing / unlit bits.
-  const { S, F: FL, G } = layers();
-  const solid = S, paint = FL, glow = G;
-  const signs = new SignAtlas();
-  solids.length = 0;                                   // townSolids registry (rebuilt with the world)
-
-  // ---------------- town ground, roads, sidewalks, markings, lots (env-streets.js)
-  const town = townLayers(outdoors({ h: 0.6, k: 0.22 })), geo = streetGeo();
-  greens.S = town.S; greens.N = town.N;
-  buildStreets(town.N);
-  buildTerrain(town);
-  const sway = buildHarbour(town, root);
-  // ---------------- filler buildings + backdrop (env-town.js)
-  Town.buildFillers(root, { S, F: FL, G }, signs, mulberry32(41));
-  Town.buildBackdrop(root, { S, F: FL, G }, signs, mulberry32(42), surface);
-
-  // ---------------- the garage lot (world/garage.js): hall, painted floors, lanes, patio, planting, crew corner
-  const garage = buildGarage();
-  root.add(garage.group);
-
-  // ---------------- harbor front + street life (envdress: env-harbor.js / env-life.js). Each runs in its own
-  // try/catch: a bug in either file must never take the world down. Each gets its own seeded random, so a change
-  // in one module never reshuffles the others.
-  const dressed = [];
-  const env = { root, S, F: FL, G, signs, rnd: mulberry32(7001), geo: streetGeo() };
-  for (const [name, mod, seed] of [['buildStreetLife', { buildStreetLife: () => buildStreetLife(town, root) }, 7002]]) {
-    try {
-      const fn = mod[name];
-      if (typeof fn !== 'function') { console.warn(`[environment] ${name} not exported yet`); continue; }
-      const r = fn({ ...env, rnd: mulberry32(seed) });
-      if (r) dressed.push(r);
-    } catch (err) {
-      console.error(`[environment] ${name} failed`, err);
-    }
-  }
-
-  // ---------------- vacant-plot dressing (env-plots.js): one hideable group per plot, shown until the plot is bought
-  try { buildPlots(root); } catch (err) { console.error('[environment] buildPlots failed', err); }
-
-  // ---------------- assemble merged chunk meshes (only after every module has pushed its geometry)
-  const nGround = flushSurfaces(root);                 // textured ground: one mesh per kind per 30 m chunk
-  const n = solid.build(root, litMat, { cast: true, receive: true })
-    + paint.build(root, litMat, { cast: false, receive: true })
-    + glow.build(root, glowMat, { cast: false, receive: false });
-  signs.build(root, mergeGeometries);
-  const nTown = buildLayers(root, town) + sway.build(root, swayMat, { cast: false, receive: false });
-  root.userData.chunkMeshes = n + nTown;
-  root.userData.groundMeshes = nGround;
-
+  const root = new THREE.Group(), town = townLayers(outdoors({ h: 0.6, k: 0.22 })), moving = [];
+  solids.length = 0;                                   // townSolids registry, filled again with the world
+  // a part that throws must never take the world down with it
+  const part = (name, fn) => { try { const r = fn(); if (r?.update) moving.push(r); return r; } catch (err) { console.error(`[environment] ${name} failed`, err); return null; } };
+  part('streets', () => buildStreets(town.N));
+  part('terrain', () => buildTerrain(town));
+  const sway = part('harbour', () => buildHarbour(town, root));
+  part('street life', () => buildStreetLife(town, root));
+  part('backdrop', () => buildBackdrop(town));
+  part('houses', () => { for (const id of FILLERS) root.add(createFiller(id)); });
+  part('garage', () => { const g = buildGarage(); root.add(g.group); return g; });
+  part('lots', () => buildLots(root));
+  root.userData.chunkMeshes = buildLayers(root, town) + (sway?.build(root, swayMat, { cast: false, receive: false }) ?? 0);
   scene.add(root);
   // Debug (?envdebug): scene + solids for the console (renderer / camera via scene.onBeforeRender).
   if (typeof location !== 'undefined' && /[?&]envdebug/.test(location.search)) window.__envDebug = { scene, root, townSolids };
-
-  function update(dt, t) {
-    townTime.value += dt;
-    garage.update(dt, t);
-    for (let i = 0; i < dressed.length; i++) dressed[i].update?.(dt, t);
-  }
-  return { update, group: root };
+  return { update(dt, t) { townTime.value += dt; for (const m of moving) m.update(dt, t); }, group: root };
 }
 
-/** Boxes of solid scenery inside walkable areas (dumpsters, kiosks, big planters, fountain...). Valid after
- *  buildEnvironment(); a fresh array of fresh objects, so callers may keep or mutate it. */
-export function townSolids() {
-  return solids.map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
-}
+/** Boxes of solid scenery inside walkable areas (bins, crates, fountain ...). Valid after buildEnvironment(); fresh objects every time. */
+export function townSolids() { return solids.map((b) => ({ ...b })); }
 
-/** Vacant-plot dressing (env-plots.js): hide it (cleared = true) once a plot is bought / built; show it again for an
- *  unowned plot (after a shop:changed rebuild). plotSolids(id): the dressing's walk-blocking boxes while vacant. */
+/** Empty plots (world/lots.js): setPlotCleared(id, true) hides what stands there once the plot is bought; plotSolids(id) = its boxes while vacant. */
 export { setPlotCleared, plotSolids };

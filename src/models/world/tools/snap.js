@@ -209,3 +209,5 @@ export function calls(v, top = 40, w = 430, h = 932) {
   for (const [o, p] of roots) { const single = o.isMesh && !o.children.length; walk(o, p, single ? p + '|' + (o.material.map ? 'map ' : 'plain ') + (o.material.transparent ? 'transp' : '') + (o.castShadow ? ' casts' : '') : o.uuid); }
   return [all, ...[...map.values()].sort((a, b) => b.n - a.n).slice(0, top).map((a) => `${a.n} calls ${Math.round(a.t)} tris: ${a.path} [${a.s.join(' ')}]`)];
 }
+/** Pictures of the world alone from a list of views { name: view }, written as `${tag}-${name}.jpg`; costs land in window.__o. */
+export async function look(tag, list, dpr = 2) { freeze(); onlyWorld(); const o = {}; for (const k in list) { const r = await shot(tag + '-' + k, typeof list[k] === 'string' ? viewOf(list[k]) : list[k], 430, 932, dpr); o[k] = [r.main.calls, r.main.tris, r.shadow.calls, r.shadow.tris]; } window.__o = o; return JSON.stringify(o); }
