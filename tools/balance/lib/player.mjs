@@ -79,6 +79,7 @@ export async function createPlayer(G, who) {
     if (me.toy === 'rescue' && pl().onFoot) { const c = G.ctx.rescue?.calls.find((q) => q.state === 'waiting' && q.claimedBy !== 'dispatcher'); if (c && calm() && G.ctx.vehicles.get('tow')?.mode === 'parked') { script = rescue(c); left = 0; return; } }
     if (me.toy === 'garage' || me.toy === 'rescue') { if (pl().onFoot && (Math.abs(pl().pos.x) > 9 || pl().pos.z < -11.2 || pl().pos.z > 10.5)) pl().teleport(0, 2.4); work(dt); }
     else if (me.toy === 'project') {
+      for (const r of G.state.town.show?.cars || []) if (!r.sell) { r.sell = true; r.t = G.C.PROJECT.sellTime[0] + Math.random() * (G.C.PROJECT.sellTime[1] - G.C.PROJECT.sellTime[0]); pause += 4 * slow; }      // (the sign in front of it: for sale)
       if (!bots.project.step(dt)) work(dt);
       const q = G.ctx.project?.state(), p = pl(), k = JSON.stringify([q?.next, q?.haul, q?.rec?.jobs, q?.rec?.gloss, q?.car?.mode, q?.v?.mode, p.mode]);      // nothing has changed for a minute: another toy
       if (k !== stuckKey) { stuckKey = k; stuckT = 0; } else if (p.onFoot && stuckT < 14 && stuckT + dt >= 14 && bots.project.path?.length && bots.project.key) { stuckT += dt; const e = bots.project.path[bots.project.path.length - 1]; pl().teleport(e.x, e.z); me.helped = (me.helped || 0) + 1; }

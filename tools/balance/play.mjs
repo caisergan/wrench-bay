@@ -45,6 +45,7 @@ function choose() {
   if (list.includes('rescue')) list.splice(list.indexOf('garage'), 1);                      // (calls come while one is in the garage)
   return list.sort((a, b) => had[a] - had[b] || Math.random() - 0.5)[0];
 }
+for (const k of ['project:bought', 'classic:restored', 'classic:sold']) G.events.on(k, (e) => { (out.cars ||= []).push(`${(t / 60).toFixed(1)} ${k.split(':')[1]} ${e.id}${e.value ? ' $' + Math.round(e.value / 1000) + 'K' + (e.showroom ? ' showroom' : ' yard') : ''}`); });
 let fameL = S.fameLevel();
 function boost() { if (who === 'idle') return 0; const b = state.boosts; if (Date.now() >= b.incomeReadyAt && (who === 'busy' || Math.random() < 0.02)) S.activateBoost('income'); return who === 'busy' ? C.BOOSTS.income.duration / (C.BOOSTS.income.duration + C.BOOSTS.income.cooldown) : 0.27; }
 function second(dt) {                                   // once a second of the game's time
@@ -75,7 +76,7 @@ out.leak = Math.round(L.out - out.buys.reduce((a, b) => a + (b.id === 'ferry' ? 
 if (process.send) process.send(out, () => process.exit(0));
 else {
   if (A.out) writeFileSync(A.out, JSON.stringify(out));
-  console.log(who, 'seed', out.seed, full ? 'full' : 'skipping', '| marks', JSON.stringify(out.marks)); console.log('buys', out.buys.length, '| end', out.end, 'min, played', out.played, 'min in', out.took, 's | idle', out.idle, 'walking', (me.walk / me.t).toFixed(2), '| toys', JSON.stringify(out.toys), '| rescues', out.rescues, 'classics', out.classics, 'helped', out.helped, '|', out.notes.slice(0, 4).join(' / ')); console.log('cash in', out.cashIn, 'counted', Object.values(out.sums).reduce((a, b) => a + b, 0) + Math.round(L.wrecks), 'leak', out.leak); console.log('income by source', JSON.stringify(out.sums));
+  console.log(who, 'seed', out.seed, full ? 'full' : 'skipping', '| marks', JSON.stringify(out.marks)); console.log('buys', out.buys.length, '| end', out.end, 'min, played', out.played, 'min in', out.took, 's | idle', out.idle, 'walking', (me.walk / me.t).toFixed(2), '| toys', JSON.stringify(out.toys), '| rescues', out.rescues, 'classics', out.classics, 'helped', out.helped, '|', out.notes.slice(0, 4).join(' / ')); console.log('cash in', out.cashIn, 'counted', Object.values(out.sums).reduce((a, b) => a + b, 0) + Math.round(L.wrecks), 'leak', out.leak); if (out.cars) console.log('project cars:', out.cars.join(', ')); console.log('income by source', JSON.stringify(out.sums));
   if (A.buys) for (const b of out.buys) console.log(String(b.t).padStart(7), b.id.padEnd(18), ('$' + b.price).padStart(9), 'wait', String(b.wait).padStart(5), 'choice', b.choice, 'rate/min', b.rate, 'cash', b.cash);
   process.exit(0);
 }
