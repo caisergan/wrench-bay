@@ -9,7 +9,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
 | `mc-agent-gameplay-1564524633482209` | **`gameplay-town2`** (second session of G4b; first session on the branch only, 19d2866, two red jobs: `projectHotrod` = a player can get stuck in a customer's car with all lifts full, `dinerHand` = luck; merge when it says green); G4 integrated 27952bb | 5217 | G5c, `balance` |
-| `mc-agent-world-2971029662677688` | **`balance`** (brief `docs/gameplay-overhaul/briefs/balance.md`, Node only); `perf` integrated d80a42b | - | - |
+| `mc-agent-world-2971029662677688` | **`gameplay-5c`** (first session: small ones, garage cat; brief `docs/gameplay-overhaul/briefs/gameplay-5c.md`); `balance` integrated 13af524, `perf` d80a42b | 5214 | fishing, time trial (after town life is merged) |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`hotrod2` integrated, 7552037, its menu picture is baked) | 5211 | - |
 | `mc-agent-sound-2792774610211050` | free (`sound-4` integrated, 78fe97d) | 5213 | mix on a real iPhone with `finish` |
