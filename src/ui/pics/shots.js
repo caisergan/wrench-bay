@@ -46,7 +46,9 @@ export const SHOTS = [
   { id: 'roadster', size: CAR, build: car('roadster', 0xe63946) },
   { id: 'rally', size: CAR, build: car('rally', 0x5aa9e6) },
   // the collection wall: restored cars (as an outline until you have them)
-  ...['bubble', 'woody', 'surfvan', 'hotrod', 'finback', 'gt'].map((id) => ({ id, size: CAR, build: car(id) })),
+  ...['bubble', 'woody', 'surfvan', 'finback', 'gt'].map((id) => ({ id, size: CAR, build: car(id) })),
+  // the hot rod in the middle of a blip of the gas
+  { id: 'hotrod', size: CAR, yaw: 40, build: (M) => { const c = M.createCar({ type: 'hotrod', color: 0x3b82c4 }); c.rev(); for (let i = 0; i < 20; i++) c.update(1 / 60, 0); return c.group; } },
 
   // the crew (Upgrades board, Academy)
   person('mechanic', (M) => M.mechanicLook(0), (c) => c.setActivity('attention')),

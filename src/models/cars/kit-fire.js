@@ -43,7 +43,8 @@ void main() {
 	vec3 p = position;
 	float L = P.x, len = 0.62 * L, T = P.z, id = aFx.y;
 	bool ground = kind > 5.5 && kind < 6.5;
-	vKind = kind; vAt = position; vTint = vec4(0.0, 0.0, 0.0, 1.0);
+	if (ground) p = aDir;                  // its corners lie outside the car; kept out of the position attribute, so the car's box stays the car's
+	vKind = kind; vAt = p; vTint = vec4(0.0, 0.0, 0.0, 1.0);
 	// the way of the gas: out of the pipe, then up with its own heat and back with the wind
 	vec3 rise = vec3(0.0, 0.52 - 0.30 * uWind, -0.12 - 0.62 * uWind);
 	vec3 side = normalize(cross(aDir, vec3(0.0, 0.0, 1.0))), over = cross(side, aDir);
@@ -145,7 +146,7 @@ function fireGeo(spec, tris) {
   };
   // light first (it lies under the flames): ground on both sides, then the skin that looks at the pipes
   const [zf, zr] = [mouths[0].p[2], mouths[3].p[2]], [x0, y0] = mouths[3].p;
-  for (const s of [1, -1]) { const q = [[0.05, 1.5], [1.35, 1.5], [1.35, -1.15], [0.05, -1.15]].map(([x, z]) => add([s * x, 0.035, z], [0, 1, 0], K.ground, 0, 0, 0)); if (s > 0) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
+  for (const s of [1, -1]) { const q = [[0.05, 1.5], [1.35, 1.5], [1.35, -1.15], [0.05, -1.15]].map(([x, z]) => add([0, 0.5, 0], [s * x, 0.035, z], K.ground, 0, 0, 0)); if (s > 0) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
   const on = new Sampler(tris, (t) => !t.lay && t.surf !== 'glass' && ['body', 'hood', 'doorL', 'doorR', 'body@3'].includes(t.part) && Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.47);
   const lay = { tri(a, b, c) { idx.push(...[a, b, c].map((p) => add(p, [0, 1, 0], K.glow, 0, 0, 0))); }, with(o, fn) { fn(this); }, flip: false };
   for (const s of ['left', 'right']) for (const poly of cut) on.decal(lay, s, poly, { off: 0.0185, face: 0.25, filter: (t) => t.surf !== 'chrome' });

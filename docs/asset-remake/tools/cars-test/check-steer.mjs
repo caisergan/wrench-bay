@@ -80,7 +80,7 @@ function check(type, { problems = [], story = null, setup = null, frames = 90, s
   });
   const out = [];
   chassis.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
+    if (!o.isMesh || !o.geometry || o.userData.gpuShape) return;      // gpuShape: flames and their light on the ground (kit-fire.js), placed by a shader
     for (let p = o; p; p = p.parent) if (p.visible === false) return;
     const res = sample(o.geometry, o.matrixWorld, (p) => tests.some((t) => t(p)));
     if (res.hits) out.push(`${o === chassis.children[0] ? 'body' : 'part'} ${res.hits} pts, first at ${res.first.join(',')}`);
