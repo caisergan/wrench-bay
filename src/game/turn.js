@@ -1,7 +1,7 @@
 // Perfect turn: while the player works at a mat a ring runs round them, with a bright stretch somewhere in its second half. Setting off
 // while the ring's end is inside it finishes that job at once. (The work stops the moment the stick moves, so that is the moment that
 // counts, not the edge of the mat.) Standing still works as ever and setting off elsewhere pauses the job as ever: nobody loses anything.
-// Three in a row and the stretches get narrower and pay a small tip; a stretch that goes by unused ends the row.
+// Each pays a small tip; after three in a row the stretches are narrower and pay twice that. A stretch that goes by unused ends the row.
 //   ctx.turn.watch(bay, job, works) -> true: the job is done (lifts.js asks every frame, before it adds any work)
 // No ring: in the first steps (TURN.after), on an express job or a project car (a clock of their own), in the Spray Bay, on jobs shorter than
 // TURN.shortest. Debug: __game.turn().
@@ -29,9 +29,9 @@ registerSystem('turn', (ctx) => {
     counts.jobs++;
     if (!allowed(bay) || time < TURN.shortest || job.progress > 0.5 - TURN.lead / time) return null;
     counts.arcs++;
-    const tip = row >= TURN.row, size = Math.max(tip ? TURN.narrow : TURN.arc, TURN.least / time);
+    const hard = row >= TURN.row, size = Math.max(hard ? TURN.narrow : TURN.arc, TURN.least / time);
     const from = 0.5 + Math.random() * Math.max(0, TURN.end - 0.5 - size);
-    return { from, to: from + size, late: TURN.grace / time, tip, lost: false };
+    return { from, to: from + size, late: TURN.grace / time, hard, lost: false };
   }
   function lose(zone) { zone.lost = true; row = 0; counts.misses++; }
   function drop() { if (cur) { cur = null; ring.close(); } }
@@ -46,13 +46,10 @@ registerSystem('turn', (ctx) => {
     for (let i = 0; i < 3; i++) ctx.fx.sparks(p);
     ctx.fx.sparkle(p);
     ui.floatText({ x: at.x, y: 2.3, z: at.z }, 'Perfect!', 'good');
-    let tip = 0;
-    if (zone.tip) {
-      tip = Math.max(1, Math.round(averagePayout() * TURN.tip));
-      counts.tips++; counts.tipped += tip;
-      bay.pile.add(tip, car.nose(p, 1.2));
-      ui.floatText({ x: at.x + 0.9, y: 1.5, z: at.z }, '+$' + fmt(tip), 'cash');
-    }
+    const tip = Math.max(1, Math.round(averagePayout() * (zone.hard ? TURN.tipRow : TURN.tip)));
+    counts.tips++; counts.tipped += tip;
+    bay.pile.add(tip, car.nose(p, 1.2));
+    ui.floatText({ x: bay.pile.trigger.x, y: 0.6, z: bay.pile.trigger.z }, '+$' + fmt(tip), 'cash');      // where the money lands
     events.emit('turn:perfect', { row, tip });
   }
 

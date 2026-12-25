@@ -282,8 +282,8 @@ export const TURN = {
   grace: 0.05,               // seconds after its end that still count: eye, thumb and screen are never quite on time
   lead: 0.35,                // seconds of ring there must be before the second half begins
   shortest: 0.9,             // jobs that take less than this have no stretch
-  row: 3, narrow: 0.1,       // after this many in a row the stretches are this long ...
-  tip: 0.05,                 // ... and each pays this share of an average car on top
+  tip: 0.3,                  // each pays this share of an average car on top (the time saved alone is worth about 1 % of income)
+  row: 3, narrow: 0.1, tipRow: 0.6,      // after this many in a row the stretches are this long and pay this much
   bubble: 1.95,              // the job bubble moves up by this much, so the player shows inside the ring
 };
 

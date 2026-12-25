@@ -1,6 +1,6 @@
 // The ring of a perfect turn (game/turn.js): it stands round the player while they work and faces the camera. A dark track, a cream band
 // that runs clockwise from the top with a knob at its end, and a golden stretch that is broader than the track, with a dark edge and two
-// posts: shape and brightness tell it from the rest, not only its colour. Up to three stars at the bottom: perfect turns in a row.
+// posts: shape and brightness tell it from the rest, not only its colour. Up to three stars below it: perfect turns in a row.
 import * as THREE from 'three';
 import { TONE } from '../world/color.js';
 
@@ -34,7 +34,7 @@ export function createTurnRing() {
   const disc = new THREE.CircleGeometry(1, 24);
   const rim = add(disc, mat(INK), 64), knob = add(disc, mat(0xffffff), 65);
   rim.scale.setScalar(0.21); knob.scale.setScalar(0.15);
-  const starRim = add(stars(0.27, -R - 0.02), mat(INK), 66), star = add(stars(0.19, -R - 0.02), mat(GOLD), 67);
+  const starRim = add(stars(0.27, -R - 0.46), mat(INK), 66), star = add(stars(0.19, -R - 0.46), mat(GOLD), 67);
   const all = [track, edge, arc, run, rim, knob, starRim, star], base = all.map((m) => m.material.opacity);
   let show = 0, want = 0, burst = -1, t = 0, hot = 0, isHot = false;
   const part = (m, a, b) => { const i = Math.round(a * N), j = Math.round(b * N); m.geometry.setDrawRange(i * 6, Math.max(0, j - i) * 6); };
@@ -45,6 +45,7 @@ export function createTurnRing() {
       want = 1; burst = -1;
       part(arc, zone.from, zone.to); part(edge, zone.from - 0.01, zone.to + 0.01);
       const n = Math.min(3, row); star.geometry.setDrawRange(0, n * 30); starRim.geometry.setDrawRange(0, n * 30);
+      star.position.x = starRim.position.x = n === 2 ? 0.21 : 0;
     },
     set(k, zone) {
       k = Math.max(0, Math.min(1, k)); part(run, 0, k);

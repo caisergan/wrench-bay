@@ -7,12 +7,14 @@ no build before the very end, `df -h /System/Volumes/Data` before a full check r
 The agent `guide` owns `src/game/guide*.js`, `src/game/pointers.js`, `src/ui/guidance.js`, `makeArrow` in `src/game/util.js`, the free-lift marker in `lifts.js`, the arrow in
 `project.js`. No arrows of our own: the next gate only through `ctx.pointers` and `ctx.town.setGuide`.
 
-- [ ] 1. perfect turn: `src/game/turn.js`, `src/models/special/turn.js`, `TURN` in config.js. Built, looked at once; open: income measured, stars and tip looked at, check job
+- [x] 1. perfect turn: `src/game/turn.js`, `src/models/special/turn.js`, `TURN` in config.js, checks `perfectTurn`, `perfectPay`. Looked at in the browser
 - [ ] 2. test drive `special-drive.js`
 - [ ] 3. star customer `special-star.js`
 - [ ] 4. rest from `wiring`
 - [ ] checks, income, film `/tmp/wb-assets/g5b.mp4`, pictures, TOWN.md, report
 
 Decisions so far:
+- Time saved is worth 1 % of income only, so every hit pays a tip (0.3 average car, 0.6 after three in a row). 70 % hits: early +7.6 %, finished garage +2.5 %, late +0.4 % in tips.
+- Share of the player's jobs with a ring: early 90 %, finished garage 35 %, late 6 to 13 % (jobs under 0.9 s). Proposal for the report: one ring for all parts lying at the car.
 - Perfect turn counts from the moment the player sets off (the work stops then), not at the mat's edge.
 - The job had no ring, only a tile that fills up: the new ring stands round the player and the bubble moves up, so the player shows while working.
