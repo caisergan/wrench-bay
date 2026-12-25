@@ -5,7 +5,7 @@ STATUS: DONE
 Branch `mc/agent-cars2-6750244530198184`, not pushed; the work is in the commits that start with "Menu pictures" and "Classics keep", and the one with this report. Look first at `../img/pics-old-new.jpg` (left before, right now).
 
 ## Built
-- **60 pictures, 532 KB in all** (limit 1.4 MB). Before: 35 pictures.
+- **60 pictures, 532 KB in all** (limit 1.4 MB). Before: 34 pictures.
 - **New**: the garage, all eleven places of the map, parts depot and academy; spray booth, infra-red lamps, stripe kit, a tank for each of the five paints on sale; gold lift, bar and photo wall of the club; the wreck under its tarp.
 - **Wide halls are shown as a cut-out.** Garage, Spray Bay, club, showroom and salvage yard are flat and mostly floor: whole, they said nothing at 84 px. The picture shows the part under the sign, in most of them with a car or lift in it. Car wash, diner, gas station and Quick-Fit lose only loose bits at the edge.
 - **Studio**: `cut` in a line of `shots.js`; shadows fade out before the picture's edge (they used to end in a hard line at lift, oil and tyres); `?scale=7` for a close look. `PORT=` fixes the receiver's port when baking.
