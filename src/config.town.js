@@ -155,8 +155,15 @@ export const TRAFFIC_TYPES = {
   icecream: { weight: 1, size: [1.6, 3.2] },
   garbage:  { weight: 1, size: [1.8, 4.2] },
   scooter:  { weight: 3, size: [0.6, 1.5] },
+  car:      { weight: 6, size: [1.5, 2.8] },         // ordinary people on their way (looks from randomCarLook; the real size comes from the model)
 };
-export const TRAFFIC = { max: 9, maxBeforeMain: 4, speed: 7.0, spawnEvery: 5.5, activeRadius: 48 };
+export const TRAFFIC = {
+  max: 9, maxBeforeMain: 4, speed: 6.4, spawnEvery: 4.2, activeRadius: 48,
+  speeds: { bus: 5.2, garbage: 4.8, icecream: 5.0, delivery: 6.0, scooter: 6.8, taxi: 6.8 },      // m/s, the others drive `speed`
+  // Harbour Street in front of the drives (minX, maxX): Spray Bay in and out, garage in and out, wash, club in and out. Nobody stops there.
+  clear: [[-43.7, -40.7], [-20.2, -17.2], [-13.7, -10.4], [12.0, 15.1], [25.1, 28.1], [27.9, 30.9], [42.1, 45.1]],
+  tow: 4, drive: 0, star: 2,                          // most cars on the street while the player tows, drives a customer's car through the town, has a star customer
+};
 export const PEDESTRIANS = { max: 12, speed: 1.9, activeRadius: 40 };
 
 // ---------------------------------------------------------------- properties

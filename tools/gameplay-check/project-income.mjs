@@ -1,5 +1,6 @@
 // What is a project car worth? Income a minute of an active player without one, and what one project brings a minute, at four stages.
-//   node tools/gameplay-check/project-income.mjs [stage:car ...]     four processes, about half a minute
+//   node tools/gameplay-check/project-income.mjs [stage:car ...]     four processes (WORKERS=2: fewer), about half a minute
+//   STUCK=9 node ... yard:bubble     only looks whether somebody gets stuck: nine other seeds a stage, without the measurement before it
 // Without arguments it also works out how long it is from "garage complete" to the ferry with and without projects (pace.mjs).
 // Per run: 4.5 minutes of work without a project (all workshops, the bot parks and repairs), then one project from the pad to the sale.
 import { fork } from 'node:child_process';
@@ -31,7 +32,7 @@ if (args[0] === '--one') {
   G.ctx.player.teleport(0, 2.4);
   G.step(40, 1 / 30, garage.step);
   const xpNow = () => G.S.state.town.fameXp; let x0 = xpNow();
-  sum.v = 0; G.step(270, 1 / 30, garage.step);
+  const LONG = process.env.STUCK ? 10 : 270; sum.v = 0; G.step(LONG, 1 / 30, garage.step);
   const base = sum.v / 4.5, xpMin = (xpNow() - x0) / 4.5; x0 = xpNow();
   const bot = createProjectBot(G, garage, { sell: true, paint: 'red' }); bot.want = id;
   sum.v = 0; let t = 0, value = 0, shown = null;
@@ -48,9 +49,9 @@ if (args[0] === '--one') {
   });
   const price = G.ctx.yard ? C.CLASSICS.find((c) => c.id === id).price : 0, minutes = t / 60 * HUMAN;
   const restore = C.FAME.xp.restore * (1 + (G.S.state.town.pro.renown | 0) * C.PRO_UPGRADES.renown.per), xpSide = (xpNow() - x0 - restore) / (t / 60);
-  process.send({ base, value, price, bot: t, minutes, side: sum.v / (t / 60), xp: xpMin, xpAll: xpSide + restore / minutes, fame: Q.fame, stuck }, () => process.exit(0));
+  process.send({ base, value, price, bot: t, minutes, side: sum.v / (t / 60), xp: xpMin, xpAll: xpSide + restore / minutes, fame: Q.fame, stuck, seed: args[2] }, () => process.exit(0));
 } else {
-  const plan = args.length ? args : PLAN, runs = 2, list = plan.flatMap((k) => Array.from({ length: runs }, (_, i) => [k, i + 1])), res = {}, t0 = Date.now();
+  const plan = args.length ? args : PLAN, runs = +process.env.STUCK || 2, list = plan.flatMap((k) => Array.from({ length: runs }, (_, i) => [k, i + (process.env.STUCK ? 11 : 1)])), res = {}, t0 = Date.now();
   const work = async () => { for (let j = list.shift(); j; j = list.shift()) await new Promise((done) => { const p = fork(fileURLToPath(import.meta.url), ['--one', ...j.map(String)], { execArgv: ['--no-warnings'] }); p.on('message', (m) => { (res[j[0]] ||= []).push(m); }); p.on('exit', done); }); };
   await Promise.all(Array.from({ length: Number(process.env.WORKERS) || 4 }, work));
   const f = (n) => '$' + Math.round(n).toLocaleString('en');
@@ -58,7 +59,7 @@ if (args[0] === '--one') {
   for (const k of plan) {
     const r = res[k], a = (q) => r.reduce((x, y) => x + y[q], 0) / r.length, gain = (a('value') - a('price')) / a('minutes');
     console.log(`${k.padEnd(14)} ${f(a('base')).padStart(9)}  ${f(a('side')).padStart(12)}   ${f(a('price')).padStart(9)} -> ${f(a('value')).padEnd(11)} ${a('bot').toFixed(0).padStart(4)} s / ${a('minutes').toFixed(1)} min   ${f(gain).padStart(10)}   ${((gain + a('side')) / a('base')).toFixed(2)} x${r.some((q) => !q.value) ? '  (NOT SOLD)' : ''}`);
-    for (const q of r) if (q.stuck) console.log('     stuck: ' + q.stuck);
+    for (const q of r) if (q.stuck) console.log(`     stuck (seed ${q.seed}): ${q.stuck}`);
   }
   if (!args.length) (await import('./pace.mjs')).pace(plan.map((k) => { const r = res[k], a = (q) => r.reduce((x, y) => x + y[q], 0) / r.length; return { fame: r[0].fame, base: a('base'), xp: a('xp'), both: (a('value') - a('price')) / a('minutes') + a('side'), xpAll: a('xpAll') }; }));
   console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);

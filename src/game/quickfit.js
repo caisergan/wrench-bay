@@ -176,7 +176,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     onLevel(l) { level = l; plan(); },
     update(dt, t) {
       const p = (pl.vehicle || pl.car || pl).pos, d = Math.hypot(p.x - Q.mid.x, p.z - Q.mid.z);
-      if (!live && d < Q.live && ctx.traffic) start(); else if (live && d > Q.live + 4 && !ctx.near(mid(), 7)) sleep();
+      if (!live && d < Q.live && ctx.traffic) start(); else if (live && d > Q.live + 4 && !ctx.near(mid(), 7) && !bays.some((b) => b.v?.car && ctx.near(b.v.car.pos, 3))) sleep();
       if (live) {
         crowdOf(ctx).player(dt, t);
         if ((comeT -= dt) <= 0) { comeT = 0.4; const kerb = ctx.rescue?.calls?.some((c) => c.spot?.id === 'h7' || c.spot?.id === 'h4'), b = [bays[0], bays[1]].find((q) => q && !q.v); if (b && !kerb && !moving() && !run && (next -= 0.4) <= 0 && come(b)) next = rand(0, 1.2); }

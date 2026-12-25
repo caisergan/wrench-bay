@@ -11,6 +11,7 @@ import './project.js';
 import './yard.js';
 import './showroom.js';
 import './traffic.js';
+import './streets.js';
 import './diner.js';
 import './gas.js';
 import './quickfit.js';
