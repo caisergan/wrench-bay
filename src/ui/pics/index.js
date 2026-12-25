@@ -11,6 +11,8 @@ export const pic = (id, cls = '') => (URLS[id] ? `<img class="pic ${cls}" src="$
 const BY_NAME = {
   'Prep tech': 'preptech', Host: 'host', Detailer: 'detailer', 'Master tech': 'tech',
   'Gold lift 1': 'goldlift', 'Gold lift 2': 'goldlift', 'Sparkling bar': 'vipbar', 'Paparazzi wall': 'photowall', 'Wreck under a tarp': 'wreck',
+  'Lime paint': 'tank-lime', 'Sea teal paint': 'tank-teal', 'Midnight paint': 'tank-black', 'Metallic gold paint': 'tank-gold', 'Candy purple paint': 'tank-purple',
+  'Infra-red lamps': 'irlamps',
 };
 // A place for sale goes by the icon of its pin (config.town.js) and shows the building.
 const PLACE = {

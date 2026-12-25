@@ -76,6 +76,10 @@ export const SHOTS = [
   { id: 'billboard', size: [84, 84], build: (M) => whole(M.createBillboard()) },
   // freshly painted, on its way out
   { id: 'booth', size: S84, yaw: 30, pitch: 28, build: (M) => together(M.createSprayBooth(0), [M.createCar({ type: 'sedan', color: 0xf26b5b }), 0, 1.7]) },
+  { id: 'irlamps', size: S84, yaw: 30, pitch: 28, build: (M) => { const b = M.createSprayBooth(0); b.setIR(true); b.setLamp('cure'); b.setDoors(false, false); return together(b, [M.createCar({ type: 'sedan', color: 0xf3ead8 }), 0, 0.9]); } },
+  { id: 'stripes', size: S84, build: (M) => { const c = M.createCar({ type: 'sports', color: 0xf26b5b }); c.setStripe?.(0xfffaf0); return c.group; } },
+  // a new colour is a new tank along the wall
+  ...['lime', 'teal', 'black', 'gold', 'purple'].map((c) => ({ id: 'tank-' + c, size: S84, yaw: 26, pitch: 22, build: (M) => { const t = M.createPaintTank(c); return t.group; } })),
   // the Platinum Club's own pieces (its Upgrades board)
   { id: 'goldlift', size: S84, yaw: 24, build: (M) => { const l = M.createGoldLift(); l.setHeight(0.75); l.platform.add(M.createCar({ type: 'limo', color: 0x1f3340 }).group); return l.group; } },
   { id: 'vipbar', size: S84, build: (M) => whole(M.createVipBar()) },
