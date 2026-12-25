@@ -101,12 +101,14 @@ export function pointer(opts = {}) {
   return P;
 }
 
+/** Does its target lie behind the keys at the sides? */
+const behind = (P, m) => (P.sy < zones.leftColBottom + m && P.sx < zones.leftColRight + m) || (P.sy < zones.rightColBottom + m && P.sx > zones.rightColLeft - m);
 /** Is its target outside the screen (below the HUD)? A little hysteresis, so a target on the border does not flicker. */
 function away(P, W, H) {
-  const s = worldToScreen(P.pos);
+  const s = worldToScreen(P.pos), was = P.off, m = was ? 28 : -4;
   P.sx = s.visible ? s.x : W - s.x; P.sy = s.visible ? s.y : H - s.y;
-  const m = P.off ? 28 : -4;
   P.off = !(s.visible && P.sx >= m && P.sx <= W - m && P.sy >= zones.hudBottom + m && P.sy <= H - m);
+  if (!P.off && P.kind === 'guide') P.off = behind(P, was ? 12 : -8);       // (its pin would hang behind them: it sits below and points up there)
   return P.off;
 }
 let tMeasure = 0;
