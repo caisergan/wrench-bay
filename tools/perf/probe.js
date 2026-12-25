@@ -1,7 +1,7 @@
 // The measuring part, evaluated in the running page after prelude.js. Everything hangs on window.__perf (P).
 (() => {
   const P = window.__perf, g = window.__game, E = g.engine, R = E.renderer, gl = R.getContext(), V3 = E.camera.position.constructor, M4 = E.camera.matrixWorld.constructor;
-  const draw = R.render, idle = () => {};
+  const draw = R.render, idle = () => {}, picture = () => (E.drawScene ? E.drawScene() : draw.call(R, E.scene, E.camera));
   /** n frames; without a picture unless `show` (the game runs on, nothing is drawn). */
   P.run = (n, show = false) => { R.render = show ? draw : idle; for (let i = 0; i < n; i++) P.pump(); R.render = draw; };
   /** Put the player at (x, z), let the camera arrive and the place wake up. */
@@ -9,8 +9,8 @@
   /** The scene as it stands, once: calls and triangles of the picture and of the shadow pass, programs. */
   P.count = () => {
     const i = R.info, a = i.autoReset, au = R.shadowMap.autoUpdate; i.autoReset = false;
-    R.shadowMap.autoUpdate = true; i.reset(); draw.call(R, E.scene, E.camera); const all = [i.render.calls, i.render.triangles];
-    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; i.reset(); draw.call(R, E.scene, E.camera); const pic = [i.render.calls, i.render.triangles];
+    R.shadowMap.autoUpdate = true; i.reset(); picture(); const all = [i.render.calls, i.render.triangles];
+    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; i.reset(); picture(); const pic = [i.render.calls, i.render.triangles];
     R.shadowMap.autoUpdate = au; i.autoReset = a;
     return { calls: pic[0], tris: pic[1], sCalls: all[0] - pic[0], sTris: all[1] - pic[1], programs: i.programs.length };
   };
@@ -28,14 +28,21 @@
     return out.length ? mid(out) : null;
   };
   /** The picture as a PNG data URL (drawn now, so the buffer is still there). */
-  P.png = () => { draw.call(R, E.scene, E.camera); return R.domElement.toDataURL('image/png'); };
+  P.png = () => { picture(); return R.domElement.toDataURL('image/png'); };
   /** Pixels that differ from an earlier PNG: how many, by how much at most, and where (box); `mark` = a picture of them. */
   P.diff = async (url, tol = 2) => {
-    draw.call(R, E.scene, E.camera); const c = R.domElement, w = c.width, h = c.height, take = (s) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); return [k, x, x.getImageData(0, 0, w, h)]; };
+    picture(); const c = R.domElement, w = c.width, h = c.height, take = (s) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); return [k, x, x.getImageData(0, 0, w, h)]; };
     const [, , now] = take(c), im = new Image(); im.src = url; await im.decode(); if (im.width !== w || im.height !== h) return { error: `size ${im.width}x${im.height} against ${w}x${h}` };
     const [k, x, was] = take(im); let n = 0, max = 0, big = 0, box = [w, h, 0, 0]; const a = now.data, b = was.data;
     for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > tol) { n++; if (d > 24) big++; max = Math.max(max, d); const px = (i / 4) % w, py = Math.floor(i / 4 / w); box = [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)]; b[i] = 255; b[i + 1] = 0; b[i + 2] = 255; } else { b[i] = a[i] >> 1; b[i + 1] = a[i + 1] >> 1; b[i + 2] = a[i + 2] >> 1; } }
     x.putImageData(was, 0, 0); return { changed: n, big, max, box: n ? box : null, mark: n ? k.toDataURL('image/jpeg', 0.8) : null };
+  };
+  /** The same moment with the savings off and on: pixels that differ clearly (more than 24 of 255) or at all (more than 2), and where. */
+  P.same = () => {
+    const grab = () => { const c = R.domElement, k = P.pad ??= document.createElement('canvas'); if (k.width !== c.width || k.height !== c.height) { k.width = c.width; k.height = c.height; } const x = P.padx ??= k.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+    E.perf.savings = false; picture(); const a = grab(), offCalls = P.count(); E.perf.savings = true; picture(); const b = grab(), onCalls = P.count(), w = R.domElement.width; let n = 0, big = 0, box = [1e9, 1e9, 0, 0];
+    for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > 2) { n++; if (d > 24) { big++; const x = (i / 4) % w, y = Math.floor(i / 4 / w); box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)]; } } }
+    return { n, big, box: big ? box : null, off: offCalls.calls + offCalls.sCalls, on: onCalls.calls + onCalls.sCalls };
   };
   /** Layers drawn per pixel: the scene again with every material replaced by a faint additive one. { layers, clear, png } */
   P.overdraw = () => {

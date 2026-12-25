@@ -268,6 +268,12 @@ function targetFps() {
   if (perfStats.idle) fps = 30;
   return fps === Infinity ? 0 : fps;
 }
+/** The picture as it stands now (also for the tools that measure it). */
+export function drawScene() {
+  sunReach.camera = camera; camera.updateMatrixWorld(); sunReach.look();
+  beginFrame(perf.savings ? inSight : null);
+  try { renderer.render(scene, camera); } finally { endFrame(); }
+}
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   const fps = targetFps();
@@ -287,9 +293,7 @@ function frame(now = performance.now()) {
     if (++shadowTick >= perf.shadowEvery) { shadowTick = 0; renderer.shadowMap.needsUpdate = true; }
   } else renderer.shadowMap.autoUpdate = true;
   if (sun.castShadow && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)) perfStats.shadowDraws++;
-  sunReach.camera = camera; camera.updateMatrixWorld(); sunReach.look();
-  beginFrame(perf.savings ? inSight : null);
-  try { renderer.render(scene, camera); } finally { endFrame(); }
+  drawScene();
   perfStats.ms = performance.now() - t0; perfStats.cpuMs += (perfStats.ms - perfStats.cpuMs) * 0.1;
   perfStats.drawn++;
   perfStats.maxGap = Math.max(perfStats.maxGap, gap);

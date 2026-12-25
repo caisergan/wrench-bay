@@ -16,7 +16,7 @@ export const VIEWS = [
   ['yard', -36.5, -30.5], ['showroom', 34, -30.5], ['club', 36, 0.5], ['harbour', 2, 18], ['corner', -22, -20], ['pump & go', -58, 5.5, { sim: 50 }], ['quick-fit', 58, 5.5, { sim: 50 }],
 ];
 
-export async function open(url, { save = 'max', log = () => {}, setup = null, query = '', trace = false } = {}) {
+export async function open(url, { save = 'max', log = () => {}, setup = null, query = '', trace = false, wide = false } = {}) {
   const free = statfsSync('/System/Volumes/Data'); if (free.bavail * free.bsize < 1.5e9) throw new Error('less than 1.5 GB free on the disk');
   const dir = mkdtempSync(tmpdir() + '/wb-perf-');
   const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=0', '--no-first-run', '--disable-extensions', '--window-size=430,932', '--enable-precise-memory-info', '--disable-gpu-vsync', '--disk-cache-size=1', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -36,10 +36,10 @@ export async function open(url, { save = 'max', log = () => {}, setup = null, qu
   setTimeout(() => { console.log('gave up after 150 s'); chrome.kill(); process.exit(2); }, 150000).unref();
   const run = async (code) => { const r = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result?.value; };
   await send('Runtime.enable'); await send('Page.enable'); await send('Fetch.enable', { patterns: [{ urlPattern: '*/deps/three*' }] });
-  await send('Emulation.setDeviceMetricsOverride', { width: 430, height: 932, deviceScaleFactor: 3, mobile: true });
+  await send('Emulation.setDeviceMetricsOverride', wide ? { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false } : { width: 430, height: 932, deviceScaleFactor: 3, mobile: true });
   const { presetSave } = await import('../gameplay-check/lib/world.mjs'), s = await presetSave(save); s.lastSeen = Date.UTC(2026, 11, 20, 10); s.tutorialDone = true;
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__perfTrace = ${trace};localStorage.setItem('wrench-bay-sound','off');localStorage.setItem('wrench-bay-save-v1:perf', ${JSON.stringify(JSON.stringify(s))});` + readFileSync(here('./prelude.js'), 'utf8') });
-  await send('Page.navigate', { url: `${url}/?autoplay&save=perf&view=mobile${query}` });
+  await send('Page.navigate', { url: `${url}/?autoplay&save=perf${query.includes('view=') ? '' : '&view=mobile'}${query}` });
   for (let i = 0; ; i++) { await wait(100); if (await run("document.readyState === 'complete' && !!window.__game && document.fonts.status === 'loaded'").catch(() => false)) break; if (i > 400) { await close(); throw new Error('the game did not start: ' + errors.join('; ')); } }
   await run('document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))'); await run(readFileSync(here('./probe.js'), 'utf8')); await run('__perf.takeTimers()'); if (setup) await run(setup); log('ready');
   return { run, send, close, errors };
