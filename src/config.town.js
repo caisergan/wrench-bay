@@ -534,19 +534,20 @@ export const VIP = {
   look: { x: 37.95, z: 2.45 },                                  // where the owner stands to look at the car on the turntable
   detailer: { x: 30.3, z: 3.75 },                               // beside her trolley
   hostDelay: 3.5,                                               // seconds a guest's car stands before the host takes it: the boss may be faster
-  techPace: 0.4,                                                // the master tech's share of a mechanic's pace: careful rather than quick (one car in time, two at once with the bar)
-  detailerPace: 4,                                              // times VIP.polishTime she needs for a side
-  finishWait: 9,                                                // seconds the last side is left to the boss
-  polishWait: { near: 45, away: 12 },                           // seconds a car waits on the turntable for the cloth while the boss is in the club / somewhere else
+  techPace: 0.42,                                               // the master tech's share of a mechanic's pace: careful rather than quick (one car in time, two at once with the bar)
+  detailerPace: 2.6,                                            // times VIP.polishTime she needs for a side
+  finishWait: { near: 9, away: 14, busy: 1 },                   // seconds the last side is left to the boss: in the club / somewhere else / somewhere else and the next car needs the turntable
+  polishWait: { near: 45, away: 12, busy: 4 },                  // seconds a car waits on the turntable for the cloth: as above
 
   // economy
-  spawnInterval: 45, paparazziMult: 0.6,
+  spawnInterval: 45, paparazziMult: 0.5,
   patience: 30, barPatienceMult: 1.5,   // the sand of the fast star, from the moment somebody takes the car: two or three faults in one go, four with the bar or good upgrades
   jobs: [2, 4],                 // jobs per VIP car, any garage problem type (shown with gold icons)
-  mult: 5,                      // VIP pays x5 (replaces ECONOMY.vipMult for club cars)
+  mult: 2.5,                    // club cars pay x2.5 (replaces ECONOMY.vipMult); with three stars that doubles
   kitRestock: 3.2, kitMax: 4, work: 2.6,
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
-  starBonus: 0.2,               // each star: +20%
+  starBonus: [0, 0.2, 0.4, 1],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
+  shineBonus: 0.08,             // a polished side pays this much also when the third star is not reached
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
   polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
   polishReach: 1.6, polishSpeed: 3.2,   // how close to the paint (m), and nobody runs with a cloth in the hand (m/s)
@@ -557,9 +558,9 @@ export const VIP_UNLOCKS = [
   { id: 'vip_bar',      type: 'bar',          price: 20000,  label: 'Sparkling bar! VIPs wait longer', pad: { x: 42.4, z: -3.4 } },
   { id: 'vip_tech',     type: 'tech',         price: 35000,  label: 'Master tech hired!', pad: { x: 30.0, z: -7.2 } },
   { id: 'vip_host',     type: 'host',         price: 45000,  label: 'Host hired! VIP cars are parked with care', pad: { x: 41.6, z: 9.7 } },
-  { id: 'vip_bay1',     type: 'bay', index: 1, price: 70000, label: 'Second gold lift!' },
-  { id: 'vip_detailer', type: 'detailer',     price: 90000,  label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
-  { id: 'vip_paparazzi', type: 'paparazzi',   price: 120000, label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
+  { id: 'vip_paparazzi', type: 'paparazzi',   price: 70000,  label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
+  { id: 'vip_bay1',     type: 'bay', index: 1, price: 90000, label: 'Second gold lift!' },                  // (more guests first, then somewhere to put them)
+  { id: 'vip_detailer', type: 'detailer',     price: 100000, label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
 ];
 
 // ---------------------------------------------------------------- side businesses (earn by themselves)

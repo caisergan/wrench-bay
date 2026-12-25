@@ -300,7 +300,7 @@ export const CLUB_DEF = {
     restockTime: () => VIP.kitRestock * upgradeValue('supply'),
     stationMax: () => VIP.kitMax + proValue('stock'),
     payout(fac, car) {
-      const s = car.stars, pay = vipPayout(car.kinds, { tier: car.tier, stars: [s.careful === true, s.fast === true, s.spotless === true], speedy: s.fast === true });
+      const s = car.stars, pay = vipPayout(car.kinds, { tier: car.tier, stars: [s.careful === true, s.fast === true, s.spotless === true], speedy: s.fast === true, sides: s.spotless === true ? 0 : car.done.filter((d) => d >= 1).length });
       return { ...pay, total: pay.total + car.tips };
     },
     /** The table asks for the car itself, when it is empty and somebody can sit at the wheel. */

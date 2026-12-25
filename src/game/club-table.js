@@ -203,7 +203,8 @@ export function createTable(fac) {
         const pl = ctx.player, F = VIP.forecourt, inClub = pl.pos.x > F.minX && pl.pos.x < F.maxX && pl.pos.z > VIP.walls.minZ && pl.pos.z < F.maxZ;
         waited += dt; late += dt;
         // (a detailer who is on her way does not count as waiting)
-        if (sys.waits ? waited > VIP.finishWait && sys.bossT > 2 : waited > (fac.detailer && !inClub ? 30 : inClub ? VIP.polishWait.near : VIP.polishWait.away)) judge();
+        const W = VIP.finishWait, next = fac.bays.active.some((b) => b.car && b.car !== car && b.car.finished);
+        if (sys.waits ? waited > (inClub ? W.near : next ? W.busy : W.away) && sys.bossT > 2 : waited > (inClub ? VIP.polishWait.near : fac.detailer ? 30 : next ? VIP.polishWait.busy : VIP.polishWait.away)) judge();
       }
     }
     if (phase === 'show' || phase === 'bye') {
