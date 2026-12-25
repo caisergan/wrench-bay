@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | **`gameplay-town2`** (second session of G4b; first session on the branch only, 19d2866, two red jobs: `projectHotrod` = a player can get stuck in a customer's car with all lifts full, `dinerHand` = luck; merge when it says green); G4 integrated 27952bb | 5217 | G5c, `balance` |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-town3`** (G4b, third session: truck passing green + film `/tmp/wb-assets/pass-the-truck.mp4`, then merge; not merged yet, last green commit of the branch 3131cf7; after it ferry, gulls, golden wrenches, shoppers) | 5217 | G5c, `balance` |
 | `mc-agent-world-2971029662677688` | **`gameplay-5c`** (first session: small ones, garage cat; brief `docs/gameplay-overhaul/briefs/gameplay-5c.md`); `balance` integrated 13af524, `perf` d80a42b | 5214 | fishing, time trial (after town life is merged) |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`hotrod2` integrated, 7552037, its menu picture is baked) | 5211 | - |
