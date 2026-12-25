@@ -150,8 +150,9 @@ export const townHour2 = (t) => town(t, 77);
 export async function lunchBusy(t) {
   const G = await boot(1), L = G.C.LUNCH, garage = G.ctx.facilities.garage, st = () => G.ctx.diner.lunch.state(); await new Promise((r) => setTimeout(r, 300)); G.step(15, 1 / 30, still(G));
   for (const kind of ['vip', 'express', 'mystery']) {
-    const car = kind === 'vip' ? garage.cars.spawn({ vip: true }, true) : (G.ctx.player.teleport(0, 3), G.game.special(kind), null); let most = 0; const ate = st().eaten; for (const m of [...G.ctx.staff.mechanics, G.ctx.staff.valet]) m.fedT = 0;
-    G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(L.mat.x, L.mat.z); G.step(2.5, 1 / 30, still(G)); G.ctx.player.teleport(L.table.x, L.table.z + 1.5); G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(0, 3);
+    if (kind === 'vip' && garage.cars.lane.length > 3) garage.cars.remove(garage.cars.lane.at(-1));      // (a full lane takes nobody)
+    const car = kind === 'vip' ? garage.cars.spawn({ vip: true }, true) : (G.ctx.player.teleport(0, 3), G.game.special(kind), null); if (kind === 'vip') t.ok('a gold VIP comes', !!car); let most = 0; const ate = st().eaten; for (const m of [...G.ctx.staff.mechanics, G.ctx.staff.valet]) m.fedT = 0;
+    G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(L.mat.x, L.mat.z); G.step(2.5, 1 / 30, still(G)); G.ctx.player.teleport(L.table.x, L.table.z + 1.5); G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(4.4, 9.8);      // (out of the way: at the waiting special's side the boss gets in, and nobody carries boxes from its wheel)
     G.step(150, 1 / 30, () => { G.stick.mag = 0; most = Math.max(most, G.ctx.diner.lunch.eater ? 1 : 0); return false; });
     const old = garage.bays.list.filter((b) => b?.car && b.car.liftT > 140).length; t.ok(`${kind}: they eat, the garage goes on`, st().eaten - ate >= 2 && !old && (!car || car.mode === 'gone' || car.finished), `${st().eaten - ate} ate, ${car ? car.mode : JSON.stringify(G.game.specialState?.() ?? null).slice(0, 90)}`);
   }

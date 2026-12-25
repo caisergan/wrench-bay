@@ -24,14 +24,19 @@ function watch(G, id, seconds, act) {
 }
 const some = (l) => `${l.length}: ${[...new Set(l)].slice(0, 4).join(' | ')}`;
 function judge(t, name, { people, over, slow }) { people.judge(t, name); t.ok(`${name}: no car in another, none stands about`, !over.length && !slow.length, some([...over, ...slow])); }
-async function levels(t, id, seconds, extra) {
-  let was = { rate: 0, cars: 0 };
+async function levels(t, id, seconds, extra, work = null) {
+  let was = { rate: 0, cars: 0, takes: Infinity };
   for (let l = 1; l <= 5; l++) {
-    const G = await boot(id, l); go(G, AT[id]); G.step(20, 1 / 30, still(G)); const c = G.p().counts.cars; G.step(seconds, 1 / 30, still(G)); const q = { rate: Math.round(G.S.tillRate(id) * 60), cars: ((G.p().counts.cars - c) / seconds) * 60 };
-    t.row(`PROPERTIES.${id}.${l}`, G.C.PROPERTIES[id].levels[l - 1].label, `$${q.rate} a minute, ${q.cars.toFixed(1)} cars a minute by the staff, ${extra(G)}`, q.rate > was.rate && q.cars > was.cars - 60 / seconds - 0.01); was = q;          // one car more or less in this time is luck (it hangs on how often three asks Math.random for names)
+    const G = await boot(id, l); go(G, AT[id]); G.step(20, 1 / 30, still(G)); const c = G.p().counts.cars, w = work?.(G); G.step(seconds, 1 / 30, (dt) => { w?.look(dt); return still(G)(); });
+    const q = { rate: Math.round(G.S.tillRate(id) * 60), cars: ((G.p().counts.cars - c) / seconds) * 60, takes: w ? w.takes() : 0 };
+    // How many come in this time is luck: one car more or less; where the time for one car is measured as well (it must fall with every level), a quarter of them.
+    const cars = q.cars > Math.min(was.cars - 60 / seconds - 0.01, w ? was.cars * 0.75 : Infinity), faster = !w || q.takes < was.takes - 0.1;
+    t.row(`PROPERTIES.${id}.${l}`, G.C.PROPERTIES[id].levels[l - 1].label, `$${q.rate} a minute, ${q.cars.toFixed(1)} cars a minute by the staff, ${w ? `${q.takes.toFixed(1)} s to fill one, ` : ''}${extra(G)}`, q.rate > was.rate && cars && faster); was = q;
   }
 }
-export const gasLevels = (t) => levels(t, 'gas', 180, (G) => `${G.p().places.length} at once, the garage's customers come ${Math.round((1 / G.ctx.facilities.garage.mods.spawn.gas - 1) * 100)} % more often`);
+/** Seconds an attendant holds the nozzle for one car, from what the attendants do. */
+const fillTime = (G) => { const run = new Map(), took = []; return { look(dt) { for (const a of G.p().staff) { const n = run.get(a) ?? 0; if (a.state === 'fuel') run.set(a, n + dt); else if (n) { took.push(n); run.set(a, 0); } } }, takes: () => (took.length ? took.sort((a, b) => a - b)[took.length >> 1] : Infinity) }; };
+export const gasLevels = (t) => levels(t, 'gas', 180, (G) => `${G.p().places.length} at once, the garage's customers come ${Math.round((1 / G.ctx.facilities.garage.mods.spawn.gas - 1) * 100)} % more often`, fillTime);
 export const pitLevels = (t) => levels(t, 'quickfit', 150, (G) => `${G.p().bays.length} bays, ${G.p().crew.length} mechanics`);
 
 export async function gasStaff(t) { for (const l of [1, 5]) { const G = await boot('gas', l); go(G, AT.gas); const w = watch(G, 'gas', 150, still(G)), c = G.p().counts; judge(t, `pumps, staff alone, level ${l}`, w); t.ok(`... they fill them all the same (level ${l})`, c.cars >= (l > 1 ? 9 : 5) && !c.hand && !c.tips, JSON.stringify(c)); } }
