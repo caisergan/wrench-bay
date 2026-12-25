@@ -290,7 +290,7 @@ function frame(now = performance.now()) {
   sunReach.camera = camera; camera.updateMatrixWorld(); sunReach.look();
   beginFrame(perf.savings ? inSight : null);
   try { renderer.render(scene, camera); } finally { endFrame(); }
-  perfStats.cpuMs += (performance.now() - t0 - perfStats.cpuMs) * 0.1;
+  perfStats.ms = performance.now() - t0; perfStats.cpuMs += (perfStats.ms - perfStats.cpuMs) * 0.1;
   perfStats.drawn++;
   perfStats.maxGap = Math.max(perfStats.maxGap, gap);
   if (perf.idle30) trackStill(dt);

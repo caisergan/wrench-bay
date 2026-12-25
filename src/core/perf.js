@@ -39,6 +39,7 @@ export const perfStats = {
   drawn: 0,         // frames actually drawn (a capped loop skips some animation frames)
   maxGap: 0,        // longest time between two drawn frames since the meter last reset it (ms)
   cpuMs: 0,         // game updates + render submission per drawn frame, smoothed (ms)
+  ms: 0,            // the same of the last drawn frame alone
   shadowDraws: 0,   // shadow map redraws (count)
   pixelRatio: 1,
   dynScale: 0,      // dynamic resolution's current pixel ratio (0 = off)
