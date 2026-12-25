@@ -225,7 +225,7 @@ export const PROPERTIES = {
     levels: [
       { price: 20000, fame: 7, label: 'The Greasy Spoon is yours!' },
       { price: 35000, fame: 8, label: 'Terrace open! More guests at once' }, { price: 55000, fame: 10, label: 'Second waitress! The big sign brings more guests' },
-      { price: 80000, fame: 12, label: 'Milkshake car! Another table on the terrace' }, { price: 110000, fame: 14, label: 'Roof terrace and a third waitress! The busiest place in town' },
+      { price: 80000, fame: 12, label: 'Milkshake car! Another table on the terrace' }, { price: 110000, fame: 18, label: 'Roof terrace and a third waitress! The busiest place in town' },
     ],
   },
   showroom: {
@@ -241,7 +241,7 @@ export const PROPERTIES = {
     levels: [
       { price: 60000, fame: 12, label: 'Pump & Go is yours!' },
       { price: 70000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 95000, fame: 14, label: 'Third pump! The attendants fill faster' },
-      { price: 130000, fame: 16, label: 'Charging points! Scooters come to charge' }, { price: 165000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
+      { price: 130000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 165000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
     ],
   },
   quickfit: {
@@ -549,7 +549,7 @@ export const VIP = {
   mult: 2.2,                    // club cars pay x2.2 (replaces ECONOMY.vipMult); with three stars that doubles
   kitRestock: 3.2, kitMax: 4, work: 2.6,
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
-  starBonus: [0, 0.35, 0.6, 1.5],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
+  starBonus: [0, 0.35, 0.6, 2.2],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
   shineBonus: 0.1,              // a polished side pays this much also when the third star is not reached
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
   polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
@@ -626,7 +626,7 @@ export const QUICKFIT = {
   mat: { x: 53.5, z: 5.8, size: 1.35 }, offer: 9, rack: { x: 52.1, z: 4.9, reach: 1.55 }, reach: 0.78,
   hand: { off: 0.42, swap: 0.3, on: 0.42, gun: 0.55 },     // seconds: no grip takes longer
   bands: { gold: 12, silver: 16, bronze: 23 },             // seconds; slower than bronze is fine as well
-  tip: { gold: 24, silver: 20, bronze: 16, none: 9 },     // average garage cars
+  tip: { gold: 21, silver: 17, bronze: 14, none: 8 },     // average garage cars
 };
 
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
@@ -645,7 +645,7 @@ export const CLASSICS = [
   { id: 'woody',   name: 'Woody Wagon',   price: 6000,   value: 34000 },
   { id: 'surfvan', name: 'Surf Bus',      price: 15000,  value: 52000 },
   { id: 'hotrod',  name: 'Flame Rod',     price: 40000,  value: 75000 },
-  { id: 'finback', name: 'Finback Eight', price: 100000, value: 120000 },
+  { id: 'finback', name: 'Finback Eight', price: 100000, value: 110000 },
   { id: 'gt',      name: 'Gran Corsa',    price: 250000, value: 185000 },
 ];
 export const PROJECT = {
@@ -655,9 +655,9 @@ export const PROJECT = {
   reach: [0.35, 4],             // offers fit the purse: a price between these two times what the player has (cash) or earned lately
   mechJobs: ['tire', 'tire', 'oil', 'battery', 'engine', 'engine'],   // stage 1 on any garage lift (needs all 5 stations)
   paintCans: 3,                 // stage 2 in a spray booth: first colour you deliver decides the colour
-  showroomMult: 1.6, polishBonus: 0.25,
+  showroomMult: 1.3, polishBonus: 0.25,
   noPaint: 0.75,                // sale price of a car that never got a colour (no Spray Bay)
-  minSale: 1.15,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
+  minSale: 1.05,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
   collectionBonus: 0.02,        // each different classic restored once: +2% on every payout, forever
   collectionGems: 50,           // all six
   sellTime: [30, 90],           // seconds on a showroom turntable until a buyer takes it
