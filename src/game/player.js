@@ -67,7 +67,7 @@ export function createPlayer(ctx) {
   const vel = new THREE.Vector3();       // intended velocity (smoothed input)
   const prev = new THREE.Vector3();
   const sway = { x: 0, z: 0, vx: 0, vz: 0 };
-  let yaw = Math.PI, held = 0, maxShown = false, workingShown = false;
+  let yaw = Math.PI, held = 0, grip = null, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
   let workingTask = false, bayFree = true;      // bayFree: is there a bay for the car we drive
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
@@ -228,7 +228,7 @@ export function createPlayer(ctx) {
       else ch.update(dt, 0);
 
       const c = stack.count > 0;
-      if (stack.count !== held) { held = stack.count; ch.setCarrying(c, load(held)); }
+      if (stack.count !== held || stack.grip !== grip) { held = stack.count; grip = stack.grip; ch.setCarrying(c, grip || load(held)); }
       // spring-based sway of the carried stack, lagging behind movement (carry anchor's local frame)
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       const lx = realX * cos - realZ * sin, lz = realX * sin + realZ * cos;

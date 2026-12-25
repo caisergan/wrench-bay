@@ -10,6 +10,7 @@ import './dispatcher.js';
 import './project.js';
 import './yard.js';
 import './showroom.js';
+import './diner.js';
 import './manager.js';
 import './missions.js';
 import './away.js';

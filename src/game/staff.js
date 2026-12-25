@@ -89,6 +89,7 @@ export class Mechanic extends Walker {
   }
 
   plan() {
+    if (this.ctx.diner?.lunch.calls(this)) return;          // a lunch box is waiting for them on the crew table
     const lifts = this.fac.bays.list;
     let best = null, bestScore = -1e9;
     for (const l of lifts) {
@@ -196,7 +197,8 @@ export class Mechanic extends Walker {
       if (this.clapT <= 0) act(this, null);
       return;
     }
-    this.speed = ECONOMY.mechanicSpeed * crewMult();
+    this.speed = ECONOMY.mechanicSpeed * crewMult() * (this.pace || 1);
+    if (this.meal) { this.workingAt = null; this.setWorkAnim(false); this.ctx.diner.lunch.eat(this, dt); return; }
     if (this.five && highFive(this, dt, this.ctx.player, () => this.step(dt))) return;
     const arrived = this.step(dt);
     this.stack.settle(dt);

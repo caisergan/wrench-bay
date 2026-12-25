@@ -26,10 +26,11 @@ export {
 } from './buildings-home.js';
 export {
   createJunkyard, createDepot, createDiner, createAcademy, createShowroom, createGasStation, createQuickFit,
-  createFerryTerminal,
+  createFerryTerminal, gasSolids, quickfitSolids, tablesOf, roofSeats,
 } from './buildings-main.js';
 export { createTowTruck, createTrafficVehicle, createFerry } from './vehicles.js';
 export { createWarningTriangle, createTowZone, createPhone } from './props-rescue.js';
 export { TOW_BOOM, TOW_LIFT } from './vehicles.js';
 // Things to play with (diner, pumps, pit stop): see CONTRACTS.md 4a
 export * from './play/index.js';
+export { iconImage } from './mat-face.js';

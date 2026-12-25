@@ -251,6 +251,7 @@ function garageOfflineRate() {
 function computeOffline() {
   offline = null;
   if (!state.lastSeen) return;
+  fillTills();
   const seconds = Math.min((Date.now() - state.lastSeen) / 1000, ECONOMY.offlineCapHours * 3600);
   const amount = Math.round(offlineRate() * seconds);
   if (seconds >= 60 && amount > 0) offline = { amount, seconds };
@@ -260,6 +261,7 @@ function computeOffline() {
  * rather than closed, so load() does not run again). Keeps an unclaimed amount. Returns pendingOffline().
  */
 export function refreshOffline(force = false) {
+  fillTills();
   if (!offline || force) computeOffline();
   return offline;
 }
@@ -499,6 +501,19 @@ export function tillCap(id) {
   const b = BUSINESS[id], lvl = propLevel(id);
   if (!b || !lvl) return 0;
   return Math.round(b.income[Math.min(lvl, b.income.length) - 1] * b.capMinutes * shopMult() * fameMult());
+}
+/** $ a second a side business earns now, with or without the player. */
+export function tillRate(id) {
+  const b = BUSINESS[id], lvl = propLevel(id);
+  return b && lvl && !isSoon(id) ? (b.income[Math.min(lvl, b.income.length) - 1] * shopMult() * fameMult()) / 60 : 0;
+}
+let filledFor = 0;
+/** What the side businesses earned while the game was closed or in the background: straight into their tills, at most until they are full. */
+function fillTills() {
+  if (!state.lastSeen || state.lastSeen === filledFor) return;
+  filledFor = state.lastSeen;
+  const s = Math.min(Math.max(0, (Date.now() - state.lastSeen) / 1000), ECONOMY.offlineCapHours * 3600);
+  for (const id in BUSINESS) { const r = tillRate(id); if (r > 0) addTill(id, r * s); }
 }
 export function addTill(id, amount) {
   const cap = tillCap(id);

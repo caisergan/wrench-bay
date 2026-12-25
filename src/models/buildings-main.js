@@ -2,9 +2,9 @@
 // positions from the config, sets group.userData.world = true); gameplay adds the group at 0, 0, 0. Places with levels take the level (1..5).
 export { createJunkyard } from './world/junkyard.js';
 export { createDepot } from './world/depot.js';
-export { createDiner } from './world/diner.js';
+export { createDiner, tablesOf, roofSeats } from './world/diner.js';
 export { createAcademy } from './world/academy.js';
 export { createShowroom } from './world/showroom.js';
-export { createGasStation } from './world/gas.js';
-export { createQuickFit } from './world/quickfit.js';
+export { createGasStation, gasSolids } from './world/gas.js';
+export { createQuickFit, quickfitSolids } from './world/quickfit.js';
 export { createFerryTerminal } from './world/ferry-terminal.js';

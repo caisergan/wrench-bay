@@ -1,10 +1,12 @@
 // The Greasy Spoon (WORLD coordinates, PROPERTIES.diner), five levels. From above: a chrome railway diner with a round roof, on it a coffee cup as wide as a
 // car with a giant spoon in it, steaming. Street side, left to right: lit windows, the hatch (lunch boxes at LUNCH.pickup, till at BUSINESS.diner.till), the door.
-//   1 diner and kitchen, garden beside it   2 timber terrace with parasols   3 bigger name, DINER on the roof, flashing sign on a pole
+//   1 diner and kitchen, garden beside it, two tables on the pavement   2 timber terrace (served tables without parasols: guests and dishes stay in view)   3 bigger name, DINER on the roof, flashing sign on a pole
 //   4 a second, mint car at the back with a milkshake on it   5 the kitchen roof becomes a terrace too, with a stair
-// The plot is solid north of z = -28.1 (a player's middle gets to -27.75). Terrace, garden and forecourt are paint: guests walk and sit at y = 0.
+// userData.solids: building, counter, railings and tables of this level (the terrace is walked on, its way in is beside the door). Terrace, garden and
+// forecourt are paint: guests walk and sit at y = 0. The served tables come from play/dishes.js at DINER.spots; bare = without them (the game puts them there).
 import * as THREE from 'three';
-import { PROPERTIES, BUSINESS, LUNCH } from '../../config.js';
+import { PROPERTIES, BUSINESS, LUNCH, DINER } from '../../config.js';
+import { createDinerTable } from '../play/dishes.js';
 import { glowMat } from '../voxel.js';
 import { TONE, css, darker, lighter } from './color.js';
 import { Sculpt } from './sculpt.js';
@@ -67,12 +69,27 @@ function floor(p, lvl) {
   p.pavers(PL.minX, x0 + 0.5, ZF, -25.12, 0.8, 0.6, 0xe2d5bc, { vary: 0.2, seed: 31 });
   for (let i = 0; i < 24; i++) for (let j = 0; j < 2; j++) p.fill(X0 + i * 0.375, X0 + (i + 1) * 0.375, ZF + 0.5 + j * 0.3, ZF + 0.8 + j * 0.3, (i + j) % 2 ? 0x8fbfb0 : 0xf6eedd);
   p.edge('n', PL.minX, x0 + 0.5, ZF, -25.12, 0.7, 0.4);
-  if (lvl >= 2) { p.boards(x0, x1, z0, ZF, 0.3, 0xd2a06c, { len: 4.6, vary: 0.35, seed: 33 }); for (const [x, z] of TABLES.slice(0, lvl)) p.spot(x, z, 1.15, 1.0, 0x3a2a1c, 0.34); }
+  if (lvl >= 2) { p.boards(x0, x1, z0, ZF, 0.3, 0xd2a06c, { len: 4.6, vary: 0.35, seed: 33 }); for (const q of tablesOf(lvl)) if (q.z < ZF) p.spot(q.x, q.z, 1.0, 0.75, 0x3a2a1c, 0.34); }
   else { p.fill(x0, x1, z0, ZF, 0x86c07c); p.grain(0.1); for (let i = 0; i < 6; i++) p.rr(x0 + 1.5, x0 + 2.5, ZF - 0.9 - i * 0.95, ZF - 0.2 - i * 0.95, 0.12, 0xe2d5bc); p.spot(4.6, -34.6, 1.6, 1.3, 0x1c3a28, 0.3); }
+  for (const q of tablesOf(lvl)) if (q.z > ZF) p.spot(q.x, q.z, 1.0, 0.7, 0x3a2a1c, 0.26);
   p.edge('w', x0, x1, z0, ZF, 0.9, 0.36); p.edge('n', x0, x1, z0, ZF, 0.7, 0.3);
 }
-/** Parasol tables on the terrace: x, z, colour. */
-const TABLES = [[3.5, -30.0, CORAL], [5.2, -31.9, 0x57b5a4], [3.4, -33.2, TONE.mustard]];
+/** The served tables of a level: x, z, colour. */
+const CLOTH = [TONE.mustard, 0x57b5a4, CORAL, 0x57b5a4, TONE.mustard];
+export const tablesOf = (lvl) => DINER.spots.slice(0, DINER.tables[lvl - 1]).map((q, i) => ({ ...q, c: CLOTH[i % CLOTH.length] }));
+/** Tables on the roof terrace (level 5), in the open so that one sees who sits there; roofSeats(): where. */
+const ROOF = [{ x: -5.45, z: -34.05, c: CORAL }, { x: -3.0, z: -34.05, c: TONE.mustard }, { x: -4.3, z: -35.75, c: 0x57b5a4 }];
+export function roofSeats() { const out = []; ROOF.forEach((q, i) => { const t = createDinerTable(q.c); for (const k of i < 2 ? [0, 1] : [1]) { const s = t.seatAt(k); out.push({ x: q.x + s.x, y: KIT.h + 0.03, z: q.z + s.z, yaw: s.yaw }); } }); return out; }
+/** Where the terrace's railing starts: west of it is the way in. */
+const GATE = 3.62;
+export function dinerSolids(lvl) {
+  const C = DINER.counter, b = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ }), out = [b(X0 - 0.2, X1, PL.minZ, -28.1), b(C.minX, C.maxX, -28.2, C.front)];
+  if (lvl < 2) out.push(b(X1, PL.maxX - 0.4, PL.minZ, -28.1));
+  else out.push(b(GATE, YARD.x1, -28.52, -28.06), b(YARD.x1 - 0.12, YARD.x1 + 0.08, PL.minZ, -28.06), b(X1, YARD.x1, PL.minZ, lvl >= 4 ? -34.4 : YARD.z0 + 0.12));
+  if (lvl >= 3) out.push(b(-7.12, -6.88, -28.75, -28.5));
+  for (const q of tablesOf(lvl)) out.push(b(q.x - 0.95, q.x + 0.95, q.z - 0.4, q.z + 0.4));
+  return out;
+}
 
 // ---------------------------------------------------------------- parts
 /** Table with a parasol and three stools, top of the parasol at 2.0 m. */
@@ -106,7 +123,6 @@ function front(k, n, g, sheet, lvl) {
   n.box(w, 1.16, 0.06, CHROME, m, 1.05, 0.01, { r: 0, open: 'z' }); sheet.face('hatch', w - 0.12, 1.06, n, m, 1.63, 0.046, { bright: 1.22 });
   k.box(w + 0.1, 0.09, 0.42, CREAM, m, 0.98, 0.2, { r: 0.035, open: 'z' }); n.box(w, 0.8, 0.2, [darker(CORAL, 0.25), CORAL], m, 0.1, 0.1, { r: 0, open: 'yz' }); for (let i = 0; i < 4; i++) n.box(0.06, 0.72, 0.04, CHROME, a + 0.45 + (i * (w - 0.9)) / 3, 0.14, 0.21, { r: 0, open: 'zyY' });
   n.box(0.4, 0.2, 0.26, INK, TX, 1.07, 0.2, { r: 0, open: 'yz' }); n.box(0.34, 0.2, 0.07, CHROME, TX, 1.26, 0.12, { r: 0, open: 'yz' }); n.box(0.26, 0.1, 0.02, 0x8fe0a0, TX, 1.31, 0.165, { r: 0, open: 'z' });
-  for (const [x, c] of [[HX - 0.62, TONE.mustard], [HX - 0.3, CORAL]]) { n.box(0.24, 0.17, 0.2, c, x, 1.07, 0.2, { r: 0, open: 'yz' }); n.box(0.1, 0.05, 0.03, CREAM, x, 1.24, 0.2, { r: 0, open: 'y' }); }
   awning(n, { x: m, y: 2.62, w: w + 0.2, out: 0.62, drop: 0.3, c1: CORAL, c2: CREAM, stripe: 0.86, skirt: 0.16, ribs: 0 });
   // door
   n.box(1.12, 2.2, 0.08, CHROME, 1.3, 0.02, 0.04, { r: 0, open: 'yz' }); sheet.face('door', 0.94, 2.06, n, 1.3, 1.07, 0.086, { bright: 1.15 }); n.box(0.06, 0.4, 0.06, CHROME, 0.95, 0.9, 0.12, { r: 0.015, open: 'z' }); n.box(1.4, 0.09, 0.4, CREAM, 1.3, 0, 0.2, { r: 0, open: 'yz' });
@@ -129,9 +145,8 @@ function building(group, lvl) {
   // yard: garden, or the terrace
   if (lvl < 2) { for (const [x, c, a] of [[4.6, CORAL, 0.25]]) { n.at(x, 0, -34.6, a, () => { n.box(1.7, 0.08, 0.7, 0xc78d55, 0, 0.62, 0, { r: 0 }); for (const s of [-1, 1]) { n.box(1.7, 0.07, 0.3, 0xb97f48, 0, 0.36, s * 0.66, { r: 0 }); n.box(0.1, 0.6, 1.5, TONE.woodDark, s * 0.6, 0, 0, { r: 0, open: 'yY' }); } }); k.box(1.5, 0.1, 0.5, 0x33302c, x, 0.5, -34.6, { r: 0, ry: a }); } }
   else {
-    TABLES.slice(0, lvl >= 3 ? 3 : 2).forEach(([x, z, c]) => table(k, n, x, 0, z, c));
-    railing(n, [[YARD.x0 + 0.1, ZF - 0.1], [YARD.x1 - 0.05, ZF - 0.1], [YARD.x1 - 0.05, lvl >= 4 ? -34.3 : YARD.z0 + 0.1]]);
-    for (const x of [3.05, 5.15]) { n.box(1.5, 0.36, 0.3, [darker(CORAL, 0.2), CORAL], x, 0, ZF - 0.34, { r: 0.04, open: 'y' }); for (let i = 0; i < 4; i++) n.ball(0.21, 0.17, 0.18, [0x3f8f5a, 0x8ccb74], x - 0.54 + i * 0.36, 0.42, ZF - 0.34, { detail: 0, ry: i }); }
+    railing(n, [[GATE + 0.05, ZF - 0.1], [YARD.x1 - 0.05, ZF - 0.1], [YARD.x1 - 0.05, lvl >= 4 ? -34.3 : YARD.z0 + 0.1]]);
+    for (const x of [5.05]) { n.box(1.5, 0.36, 0.3, [darker(CORAL, 0.2), CORAL], x, 0, ZF - 0.34, { r: 0.04, open: 'y' }); for (let i = 0; i < 4; i++) n.ball(0.21, 0.17, 0.18, [0x3f8f5a, 0x8ccb74], x - 0.54 + i * 0.36, 0.42, ZF - 0.34, { detail: 0, ry: i }); }
   }
   if (lvl >= 3) {
     const x = -4.55, z = ZF - 2.25, y = H - 0.05; for (const s of [-1.3, 1.3]) k.box(0.14, 0.7, 0.14, TONE.steelDark, x + s, y - 0.3, z - 0.12, { r: 0, open: 'yY' });
@@ -147,7 +162,7 @@ function building(group, lvl) {
   }
   if (lvl >= 5) {                                                  // roof terrace and its stair
     const y = KIT.h + 0.03, z0 = KIT.z0 + 0.12, z1 = ZB - 0.18; railing(n, [[KIT.x1 - 0.1, z1], [KIT.x0 + 0.1, z1], [KIT.x0 + 0.1, z0], [KIT.x1 - 0.1, z0]], y);
-    for (const [x, z, c] of [[-5.6, -35.2, CORAL], [-3.7, -34.3, TONE.mustard], [-1.9, -35.6, 0x57b5a4]]) table(k, n, x, y, z, c, 0.94);
+    table(k, n, -1.75, y, -35.7, 0x57b5a4, 0.94); for (const q of ROOF) { const t = createDinerTable(q.c); t.position.set(q.x, y, q.z); group.add(t); }
     for (let i = 0; i < 8; i++) n.box(0.34, 0.1, 1.05, i % 2 ? 0xd2a06c : 0xc78d55, X1 - 0.12 - i * 0.345, 0.33 + i * 0.35, -33.45, { r: 0, open: 'x' }); for (const s of [-1, 1]) n.tube([[X1 + 0.05, 0.9, -33.45 + s * 0.52], [KIT.x1 + 0.1, 3.65, -33.45 + s * 0.52]], 0.035, CHROME, 0, 0, 0, { sides: 4, caps: false }); k.box(3.7, 0.12, 0.8, TONE.steelDark, 0.72, 1.35, -33.45, { r: 0, rz: -0.79 });
   }
   const f = floorSheet({ x0: PL.minX, x1: YARD.x1, z0: YARD.z0, z1: -25.12, y: 0.03, ppm: 76, parts: [[PL.minX, YARD.x0 + 0.5, ZF, -25.12], [YARD.x0, YARD.x1, YARD.z0, ZF]] }, (p) => floor(p, lvl)); group.add(f);
@@ -158,10 +173,12 @@ function building(group, lvl) {
 /** Two soft plumes over the cup. */
 const STEAM = () => jets('diner|steam', (j) => { for (const [x, z, h, b] of [[-0.35, 0.1, 1.5, 0.35], [0.25, -0.2, 1.9, -0.3]]) for (const s of [0, 1]) j.fan([x, 0, z], [x + b - 0.32 * (1 - s), h, z - 0.32 * s], [x + b + 0.32 * (1 - s), h, z + 0.32 * s], 0xffffff, 0.62, 0, 0.3); });
 
-export function createDiner(level = 1) {
+export function createDiner(level = 1, { bare = false } = {}) {
   const lvl = Math.max(1, Math.min(5, Math.round(level) || 1)), group = new THREE.Group();
   group.userData.world = true;
   group.add(stamp('diner|' + lvl, (g) => building(g, lvl)));
+  if (!bare) for (const q of tablesOf(lvl)) { const t = createDinerTable(q.c); t.position.set(q.x, 0, q.z); group.add(t); }
+  group.userData.solids = dinerSolids(lvl);
   const steam = piece(STEAM(), jetMat, { order: 2 }); steam.position.set(CUP.x, CUP.y + 1.25, CUP.z); group.add(steam);
   const on = group.getObjectByName('neon-on'), off = group.getObjectByName('neon-off');
   let t = 0;

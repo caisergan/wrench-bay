@@ -51,6 +51,14 @@ export class CashPile {
     if (delay > 0) setTimeoutTween(b, delay);
   }
 
+  /** A bundle flies from `from` to place i and lies there; its value is counted elsewhere (the tills, business.js). */
+  fly(b, from, i, done) {
+    this.flying++;
+    hop(b, from, (out) => this.slotWorld(Math.min(i, this.cap - 1), out), {
+      duration: 0.42, height: 1.1, onComplete: () => { this.flying--; const v = this.amount; this._land(0, b); this.amount = v; done?.(); },
+    });
+  }
+
   _land(value, b) {
     this.amount += value;
     if (this.bundles.length >= this.cap) { detach(b); return; }
