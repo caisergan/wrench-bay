@@ -9,7 +9,7 @@
 //   setMystery(['tick', 'fine', ...])             parts still needed show "?", next to them up to four signs of what was
 //                                                 seen, in the order given; names: SIGNS in icons-job.js; [] = only the "?"
 //   setStars([a, b, c])                           a car of the Platinum Club: the head shows its three stars instead of the owner's face: true = earned,
-//                                                 false = cracked, 0..1 = filled that far, null = still to come; without jobs only the stars show
+//                                                 false = cracked, 0..1 = on its way (the second runs out like sand, the third has a ring of four quarters), null = still to come; without jobs only the stars show
 // Every setter returns early when nothing changed: they are called each frame. None of them reads the layout.
 import { html } from './format.js';
 import { ICON } from './icons.js';
@@ -156,7 +156,10 @@ export function addJobApi(L, el) {
         s.el.classList.remove('pop', 'lose');
         if (was !== undefined && kind !== 'wait') { void s.el.offsetWidth; s.el.classList.add(kind === 'yes' ? 'pop' : 'lose'); }
       }
-      s.sand.style.clipPath = typeof v === 'number' ? `inset(${Math.round(88 - v * 76)}% 0 0 0)` : kind === 'yes' ? 'none' : 'inset(100% 0 0 0)';
+      const part = typeof v === 'number';                  // still open: smaller than an earned one, so it never looks like it
+      s.el.classList.toggle('part', part);
+      if (s.arcs) { for (let q = 0; q < 4; q++) s.arcs[q].style.strokeDashoffset = part ? 1 - clamp(v * 4 - q) : 1; if (part) v = 0; }
+      s.sand.style.clipPath = part && !s.arcs ? `inset(${Math.round(88 - v * 76)}% 0 0 0)` : kind === 'yes' ? 'none' : 'inset(100% 0 0 0)';
     });
     return L;
   };
@@ -169,5 +172,9 @@ export function addJobApi(L, el) {
   };
   chips.forEach((c) => { c.hidden = true; });
   for (const s of stars) { s.sand.innerHTML = ICON.starGold; s.el.insertAdjacentHTML('afterbegin', ICON.starOut + ICON.starCrack); }
+  // the third star: a thin ring of four quarters round it, one for each side of the car; the star itself fills when all four shine
+  const arc = (q, c) => { const a = (q * 90 - 90 + 9) * Math.PI / 180, b = a + 72 * Math.PI / 180, r = 10.6, p = (t) => `${(12 + r * Math.cos(t)).toFixed(2)} ${(12 + r * Math.sin(t)).toFixed(2)}`; return `<path class="${c}" pathLength="1" d="M${p(a)}A${r} ${r} 0 0 1 ${p(b)}"/>`; };
+  stars[2].el.insertAdjacentHTML('beforeend', `<svg class="quart" viewBox="0 0 24 24" aria-hidden="true">${[0, 1, 2, 3].map((q) => arc(q, 'qb') + arc(q, 'qf')).join('')}</svg>`);
+  stars[2].arcs = [...stars[2].el.querySelectorAll('.qf')];
   mood.hidden = true;
 }

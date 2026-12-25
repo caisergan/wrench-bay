@@ -20,7 +20,7 @@ const WAIT = 1.5;                          // later: after so long standing stil
 const TOWN_REACH = 10.5;                   // metres of trail one sees in the town
 const TILTS = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7, 2.4, -2.4, Math.PI];
 
-const PICTURES = [...PART_TYPES, 'steer', 'cash', 'lift', 'wrench', 'arrowUp', 'junk', 'flag', 'tow', 'phone', 'beacon', 'sprayGun', 'showroom', 'gauge', 'mystery', 'ferry'];
+const PICTURES = [...PART_TYPES, 'steer', 'cash', 'lift', 'wrench', 'arrowUp', 'junk', 'flag', 'tow', 'phone', 'beacon', 'sprayGun', 'showroom', 'gauge', 'mystery', 'ferry', 'premium', 'sparkle'];
 
 const back = (k) => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; };       // eases out a little past the end
 const smooth = (k) => k * k * (3 - 2 * k);

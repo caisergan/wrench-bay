@@ -72,6 +72,13 @@
 #ui .wl-job .jstars i > svg.ico + svg.ico { visibility: hidden; }
 #ui .wl-job .jstars i[data-s='no'] > svg.ico { visibility: hidden; }
 #ui .wl-job .jstars i[data-s='no'] > svg.ico + svg.ico { visibility: visible; }
+#ui .wl-job .jstars i > svg.ico, .wl-job .jstars u { transition: transform .22s ease-out; }
+#ui .wl-job .jstars i.part > svg.ico, .wl-job .jstars i.part u { transform: scale(.76); }
+#ui .wl-job .jstars i.part:last-child > svg.ico { transform: scale(.6); }
+.wl-job .jstars .quart { position: absolute; inset: -1px; width: 25px; height: 25px; fill: none; stroke-width: 2; stroke-linecap: round; opacity: 0; transition: opacity .2s; }
+.wl-job .jstars i.part .quart { opacity: 1; }
+.wl-job .jstars .qb { stroke: rgba(143,169,184,.42); }
+.wl-job .jstars .qf { stroke: #ffd45e; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
 .wl-job .jstars i.pop { animation: starPop .6s var(--k-pop); }
 .wl-job .jstars i.lose { animation: starLose .45s ease-out; }
 .wl-job:not([data-n='0']) .jstars { border-radius: 13px 13px 0 0; }

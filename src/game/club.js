@@ -86,7 +86,7 @@ export class ClubCar extends Car {
   }
   showStars() {
     const s = this.stars, sand = s.fast ?? (this.patienceGone ? null : this.patienceOn ? Math.max(0.04, this.patience / this.patienceMax) : null);
-    this.tag.call('setStars', [s.careful, sand, s.spotless ?? (this.shine > 0 ? this.shine : null)]);
+    this.tag.call('setStars', [s.careful, sand, s.spotless ?? (this.shine > 0 || this.mode === 'table' ? this.shine : null)]);
   }
   update(dt) {
     super.update(dt);
