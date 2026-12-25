@@ -4,7 +4,7 @@ import { SETS, createAsset, kindOf, withRandom, seeded, CAR_STATES, POSES, activ
 import v8 from 'node:v8';
 import vm from 'node:vm';
 
-const N = 200, ROUNDS = 3;
+const N = 200, ROUNDS = +process.env.ROUNDS || 3;   // ROUNDS=8: does it level off?
 let gc = null;
 const collect = () => { if (!gc) { v8.setFlagsFromString('--expose-gc'); gc = vm.runInNewContext('gc'); } gc(); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -42,7 +42,7 @@ export async function leakTest(M, name, list, make, { n = N } = {}) {
         scene.add(a.group);
         use(M, a, as, pick);
         note(a.group);
-        if (round === ROUNDS - 1 && i % 5 === 0) {
+        if (i % 5 === 0) {   // in every round: what this builds for the first time (doors on the move) must not look like growth in the last one
           for (let f = 0; f < 60; f++) a.update(1 / 60, a.kind === 'person' ? 0.5 : 2);   // warm: everything it needs exists
           const b = ids();
           for (let f = 0; f < 240; f++) { a.update(1 / 60, a.kind === 'person' ? (f < 120 ? 0.5 : 0) : f < 120 ? 2 : 0); M.L?.updateLeaks(1 / 60); }

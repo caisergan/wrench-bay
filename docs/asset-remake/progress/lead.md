@@ -10,8 +10,8 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 |---|---|---|---|
 | `mc-agent-gameplay-1564524633482209` | **`gameplay-5b`** running (brief `gameplay-5b.md`) | 5217 | G3, G4, G4b, G5c |
 | `mc-agent-world-2971029662677688` | `world-streets` stopped by the lead for memory, only baseline + plan done (e37aa22) | 5214 | start again: brief `world-streets.md` + its progress file |
-| `mc-agent-ui-5916746169524296` | free, reset to `asset-remake` | 5225 | **1. `guide`** (user, 2026-12-25; brief `guide.md`): start as soon as `cars-rest` is done. 2. `world-club` (brief `world-club.md`) |
-| `mc-agent-cars2-6750244530198184` | **`cars-rest`** running (brief `cars-rest.md`) | 5211 | - |
+| `mc-agent-ui-5916746169524296` | **`guide`** running (user, 2026-12-25; brief `guide.md`) | 5225 | `world-club` (brief `world-club.md`) |
+| `mc-agent-cars2-6750244530198184` | free (`cars-rest` integrated) | 5211 | menu pictures (job 3 of `cars-rest.md`), after the club |
 | `mc-agent-sound-2792774610211050` | free | 5213 | - |
 | `mc-agent-people-2184531450597340` | free | 5219 | - |
 
@@ -27,6 +27,6 @@ For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/to
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
 
 **2026-12-25, 03:00: the disk fell to 0.7 GB** (three agents, two game tabs of 2 GB each, other sessions of the user: swap grew from 4 to 10 GB). So: **2 agents at once**, a third only with more than 8 GB free (`df -h /System/Volumes/Data`, `sysctl vm.swapusage`); agents close game tabs after each look, at most 2 Node processes each.
-Order now: `gameplay-5b` and `cars-rest` (doors and bench only) run -> **`guide`** (the user asked for it) -> `world-streets` -> `world-club` -> bake all menu pictures once (job 3 of `cars-rest.md`) . On `src/game`: after `gameplay-5b` and `guide`: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps, then `finish`.
+Order now: `gameplay-5b` and **`guide`** run -> `world-streets` -> `world-club` -> bake all menu pictures once (job 3 of `cars-rest.md`) . On `src/game`: after `gameplay-5b` and `guide`: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps, then `finish`.
 The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).
-The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days.
+The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days. `leaks` failed on cars since the doors open in its last round only: a flaw of the check too, fixed (every round does the same). `WORKERS=2 node tools/gameplay-check/run.mjs` when memory is short.

@@ -29,7 +29,9 @@ a platinum wrench crossed with a star, "PLATINUM CLUB". The customers arrive in 
 - Look at limo and gold SUV on the turntable with `setGloss([1,1,1,1])`: their flat hoods go nearly white. If so, fix it in the shared car paint only if all other cars keep their look (`src/models/cars/`, another agent works in `cars/build.js`: tell the lead instead if it is there).
 - Cost: hall with everything at most 9,000 triangles, 10 draw calls, 2,500 shadow triangles. Use `stamp`, `floorSheet`, one `SignSheet`.
 
-**You own**: new files `src/models/world/vip-*.js`, the club part of `buildings-home.js`, your entries in `src/models/lab/registry.js`, `CONTRACTS.md` lines of these factories, TOWN.md 7. Everything else is read-only; `env-*.js` and the streets belong to `world-streets`, which runs at the same time.
+**You own**: new files `src/models/world/vip-*.js`, the club part of `buildings-home.js`, your entries in `src/models/lab/registry.js`, `CONTRACTS.md` lines of these factories, TOWN.md 7. `lift.js` for the hinge. Everything else is read-only; `env-*.js` and the streets belong to `world-streets`, which runs at the same time.
+
+- **The lift's arm hinge is too high** (`src/models/world/lift.js`, `reports/cars-rest.md`): the lower edge of an open door cuts through it on 11 car types. Let it end below 0.21 m (today 0.335 m), on the red and on the gold lift, with every car still sitting right on its arms (`fitTo`, bench check `fit`).
 
 ## Check
 Bench on your types plus `home`, `compare-old.mjs`, build. In the game: put the whole club on its plot with a script (dev tool and `ctx.scene`), with a limo at the drop-off, one on a lift, one on the turntable, four people on the sofas, one at the bar. Pictures at 430x932 from the

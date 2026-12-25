@@ -44,7 +44,7 @@ if (args[0] === '--job') {
       for (const b of bad) console.log(`     - ${b.name}: ${b.detail}`);
     }
   };
-  await Promise.all([1, 2, 3, 4].map(work));
+  await Promise.all(Array.from({ length: +process.env.WORKERS || 4 }, work));   // WORKERS=2 when the Mac is short of memory (about 0.3 GB each)
   if (!names.length) {
     // every entry of every shop table must have been measured by some job
     const { forSale } = await import('./checks/index.mjs');
