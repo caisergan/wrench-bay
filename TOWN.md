@@ -672,6 +672,8 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 - Missions: town pool (4.16). Icons for everything new. `?uitest` shows every new label, pointer, chip, panel.
 - sfx (`src/audio/`; all names: `node tools/sound/names.mjs`): `spray`, `cure`, `wash`, `polish`, `winch`, `radio`, `fame`, `build`, `gate`, `thud`,
   `horn`, `bell`, `gull`, `coins`, `perfect`, `ferry`.
+  Test drive and star customer: `perfect-turn`, `drive-go`, `gate-pass`, `cone`, `tyre-squeal`, `coffee-spill`, `coffee-drip`, `drive-done`, `drive-perfect`, `star-arrives`, `step-done`, `photo`, `star-done`.
+  Flame Rod: `flame-rev`, `flame-pop` (told by `model.onFlame`). Club: `club-arrive`, `club-flash`, `star-fill`, `star-crack`, `polish-wipe`, `polish-sweep`, `club-goodbye`, the loop `club-room`.
 
 ## 10. Performance and quality bar
 - 60 fps on a phone anywhere in town. Budget on screen: ~14 cars, ~25 characters. Off-screen entities keep their
