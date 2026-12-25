@@ -11,6 +11,7 @@ import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { createPolishBars } from '../models/special/yard.js';
 import { projectCarClass, cruiseStep } from './project-car.js';
+import { Glints, panelAt, stepUp } from './polish.js';
 import { ease } from './tween.js';
 import { Tag, clamp, fmt } from './util.js';
 import { ZONES, entryOf } from './guide-steps.js';
@@ -27,7 +28,7 @@ export const saleValue = (r) => { const c = CLASSICS.find((k) => k.id === r.id);
 export class ProjectSteps {
   constructor(sys) {
     this.sys = sys; this.ctx = sys.ctx;
-    this.ready = null; this.bars = null; this.t = 0; this.side = -1; this.sellT = 0; this.sellTag = null; this.sfxT = 0; this.moment = null; this.out = []; this.glints = []; this.cloth = false;
+    this.ready = null; this.bars = null; this.t = 0; this.side = -1; this.sellT = 0; this.sellTag = null; this.sfxT = 0; this.moment = null; this.out = []; this.glints = new Glints(sys.ctx); this.at = {}; this.cloth = false;
   }
   get paint() { return this.ctx.facilities.paint || null; }
   get show() { return this.ctx.showroom || null; }
@@ -109,20 +110,13 @@ export class ProjectSteps {
     const D = sys.model.dims;
     if (!this.bars) { this.bars = createPolishBars(D.width, D.length); ctx.root.add(this.bars.group); }
     this.bars.group.position.set(v.pos.x, v.baseY || 0, v.pos.z); this.bars.group.rotation.y = v.yaw;
-    const dx = pl.pos.x - v.pos.x, dz = pl.pos.z - v.pos.z, s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
-    const ox = Math.abs(lx) - D.width / 2, oz = Math.abs(lz) - D.length / 2;
-    let side = pl.onFoot && Math.max(ox, oz) < PO.reach ? (oz > ox ? (lz > 0 ? 0 : 2) : lx > 0 ? 1 : 3) : -1;
+    const q = panelAt(pl.pos, v.pos, v.yaw, D, PO.reach, this.at);
+    let side = pl.onFoot ? q.side : -1;
     if (side >= 0 && r.gloss[side] >= 1) side = -1;
     if (side !== this.side) { this.side = side; }
     this.wipe(side >= 0 && !pl.stack.count);
     // the stick rests: they step up to the panel and look at it, so the cloth is on the paint
-    if (side >= 0) {
-      const nx = side === 1 ? 1 : side === 3 ? -1 : 0, nz = side === 0 ? 1 : side === 2 ? -1 : 0, far = (side % 2 ? ox : oz) - PO.arm, q = clamp(-far * 5, -0.9, 0.9);
-      const ax = side % 2 ? 0 : clamp(lx, -D.width * 0.4, D.width * 0.4) - lx, az = side % 2 ? clamp(lz, -D.length * 0.44, D.length * 0.44) - lz : 0;      // not past the corner
-      const mx = nx * q + clamp(ax * 5, -0.9, 0.9), mz = nz * q + clamp(az * 5, -0.9, 0.9);
-      if (Math.abs(far) > 0.04 || ax || az) pl.drift = { x: mx * c + mz * s, z: -mx * s + mz * c };
-      pl.face = { x: pl.pos.x - (nx * c + nz * s), z: pl.pos.z - (-nx * s + nz * c) };
-    }
+    if (side >= 0) stepUp(pl, q, v.yaw, D, PO.arm);
     for (let i = 0; i < 4; i++) this.bars.set(i, (r.gloss[i] - PO.dull) / (1 - PO.dull), i === side, this.t);
     if (side < 0) return;
     const k0 = r.gloss[side], rate = (1 - PO.dull) / PO.time * (pl.speed > 0.7 ? PO.walk : 1);
@@ -135,21 +129,12 @@ export class ProjectSteps {
     }
     if (r.gloss[side] < 1) return;
     ctx.sfxAt('polish-side', v.pos, true);
-    this.glint(v, side);
+    this.glints.run(v.pos, v.yaw, D, side);
     ui.floatText(_v.set(v.pos.x, 2, v.pos.z), ['One side!', 'Two sides!', 'Three sides!', 'Mirror finish!'][r.gloss.filter((g) => g >= 1).length - 1], 'good');
     if (r.gloss.every((g) => g >= 1)) this.finish(); else sys.save();
   }
   /** The cloth in the player's hand, at the height of the doors. */
   wipe(on) { if (on === !!this.cloth) return; this.cloth = on; this.ctx.player.ch.setActivity(on ? 'polish' : null, on ? { height: 0.8 } : undefined); }
-  /** A side is done: the light runs along it from one end to the other. */
-  glint(v, side) {
-    const D = this.sys.model.dims, s = Math.sin(v.yaw), c = Math.cos(v.yaw), n = side % 2 ? 6 : 4;
-    for (let i = 0; i < n; i++) {
-      const u = (i / (n - 1) - 0.5) * 0.9, q = side % 2 ? [(side === 1 ? 1 : -1) * D.width * 0.5, -u * D.length] : [u * D.width, (side === 0 ? 1 : -1) * D.length * 0.5];
-      this.glints.push({ t: i * 0.055, x: v.pos.x + q[0] * c + q[1] * s, y: 0.85, z: v.pos.z - q[0] * s + q[1] * c });
-    }
-  }
-  updateGlints(dt) { for (let i = this.glints.length - 1; i >= 0; i--) { const g = this.glints[i]; if ((g.t -= dt) > 0) continue; this.glints.splice(i, 1); this.ctx.fx.sparkle(_v.set(g.x, g.y, g.z)); } }
   stopPolish() {
     this.side = -1;
     this.wipe(false);
@@ -299,7 +284,7 @@ export class ProjectSteps {
     if (r.done && !this.moment && v?.mode === 'parked' && String(v.bay).startsWith('tt')) this.show?.take(sys);
   }
   /** Also without a project: cars out of the showroom are sold here too, sold cars drive off. */
-  always(dt) { this.t += dt; if (this.glints.length) this.updateGlints(dt); this.updateSale(dt); this.updateOut(dt); }
+  always(dt) { this.t += dt; this.glints.update(dt); this.updateSale(dt); this.updateOut(dt); }
   dispose() {
     this.stopPolish(); this.sellTag?.remove();
     for (const o of this.out) o.model.group.removeFromParent();

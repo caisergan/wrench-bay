@@ -72,7 +72,16 @@ export async function bootCore(save = null) {
   return { S, C, events: E.events, state: S.state, store };
 }
 
+let clock = 0, begun = null;                          // one world per process: a second one would run beside the first and both would write into the same state
 export async function bootGame(save = null, { env = false } = {}) {
+  if (begun) {
+    const { S, state } = begun;
+    if (typeof save === 'string') save = await presetSave(save);
+    for (const k in state) delete state[k];
+    if (save) store.set(SAVE_KEY, JSON.stringify(save)); else store.delete(SAVE_KEY);
+    S.load(); window.__game.rebuild();
+    return begun.view();
+  }
   const core = await bootCore(save);
   if (env) { const { Scene } = await import('three'), { buildEnvironment } = await src('models/environment.js'); buildEnvironment(new Scene()); }
   const engine = await import(lib('./stub-engine.mjs'));
@@ -82,21 +91,21 @@ export async function bootGame(save = null, { env = false } = {}) {
   const { initGame } = await src('game/index.js');
   initGame();
   const { findWay } = await src('game/way.js');
-  let t = 0;
-  const G = {
+  const view = () => { const t0 = clock; return {
     ...core, engine, stick, log, registry, findWay,
     get ctx() { return window.__game.world; },
     get game() { return window.__game; },
-    get time() { return t; },
+    get time() { return clock - t0; },
     /** Runs the simulation; every(dt) is called after each step (steer the player, collect numbers), true stops it. */
     step(seconds, dt = 1 / 30, every = null) {
       const n = Math.round(seconds / dt);
       for (let i = 0; i < n; i++) {
-        t += dt;
-        for (const fn of engine.updaters) fn(dt, t);
+        clock += dt;
+        for (const fn of engine.updaters) fn(dt, clock);
         if (every && every(dt) === true) break;
       }
     },
-  };
-  return G;
+  }; };
+  begun = { ...core, view };
+  return view();
 }

@@ -4,6 +4,7 @@ import './facilitytest.js';
 import './wash.js';
 import './lounge.js';
 import './paint.js';
+import './club.js';
 import './rescue.js';
 import './dispatcher.js';
 import './project.js';

@@ -71,8 +71,11 @@ registerSystem('turn', (ctx) => {
     ui.floatText({ x: at.x, y: 2.3, z: at.z }, 'Perfect!', 'good');
     const tip = Math.max(1, Math.round(averagePayout() * (zone.hard ? TURN.tipRow : TURN.tip) * Math.min(TURN.tipJobs, zone.jobs.length)));
     counts.tips++; counts.tipped += tip;
-    bay.pile.add(tip, car.nose(p, 1.2));
-    ui.floatText({ x: bay.pile.trigger.x, y: 0.6, z: bay.pile.trigger.z }, '+$' + fmt(tip), 'cash');      // where the money lands
+    if (bay.addTip) { bay.addTip(tip); ui.floatText({ x: at.x, y: 1.7, z: at.z }, '+$' + fmt(tip), 'cash'); }      // the club: it goes on the bill
+    else {
+      bay.pile.add(tip, car.nose(p, 1.2));
+      ui.floatText({ x: bay.pile.trigger.x, y: 0.6, z: bay.pile.trigger.z }, '+$' + fmt(tip), 'cash');      // where the money lands
+    }
     events.emit('turn:perfect', { row, tip, jobs: zone.jobs.length });
     return zone.jobs.filter((j) => j.state === 'ready');
   }
@@ -122,7 +125,7 @@ registerSystem('turn', (ctx) => {
         g.x += (pl.pos.x - g.x) * k; g.y = 0.85; g.z += (pl.pos.z - g.z) * k;
         cur.bay.car.turnUp += (TURN.bubble - cur.bay.car.turnUp) * damp(16, dt);     // the bubble makes room, so the player shows inside the ring
       }
-      for (const c of ctx.cars.list) if (c.turnUp > 0 && c !== cur?.bay.car) c.turnUp = c.turnUp < 0.02 ? 0 : c.turnUp * (1 - damp(12, dt));
+      for (const c of ctx.allCars) if (c.turnUp > 0 && c !== cur?.bay.car) c.turnUp = c.turnUp < 0.02 ? 0 : c.turnUp * (1 - damp(12, dt));
       if (hops) { hops.t += dt / 0.36; hops.car.tagHop = hops.t < 1 ? 0.55 * Math.sin(hops.t * Math.PI) : 0; if (hops.t >= 1) hops = null; }
       ring.update(dt, viewSize.w, viewSize.h);
     },

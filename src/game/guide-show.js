@@ -20,7 +20,7 @@ const WAIT = 1.5;                          // later: after so long standing stil
 const TOWN_REACH = 10.5;                   // metres of trail one sees in the town
 const TILTS = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7, 2.4, -2.4, Math.PI];
 
-const PICTURES = [...PART_TYPES, 'steer', 'cash', 'lift', 'wrench', 'arrowUp', 'junk', 'flag', 'tow', 'phone', 'beacon', 'sprayGun', 'showroom', 'gauge', 'mystery', 'ferry'];
+const PICTURES = [...PART_TYPES, 'steer', 'cash', 'lift', 'wrench', 'arrowUp', 'junk', 'flag', 'tow', 'phone', 'beacon', 'sprayGun', 'showroom', 'gauge', 'mystery', 'ferry', 'premium', 'sparkle'];
 
 const back = (k) => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; };       // eases out a little past the end
 const smooth = (k) => k * k * (3 - 2 * k);
@@ -148,9 +148,10 @@ export function createGuideShow(ctx) {
     // arrived: it dips and pops, the outline stays lit; it comes back when the player leaves without having done it
     if (a === now) {
       const here = arrived(a);
-      if (here && !a.here && on && a.age > 0.1) { a.here = true; go(a, 'dip'); }
+      if (here && !a.here && on) {                          // (already there when the target came up, on the mat with the work before them: no pin at all, only the outline)
+        if (a.phase === 'in' && a.age < 0.1) { a.here = true; a.phase = 'away'; a.age = 0; } else { a.here = true; go(a, 'dip'); }
+      }
       else if (!here && a.here && a.phase === 'away' && a.age > 0.6) { a.here = false; a.phase = 'in'; a.age = 0; a.sparkled = false; a.tilt = a.want = choose(a, true); a.vel = 0; }
-      else if (here) a.here = true;
     }
 
     let k = 1, gap = 0.36 * m, sx = 1, sy = 1, alpha = 1;

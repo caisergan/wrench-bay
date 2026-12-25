@@ -160,7 +160,7 @@ export class Owner extends Walker {
 export function createOwners(ctx, fac) {
   const L = fac.L;
   const list = [];
-  const spots = L.loungeSpots.map((s, i) => ({ x: s.x, z: s.z, yaw: s.yaw, i, taken: false }));
+  const spots = L.loungeSpots.map((s, i) => ({ x: s.x, z: s.z, yaw: s.yaw, sit: !!s.sit, i, taken: false }));
   const curb = [];
   let pending = 0;
   let overflow = 0;

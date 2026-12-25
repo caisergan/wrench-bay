@@ -3,9 +3,13 @@
 //   node tools/gameplay-check/run.mjs saves lounge only these jobs
 //   WORKERS=3 node tools/gameplay-check/run.mjs     fewer processes at once (default 4)
 //   node tools/gameplay-check/run.mjs --two        two processes instead of four (a busy Mac)
+//   node tools/gameplay-check/run.mjs --part 1/2   a fixed half of the jobs; 1/2 and 2/2 together are everything (also 1/3 ...)
 //   node tools/gameplay-check/run.mjs --table      also the table "what is sold -> measured effect" (Markdown)
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { JOBS } from './checks/index.mjs';
 
 const args = process.argv.slice(2);
@@ -26,8 +30,11 @@ if (args[0] === '--job') {
   t.ok('no errors in the console', !errors.length, errors.slice(0, 3).join(' | '));
   process.send({ out, rows }, () => process.exit(0));
 } else {
-  const names = args.filter((a) => !a.startsWith('--'));
-  const queue = (names.length ? names : Object.keys(JOBS)).slice(), t0 = Date.now();
+  const pi = args.indexOf('--part'), part = pi >= 0 ? args[pi + 1].split('/').map(Number) : null;
+  const names = args.filter((a, i) => !a.startsWith('--') && (pi < 0 || i !== pi + 1));
+  const unknown = names.filter((n) => !JOBS[n]); if (unknown.length) { console.log('no such job: ' + unknown.join(', ')); process.exit(1); }
+  if (part && !(part[0] >= 1 && part[0] <= part[1])) { console.log('--part 1/2 or 2/2'); process.exit(1); }
+  const queue = (names.length ? names : Object.keys(JOBS)).filter((_, i) => !part || i % part[1] === part[0] - 1), t0 = Date.now();      // (the list is sorted by length, so every other job is a fair half)
   const rows = [];
   let pass = 0, fail = 0;
   const work = async () => {
@@ -48,10 +55,17 @@ if (args[0] === '--job') {
   };
   await Promise.all(Array.from({ length: +process.env.WORKERS || 4 }, work));
   if (!names.length) {
-    // every entry of every shop table must have been measured by some job
+    // every entry of every shop table must have been measured by some job (in parts: said by the last part, from what the others left in the temp folder)
     const { forSale } = await import('./checks/index.mjs');
+    let whole = true;
+    if (part) {
+      const file = (k) => join(tmpdir(), `wrench-gameplay-${part[1]}-${k}.json`), stamp = [...new Set(Object.keys(JOBS))].join();
+      writeFileSync(file(part[0]), JSON.stringify({ stamp, keys: rows.map((r) => r.key) }));
+      for (let k = 1; k <= part[1]; k++) { if (k === part[0]) continue; const got = existsSync(file(k)) && JSON.parse(readFileSync(file(k), 'utf8')); if (!got || got.stamp !== stamp || Date.now() - statSync(file(k)).mtimeMs > 36e5) whole = false; else for (const key of got.keys) rows.push({ key, promise: '', effect: '(measured in part ' + k + ')', pass: true }); }
+      if (!whole) console.log(`part ${part[0]} of ${part[1]}: whether everything for sale was measured is checked with the last part`);
+    }
     const missing = (await forSale()).filter((k) => !rows.some((r) => r.key === k));
-    if (missing.length) { fail++; console.log('FAIL for sale, but no job measures an effect: ' + missing.join(', ')); } else pass++;
+    if (!whole) { /* the other part is still to come */ } else if (missing.length) { fail++; console.log('FAIL for sale, but no job measures an effect: ' + missing.join(', ')); } else pass++;
   }
   if (args.includes('--table')) {
     console.log('\n| For sale | Promise | Measured | |\n|---|---|---|---|');

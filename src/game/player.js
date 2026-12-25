@@ -79,6 +79,7 @@ export function createPlayer(ctx) {
     mode: 'foot', car: null, vehicle: null,
     workLift: null, working: false,
     face: null,         // { x, z }: look there while the stick rests (set every frame by whoever wants it)
+    pace: 0,            // m/s: not faster than this now (a cloth in the hand); set every frame, 0 = as fast as ever
     drift: null,        // { x, z } m/s: a small step of their own while the stick rests (up to a panel, out of the way); same
     pickTimer: 0, dropTimer: 0,
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
@@ -298,7 +299,8 @@ export function createPlayer(ctx) {
   function updateFoot(dt) {
     const inp = input.vector;
     if (fresh > 0) fresh -= dt;
-    const max = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1) * (fresh > 0 ? OUT.burst : 1);
+    const fastest = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1) * (fresh > 0 ? OUT.burst : 1);
+    const max = player.pace ? Math.min(fastest, player.pace) : fastest; player.pace = 0;
     const own = inp.mag > 0 ? null : player.drift ?? running(dt); player.drift = null;
     if (inp.mag > 0) run = null;
     const tx = own ? own.x : inp.x * inp.mag * max, tz = own ? own.z : inp.z * inp.mag * max;
@@ -346,6 +348,7 @@ export function createPlayer(ctx) {
     car.wheelSpeed = drv.dSpeed;
     car.speed = drv.dSpeed;
     follows(car.pos, dt);
+    if (push > 0) car.onPush?.(push);              // (a guest's car: club.js)
     // a special job on the road (specials.js): no lift takes it, the job looks after it; push = m/s something solid pushed back
     if (car.ownWay) { ctx.cam?.lead(Math.sin(drv.vYaw) * drv.dSpeed * 0.5, Math.cos(drv.vYaw) * drv.dSpeed * 0.5, 1.15); car.ownWay.driven(dt, push); return; }
     const free = car.fac.bays.freeCount() > 0;

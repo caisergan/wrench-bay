@@ -460,13 +460,13 @@ export function resprayPayout(cans, { tier = 1, premium = false, stripe = false,
   return { total, base: Math.round(base), speedy, streakMult: sm };
 }
 /** VIP club job: stars = count or [careful, fast, spotless] booleans. The fast star also applies the streak. */
-export function vipPayout(types, { tier = 1, stars = 0, speedy = false } = {}) {
+export function vipPayout(types, { tier = 1, stars = 0, speedy = false, sides = 0 } = {}) {
   const n = Array.isArray(stars) ? stars.filter(Boolean).length : stars;
   let sum = 0;
   for (const t of types) sum += PROBLEMS[t]?.price ?? 0;
   const base = sum * tier * VIP.mult * payoutMult();
   const sm = speedy ? streakMult() : 1;
-  const total = Math.max(1, Math.round(base * (1 + n * VIP.starBonus) * sm));
+  const total = Math.max(1, Math.round(base * (1 + VIP.starBonus[n] + (n < 3 ? sides * VIP.shineBonus : 0)) * sm));
   return { total, base: Math.round(base), stars: n, streakMult: sm };
 }
 /** Wash fee for one car at the current wash tier (0 when not built). */

@@ -22,14 +22,22 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | projectBubble, Woody, Surfvan, Hotrod, Finback, Gt | each classic from the pad to the money with the stick, with and without truck, Spray Bay, crew and showroom; no lift or booth stays blocked |
 | projectReload | the save is loaded into a new world at 14 moments of the way: nothing lost, there is a next step, it can be finished |
 | projectRules, projectShare | offers, no loss, crew and customers first, a booth without a colour, the ferry, three cars in the showroom, a buyer, one truck for everything |
+| clubStars, clubStaff, clubNobody | the Platinum Club: three stars, none, one bump; staff alone never the third; without staff cars wait and nobody gets angry |
+| clubWish | the quiet word when the last side waits: no bell, not too often, enough time to come over |
+| clubSeats, clubLeave, clubReload, clubOpens | guests sit and get up; the player leaves, or the game is saved and loaded, in each of 8 phases; a gold VIP on the lot when the club opens |
+| clubBar, clubCrew, clubMore, clubManager | what each piece of its chain, the place itself and its manager change |
+| clubHour1, 2, 3 | an hour of a busy club: nobody stuck, no car in another, nobody walks through a car or is in two places |
 | guide, guideTown | a player who only follows the guide gets to the third purchase; targets change calmly; the trail from 200 places to every target never goes through anything, and what a search costs |
 
 `project-income.mjs [stage:car ...]` measures what a project brings a minute against an active player without one (half a minute).
 `lib/project-bot.mjs` takes a wreck the whole way, `browser/page-project.mjs` lets it play in the page. Without arguments the measurement ends with the time
 from "garage complete" to the ferry (`pace.mjs`, worked out from the measured rates).
 
+`club-income.mjs [runs] [town | late] [from=5]`: what the club brings at every point of its chain, staff alone and with the player, and when a piece has paid for
+itself (half a minute a run). `lib/club-bot.mjs` plays there, `browser/page-club.mjs` in the page.
+
 `thumb.mjs` and `thumb-drop.mjs`: the same with a person's stick (late, a few degrees off) for pushing the wreck and putting it down, 10 to 20 seconds each.
-The bot hides what is hard for a thumb: use these before you believe that something is easy. One process per run: a second game in the same process keeps the first one running.
+The bot hides what is hard for a thumb: use these before you believe that something is easy. A second `bootGame()` in the same process loads its save into the world that is there (one world a process).
 
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 
@@ -37,6 +45,8 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 
 `lib/bot.mjs` is a player that steers the real joystick (repairs, drives, takes special jobs). `browser/page-bot.mjs` lets it play in the page.
 `node tools/gameplay-check/income.mjs [runs] [stage | player ...]` compares what four kinds of players earn and how fast they complete the garage.
+
+On a busy Mac: `WORKERS=2`, and `--part 1/2`, then `--part 2/2` (together everything; the last part says whether all that is sold was measured).
 
 A new entry in a shop table (`UNLOCKS`, `PAINT_UNLOCKS`, `VIP_UNLOCKS`, `UPGRADES`, `PRO_UPGRADES`, `MANAGERS`, `BOOSTS`, `PROPERTIES`) fails the check until a job
 measures its effect with `t.row('TABLE.id', promise, measured, pass)`. `--table` prints that table, job names as arguments run only those.

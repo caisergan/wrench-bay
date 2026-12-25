@@ -307,6 +307,8 @@ export class Valet extends Walker {
   /** Clap for the player, only while waiting at the stand. */
   applaud(seconds = 2.4) { if (this.state === 'idle') this.clapT = seconds; }
 
+  /** May the car set off now? (The club: not while another one backs off a lift.) */
+  wayFree() { return true; }
   door(car, out) { out.x = car.pos.x - 0.35; out.z = car.pos.z + this.L.queuePickupOffsetZ + 0.35; return out; }
 
   pickCar() {
@@ -358,7 +360,7 @@ export class Valet extends Walker {
         car.claim = 'valet';
         lift.reserved = car;
         const d = this.door(car, { x: 0, z: 0 });
-        this.path = [{ x: d.x, z: d.z }];
+        this.path = this.wayTo({ x: d.x, z: d.z });
         this.idleYaw = null;
         this.state = 'toCar';
         break;
@@ -370,9 +372,9 @@ export class Valet extends Walker {
           this.timer = 0.25;
           const d = this.door(car, { x: 0, z: 0 });
           const last = this.path[this.path.length - 1];
-          if (!last || Math.hypot(last.x - d.x, last.z - d.z) > 0.3) this.path = [d];
+          if (!last || Math.hypot(last.x - d.x, last.z - d.z) > 0.3) this.path = this.wayTo(d);
         }
-        if (arrived && !car.path.length && car.speed < 0.05 && car.owner?.state !== 'inCar' && car.owner?.state !== 'hopOut') this.board();
+        if (arrived && !car.path.length && car.speed < 0.05 && car.owner?.state !== 'inCar' && car.owner?.state !== 'hopOut' && this.wayFree()) this.board();
         break;
       }
     }
@@ -405,6 +407,10 @@ export class Valet extends Walker {
     });
   }
 
+  /** On foot to a waiting car's door, and back to the stand from a bay (the club's host walks round things). */
+  wayTo(d) { return [d]; }
+  wayHome(lift) { return [{ x: lift.x - 1.15, z: lift.z + 5.6 }, { x: this.home.x, z: this.home.z }]; }
+
   /** Waypoints from the lane to the bay (the bay captures the car at the last one). */
   pathToBay(car, lift, sx) {
     const b = this.L.bossSpot, over = b && this.ctx.specials?.current && lift.x > b.x && sx < b.x - 3;     // round the car on the boss spot
@@ -425,7 +431,7 @@ export class Valet extends Walker {
       side: 'L', time: DOOR.staffOut, post: postOf(lift), yaw: 0,
       onDone: () => {
         this.state = 'return';
-        this.path = [{ x: lift.x - 1.15, z: lift.z + 5.6 }, { x: this.home.x, z: this.home.z }];
+        this.path = this.wayHome(lift);
       },
     });
   }

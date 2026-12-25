@@ -16,6 +16,7 @@ const FRONT = /^(fault-|offer|siren|express-|applause|classic-|star-arrives|club
 const DRIVES = new Set(['arriving', 'valet', 'driven', 'reversing', 'toPickup', 'waitOwner', 'exiting', 'auto', 'parking']);
 const RESTS = new Set(['queued', 'boarding', 'snap', 'lift', 'ready', 'gone', 'parked']);
 const WORK = new Set(['tire', 'oil', 'battery', 'engine', 'paint']);
+const what = (j) => j.kind || j.type;                 // (the club: a gold case for every fault, the work is the fault's own)
 const GEARS = [3.7, 9];                               // m/s at the end of each gear of a toy gearbox
 const REV = 0.8, SHOW = 2.6;                          // a blip of the gas (models/cars/kit-fire.js) and how long the engine idles after it
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -76,7 +77,7 @@ registerSystem('soundscape', (ctx) => {
       memo(c).start = clock; return k;
     },
     // six ticks a second while the player repairs: the repair has its own sound now
-    wrench() { for (const w of works.values()) if (w.mine) return false; return WORK.has(ctx.player.workLift?.car?.firstReady?.()?.type) ? false : null; },
+    wrench() { for (const w of works.values()) if (w.mine) return false; const j = ctx.player.workLift?.car?.firstReady?.(); return j && WORK.has(what(j)) ? false : null; },
   };
   const turn = () => { const c = at && carAt(at); return c ? { turn: Math.sqrt(soundOf(c).tune) } : {}; };      // a small engine turns faster than a big one
   // ---- skill, test drive, star customer, club: how far along it is
@@ -160,7 +161,7 @@ registerSystem('soundscape', (ctx) => {
     const list = [];
     for (const f of ctx.facilityList) for (const b of f.bays?.list || []) {
       if (b?.sprayHex != null) { list.push({ b, j: SPRAY, mine: f.playerSpray != null && !!b.playerHere, seen: clock }); continue; }      // spray booth: a gun is on
-      const j = b && b.car && b.phase === 'up' ? b.car.firstReady?.() : null; if (!j || !WORK.has(j.type)) continue;
+      const j = b && b.car && b.phase === 'up' ? b.car.firstReady?.() : null; if (!j || !WORK.has(what(j))) continue;
       const moved = j.progress > (grown.get(j) ?? 0); grown.set(j, j.progress); const w = works.get(b);
       if (moved) list.push({ b, j, mine: !!b.playerHere && ctx.player.working, seen: clock }); else if (w && w.j === j && clock - w.seen < 0.12) list.push({ ...w, h: undefined });
     }
@@ -169,7 +170,7 @@ registerSystem('soundscape', (ctx) => {
     for (const w of list.slice(0, WORKS)) {
       if (w.vol < 0.03) continue; keep.add(w.b); let o = works.get(w.b);
       if (o && o.j !== w.j) { o.h?.stop(0.04); o = null; }
-      if (!o) { const bus = w.mine ? 'player' : 'world'; works.set(w.b, o = { ...w, h: audio.player.loop('work_' + w.j.type, { bus, vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos), rate: w.mine ? 1 : 0.95 + 0.03 * (w.b.index % 4), key: w.mine ? 'player' : 'crew' }) }); }
+      if (!o) { const bus = w.mine ? 'player' : 'world'; works.set(w.b, o = { ...w, h: audio.player.loop('work_' + what(w.j), { bus, vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos), rate: w.mine ? 1 : 0.95 + 0.03 * (w.b.index % 4), key: w.mine ? 'player' : 'crew' }) }); }
       o.seen = w.seen; o.mine = w.mine; o.h?.set({ vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos) });
     }
     for (const [b, o] of works) if (!keep.has(b)) { o.h?.stop(0.05); works.delete(b); }
