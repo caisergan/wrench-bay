@@ -134,7 +134,7 @@ class TrafficCar {
     at(this.rail, j.s, _c); const r = j.road, ax = r.axis === 'x', u = ax ? _c.x : _c.z, v = j.lane;      // (the lane we go to: whoever drives in the other one does not matter)
     for (const c of this.ctx.allCars) if (c.mode !== 'gone' && this.meets(c, r, ax, u, v, sec, c.speed)) return true;
     // a customer who is about to turn across our lane just behind the corner looks at the garage, not at us
-    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = c.mode === 'arriving' && c.pos.z > 12 ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : 22) && e.x - c.pos.x > -1.5) return true; }
+    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = c.mode === 'arriving' && c.pos.z > 12 ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 9 ? 24 : 14) && e.x - c.pos.x > -1.5) return true; }
     for (const c of this.sys.cars) if (!(c.stopped || c.gone) && this.meets(c, r, ax, u, v, sec, c.speed * (c.back ? -1 : 1))) return true;
     if (this.wait < 14) for (const c of this.ctx.vehicles?.list || []) if (Math.abs(c.wheelSpeed || c.speed || 0) > 0.3 && this.meets(c, r, ax, u, v, sec, Math.abs(c.speed || c.wheelSpeed))) return true;
     return false;
@@ -180,7 +180,7 @@ class TrafficCar {
     for (let d = 0; d < SIGNAL + 2; d += 0.75) { if (this.s + d > this.end) break; at(r, this.s + d, _c); const k = Math.abs(_c.k); if (k > 0.05) { v = Math.min(v, Math.sqrt(Math.max(CORNER * CORNER * clamp(0.32 / k, 0.35, 2.4), 0) + 2 * BRAKE * 0.5 * Math.max(0, d - 0.8))); if (sharp <= 0.12 && k > sharp) { sharp = k; bend = Math.sign(_c.k); } } }      // (the lamp shows the next bend, not the sharpest one)
     // the street we want to join: at the kerb, or before the crossing there
     let wait = 0; const j = this.back ? null : r.joins.find((q) => q.s > nose - 0.15);        // (with the nose over the kerb one goes)
-    if (j) { const over = nose > j.hold + 0.6, d = (over ? j.s : j.hold) - nose - 0.5; if (d < 9 && d > -0.6 && this.coming(j, j.s - j.hold > 1 ? (over ? 1.5 : this.wait < 14 ? 4.8 : 3) : this.wait < 14 ? 3.6 : 1.8, over)) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.55 * Math.max(0, d))); wait = d < 1.2 ? 1 : 0; this.yields = true; } }
+    if (j) { const over = nose > j.hold + 0.6, d = (over ? j.s : j.hold) - nose - 0.5; if (d < 9 && d > -0.6 && this.coming(j, j.s - j.hold > 1 ? (over ? 1.5 : this.wait < 14 ? 6 : 3.4) : this.wait < 14 ? 3.6 : 1.8, over)) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.55 * Math.max(0, d))); wait = d < 1.2 ? 1 : 0; this.yields = true; } }
     this.wait = wait ? this.wait + dt : j ? this.wait : 0;
     // whoever is ahead
     // (the next place where one must not stop, with those behind it that leave no room for a car in between)

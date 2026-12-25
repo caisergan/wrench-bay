@@ -197,9 +197,10 @@ export class Car {
         if (this.blockT > 1.2) this.ghostT = 1.0;
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)
-      } else if (mutual || (this.blockT > 6 && !b.holding)) this.ghostT = 1.6;   // never ghost through a car held on purpose (wash queue)
+      } else if (mutual || (this.blockT > 6 && !b.holding && !b.waits)) this.ghostT = 1.6;   // never ghost through a car held on purpose (wash queue)
       if (this.ghostT <= 0) vt = 0;
     } else { this.blockT = 0; this.honked = false; }
+    this.waits = b === 'ped' || !!b?.waits;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
 
     const dv = vt - this.speed;
