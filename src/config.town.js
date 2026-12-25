@@ -240,8 +240,8 @@ export const PROPERTIES = {
     plot: { minX: -61, maxX: -51.1, minZ: -7.0, maxZ: 11.0 }, pad: { x: -52.6, z: 9.4 },
     levels: [
       { price: 43000, fame: 12, label: 'Pump & Go is yours!' },
-      { price: 31000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 40000, fame: 15, label: 'Third pump! They fill faster, the wash bay opens' },
-      { price: 47000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 55000, fame: 19, label: 'Harbor market! Shoppers from the whole street' },
+      { price: 31000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 40000, fame: 15, label: 'Third pump! The attendants fill faster' },
+      { price: 47000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 55000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
     ],
   },
   quickfit: {

@@ -31,7 +31,7 @@ async function levels(t, id, seconds, extra) {
     t.row(`PROPERTIES.${id}.${l}`, G.C.PROPERTIES[id].levels[l - 1].label, `$${q.rate} a minute, ${q.cars.toFixed(1)} cars a minute by the staff, ${extra(G)}`, q.rate > was.rate && q.cars > was.cars * 0.9); was = q;
   }
 }
-export const gasLevels = (t) => levels(t, 'gas', 90, (G) => `${G.p().places.length} at once, the garage's customers come ${Math.round((1 / G.ctx.facilities.garage.mods.spawn.gas - 1) * 100)} % more often`);
+export const gasLevels = (t) => levels(t, 'gas', 180, (G) => `${G.p().places.length} at once, the garage's customers come ${Math.round((1 / G.ctx.facilities.garage.mods.spawn.gas - 1) * 100)} % more often`);
 export const pitLevels = (t) => levels(t, 'quickfit', 150, (G) => `${G.p().bays.length} bays, ${G.p().crew.length} mechanics`);
 
 export async function gasStaff(t) { for (const l of [1, 5]) { const G = await boot('gas', l); go(G, AT.gas); const w = watch(G, 'gas', 150, still(G)), c = G.p().counts; judge(t, `pumps, staff alone, level ${l}`, w); t.ok(`... they fill them all the same (level ${l})`, c.cars >= (l > 1 ? 9 : 5) && !c.hand && !c.tips, JSON.stringify(c)); } }

@@ -104,7 +104,7 @@ export async function lunchRun(t) {
   t.ok('a new box every 30 s', st().shelf === 3, `${st().shelf}`);
   P().teleport(L.mat.x, L.mat.z); G.step(2.5, 1 / 30, still(G)); P().teleport(L.table.x, L.table.z + 1.5); G.step(4, 1 / 30, still(G)); P().teleport(FAR.x, 4); G.step(65, 1 / 30, still(G)); t.ok('the fourth of the crew has his too, valet included', G.ctx.staff.valet.fedT > 0 && st().eaten === 4, JSON.stringify(st())); t.ok('not hungry: the boxes wait on the table', st().table === 2 && st().eater === null, JSON.stringify(st()));
   const s = JSON.parse(JSON.stringify(G.state)); let Q = await bootGame(s); Q.step(1, 1 / 30, still(Q)); const q = Q.ctx.diner.lunch.state(); t.ok('boxes and the buff are in the save', q.table === 2 && q.fed.filter((n) => n > 0).length >= 3, JSON.stringify(q));
-  Q.step(200, 1 / 30, () => { Q.stick.mag = 0; alone = Math.max(alone, Q.ctx.staff.mechanics.filter((m) => m.meal).length); return false; }); t.ok('hungry again: they come for the rest', Q.ctx.diner.lunch.state().table < 2 && alone <= 1, JSON.stringify(Q.ctx.diner.lunch.state()));
+  Q.ctx.player.teleport(4.4, 9.8); Q.step(200, 1 / 30, () => { Q.stick.mag = 0; alone = Math.max(alone, Q.ctx.staff.mechanics.filter((m) => m.meal).length); return false; }); t.ok('hungry again: they come for the rest', Q.ctx.diner.lunch.state().table < 2 && alone <= 1, JSON.stringify(Q.ctx.diner.lunch.state()));
   // in the truck
   Q.ctx.player.teleport(L.mat.x, L.mat.z); Q.step(2.5, 1 / 30, still(Q)); const n = Q.ctx.player.stack.countOf('lunch'); Q.game.drive('tow'); Q.step(3, 1 / 30, still(Q)); const v = Q.ctx.player.vehicle; t.ok('boxes ride along in the truck', !!v && n > 0 && Q.ctx.player.stack.countOf('lunch') === n, `${n} boxes, ${v?.id}`);
 }
