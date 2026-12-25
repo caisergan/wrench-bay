@@ -6,8 +6,7 @@ const CROSS = [-4.2, 0, 4.2];                      // the ways between the lifts
 
 export function createBot(G, { work = false, specials = false, drive = work, react = 0.35, late = false, wrong = false, home = { x: 0, z: 2.4 }, turn = 0 } = {}) {
   const { stick, S, C } = G;
-  const L = C.LAYOUT, bot = { mode: '', opts: { work, specials, drive, late, wrong, abandon: false, turn, drv: 'smooth' }, homeRoute: null };
-  if (G.homeRoute) bot.homeRoute = G.homeRoute;
+  const L = C.LAYOUT, bot = { mode: '', opts: { work, specials, drive, late, wrong, abandon: false, turn, drv: 'smooth' } };
   let think = 0, stuck = 0, lx = 0, lz = 0, side = 1, carried = 0;
   const ctx = () => G.ctx, fac = () => G.ctx.facilities.garage;
   const halt = () => { stick.x = stick.z = stick.mag = 0; };
@@ -91,14 +90,17 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
   /** The test drive: along the streets, through the next gate, home. drv: 'smooth' eases off before corners, 'rough' brakes hard now and then. */
   let route = null, rf = -1, brake = 0, ride = 0, wait = 0;
   function testDrive(dt, car) {
-    const j = car.job.state(), p = car.pos, style = bot.opts.drv || 'smooth', gates = C.DRIVE.courses.find((c) => c.id === j.course).gates;
+    const j = car.job.state(), p = car.pos, style = bot.opts.drv || 'smooth', g = j.next;
     if (style === 'park' || (style === 'stop' && j.gate >= 2)) { halt(); return; }
-    const g = gates[j.gate];
-    if (!route || rf !== j.gate) { rf = j.gate; const goal = g ? { x: g.x + Math.sin(g.yaw) * 1.6, z: g.z + Math.cos(g.yaw) * 1.6 } : 'spot'; route = bot.homeRoute(p, goal); if (g) route.splice(-1, 0, { x: g.x - Math.sin(g.yaw) * 2.2, z: g.z - Math.cos(g.yaw) * 2.2 }); else route.push({ x: L.bossSpot.x, z: L.bossSpot.z }); if (route.length > 1) route.shift(); }
-    while (route.length > 1 && Math.hypot(route[0].x - p.x, route[0].z - p.z) < 1.5) route.shift();
+    if (!route || rf !== j.gate) {
+      rf = j.gate; const f = g && { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }, sp = L.bossSpot;
+      route = G.findWay(ctx(), p, g ? { x: g.x - f.x * 2.4, z: g.z - f.z * 2.4 } : { x: sp.x, z: sp.z + 3.8 }) || [];
+      if (g) route.push({ x: g.x + f.x * 1.6, z: g.z + f.z * 1.6 }); else route.push({ x: sp.x, z: sp.z });
+    }
+    while (route.length > 1 && Math.hypot(route[0].x - p.x, route[0].z - p.z) < (style === 'smooth' ? 0.9 : 1.5)) route.shift();
     const w = route[0], d = Math.hypot(w.x - p.x, w.z - p.z) || 1, dx = (w.x - p.x) / d, dz = (w.z - p.z) / d;
     let mag = 1;
-    if (style === 'smooth') { const n = route[1], turn = n ? 1 - ((n.x - w.x) * dx + (n.z - w.z) * dz) / (Math.hypot(n.x - w.x, n.z - w.z) || 1) : g ? 0 : 1; mag = Math.min(1, 0.42 + d * 0.16 + (turn < 0.3 ? 1 : 0));
+    if (style === 'smooth') { const n = route[1], turn = n ? 1 - ((n.x - w.x) * dx + (n.z - w.z) * dz) / (Math.hypot(n.x - w.x, n.z - w.z) || 1) : g ? 0 : 1; mag = Math.min(1, 0.36 + d * 0.13 + (turn < 0.12 ? 1 : turn < 0.4 ? 0.25 : 0));
       // eyes on the road: another car close ahead
       for (const o of ctx().allCars) { if (o === car || o.mode === 'lift' || o.mode === 'gone') continue; const ox = o.pos.x - p.x, oz = o.pos.z - p.z, a = ox * dx + oz * dz, l = Math.abs(ox * dz - oz * dx); if (a > 0.2 && a < 3.2 + car.speed * 0.75 && l < 1.9) mag = Math.min(mag, a < 3.4 ? 0 : 0.2 + (a - 3.4) * 0.14); }
       if (mag === 0) { stuck = Math.max(0, stuck - dt * 0.7); wait += dt; if (wait > 4) mag = 0.35; if (wait > 6) wait = 0; } else if (wait < 4) wait = 0;

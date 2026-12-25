@@ -2,6 +2,7 @@
 // renderer, the interface and the joystick. One world per process (the game keeps its state in modules).
 //   const G = await bootGame(save)   save = a save object, the id of a dev tool preset, or null for a new game
 //   G.step(seconds, dt = 1 / 30)     run the simulation
+//   bootGame(save, { env: true })    with the real streets: crates, skips and lamps stand in the way (about a second more)
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -71,18 +72,19 @@ export async function bootCore(save = null) {
   return { S, C, events: E.events, state: S.state, store };
 }
 
-export async function bootGame(save = null) {
+export async function bootGame(save = null, { env = false } = {}) {
   const core = await bootCore(save);
+  if (env) { const { Scene } = await import('three'), { buildEnvironment } = await src('models/environment.js'); buildEnvironment(new Scene()); }
   const engine = await import(lib('./stub-engine.mjs'));
   const { stick } = await import(lib('./stub-input.mjs'));
   const { log } = await import(lib('./stub-ui.mjs'));
   const registry = await src('game/registry.js');
   const { initGame } = await src('game/index.js');
   initGame();
-  const { homeRoute } = await src('game/fetch.js');
+  const { findWay } = await src('game/way.js');
   let t = 0;
   const G = {
-    ...core, engine, stick, log, registry, homeRoute,
+    ...core, engine, stick, log, registry, findWay,
     get ctx() { return window.__game.world; },
     get game() { return window.__game; },
     get time() { return t; },

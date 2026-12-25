@@ -9,15 +9,38 @@ import { randomCarLook } from '../models/index.js';
 import { createGate, createMug, roofOf } from '../models/special/drive.js';
 import { registerSpecial, rewardFor } from './specials.js';
 import { fetchCar } from './fetch.js';
+import { corridor, roomFor } from './way.js';
 import { clamp, damp } from './util.js';
 
 const D = DRIVE, SPOT = LAYOUT.bossSpot;
-export const coursesOpen = () => D.courses.filter((c) => districtOpen(c.needs));
+/** Where a gate really stands: as planned, or slid along its way (and a little across) to where both cones and a car have room. */
+export function placeGate(ctx, g) {
+  const s = Math.sin(g.yaw), c = Math.cos(g.yaw), w = D.gate / 2;
+  let best = null, cost = Infinity;
+  for (let a = -D.slide; a <= D.slide; a += 0.5) for (let l = -0.6; l <= 0.61; l += 0.2) {
+    const k = Math.abs(a) + Math.abs(l) * 1.5; if (k >= cost) continue;
+    const x = g.x + s * a + c * l, z = g.z + c * a - s * l;
+    if (D.zebras.some((b) => x > b.minX - 1.4 && x < b.maxX + 1.4 && z > b.minZ - 1.4 && z < b.maxZ + 1.4)) continue;
+    if (corridor(ctx, x, z, g.yaw, 1.8, 0.95) && roomFor(ctx, x + c * w, z - s * w, 0.3) && roomFor(ctx, x - c * w, z + s * w, 0.3)) { best = { x, z, yaw: g.yaw }; cost = k; }
+  }
+  return best;
+}
+/** The gates of a course as they stand today; a course needs D.least of them. */
+const gatesOf = (ctx, c) => c.gates.map((g) => placeGate(ctx, g)).filter(Boolean);
+/** Can a car get along the course's line, a little to the left or right of it? */
+export function passable(ctx, via) {
+  for (let i = 1; i < via.length; i++) {
+    const [ax, az] = via[i - 1], [bx, bz] = via[i], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
+    for (let s = 0; s <= l; s += 0.8) if (![0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2].some((o) => roomFor(ctx, ax + ux * s + uz * o, az + uz * s - ux * o, 0.95))) return false;
+  }
+  return true;
+}
+export const coursesOpen = (ctx) => D.courses.filter((c) => districtOpen(c.needs) && gatesOf(ctx, c).length >= D.least && passable(ctx, c.via));
 
 registerSpecial('drive', {
   icon: 'gauge',
   hintAt: 'arrive', hint: 'Take it for a spin. Easy on the brakes, mind the coffee!',
-  can: () => townOpen() && coursesOpen().length > 0,
+  can: (ctx) => townOpen() && coursesOpen(ctx).length > 0,
   look(ctx, { type } = {}) {
     const look = randomCarLook({ vip: false }), open = carTypesAvailable(), list = D.cars.filter((t) => CAR_TYPES[t] || (TOWN_CAR_TYPES[t] && open[t]));
     look.type = D.cars.includes(type) ? type : list[Math.floor(Math.random() * list.length)];
@@ -25,21 +48,19 @@ registerSpecial('drive', {
   },
   types: () => { const p = unlockedPartTypes(); return [p[Math.floor(Math.random() * p.length)]]; },
   begin(car, ctx, sys, { course } = {}) {
-    const open = coursesOpen(), fresh = open.filter((c) => c.id !== state.specials.course), pool = fresh.length ? fresh : open;
-    const C = open.find((c) => c.id === course) || pool[Math.floor(Math.random() * pool.length)];
+    const open = coursesOpen(ctx), fresh = open.filter((c) => c.id !== state.specials.course), pool = fresh.length ? fresh : open;
+    const plan = open.find((c) => c.id === course) || pool[Math.floor(Math.random() * pool.length)], C = { id: plan.id, gates: gatesOf(ctx, plan) };
     state.specials.course = C.id;
     car.model.setProblems([]);                                       // it has just been repaired: that is what the drive is about
     const reward = rewardFor(D.mult); car.promise(reward);
     // it has the right of way: others wait for where it will be in a moment (as for people on a crossing: no horn, never through it)
     const ahead = [2.6, 5.2, 7.8].map((m) => ({ m, pos: { x: 0, y: 0, z: 0 }, radius: 0.75, ped: true, ignore: car, hidden: true }));
-    // ... and while it is on its way into the east alley, which is one car wide, the wash holds its next car at the tunnel's end
-    const alley = { pos: { x: 25.1, y: 0, z: 4.3 }, radius: 0.8, ped: true, ignore: car, hidden: true };
-    ctx.movers.push(...ahead, alley);
+    ctx.movers.push(...ahead);
     let lotT = 0;
     function announce(on, dt) {
       const p = car.pos, lot = on && p.z < 11 && Math.abs(p.x) < 12;
       lotT = lot ? lotT + dt : 0; car.sys.clearWay = lot && lotT < 8;
-      alley.hidden = !(on && C.gates[0].x > 20 && idx === 0 && p.x > 7 && p.z > -3 && still < 6);
+
       const v = Math.max(0, car.speed), s = Math.sin(car.yaw), c = Math.cos(car.yaw);
       ahead.forEach((a, i) => { a.hidden = !on || v < 1 + i * 1.8; a.pos.x = car.pos.x + s * a.m; a.pos.z = car.pos.z + c * a.m; });
     }
@@ -152,8 +173,8 @@ registerSpecial('drive', {
       },
       leave() {},
       finished() { car.holding = false; },
-      state: () => ({ course: C.id, phase, gate: idx, of: C.gates.length, left: mug?.left ?? 5, still: +still.toFixed(1), missed, bumps, stops, log: log.join(), fetch: fetch?.state || null, reward }),
-      dispose() { car.sys.clearWay = false; for (const a of [...ahead, alley]) { const i = ctx.movers.indexOf(a); if (i >= 0) ctx.movers.splice(i, 1); } if (guide) ctx.town.setGuide(before, before?.id ?? null); for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; mug?.dispose(); mug = null; fetch?.dispose(); fetch = null; },
+      state: () => ({ course: C.id, phase, gate: idx, of: C.gates.length, left: mug?.left ?? 5, still: +still.toFixed(1), missed, bumps, stops, log: log.join(), fetch: fetch?.state || null, reward, next: C.gates[idx] || null }),
+      dispose() { car.sys.clearWay = false; for (const a of ahead) { const i = ctx.movers.indexOf(a); if (i >= 0) ctx.movers.splice(i, 1); } if (guide) ctx.town.setGuide(before, before?.id ?? null); for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; mug?.dispose(); mug = null; fetch?.dispose(); fetch = null; },
     };
   },
 });
