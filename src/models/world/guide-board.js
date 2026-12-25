@@ -1,6 +1,5 @@
-// Lab board of the guide (set `guide`, not used by the game): pin, zone and trail in the garage at the real camera, and the
-// shapes and patterns that were compared (docs/asset-remake/img/guide-variants.jpg).
-//   /src/models/lab.html?set=guide&id=A&cam=game     looks A B C D, A-large ..., floor-teal ...: colours of the trail
+// Lab board of the guide (set `guide`, not used by the game): pin, zone and trail in the garage at the real camera, and all pictures large.
+//   /src/models/lab.html?set=guide&id=garage&cam=game     id=large       (what was compared: docs/asset-remake/img/guide-variants.jpg)
 import * as THREE from 'three';
 import { LAYOUT as L } from '../../config.js';
 import { buildGarage } from './garage.js';
@@ -11,10 +10,7 @@ import { createFloorMat } from '../mats.js';
 import { createCharacter, playerLook } from '../characters.js';
 import { createCar } from '../cars.js';
 import { createGuidePins, PIN_TIP } from './guide-pin.js';
-import { createGuideFloor, GAP } from './guide-floor.js';
-
-/** Trail, line, glow of the zone: what was compared for the light floor of the hall. */
-const INKS = { teal: { trail: 0x2a9d8f, line: 0xfffdf8, glow: 0x2a9d8f }, white: { trail: 0xfffdf8, line: 0xfffdf8, glow: 0xf6c453 }, mustard: { trail: 0xf0b63c, line: 0xf6c453, glow: 0xf6c453 }, navy: { trail: 0x3d5b6d, line: 0xfffdf8, glow: 0x3d5b6d } };
+import { createGuideFloor } from './guide-floor.js';
 
 /** A way through points with round corners, as game/guide-way.js makes them. */
 export function wayThrough(pts, r = 0.9) {
@@ -32,7 +28,7 @@ export function wayThrough(pts, r = 0.9) {
   return { n, x, z, s, yaw, length: s[n - 1] };
 }
 
-function scene(look, ink) {
+function scene() {
   const group = new THREE.Group(), garage = buildGarage();
   group.add(garage.group);
   L.lifts.forEach((q) => { const l = createLift(); l.group.position.set(q.x, 0, q.z); group.add(l.group); });
@@ -45,7 +41,7 @@ function scene(look, ink) {
   const man = createCharacter(playerLook()); man.group.position.set(-0.4, 0, 2.6); man.group.rotation.y = Math.PI; group.add(man.group);
   const car = createCar({ type: 'sedan', color: 0x5aa9e6 }); car.group.position.set(L.queueSlots[1].x, 0, L.queueLaneZ); car.group.rotation.y = Math.PI / 2; group.add(car.group);
 
-  const pins = createGuidePins({ look }), floor = createGuideFloor({ inks: INKS[ink] });
+  const pins = createGuidePins(), floor = createGuideFloor();
   group.add(pins.mesh, floor.mesh);
   floor.trail(0, wayThrough([[-0.4, 2.6], [0, 0.4], [0, -5.6], [3.2, -5.7]]));
   floor.trails[0].end = 1e3;
@@ -74,14 +70,10 @@ function scene(look, ink) {
   } };
 }
 /** The pins large, on the colour of the hall floor: scale 3.2 of the real size. */
-function large(look) {
-  const group = new THREE.Group(), names = ['cash', 'oil', 'tire', 'steer', 'wrench', 'arrowUp', 'battery', 'tow', 'flag'], pins = createGuidePins({ look, count: names.length }), size = new THREE.Vector2();
+function large() {
+  const group = new THREE.Group(), names = ['cash', 'oil', 'tire', 'steer', 'wrench', 'arrowUp', 'battery', 'tow', 'flag'], pins = createGuidePins({ count: names.length }), size = new THREE.Vector2();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ color: 0xb9bdba, toneMapped: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; group.add(floor, pins.mesh); pins.mesh.visible = true;
   floor.onBeforeRender = (r) => { r.getSize(size); names.forEach((n, i) => Object.assign(pins.list[i], { edge: 1, ex: 75 + (i % 3) * 140, ey: 200 + Math.floor(i / 3) * 210, r: 3.2, icon: n, alpha: 1 })); pins.sync(size.x, size.y); };
   return { group, update() {} };
 }
-export const GUIDE_BOARDS = typeof Image === 'undefined' ? {} : {
-  ...Object.fromEntries(['A', 'B', 'C', 'D'].flatMap((l) => [[l, () => scene(l, 'teal')], [l + '-large', () => large(l)]])),
-  ...Object.fromEntries(Object.keys(INKS).map((i) => ['floor-' + i, () => scene('A', i)])),
-};
-export { GAP };
+export const GUIDE_BOARDS = typeof Image === 'undefined' ? {} : { garage: scene, large };

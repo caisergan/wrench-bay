@@ -39,7 +39,7 @@ const MIN_GAP = 62;         // pointers closer than this are pushed apart along 
 
 const all = [];
 let seq = 0, guide = null;
-// the outline of guide-pin.js (look A) in its own pixels, tip towards +x: turning it by the angle points it at the target
+// the outline of guide-pin.js in its own pixels, tip towards +x: turning it by the angle points it at the target
 const DROP = 'M13.26-9.65A16.4 16.4 0 1 0 13.26 9.65A25 25 0 0 1 25.26 .76A.8 .8 0 0 0 25.26-.76A25 25 0 0 1 13.26-9.65Z';
 const zones = { t: 0, hudBottom: 118, stackBottom: 0, leftColBottom: 0, rightColBottom: 0, leftColRight: 84, rightColLeft: 0, dockTop: 0 };
 

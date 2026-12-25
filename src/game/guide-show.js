@@ -200,7 +200,7 @@ export function createGuideShow(ctx) {
     // from "down at the spot" to "out over the edge": on the way it keeps to the side it has begun to turn to
     let w = angleDiff(over, a.dir || DOWN); if (a.edge > 0 && a.edge < 1) { if (w - a.swing > Math.PI) w -= Math.PI * 2; else if (a.swing - w > Math.PI) w += Math.PI * 2; } a.swing = w;
     p.dir = over + w * a.edge;
-    p.r = R; p.sx = Math.max(0.01, sx); p.sy = Math.max(0.01, sy); p.out = 0; p.alpha = alpha; p.icon = a.icon;
+    p.r = R; p.sx = Math.max(0.01, sx); p.sy = Math.max(0.01, sy); p.alpha = alpha; p.icon = a.icon;
 
     // its shadow, the outline, the ripple
     const flat = 1 - a.edge, low = 1 - clamp(gap / (0.9 * m), 0, 0.75);
