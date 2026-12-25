@@ -512,19 +512,19 @@ export const VIP = {
   staffLaneZ: -7.4,
   stations: { premium: { x: 34.4, z: -10.2 } },                 // premium parts cabinet: one "premium kit" fits any VIP job
   stationSize: { w: 2.2, d: 1.2 }, stationPickupOffsetZ: 1.2, stationMat: { w: 1.3, d: 0.95 },
-  queueLaneZ: 7.6, queueSlots: [{ x: 39.6 }, { x: 36.0 }],      // red-carpet drop-off
+  queueLaneZ: 8.0, queueSlots: [{ x: 39.6 }, { x: 36.0 }],      // red-carpet drop-off
   queuePickupOffsetZ: -1.55, queuePickupRadius: 0.9,
-  carEntry: [{ x: 29.4, z: 14.4 }, { x: 29.4, z: 7.6 }],
+  carEntry: [{ x: 29.4, z: 14.4 }, { x: 29.4, z: 8.0 }],
   // After the repair the car backs out of the lift onto the detailing turntable.
   turntable: { x: 35.0, z: 4.1, r: 2.0 },
   polishRing: { inner: 2.1, outer: 3.3 },                       // walk a lap in this ring to polish the 4 sides
   carExit: [{ x: 43.6, z: 4.1 }, { x: 43.6, z: 12.8 }],         // then east along Harbor St
-  redCarpet: { x: 40.8, zFrom: 6.6, zTo: 1.2, width: 1.2 },
+  redCarpet: { x: 40.8, zFrom: 7.0, zTo: 1.2, width: 1.2 },
   // VIP lounge inside the hall (sitting, facing west towards the lifts).
   loungeSpots: [{ x: 40.3, z: -8.0 }, { x: 41.9, z: -8.0 }, { x: 40.3, z: -5.6 }, { x: 41.9, z: -5.6 }],
   bar: { x: 43.0, z: -6.8 },
-  ownerWalkZ: 6.25,
-  valetStand: { x: 41.9, z: 6.3 },                              // host
+  ownerWalkZ: 6.65,
+  valetStand: { x: 41.6, z: 9.7 },                              // host
   staffIdle: [{ x: 29.3, z: -7.6 }, { x: 29.3, z: -6.4 }],      // master tech, detailer
   driveArea: { minX: 27.6, maxX: 44.6, minZ: -10.9, maxZ: 11.0 },
 
@@ -544,10 +544,10 @@ export const VIP = {
 export const VIP_UNLOCKS = [
   { id: 'vip_bar',      type: 'bar',          price: 20000,  label: 'Sparkling bar! VIPs wait longer', pad: { x: 42.4, z: -3.4 } },
   { id: 'vip_tech',     type: 'tech',         price: 35000,  label: 'Master tech hired!', pad: { x: 30.0, z: -7.2 } },
-  { id: 'vip_host',     type: 'host',         price: 45000,  label: 'Host hired! VIP cars are parked with care', pad: { x: 41.9, z: 8.9 } },
+  { id: 'vip_host',     type: 'host',         price: 45000,  label: 'Host hired! VIP cars are parked with care', pad: { x: 41.6, z: 9.7 } },
   { id: 'vip_bay1',     type: 'bay', index: 1, price: 70000, label: 'Second gold lift!' },
   { id: 'vip_detailer', type: 'detailer',     price: 90000,  label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
-  { id: 'vip_paparazzi', type: 'paparazzi',   price: 120000, label: 'Paparazzi wall! More VIPs arrive', pad: { x: 31.0, z: 9.4 } },
+  { id: 'vip_paparazzi', type: 'paparazzi',   price: 120000, label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
 ];
 
 // ---------------------------------------------------------------- side businesses (earn by themselves)
