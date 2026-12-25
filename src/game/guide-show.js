@@ -245,7 +245,7 @@ export function createGuideShow(ctx) {
         const t = tgt; run.need = false; run.last = clock;
         ways.seek(p, t.to || t.pos, { mode: t.mode, tail: t.tail, skip: t.skip || body, bounds: t.bounds });
       }
-      if (run.lit && run.way) goal = run.right > 0.35 ? 0.34 : 1;
+      if (run.lit && run.way) goal = run.right > 0.35 ? (body ? 0.62 : 0.36) : 1;      // (at the wheel, on dark streets that turn, it stays clearer than on foot)
     }
     const T = floor.trails[run.slot], O2 = floor.trails[run.slot ^ 1];
     run.level += (goal - run.level) * damp(goal > run.level ? 5 : 3.2, dt);
