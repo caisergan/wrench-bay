@@ -36,7 +36,7 @@ class Attendant extends Passer {
 registerPropertySystem('gas', (ctx, prop) => {
   const till = createTill(ctx, 'gas'), root = ctx.root, pl = ctx.player, MID = GAS.mid, ring = createTurnRing({ size: 1.08, tone: GREEN, wide: 4.6 }), count = new Tag({ text: '', kind: 'fill' }, 0);
   root.add(ring.group); count.setVisible(false);
-  let level = prop.level, G = null, live = false, stands = [], cars = [], staff = [], n = 0, comeT = 0, row = 0, lit = 0, play = null, stillT = 0, fullT = 0, shut = 0, served = 0;
+  let level = prop.level, G = null, live = false, stands = [], cars = [], staff = [], n = 0, comeT = 0, row = 0, lit = 0, play = null, stillT = 0, fullT = 0, shut = 0, served = 0, handT = 0;      // handT: the player fills (or stands at a car): the attendants leave it to them; whoever only watches sees them work
   const riders = [], counts = { cars: 0, hand: 0, hits: 0, early: 0, late: 0, tips: 0, toGarage: 0 };
 
   // ---------------------------------------------------------------- the places at the pumps
@@ -45,8 +45,8 @@ registerPropertySystem('gas', (ctx, prop) => {
     G = prop.building; G.setGlobe(lit > 0); const old = stands; stands = GAS.places[level - 1].map((z) => old.find((s) => s.z === z) || { z, hose: null, v: null, by: null, at: 'rest', user: null });
     for (const s of old) if (!stands.includes(s)) { if (s.v) s.v.last = true; else drop(s); }
     for (const s of [...stands, ...old]) { s.pump = G.pumps.reduce((a, b) => (Math.abs(b.z - s.z + 0.4) < Math.abs(a.z - s.z + 0.4) ? b : a)); if (s.at !== 'rest') s.pump.take(true); }
-    while (staff.length < stands.length) { const a = new Attendant(ctx, staff.length); staff.push(a); if (live) enter(a); }
-    staff.forEach((a, i) => { const s = stands[i], north = stands.length < 2 || i > 0; a.stand0 = s; a.rest = north ? { x: -56.75, z: Math.min(s.z - 2.2, 0.7), yaw: 0.5 } : { x: -56.6, z: 7.55, yaw: 2.4 }; if (!a.stand) a.home(a.rest); });
+    const more = []; while (staff.length < stands.length) { const a = new Attendant(ctx, staff.length); staff.push(a); more.push(a); }
+    staff.forEach((a, i) => { const s = stands[i], north = stands.length < 2 || i > 0; a.stand0 = s; a.rest = north ? { x: -56.75, z: Math.min(s.z - 2.2, 0.7), yaw: 0.5 } : { x: -56.6, z: 7.55, yaw: 2.4 }; if (!a.stand) a.home(a.rest); }); if (live) more.forEach(enter);
     if (level >= 4 && !riders.length) [1.25, 5.55].forEach((z, i) => { const m = M.createTrafficVehicle('scooter', i); m.group.position.set(-59.35, 0, z); m.group.rotation.y = -Math.PI / 2; riders.push(m.group); root.add(m.group); });
   }
   const drop = (s) => { s.hose?.dispose(); s.hose = null; s.pump?.take(false); s.at = 'rest'; };
@@ -80,8 +80,8 @@ registerPropertySystem('gas', (ctx, prop) => {
   }
   /** Out on Harbor Street this one turns out to be the garage's next customer: the same car, at the same place. */
   function toGarage(v) {
-    const c = v.car, g = ctx.facilities.garage; if (c.gone || c.pos.x < -48 || c.pos.x > -30 || Math.abs(c.pos.z - TOWN.roads.harbor.lanes[0]) > 0.15) return;
-    v.garage = false; const e = LAYOUT.carEntry, q = g.cars.arrive({ look: c.look, type: c.look.type, at: { x: c.pos.x, z: c.pos.z, yaw: c.yaw }, path: [{ x: c.pos.x + 7, z: e[0].z }, ...e.map((p) => ({ ...p }))] });
+    const c = v.car, g = ctx.facilities.garage; if (!v.slot) v.slot = c.pos.x < -34 && g.cars.reserveSlot(); if (!v.slot) return; if (c.gone || c.pos.x > -30) { v.garage = v.slot = false; g.cars.releaseSlot(); return; } if ( c.pos.x < -48 || Math.abs(c.pos.z - TOWN.roads.harbor.lanes[0]) > 0.15) return;
+    v.garage = v.slot = false; const e = LAYOUT.carEntry, q = g.cars.arrive({ reserved: true, look: c.look, type: c.look.type, at: { x: c.pos.x, z: c.pos.z, yaw: c.yaw }, path: [{ x: c.pos.x + 7, z: e[0].z }, ...e.map((p) => ({ ...p }))] });
     if (q) { q.speed = c.speed; counts.toGarage++; c.remove(); cars = cars.filter((o) => o !== v); }
   }
 
@@ -111,6 +111,7 @@ registerPropertySystem('gas', (ctx, prop) => {
   /** Which car could the player fill where they stand? */
   const within = (v, r) => Math.hypot(pl.pos.x - v.spot.x, pl.pos.z - v.spot.z) < r;
   function hand(dt) {
+    handT = play || (pl.onFoot && cars.some((v) => v.state === 'open' && !v.tried && within(v, 1.7))) ? 14 : handT - dt;
     if (play) {
       const v = play, s = v.s; v.t += dt;
       if (!pl.onFoot || !within(v, 2.2)) { end(judge(v.zone, v.k) === 'hit' ? 'hit' : 'early'); return; }
@@ -137,7 +138,7 @@ registerPropertySystem('gas', (ctx, prop) => {
     switch (a.state) {
       case 'home': {
         if (there) act(a, 'wait'); if (a.t > 0) break; a.t = 0.25;
-        const s = [a.stand0, ...stands].find((q) => q?.v && q.v.state === 'open' && !q.v.by && !staff.some((o) => o !== a && o.stand === q) && q.v.t > (here() ? GAS.leave : 0.8)); if (!s) break;
+        const s = [a.stand0, ...stands, ...cars.map((v) => v.s)].find((q) => q?.v && q.v.state === 'open' && !q.v.by && !staff.some((o) => o !== a && o.stand === q) && q.v.t > (handT > 0 && here() ? GAS.leave : 0.8)); if (!s) break;
         a.stand = s; s.v.by = 'staff'; act(a, null); if (s.at === 'flap') { a.state = 'toCar'; a.goCar(s.v); } else { a.state = 'toPump'; a.setPath([{ x: SIDE, z: s.pump.z + 0.1 }]); a.idleYaw = -Math.PI / 2; } break;
       }
       case 'toPump': if (!v) { a.home(a.rest); break; } if (there) { takeNozzle(a.stand, a.ch); act(a, 'nozzle'); a.state = 'grab'; a.t = 0.4; } break;

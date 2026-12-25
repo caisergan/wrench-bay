@@ -86,12 +86,14 @@ export class Passer extends Walker {
     // no way on (somebody there, or caught in a corner): ask them to make room, else back a little and try again
     if (w && dt > 0) {
       this.stuckT = held || Math.hypot(p.x - x0, p.z - z0) < 0.2 * dt ? this.stuckT + dt : Math.max(0, this.stuckT - dt * 0.5); if (!this.stuckT) this.waits = 0;
-      if (this.stuckT > 0.8) { this.stuckT = 0.3; if (b) { this.back = null; tr.length = 0; } else if (!this.ask(who, dir) && (!held || ++this.waits > 4) && tr.length > 1) this.back = { t: 1.4, way: tr.slice(0, -1).reverse() }; }
+      if (this.stuckT > 0.8) { this.stuckT = 0.3; if (b) { this.back = null; tr.length = 0; } else if (this.path.length > 1 && this.clear(this.path[1])) this.path.shift(); else if (!this.ask(who, dir) && (!held || ++this.waits > 4) && tr.length > 1) this.back = { t: 1.4, way: tr.slice(0, -1).reverse() }; }
     }
     if (dt > 0) { this.vx = (p.x - x0) / dt; this.vz = (p.z - z0) / dt; }
     this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(12, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, Math.min(1, Math.max(this.cur * (w ? 1 : 0.6), Math.hypot(this.vx, this.vz) * 0.8) / 2.4));
     return this.path.length === 0 && !this.away && !this.back;
   }
+  /** Nothing solid on the straight line to q: the corner before it is not needed. */
+  clear(q) { const p = this.pos, n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 0.3); for (let i = 1; i < n; i++) if (this.crowd.hits(p.x + ((q.x - p.x) * i) / n, p.z + ((q.z - p.z) * i) / n, WALL, this)) return false; return true; }
   /** Somebody stands in the way and has nothing to do: would they step aside? */
   ask(others, dir) {
     for (const o of others) {

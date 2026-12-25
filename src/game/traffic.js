@@ -87,7 +87,8 @@ class TrafficCar {
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - this.pos.x) > reach + 4 || Math.abs(c.pos.z - this.pos.z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); near.push({ ax: c.pos.x, az: c.pos.z, bx: c.pos.x + Math.sin(c.yaw) * l, bz: c.pos.z + Math.cos(c.yaw) * l, r: 0.75, owner: c });
     }
-    const pl = ctx.player; if (pl.onFoot && Math.abs(pl.pos.x - this.pos.x) < reach && Math.abs(pl.pos.z - this.pos.z) < reach) near.push({ ax: pl.pos.x, az: pl.pos.z, bx: pl.pos.x, bz: pl.pos.z, r: 0.45, owner: pl, ped: true });
+    // (the boss stands in the way and looks at the clouds: after two seconds it creeps on, and its bumper moves them aside; at walking pace it passes closer)
+    const pl = ctx.player; if (pl.onFoot && !(this.nudge > 0) && Math.abs(pl.pos.x - this.pos.x) < reach && Math.abs(pl.pos.z - this.pos.z) < reach) near.push({ ax: pl.pos.x, az: pl.pos.z, bx: pl.pos.x, bz: pl.pos.z, r: this.speed < 2.4 ? 0.28 : 0.45, owner: pl, ped: true });
     if (!near.length) return far;
     for (let d = 0; d <= far; d += 0.4) {
       at(r, Math.min(nose + d, this.end + this.half), _c);
@@ -129,6 +130,7 @@ class TrafficCar {
     // whoever is ahead
     const far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6), free = this.free(far);
     if (free < far) v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, free - GAP)));
+    if (this.nudge > 0) { this.nudge -= dt; v = Math.min(v, 0.5); } else if (this.blockT > 2 && this.blockedBy === this.ctx.player) this.nudge = 3;
     if (this.hold) v = 0;
     const by = free < GAP + 0.6 && this.speed < 0.3 ? this.by : null; this.blockedBy = by; this.blockT = by ? this.blockT + dt : 0;
     this.speed += clamp(v - this.speed, -BRAKE * 1.9 * dt, ACC * dt); if (this.speed < 0.02 && v < 0.05) this.speed = 0;

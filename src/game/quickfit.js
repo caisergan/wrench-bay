@@ -39,7 +39,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     for (const b of bays) if (b.v && ['up', 'offer', 'race', 'work'].includes(b.v.state)) { G.setBusy(b.i, true, { rise: Q.rise, car: b.v.car.model, gun: null }); for (let k = 0; k < 80; k++) G.update(0.05); }
   }
   const rate = (v) => Q.pace[level - 1] * (v?.state === 'race' ? C.race : 1);
-  const home = (m) => ({ x: bays[m.bay].x + (m.west ? -1.5 : 1.5), z: 1.15, yaw: 0 });
+  const home = (m) => ({ x: bays[m.bay].x + [-1.45, 1.35, -1.15, 1.4][m.i], z: m.i === 2 ? 0.75 : 1.2, yaw: 0 });
   function enter(m) { const h = home(m); root.add(m.group); m.pos.set(h.x, 0, h.z); m.enter(); m.walk([h], 0); m.state = 'home'; m.jobs = []; }
 
   // ---------------------------------------------------------------- wheels
@@ -117,7 +117,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
   function target() { if (run.i !== null) return run.i; let b = null, d = 1e9; for (const i of REAR) if (run.v.left.has(i)) { const s = spot(run.v, i), e = Math.hypot(s.x - pl.pos.x, s.z - pl.pos.z); if (e < d) { d = e; b = i; } } return b; }
   const lock = (s) => { pl.hold = { x: s.x, z: s.z, yaw: s.yaw }; };
   function race(dt) {
-    const v = run.v, ch = pl.ch; if (!pl.onFoot || Math.hypot(pl.pos.x - Q.mid.x, pl.pos.z - Q.mid.z) > Q.near + 2.5) { leave(); return; }
+    const v = run.v, ch = pl.ch; if (!pl.onFoot || Math.hypot(pl.pos.x - Q.mid.x, pl.pos.z - Q.mid.z) > Q.near + 2.5 || (run.t > 12 && pl.speed < 0.3)) { leave(); return; }      // (gone, or has thought better of it)
     run.t += dt; const i = target();
     switch (run.step) {
       case 'hub': { if (i === null) break; const s = spot(v, i); if (Math.hypot(s.x - pl.pos.x, s.z - pl.pos.z) < Q.reach) { run.i = i; run.wheel = takeOff(ch, v, i, H.off + 0.08); run.step = 'off'; run.t = 0; lock(s); } break; }

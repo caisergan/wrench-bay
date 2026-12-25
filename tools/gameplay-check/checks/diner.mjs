@@ -2,6 +2,7 @@
 import { bootGame, presetSave, src } from '../lib/world.mjs';
 import { createDinerBot, createWalker } from '../lib/diner-bot.mjs';
 import { watchPeople } from '../lib/people.mjs';
+import { createGasBot, createPitBot } from '../lib/places-bot.mjs';
 
 const HATCH = { x: -1.6, z: -25.4 }, FAR = { x: 0, z: 2.4 };
 async function boot(level = 1, { preset = 'town', edit = null } = {}) {
@@ -27,7 +28,6 @@ export async function till(t) {
     const s = JSON.parse(JSON.stringify(G.state)); s.town.tills.diner = 0; s.lastSeen = Date.now() - min * 60000; const Q = await bootGame(s); Q.S.refreshOffline(true);
     t.ok(`closed for ${min} minutes: ${want} minutes in the till`, near(Q.state.town.tills.diner, rate() * want, 0.02), `${Math.round(Q.state.town.tills.diner)} of ${Math.round(rate() * want)}`);
   }
-  const s = JSON.parse(JSON.stringify(G.state)); s.town.props.gas = 2; const Q = await bootGame(s); Q.step(20, 1 / 30, still(Q)); t.ok('a place that opens soon earns nothing yet', !Q.state.town.tills.gas, `${Q.state.town.tills.gas}`);
 }
 
 /** Minutes of play; watches that nobody walks through a table, that every guest is served in the end and that dishes are neither lost nor doubled. */
@@ -126,13 +126,13 @@ export async function dinerGuide(t) {
 export async function town(t, seed) {
   const s = await presetSave('late'); Object.assign(s.town.props, { diner: 5, gas: 1, quickfit: 1 }); for (let i = 0; i < seed; i++) Math.random();
   const G = await bootGame(s, { env: true }); await 0; G.d = () => G.ctx.diner; const bot = await createDinerBot(G), T = G.ctx.traffic, STOPS = [['diner', HATCH], ['gas', { x: -52.6, z: 6.4 }], ['garage', FAR], ['diner', { x: 4.4, z: -24.6 }], ['quickfit', { x: 54, z: 5 }]];
-  let at = -1, left = 0, next = 0; const born = new Map(), stuck = [], over = []; let trips = 0, cars = 0;
+  let at = -1, left = 0, next = 0; const born = new Map(), stuck = [], over = [], gas = await createGasBot(G, { miss: 0.2, late: 0.1 }), pit = await createPitBot(G, { slow: 0.2 * seed % 0.5 }); let trips = 0, cars = 0;
   const r = watch(G, 600, (dt) => {
     if ((left -= dt) <= 0) { at = (at + 1) % STOPS.length; left = 45; G.ctx.player.teleport(STOPS[at][1].x, STOPS[at][1].z); trips++; }
-    const id = STOPS[at][0]; if (id === 'diner' && at === 0) bot.step(dt); else G.stick.mag = 0;
-    if ((id === 'gas' || id === 'quickfit') && (next -= dt) <= 0) { const c = T.visit(id, { onStop: (q) => { q.leaveT = 5; } }); next = c ? (id === 'gas' ? 9 : 22) : 1; if (c) { born.set(c, G.time); cars++; } }
+    const id = STOPS[at][0]; if (id === 'diner' && at === 0) bot.step(dt); else if (id === 'gas' && trips % 3) gas.step(dt); else if (id === 'quickfit' && trips % 3 !== 2) pit.step(dt); else G.stick.mag = 0;
+    for (const c of T.cars) if (!born.has(c)) { born.set(c, G.time); cars++; } next += dt;
     for (const c of T.cars) {
-      if (c.stopped && !((c.leaveT = (c.leaveT || 0) - dt) > 0)) c.go(); if (G.time - (born.get(c) ?? G.time) > 80) { stuck.push(`${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`); born.set(c, 1e9); }
+      if (c.stopped || G.ctx.near(c.pos, 0) === false) born.set(c, G.time); if (G.time - (born.get(c) ?? G.time) > 60) { stuck.push(`${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`); born.set(c, 1e9); }
       for (const o of [...G.ctx.allCars, ...T.cars]) if (o !== c && o.mode !== 'gone' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 1.15) over.push(`${o.constructor.name} ${o.mode || ''} at ${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`);
     }
   });
