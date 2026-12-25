@@ -11,9 +11,9 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | `mc-agent-gameplay-1564524633482209` | **`gameplay-4`** (first session: common part, diner, lunch run; brief `docs/gameplay-overhaul/briefs/gameplay-4.md`); G3 integrated 5e2ec42 | 5217 | second session of G4 (pumps, Quick-Fit), G4b, G5c, `balance` |
 | `mc-agent-world-2971029662677688` | free (`world-streets` integrated, bf2b82c) | 5214 | - |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
-| `mc-agent-cars2-6750244530198184` | free (`pics` integrated, a7e6c20) | 5211 | polish of the Flame Rod if the user wants it |
+| `mc-agent-cars2-6750244530198184` | **`hotrod2`** (brief `briefs/hotrod-2.md`: forked flames, sharper paint) | 5211 | bake menu pictures again after it |
 | `mc-agent-sound-2792774610211050` | free (`sound-3` integrated, ffbdeaa) | 5213 | sounds of G4, G4b, G5c |
-| `mc-agent-people-2184531450597340` | **`play-props2`** (second half of `briefs/play-props.md`: cat, fishing, time trial; first half integrated be4dddd) | 5219 | - |
+| `mc-agent-people-2184531450597340` | free (`play-props` both halves integrated, 92cb147: everything G4 and G5c need) | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
 

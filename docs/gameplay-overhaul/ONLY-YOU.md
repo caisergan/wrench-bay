@@ -36,3 +36,6 @@ to do that are fun by themselves. Driving and fixing by hand are the toys of thi
 | G5c | fishing, time trial, garage cat | world lot and harbour spots, models from the asset agents |
 
 Measure after each part with the review's bot idea: idle share of a player who takes every offer, income active against idle, and time to garage complete (must not get slower).
+
+**For G5c (2026-12-25)**: all models are in `asset-remake` (CONTRACTS.md 4a, `docs/asset-remake/reports/play-props.md`). From that report: camper, surf van, bubble and hot rod have no place for the cat (`createCatSpot` returns null); a sleeping cat does not move with a car or lift, it has to jump down first (3.3 s); `ghost.giveWay(car.group)` every frame;
+the game steers the cat round cars and people (example `steer()` in `src/models/lab/play-cat.js`); `petCat` with `{ height: CAT.back }`.
