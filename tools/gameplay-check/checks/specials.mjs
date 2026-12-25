@@ -23,7 +23,7 @@ const offers = (stage, n, skip = 0) => async (t) => {
   const ends = {}, held = new Map(), log = { crew: 0, touched: 0, two: 0, far: 0, off: 0, dup: 0 };
   let cur = null, style = '', since = 0, began = 0, longest = 0, lastCar = 0, gap = 0, liftMax = 0, k = 0, stuck = null, pay = [];
   G.events.on('car:repaired', (e) => { if (e.facility !== 'garage') return; if (!e.car.special) { gap = Math.max(gap, G.time - lastCar); lastCar = G.time; } else pay.push([e.car.won, e.total, e.car.reward]); });
-  lastCar = G.time;
+  lastCar = G.time; const kinds = {}; G.events.on('special:offer', (e) => { kinds[e.id] = (kinds[e.id] || 0) + 1; });
   G.step(n * 170, 1 / 30, (dt) => {
     bot.step(dt);
     const s = G.ctx.specials, c = s.current, at = G.ctx.player;
@@ -53,6 +53,7 @@ const offers = (stage, n, skip = 0) => async (t) => {
     }
   });
   const name = (x) => `${stage}: ${x}`, done = Object.values(ends).reduce((a, b) => a + b, 0), st = G.game.specialState();
+  t.ok(name('every kind that can come does, in turn'), Object.keys(kinds).length >= (stage === 'town' || stage === 'late' ? SPECIALS.order.length : 2), JSON.stringify(kinds));
   t.ok(name(`${n} offers, every one ends`), done >= n && !stuck, `${done} ended ${JSON.stringify(ends)} ${stuck || ''}`);
   t.ok(name('won, late, ignored and handed over all happen'), st.won > 0 && st.ignored > 0 && st.released > 0, JSON.stringify(st));
   t.ok(name('crew and valet never touch one'), !log.crew && !log.touched && !log.dup, JSON.stringify(log));
