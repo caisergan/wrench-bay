@@ -31,7 +31,7 @@ const KINDS = {
   goal: { icon: 'flag', prio: 5 },
   guide: { icon: 'flag', prio: -1 },
 };
-const SAME = 2.8;           // metres: a pointer this close to the guide's target says the same thing
+const SAME = 6;             // metres: a pointer this close to the guide's target says the same thing (the place to hook up lies beside the car)
 const MAX_SHOWN = 3;
 const SIDE = 36;            // distance of a pointer chip from the left / right screen edge
 const BOTTOM = 118;         // lowest y a pointer may sit at, measured from the bottom (thumb zone + safe area)
