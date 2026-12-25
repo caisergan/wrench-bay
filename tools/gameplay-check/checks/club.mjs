@@ -76,6 +76,21 @@ export async function clubStaff(t) {
   r = visit(B, { away: true, each: (c) => { if (c.mode === 'lift' && c.patience > 0.2 && c.stars.fast === null) c.patience = 0.2; } });
   t.ok('too slow: the detailer does all four sides, so it is two again', r.stars.fast === null && r.stars.spotless === true && r.e?.stars === 2, say(r));
 }
+/** The boss is in the garage: a quiet word that the last side waits, no bell, not again and again; who comes over at once still finds the car there. */
+export async function clubWish(t) {
+  const B = await boot(ALL), { G, f, bot } = B, { ui } = await import('../lib/stub-ui.mjs'), chip = ui.chip, sfx = ui.sfx, said = []; let rang = 0, on = false;
+  ui.chip = (id, o) => { if (id === 'away-vip') { if (o && !on) said.push({ t: G.time, text: o.text, until: o.until }); on = !!o; } return chip?.(id, o); };
+  ui.sfx = (n, ...a) => { if (n === 'call') rang++; return sfx?.(n, ...a); };
+  f().cars.paused = false; away(G); G.step(400, 1 / 30, () => said.length > 0);
+  t.ok('away: a chip says that the last side waits', said.length === 1 && /last side/.test(said[0].text) && !said[0].until, JSON.stringify(said));
+  // over there on foot, at the pace a player runs
+  const car = f().table.car, T = G.C.VIP.turntable, way = Math.hypot(T.x, T.z - 2.4) / (G.C.PLAYER.speed * G.S.upgradeValue('speed')) * 1.15; G.step(way, 1 / 30, () => { G.stick.mag = 0; return false; }); G.ctx.player.teleport(T.x + 1.6, T.z - 2.6);
+  Object.assign(bot.opts, { drive: false, fix: false, finishOnly: true, tray: false }); G.step(20, 1 / 30, (dt) => { bot.step(dt); return car.stars.spotless === true; });
+  t.ok('whoever comes over at once gets the third star', car.stars.spotless === true && car.byHand, `${way.toFixed(1)} s on the way, ${JSON.stringify(car.stars)}`);
+  away(G); said.length = 0; G.step(600, 1 / 30, () => { G.stick.mag = 0; return false; });
+  t.ok('ten minutes away: at most two more words, the bell never rings for the club', said.length <= 2 && rang === 0, `${said.length} chips, ${rang} bells`);
+  ui.chip = chip; ui.sfx = sfx;
+}
 export async function clubNobody(t) {
   const B = await boot([]), { G, f } = B; G.ctx.player.teleport(0, 2.4);
   for (let i = 0; i < 4; i++) { f().cars.spawn({}, true); G.step(35); }
