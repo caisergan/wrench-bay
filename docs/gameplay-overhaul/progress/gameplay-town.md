@@ -1,0 +1,28 @@
+# G4b town life: progress
+
+Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. Design as built: TOWN.md 4.10. Checks: `tools/gameplay-check/checks/town-life.mjs`.
+
+## Done and verified
+- **Oil drops**, **guide steps back while a toy runs** (`ctx.guide.toys.push(() => running)`; `guide.quiet`), **"stuck: Hook up your wreck"** (not reproduced, see the report).
+- **Street traffic**: `streets.js` + `traffic.js`. **Bus, ice-cream van, rubbish truck, taxi**: `street-stops.js`. **People**: `pedestrians.js`.
+- Seen in the browser: bus stop, ice-cream van, Main Street, corner at West Avenue. Draw calls measured.
+
+## Next, in this order
+1. **Rest of the small ones** (Pump & Go): shoppers at the fruit stand (level 5: stand at z -0.65, x -59.95 / -59.09 / -58.23, looking north; crates belong to the model), a driver who strolls to the kiosk window and comes
+   back with a bag (`act(w, 'bag')` is ready, drawn in `people/tools.js`, not seen yet), the wash bay of level 3 with a turning brush. `src/models` is free again: the bay in `world/gas.js` `washBay()` is only 1.9 m deep and its two brush
+   columns are part of the merged building, so a car does not fit between them today (0.9 m); it needs a deeper bay and brushes as meshes of their own. The way in crosses the visitors' way to the pumps.
+   `ctx.walkers.person({ x, z, yaw })` gives the people; the driver: `getOut` / `getIn` of `getin.js`, driver's door is on the car's left (east side).
+2. **A filled car as the garage's customer, once in the browser on its whole way** (Node: green).
+3. **Gulls** (`M.createSeagull`, `src/models/critters.js`; join their meshes with `crowd(mesh)` from `src/models/crowd.js`): quay rail and roofs, take off when you come close or honk, one follows the ferry.
+4. **Ferry** (`M.createFerry`, `FERRY_DOCK`; terminal in `world/ferry-terminal.js`): turns of four minutes, `ferry-in`, barrier, two cars and people off and on, suitcase person at the rail before the ticket. Who creates the docked ferry today: look in `town.js`.
+5. **Golden wrenches**: nothing in the game hands them out yet (`ui/panels-town.js` has the row, `state.town.wrenches`, `M.createGoldenWrench`, `playerLook({ goldCap: true })`). Build TOWN.md 4.10: 16, toast, gems and fame, cap.
+6. Film `/tmp/wb-assets/g4b.mp4`, pictures `pictures/g4b-*.jpg`, 90 seconds at each of five corners, final report, all jobs green.
+
+## Traps
+- `ZONES` in traffic.js are merged for a car that does not fit between two of them (`clear`). Lanes are 1.6 m apart, cars 1.5 m wide: 0.08 m more or less decides whether somebody gets past.
+- Shared rails (`sys.line`) are never changed; a car that changes lanes gets a rail of its own (`relane`).
+- Customers' cars see traffic as `ped` movers; `ped` is false after 12 s of blocking, then they squeeze through. `car.waits` stops them from doing that behind a crossing.
+- `streets.send(kind, { plan })` returns null when there is no unseen place far enough before the stop; `street-stops` tries again after 3 s.
+- Check with `WHY=1` (what everybody near a bad moment did) or `TRACE=from,to,x,z` (once a second). `run.mjs` uses two workers with `WORKERS=2`. `/tmp/rate.mjs` (not in the repo): cars a minute with `rate(max, seconds)` from town-life.mjs, several seeds.
+- Background checks and edits collide: copy the tree with `git archive` first if a run takes longer than a minute.
+- The first picture of `page-strip.mjs` after loading can be black: run a few seconds and take it again. Save for the browser: preset `late` + gas, quickfit, diner 5 in slot `town` (`?autoplay&save=town&view=mobile`).

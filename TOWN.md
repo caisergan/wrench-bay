@@ -376,11 +376,17 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
   bring in the garage. Table in `docs/gameplay-overhaul/reports/gameplay-3.md`.
 
 ### 4.10 Town life
-- **Traffic**: `TRAFFIC_TYPES` on the roads, at most `TRAFFIC.max` near the player (`maxBeforeMain` while Main
-  Street is closed: through traffic on Harbor St only). They keep distance, brake for the player, for towed cars,
-  for people on crossings, and for customer cars turning into driveways. The bus stops at bus stops.
-- **Pedestrians**: stroll the sidewalks between doors, sit on benches, look at shop windows; step aside for
-  vehicles. Some of them are the visible customers of your side businesses.
+- **Traffic (as built, G4b)**: `game/streets.js` says who drives where and when (lines from tunnel to tunnel, `TRAFFIC`, `TRAFFIC_TYPES`), `game/traffic.js` how they drive. Only what is in the picture or within
+  `activeRadius` exists; they come from where nobody looks. Lanes and arrows as painted: only the inner lane turns into an avenue, both avenues give way. Nobody stops on a crossing, in front of a drive
+  (`TRAFFIC.clear`) or in a junction: a car waits before it until there is room behind it. For people on a crossing they stop at the line. They go round what stands in their lane when the other one is free
+  (the player's truck, a bus, the hired driver hooking up), let the player's truck out of a drive, and back off a little when nose to nose. The boss who dreams in the road is honked at once and walks to the kerb.
+  Customers' cars come first everywhere. `limit()`: no traffic while a test drive's car is there, 2 cars during a star's tour, 4 while the player tows; `ctx.streets.calm(id, n)` for anything else (time trial).
+  Models are used again and again (`fleet` in traffic.js); one of each kind is built behind the title screen (`warmup.js`).
+- **At the kerb** (`game/street-stops.js`, `STOPS`): the bus at its shelter (two out, one in; it drives by when a club customer is behind it), the ice-cream van in the lay-by at the park for a minute (up to three
+  queue; it leaves as soon as the player is at a wheel), the rubbish truck at the green skip on Main Street, the taxi with a customer's friend for the lounge.
+- **People** (`game/pedestrians.js`, `PEDESTRIANS`): twelve at most, five in the picture; pavements and crossings are a small net, they walk to spots (sea, benches, shop windows, bus stop). They are `Passer`s
+  (crowd.js), wait at the kerb until the street is free, and after somebody has crossed it is the cars' turn. `ctx.walkers.person()` lends one to somebody else's play. Two or three wave after a rescue, a finished
+  classic or when a classic drives by.
 - **Gulls** on the quay rail and roofs; they take off when you come close and land again later.
 - **Golden wrenches** (`TOWN.wrenches`): a slowly turning golden wrench in a hidden corner. Walk into it:
   gems + fame, counter toast "Golden wrench 3/16". All 16: bonus gems and the player wears a golden cap.
