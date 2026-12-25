@@ -5,7 +5,8 @@ import { createBones } from './skeleton.js';
 import { CH, NCH, REST, Reach, Rig } from './rig.js';
 import { duty, gait, period, stepScale } from './gait.js';
 import { FIDGETS, FIDGET_LIST, ONE_SHOTS, SUIT_UP, envelope, sample } from './clips.js';
-import { ACTS, SIT, akimbo, carryHands, sitPose } from './acts.js';
+import { ACTS, SIT, akimbo, sitPose } from './acts.js';
+import { GRIPS } from './grips.js';
 import { CONTACT } from './shots.js';
 import { begin, blend } from './pose.js';
 import { boarding } from './boarding.js';
@@ -104,7 +105,7 @@ export function createCharacter(look = {}, opts = {}) {
   // ---- state
   const seed = Math.random();
   let t = seed * 50, phase = Math.random(), v = 0, vWas = 0, yawWas = null, yawRate = 0, px = NaN, pz = NaN;
-  let carry = 0, carryT = 0, carryOn = false, heavy = 0, heavyOn = 0, sit = 0, sitOn = false, away = 0, stood = false, wG = 0, turn = 0;
+  let carry = 0, carryT = 0, carryOn = false, grip = GRIPS.under, gripW, heavy = 0, heavyOn = 0, sit = 0, sitOn = false, away = 0, stood = false, wG = 0, turn = 0;
   let sprayOn = false, polishOn = false, workOn = false, eatOn = false, waveOn = false;
   let named = null, namedO = NO, poke = 0, ride = null;
   // the actions that are visible right now, oldest first; the newest covers the others once it is fully in
@@ -332,7 +333,7 @@ export function createCharacter(look = {}, opts = {}) {
       // the hands of a running one-shot: both on the stack while they put it somewhere, or the right one busy elsewhere
       const e = shot && shot.fn ? ramp(shotT, 0, shot.in) * (1 - ramp(shotT, shot.dur - shot.out, shot.dur)) : 0, holds = e && (shot.both || !shotOne) ? e : 0;
       const one = Math.max(busy, holds ? 0 : e), k = carry * (1 - holds), dx = carryAnchor.position.x;
-      carryHands(rig, k, k * (1 - smooth(one)), dx, carryAnchor.position.y, carryAnchor.position.z, one);
+      grip(rig, k, k * (1 - smooth(one)), dx, carryAnchor.position.y, carryAnchor.position.z, one, gripW);
     } else if (carryAnchor.position.y !== ANCHOR_Y || carryAnchor.position.z !== ANCHOR_Z) { carryAnchor.position.set(0, ANCHOR_Y, ANCHOR_Z); carryAnchor.rotation.set(0, 0, 0); }
 
     if (ride) { Q.set(REST); rl.copy(rig.reachL); rr.copy(rig.reachR); rig.reachL.clear(); rig.reachR.clear(); ride.pose(rig, Q); blend(P, rl, rr, Q, rig.reachL, rig.reachR, ride.k, 0, ride.feet); rig.reachL.copy(rl); rig.reachR.copy(rr); }
@@ -453,8 +454,9 @@ export function createCharacter(look = {}, opts = {}) {
 
   const api = {
     group, carryAnchor, update, sprayTip, polishTip, look: l, sockets, bones, rig,
-    /** opts.heavy 0..1: how much the load weighs (leaning back, short steps). */
-    setCarrying(o, opts) { carryOn = !!o; heavyOn = clamp(opts?.heavy || 0, 0, 1); },
+    /** opts.heavy 0..1: how much the load weighs (leaning back, short steps). opts.grip: how the hands hold it (grips.js): 'under' (a pile, default),
+     *  'tray' or 'wheel' (opts.wide = its radius). */
+    setCarrying(o, opts) { carryOn = !!o; heavyOn = clamp(opts?.heavy || 0, 0, 1); if (carryOn) { grip = GRIPS[opts?.grip] || GRIPS.under; gripW = opts?.wide; } },
     /** Down onto a seat 0.44 m high / up again, 0.6 s / 0.55 s; opts.now: at once. The group stands 0.45 m in front of the seat and is moved
      *  back onto it meanwhile, and forward again while getting up; the feet stay where they are. */
     setSitting(o, opts) { sitOn = !!o; if (opts?.now) { sit = sitOn ? 1 : 0; away = 0; } },

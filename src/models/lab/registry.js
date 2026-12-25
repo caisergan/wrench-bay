@@ -7,6 +7,7 @@ import { STRIPS, makeStrip } from './ground.js';
 import { HOME, homeBudget, makeHome } from './home.js';
 import { CLUB_SET, makeClub, clubBudget } from './club.js';
 import { MAIN, mainBudget, makeMain } from './main.js';
+import { PLAY, playBudget, makePlay } from './play.js';
 
 const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 
@@ -79,6 +80,8 @@ export const SETS = {
   ground: { kind: 'model', modules: { ENV: M_ + 'environment.js' }, ids: (M) => (M.ENV ? STRIPS : []), create: makeStrip, view: { dist: 40, half: 14, look: 0, el: 55, az: 10 } },
   // the guide: pin, zone, trail (needs a browser: the pictures are icons)
   guide: { kind: 'model', modules: { GB: M_ + 'world/guide-board.js' }, ids: (M) => (M.GB ? Object.keys(M.GB.GUIDE_BOARDS) : []), create: (M, id) => M.GB.GUIDE_BOARDS[id](), budget: {}, view: { dist: 13, half: 3, look: 1, el: 59, az: 0 } },
+  // things to play with: dishes, fuel hose, pit stop, and a scene per game (its table is lab/play.js)
+  play: { kind: 'model', modules: { PL: M_ + 'play/index.js', BM: M_ + 'buildings-main.js' }, ids: (M) => (M.PL && M.BM ? Object.keys(PLAY) : []), create: makePlay, budget: playBudget, view: { dist: 2.4, half: 0.6, look: 0.12, el: 40, az: 15 } },
   vehicles: { kind: 'vehicle', ids: (M) => ['tow-1', 'tow-2', ...Object.keys(M.cfg.TRAFFIC_TYPES), 'ferry'], create: makeVehicle },
 };
 /** Modules every set may use; an entry's own `modules` come on top. */
