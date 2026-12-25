@@ -1,7 +1,7 @@
 # Role `gameplay`, step G4: diner, gas station, Quick-Fit, lunch run
 
 Port 5217. Read `docs/asset-remake/briefs/common.md` (its rules apply; progress, report and pictures go to `docs/gameplay-overhaul/`), TOWN.md 4.12 and 6a, `docs/asset-remake/reports/world-main.md` (models, levels, "Needed from others"), `../reports/gameplay-3.md` (the club: your example of a place that
-opens), then `BUSINESS`, `LUNCH`, `VISITS`, `PROPERTIES.diner/gas/quickfit` in `src/config.town.js`, `businessRate` and the tills in `core/state.js` and `game/town.js`, `roads.js`, `special-road.js`, `turn.js`, `stack.js`, `soon` in `town.js`.
+opens), then `BUSINESS`, `LUNCH`, `VISITS`, `PROPERTIES.diner/gas/quickfit` in `src/config.town.js`, `tillCap`, `addTill`, `takeTill` in `core/state.js` (nobody calls them yet), `levelText` in `game/town.js`, `roads.js`, `special-road.js`, `turn.js`, `stack.js`, `soon` in `town.js`.
 
 **Why**: these are the last three "coming soon" places. A till that fills by itself would be dead again after one look. So each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player** that is over in half a minute and feels good in the thumb.
 
