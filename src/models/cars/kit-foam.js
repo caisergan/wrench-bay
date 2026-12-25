@@ -16,9 +16,7 @@ function noise(x, y, z) {
   return lerp(lerp(lerp(g(0, 0, 0), g(1, 0, 0), u), lerp(g(0, 1, 0), g(1, 1, 0), u), v), lerp(lerp(g(0, 0, 1), g(1, 0, 1), u), lerp(g(0, 1, 1), g(1, 1, 1), u), v), w);
 }
 
-/** The whole sheet at once. */
-export function foamSkin(on, s) { const job = foamJob(on, s); let r; do r = job.next(); while (!r.done); return r.value; }
-/** The same in about 35 small steps (a generator; its last value is the skin), so that no frame has to wait for it. */
+/** The whole sheet in about 35 small steps (a generator; its last value is the skin), so that no frame has to wait for it. */
 export function* foamJob(on, s) {
   const pos = [], away = [], part = [], tint = [], tris = [];
   const shell = (t) => !t.fit, L = s.L / 2, rf = s.rf ?? s.r, arches = [[s.ax, rf], [s.axR, s.r]];

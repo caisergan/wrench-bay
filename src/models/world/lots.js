@@ -16,7 +16,6 @@ import { goods, bench, crate, pallet, oilDrum } from './street-props.js';
 const dress = new Map(), HALF = Math.PI / 2, L0 = Y.lot, GR = L0 + 0.005, PAINT = L0 + 0.01;
 export function setPlotCleared(id, cleared) { const d = dress.get(id); if (d) d.group.visible = !cleared; }
 export const plotSolids = (id) => (dress.get(id)?.solids ?? []).map((b) => ({ ...b }));
-export const plotIds = () => [...dress.keys()];
 
 /** Pads with the way to them, sale signs, bays, rescue kerbs, wrenches: nothing solid and no plant there. */
 function clearZones() {

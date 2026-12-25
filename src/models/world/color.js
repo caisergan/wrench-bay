@@ -28,4 +28,3 @@ export function linear(hex) {
   if (!v) { _a.set(hex); cache.set(hex, v = [_a.r, _a.g, _a.b]); }
   return v;
 }
-export const isDark = (hex) => { _b.set(hex); return _b.r * 0.3 + _b.g * 0.6 + _b.b * 0.1 < 0.12; };

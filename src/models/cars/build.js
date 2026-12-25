@@ -24,7 +24,7 @@ import { beaconLit } from './kit-parts.js';
 import { Fire } from './kit-fire.js';
 import { leakDrop } from '../leak.js';
 
-/** Tyre-contact height of a towed car's front wheels at setTowed(1) (the same number as in legacy.js). */
+/** Tyre-contact height of a towed car's front wheels at setTowed(1). */
 const TOW_LIFT = 0.42;
 const OUTER = new Set(['body', 'hood', 'doorL', 'doorR']);
 const LEAN_GIVE = 0.005;       // a corner may settle this much lower than its own flat wheel

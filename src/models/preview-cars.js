@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { LAYOUT as L, CAR_TYPES, TOWN_CAR_TYPES, VIP_CAR_TYPES, CLASSICS, PAINT_COLORS } from '../config.js';
 import * as C from './cars.js';
-import * as OLD from './preview-cars-before.js';
+const OLD = C;     // (the box cars are gone: `old` views show the new ones twice; the old game runs at port 5209)
 import { updateLeaks } from './leak.js';
 
 const q = new URLSearchParams(location.search);
@@ -386,7 +386,7 @@ if (view === 'row') {
 let sheet = null;
 async function makeSheet() {
   const type = q.get('type') || 'sedan', color = q.get('color') ? parseInt(q.get('color'), 16) : C.CAR_COLORS[1];
-  const src = q.get('side') === 'old' ? await import('./cars/legacy.js') : C;
+  const src = C;
   const look = q.has('vip') ? C.randomCarLook({ vip: true }) : { type, color, vip: false };
   const car = src.createCar(look);
   scene.add(car.group);

@@ -11,8 +11,6 @@ const moves = THREE.Object3D.prototype.updateMatrixWorld;
 let tick = 1, seen = [];                    // meshes whose matrix was brought up to date since the last gather
 const rows = new Map(), mats = new Map();   // geometry -> [row], material -> its copy for rows
 const _s = new THREE.Sphere();
-const stats = { rows: 0, members: 0 };
-export const crowdStats = stats;
 
 // Every mesh that hangs in a scene passes here once a frame: that is the list, nothing has to be registered or signed off.
 function matrixWorld(force) { moves.call(this, force); if (this.crowdSeen !== tick) { this.crowdSeen = tick; seen.push(this); } }
@@ -77,14 +75,13 @@ class Row {
     }
     m.count = this.total; m.visible = true;                                          // (what stands still is not sent again)
     if (changed) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k); m.instanceMatrix.needsUpdate = true; }
-    stats.rows++; stats.members += this.total;
   }
 }
 function hangsIn(o, scene) { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; }
 
 /** inPicture(ball) and shadowInPicture(ball): is a ball in world space seen, does its shadow fall into the picture? depth = material of the shadow pass. */
 export function gather(scene, inPicture, shadowInPicture, depth) {
-  const list = seen, used = []; seen = []; tick++; stats.rows = stats.members = 0;
+  const list = seen, used = []; seen = []; tick++;
   for (let i = 0; i < list.length; i++) {
     const o = list[i], g = o.geometry;
     if (!o.visible || !fits(o.material, o) || !o.frustumCulled || !hangsIn(o, scene)) continue;
