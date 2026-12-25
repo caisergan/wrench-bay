@@ -63,6 +63,7 @@ export class Car {
     this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.honked = false;
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
+    this.tagUp = 0; this.turnUp = 0; this.tagHop = 0;      // the bubble makes room: for a look at the nose, for the ring round the player; a hop
     this.capsule = { ax: 0, az: 0, bx: 0, bz: 0, r: CAP_R, owner: this };
     this.tag = new Tag({ text: '', kind: 'job' }, 2.05);
     this.tag.setVip(this.vip);
@@ -328,7 +329,7 @@ export class Car {
 
   updateTag() {
     if (!this.tag.visible) return;
-    this.tag.place(this.pos.x, this.pos.y + (this.mode === 'lift' ? 0.15 : 0), this.pos.z);
+    this.tag.place(this.pos.x, this.pos.y + (this.mode === 'lift' ? 0.15 : 0) + this.tagUp + this.turnUp + this.tagHop, this.pos.z);
     if (this.jobsDirty) {
       this.jobsDirty = false;
       // facilities may show jobs differently (paint: canister tiles in a colour; VIP: gold tiles)

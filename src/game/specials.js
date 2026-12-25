@@ -48,16 +48,11 @@ export class SpecialCar extends Car {
     this.bossOnly = true;                // crew and valet keep their hands off (lifts.js isWorkable)
     this.won = false; this.job = null;
     this.reward = 0;                     // what it pays when it is won; 0 = normal pay
-    this.tagUp = 0;                      // the bubble moves up while the player looks at the nose
     this.shake = 0;                      // "no, that was not it"
     this.yaw = Math.PI / 2;
   }
   /** Won or not (any more): the reward and its ribbon on the bubble. */
   promise(reward) { this.reward = reward; this.won = reward > 0; this.tag.setBonus(reward > 0 ? '$' + fmt(reward) : null); }
-  updateTag() {
-    super.updateTag();
-    if (this.tag.visible && this.tagUp) this.tag.place(this.pos.x, this.pos.y + 0.15 + this.tagUp, this.pos.z);
-  }
   update(dt) {
     if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
     else if (this.mode === 'offer') this.coast(dt);

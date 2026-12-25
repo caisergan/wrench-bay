@@ -273,6 +273,20 @@ export const SPECIALS = {
   },
 };
 
+// Perfect turn (game/turn.js): walk off the mat while the job's ring runs through its bright stretch and the job is done at once.
+export const TURN = {
+  after: 3,                  // not before this many things were bought: the first steps are lesson enough
+  arc: 0.14,                 // how long the stretch is, as a share of the ring; it lies somewhere in the second half ...
+  end: 0.95,                 // ... and is over by here
+  least: 0.15,               // seconds: with fast tools the stretch is never shorter than this
+  grace: 0.05,               // seconds after its end that still count: eye, thumb and screen are never quite on time
+  lead: 0.35,                // seconds of ring there must be before the second half begins
+  shortest: 0.9,             // jobs that take less than this have no stretch
+  row: 3, narrow: 0.1,       // after this many in a row the stretches are this long ...
+  tip: 0.05,                 // ... and each pays this share of an average car on top
+  bubble: 1.95,              // the job bubble moves up by this much, so the player shows inside the ring
+};
+
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.
 export const BY_HAND = {
   special: 3,                // a special job won counts this many

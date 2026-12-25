@@ -1,11 +1,12 @@
 // A player for the checks: steers the real joystick (stub-input.mjs), walks round the lifts, carries parts, drives cars.
 //   const bot = createBot(G, { work: true, specials: true, react: 0.35 });  G.step(60, 1 / 30, bot.step)
 // work: repairs normal cars too. specials: takes the offers. late / wrong / leaveAlone(kind): how it plays a special (checks).
+// turn: 0..1 = tries every perfect turn and hits this share of them; what it misses is a bit too early or too late.
 const CROSS = [-4.2, 0, 4.2];                      // the ways between the lifts
 
-export function createBot(G, { work = false, specials = false, drive = work, react = 0.35, late = false, wrong = false, home = { x: 0, z: 2.4 } } = {}) {
+export function createBot(G, { work = false, specials = false, drive = work, react = 0.35, late = false, wrong = false, home = { x: 0, z: 2.4 }, turn = 0 } = {}) {
   const { stick, S, C } = G;
-  const L = C.LAYOUT, bot = { mode: '', opts: { work, specials, drive, late, wrong, abandon: false } };
+  const L = C.LAYOUT, bot = { mode: '', opts: { work, specials, drive, late, wrong, abandon: false, turn } };
   let think = 0, stuck = 0, lx = 0, lz = 0, side = 1, carried = 0;
   const ctx = () => G.ctx, fac = () => G.ctx.facilities.garage;
   const halt = () => { stick.x = stick.z = stick.mag = 0; };
@@ -85,8 +86,23 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
 
   /** Carry and work for this bay only (project-bot.mjs). */
   bot.serveBay = (bay) => serve(bay);
+  /** Perfect turns: decides once per ring where to set off, then pushes the stick for a moment. */
+  let plan = null, push = 0;
+  function turning(dt) {
+    if (push > 0) { push -= dt; stick.x = 0; stick.z = -1; stick.mag = 1; return true; }
+    const n = ctx().turn?.now;
+    if (!n || n.lost || !bot.opts.turn) return false;
+    if (plan?.from !== n.from) {
+      const w = n.to - n.from, good = Math.random() < bot.opts.turn, early = Math.random() < 0.5;
+      plan = { from: n.from, at: good ? n.from + w * (0.15 + 0.7 * Math.random()) : early ? Math.max(0.51, n.from - 0.09) : n.to + 0.09 };
+    }
+    if (n.k < plan.at) return false;
+    push = 0.12; stick.x = 0; stick.z = -1; stick.mag = 1;
+    return true;
+  }
   bot.step = (dt) => {
     const pl = ctx().player, p = pl.driving ? pl.car.pos : pl.pos;
+    if (pl.onFoot && turning(dt)) return;
     if (stick.mag > 0 && Math.hypot(p.x - lx, p.z - lz) < 0.6 * dt) stuck += dt; else stuck = Math.max(0, stuck - dt * 0.3);
     lx = p.x; lz = p.z;
     if (pl.mode === 'driving') {
