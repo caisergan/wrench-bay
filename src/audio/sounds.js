@@ -113,7 +113,8 @@ export const MADE = {
   'drive-perfect': () => ({ duck: [-7, 1.3], parts: [...tune('kalimba', 2, [[0, 0], [2, 0.06], [3, 0.12], [5, 0.18], [6, 0.24], [8, 0.31]]), ...tune('marimba', -3, [[3, 0.42], [5, 0.425]]), ...tune('glock', -5, [[10, 0.42], [12, 0.52, -3], [13, 0.6, -5]]), ...tune('bell', -6, [[5, 0.42]]), { id: 'mug', db: -6, at: 0.86 }] }),
 
   // ---- the star customer
-  'star-arrives': () => ({ bus: 'player', parts: [{ id: 'whisper', db: 2 }, ...tune('glock', -13, [[8, 0.12], [10, 0.22], [7, 0.36, -2]])] }),
+  // the car says hello with its horn at the same moment: the whispers begin when that is over
+  'star-arrives': () => ({ bus: 'player', parts: [{ id: 'whisper', db: 2, at: 0.45 }, ...tune('glock', -13, [[8, 0.6], [10, 0.7], [7, 0.84, -2]])] }),
   'step-done': (x) => { const s = Math.min(3, Math.max(1, x.step || 1)) - 1; return { parts: [...tune('marimba', -3, [[s, 0], [s + 2, 0.08]]), ...tune('kalimba', 3, [[s + 5, 0.16]]), ...tune('glock', -8, [[s + 7, 0.22]])] }; },
   // comes with the fanfare: the paper is handed over first, the click falls when the picture is in front of your eyes
   photo: () => ({ parts: [{ id: 'paper', db: 2, at: 0.05 }, { id: 'shutter', db: 3, at: 0.62 }, { id: 'flash', db: -2, at: 0.64 }] }),

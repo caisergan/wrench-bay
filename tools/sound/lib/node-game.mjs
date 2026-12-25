@@ -30,6 +30,7 @@ export async function boot(save, opts) {
   audio.unlock(); const S = window.__sound, bank = S.player.bank; bank.done = true; bank.get = (id) => (bank.data[id] ? { length: 1 } : null);
   globalThis.__sfx = (n, o) => audio.play(n, o);
 
-  G.engine.updaters.unshift((dt) => { now += dt; });                                    // the sound's clock runs with the game's
+  // the sound's clock runs with the game's, and the camera (what is near enough to be heard) goes with the player
+  G.engine.updaters.unshift((dt) => { now += dt; const pl = G.ctx.player, p = pl.driving ? pl.car.pos : pl.pos, k = 1 - Math.exp(-6 * dt), c = G.engine.camTarget; c.x += (p.x - c.x) * k; c.z += (p.z - c.z) * k; });
   return Object.assign(G, { audio, sound: S });
 }

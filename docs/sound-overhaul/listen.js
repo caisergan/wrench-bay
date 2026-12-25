@@ -10,6 +10,25 @@ const $ = (s, el = document) => el.querySelector(s), say = (t) => { $('#state').
 const row = (n, step, name, x = () => ({})) => Array.from({ length: n }, (_, i) => [i * step, name, x(i)]);
 let streak = 0;
 const GROUPS = [
+  ['Yeni eklenenler (S3)', [
+    ['Tam zamanında bırakma', 'En sık duyacağın ses. Arka arkaya tutturdukça bir basamak çıkar', () => row(9, 0.8, 'perfect-turn', (i) => ({ row: i + 1 })), true],
+    ['Tek bir tam zamanında', '', () => [[0, 'perfect-turn', { row: 1 }]], true],
+    ['Deneme sürüşü başlıyor', 'Kahve tavana konur', () => [[0, 'drive-go']], true],
+    ['Kapılardan geçmek', 'Yedi kapı küçük bir ezgi çalar, eve varınca tamamlanır', () => [...row(7, 0.55, 'gate-pass', (i) => ({ gate: i, of: 7 })), [4.3, 'drive-perfect']], true],
+    ['Bir kapıyı kaçırınca', 'Ezgide bir boşluk kalır', () => [0, 1, 3, 4, 5, 6].map((g) => [g * 0.55, 'gate-pass', { gate: g, of: 7 }]), true],
+    ['Duba devrildi', '', () => [[0, 'cone'], [0.02, 'coffee-spill']], true], ['Sert fren', 'Lastikler ciyaklar, kahve dökülür', () => [[0, 'tyre-squeal'], [0.02, 'coffee-spill']], true],
+    ['Kahve döküldü', '', () => row(3, 1, 'coffee-spill'), true], ['Son damla', 'Bardakta dökülecek pek bir şey kalmadı', () => [[0, 'coffee-drip']], true],
+    ['Sürüş bitti', '', () => [[0, 'drive-done']], true], ['Kusursuz sürüş', '', () => [[0, 'drive-perfect']], true],
+    ['Ünlü biri geliyor', 'Korna, sonra fısıltılar', () => [[0, 'offer', { kind: 'van' }], [0.01, 'star-arrives']], true],
+    ['Bir durak tamam', 'Tamir, boya, yıkama: her biri bir basamak yukarıda', () => row(3, 1.3, 'step-done', (i) => ({ step: i + 1 })), true],
+    ['Ünlü müşteri mutlu', 'Fanfar, alkış ve imzalı fotoğraf', () => [[0, 'star-done'], [0.01, 'photo']], true], ['Fotoğraf', 'Kâğıt, deklanşör, flaş', () => [[0, 'photo']], true],
+    ['Flame Rod gaza basıyor', 'Kendi motoru, sekiz borudan ateş, sonra patlamalar', () => [[0, '~engine', { type: 'hotrod', revs: [0.8, 2.6], sec: 5.4 }], ...[0.8, 2.6].flatMap((t) => [[t, 'flame-rev'], [t + 0.74, 'flame-pop', { run: 0 }], [t + 0.88, 'flame-pop', { run: 1 }], [t + 1.03, 'flame-pop', { run: 2 }]])], true],
+    ['Gazı bırakınca patlamalar', '', () => [0, 0.14, 1.4, 1.52, 1.68].map((t, i) => [t, 'flame-pop', { run: i % 2 }]), true],
+    ['Kulübe araba geldi', 'Yumuşak iki nota', () => [[0, 'club-arrive']], true], ['Kulüpte flaş', '', () => row(2, 1.1, 'club-flash'), true],
+    ['Üç yıldız', 'Tek bir akorun üç basamağı', () => row(3, 1.1, 'star-fill', (i) => ({ n: i + 1 })), true], ['Yıldız çatladı', 'Üzücü ama ceza değil', () => [[0, 'star-crack']], true],
+    ['Bezle parlatmak', 'Gıcırdamaz', () => row(14, 0.28, 'polish-wipe'), true], ['Tek turda dört yan', 'Bezden sonra geniş bir parıltı', () => [...row(5, 0.28, 'polish-wipe'), [1.5, 'polish-sweep']], true],
+    ['Üç yıldızla uğurlama', '', () => [[0, 'club-goodbye']], true], ['Kulübün salonu', 'Uzak sesler, arada kadehler', () => [[0, '~club_room', { sec: 9 }]], true],
+  ]],
   ['Düğmeler', [
     ['Düğme', 'Basınca ve bırakınca', () => [[0, 'click'], [0.13, 'clickUp'], [0.7, 'click'], [0.83, 'clickUp']]],
     ['Basılı tutup satın alma', 'Yay kurulur gibi yükselir', () => [...row(4, 0.17, 'charge', (i) => ({ run: i })), [0.72, 'upgrade']]],
@@ -141,11 +160,11 @@ async function playList(btn, side, list) {
     const end = () => h.forEach((l) => l?.stop(0.05)); run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
   }, t * 1000));
 }
-const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
+const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', club_room: 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
 const engineOf = (type, o) => { const k = kindOf(type); return player.engine(k.kind, { bus: 'player', tune: k.tune, tone: k.tone, valves: k.valves, ...o }); };
-/** An engine by itself for a while: idle, two pushes on the pedal, idle. */
+/** An engine by itself for a while: idle, two pushes on the pedal, idle. x.revs: blips of 0.8 s at these seconds instead (as the game does for a fire car). */
 function motor(x, run) {
-  const e = engineOf(x.type, { delay: x.delay }), t0 = performance.now(), end = () => { clearInterval(id); e?.stop(0.3); }, id = setInterval(() => { const t = (performance.now() - t0) / 1000 - (x.delay || 0), p = (a, d) => Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / d)))), rpm = 0.45 * p(1.2, 0.9) + 0.75 * p(2.4, 1.4); e?.set({ rpm, load: 0.12 + rpm }); }, 40);
+  const e = engineOf(x.type, { delay: x.delay }), t0 = performance.now(), end = () => { clearInterval(id); e?.stop(0.3); }, id = setInterval(() => { const t = (performance.now() - t0) / 1000 - (x.delay || 0), p = (a, d) => Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / d)))), rpm = x.revs ? 0.72 * Math.max(...x.revs.map((a) => Math.min(1, Math.max(0, t - a) / 0.12) * Math.min(1, Math.max(0, a + 0.8 - t) / 0.35))) : 0.45 * p(1.2, 0.9) + 0.75 * p(2.4, 1.4); e?.set({ rpm, load: 0.12 + rpm }); }, 40);
   run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
 }
 async function playFile(btn) {
