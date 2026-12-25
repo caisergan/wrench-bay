@@ -78,7 +78,7 @@ export const TOWN = {
     { id: 'academy',  x: 19.5,  z: -26.4, yaw: -Math.PI / 2 },
     { id: 'showroom', x: 25.5,  z: -26.4, yaw: -Math.PI / 2 },
     { id: 'gas',      x: -58.9, z: 8.8,   yaw: Math.PI / 2 },   // west of the way the visitors take out (was x -56, on it)
-    { id: 'quickfit', x: 59.1,  z: 10.0,  yaw: Math.PI / 2 },   // the south-east corner: visitors come and go west of it (was x 56, in their way)
+    { id: 'quickfit', x: 59.1,  z: 10.2,  yaw: Math.PI / 2 },   // the south-east corner: visitors come and go west of it (was x 56, in their way)
     { id: 'ferry',    x: 54.5,  z: 17.4,  yaw: Math.PI / 2 },
   ],
 
@@ -245,12 +245,13 @@ export const PROPERTIES = {
     ],
   },
   quickfit: {
-    name: 'Quick-Fit Express', kind: 'business', district: 'harbor', icon: 'quickfit', soon: true,
+    name: 'Quick-Fit Express', kind: 'business', district: 'harbor', icon: 'quickfit',
     blurb: 'Your second workshop, run by its own crew',
     plot: { minX: 51.1, maxX: 61, minZ: -7.0, maxZ: 11.0 }, pad: { x: 52.6, z: 9.4 },
     levels: [
       { price: 400000, fame: 15, label: 'Quick-Fit Express open!' },
-      { price: 700000, fame: 16 }, { price: 1200000, fame: 18 }, { price: 2000000, fame: 20 }, { price: 3400000, fame: 22 },
+      { price: 700000, fame: 16, label: 'Second bay! Two cars at once, two more mechanics' }, { price: 1200000, fame: 18, label: 'Tyre tower! The crew works faster' },
+      { price: 2000000, fame: 20, label: 'Glass roof! Faster lifts, faster crew' }, { price: 3400000, fame: 22, label: 'Crew floor! The quickest pit crew in town' },
     ],
   },
   ferry: {
@@ -610,14 +611,27 @@ export const GAS = {
   toGarage: 4,                                             // every so many cars drives on to the garage as a customer (instead of the next one that would come)
 };
 
+// Quick-Fit Express (game/quickfit.js). Bay 0 is where the player's pit stop is, bay 1 comes with level 2. Ways: in, and out again: they back off the lift, tail to one
+// side, and leave forwards; one car at a time moves on the forecourt.
+export const QUICKFIT = {
+  live: 30, near: 11, mid: { x: 55.6, z: 4.6 },
+  ways: [
+    { inn: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 3.0 }], away: [{ back: true, pts: [{ x: 56.0, z: 3.0 }, { x: 56.0, z: 7.2 }, { x: 58.6, z: 7.2 }] }, { pts: [{ x: 58.6, z: 7.2 }, { x: 54.3, z: 7.2 }, { x: 54.3, z: 12.8 }] }] },
+    { inn: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 8.9 }, { x: 59.2, z: 6.4 }, { x: 59.2, z: 3.0 }], away: [{ back: true, pts: [{ x: 59.2, z: 3.0 }, { x: 59.2, z: 7.2 }, { x: 53.9, z: 7.2 }] }, { pts: [{ x: 53.9, z: 7.2 }, { x: 56.3, z: 7.2 }, { x: 56.3, z: 12.8 }] }] },
+  ],
+  rise: 0.35, pace: [1, 1, 1.2, 1.35, 1.5],                // m the car goes up; how fast the crew works and walks, by level
+  crew: { off: 0.9, swap: 0.5, on: 0.9, gun: 1.3, walk: 1.9, race: 1.45 },      // seconds a grip; m/s; times faster in a pit stop
+  // the pit stop: step on the mat while it is lit (`offer` s after the car is up); the crew does the front, the player the back
+  mat: { x: 53.9, z: 5.75, size: 1.35 }, offer: 9, rack: { x: 52.1, z: 4.9, reach: 1.55 }, reach: 0.78,
+  hand: { off: 0.42, swap: 0.3, on: 0.42, gun: 0.55 },     // seconds: no grip takes longer
+  bands: { gold: 13, silver: 17, bronze: 24 },             // seconds; slower than bronze is fine as well
+  tip: { gold: 6, silver: 4.5, bronze: 3.2, none: 2 },     // average garage cars
+};
+
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
 export const VISITS = {
   gas:      { from: 'west', path: [{ x: -48.8, z: -2.8 }, { x: GAS.lane, z: -0.2 }, { x: GAS.lane, z: 4.0 }, { x: GAS.lane, z: 9.3 }, { x: -53.0, z: 12.8 }], stop: 2, wait: 6 },
-quickfit: {
-    from: 'harbor', path: [{ x: 53.0, z: 12.8 }, { x: 56.0, z: 9.0 }, { x: 56.0, z: 3.0 }, { x: 58.6, z: 6.0 }, { x: 58.6, z: 12.8 }], stop: 2, wait: 8,
-    // off the lift they back out, tail to the west, and leave forwards on the east side
-    away: [{ back: true, pts: [{ x: 56.0, z: 3.0 }, { x: 56.0, z: 7.6 }, { x: 53.2, z: 7.6 }] }, { pts: [{ x: 53.2, z: 7.6 }, { x: 58.6, z: 7.6 }, { x: 58.6, z: 12.8 }] }],
-  },
+  quickfit: { from: 'harbor', path: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 3.0 }], stop: 1, wait: 8, away: QUICKFIT.ways[0].away },
 };
 
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)

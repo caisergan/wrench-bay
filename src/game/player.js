@@ -80,6 +80,7 @@ export function createPlayer(ctx) {
     workLift: null, working: false,
     face: null,         // { x, z }: look there while the stick rests (set every frame by whoever wants it)
     pace: 0,            // m/s: not faster than this now (a cloth in the hand); set every frame, 0 = as fast as ever
+    hold: null,         // { x, z, yaw }: the hands are busy here for a moment: they stand exactly there, whatever the stick says; same
     drift: null,        // { x, z } m/s: a small step of their own while the stick rests (up to a panel, out of the way); same
     pickTimer: 0, dropTimer: 0,
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
@@ -303,8 +304,9 @@ export function createPlayer(ctx) {
     if (fresh > 0) fresh -= dt;
     const fastest = PLAYER.speed * upgradeValue('speed') * (speedBoostActive() ? 1.5 : 1) * (fresh > 0 ? OUT.burst : 1);
     const max = player.pace ? Math.min(fastest, player.pace) : fastest; player.pace = 0;
-    const own = inp.mag > 0 ? null : player.drift ?? running(dt); player.drift = null;
-    if (inp.mag > 0) run = null;
+    const at = player.hold, hd = at ? Math.hypot(at.x - group.position.x, at.z - group.position.z) : 0, hv = at ? Math.min(3.2, hd * 12) / Math.max(1e-4, hd) : 0; player.hold = null;
+    const own = at ? { x: (at.x - group.position.x) * hv, z: (at.z - group.position.z) * hv } : inp.mag > 0 ? null : player.drift ?? running(dt); player.drift = null;
+    if (inp.mag > 0 || at) run = null;
     const tx = own ? own.x : inp.x * inp.mag * max, tz = own ? own.z : inp.z * inp.mag * max;
     const accelerating = tx * tx + tz * tz > vel.x * vel.x + vel.z * vel.z;
     const k = damp(accelerating ? 14 : 18, dt);
@@ -320,7 +322,8 @@ export function createPlayer(ctx) {
     player.stillT = speed < PLAYER.stillSpeed ? player.stillT + dt : 0;
 
     const wl = player.workLift;
-    if (run && speed > 0.5) yaw = lerpAngle(yaw, Math.atan2(vel.x, vel.z), damp(16, dt));
+    if (at) yaw = lerpAngle(yaw, at.yaw, damp(20, dt));
+    else if (run && speed > 0.5) yaw = lerpAngle(yaw, Math.atan2(vel.x, vel.z), damp(16, dt));
     else if (inp.mag > 0) yaw = lerpAngle(yaw, Math.atan2(inp.x, inp.z), damp(16, dt));
     else if (workingTask) yaw = lerpAngle(yaw, player.task.yaw, damp(10, dt));
     else if (wl && wl.car) yaw = lerpAngle(yaw, Math.atan2(wl.car.pos.x - group.position.x, wl.car.pos.z - group.position.z), damp(8, dt));
