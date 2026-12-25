@@ -22,8 +22,8 @@ export const MADE = {
   upgrade: () => ({ bus: 'ui', duck: [-6, 0.7], parts: [{ id: 'upgrade' }] }),
   unlock: () => ({ bus: 'ui', duck: [-9, 1.5], parts: [{ id: 'unlock' }] }),
   error: () => ({ bus: 'ui', parts: [{ id: 'error', db: -2 }] }),
-  // tool down, and a wooden note that climbs with the jobs of this car
-  fix: (x) => ({ parts: [{ id: 'tok' }, { id: 'marimba', note: [0, 2, 3, 5][Math.min(3, x.job || 0)], db: -2, at: 0.02 }] }),
+  // tool down, and a wooden note that climbs with the jobs of this car (quiet: a perfect turn has the notes)
+  fix: (x) => ({ parts: x.quiet ? [{ id: 'tok', db: -3 }] : [{ id: 'tok' }, { id: 'marimba', note: [0, 2, 3, 5][Math.min(3, x.job || 0)], db: -2, at: 0.02 }] }),
   // the last note stands one step higher for every car of the streak, up to 10
   done: (x) => ({ duck: [-6, 0.9], parts: [{ id: 'done' }, { id: 'glock', note: 3 + Math.min(10, x.streak || 0), db: -1, at: 0.262 }] }),
   // a VIP: a few high bells after the chord (from the same notes, so they never fight)
@@ -97,13 +97,50 @@ export const MADE = {
   'classic-sold': () => ({ duck: [-6, 0.9], parts: [{ id: 'till', db: 2 }, ...tune('coin', -1, [[7, 0.38], [8, 0.45], [10, 0.54]]), ...tune('marimba', -2, [[3, 0.5], [5, 0.51]]), { id: 'tok', at: 0.72, db: -2 }] }),
   'sign-flip': () => ({ parts: [{ id: 'sign' }] }),
 
+  // ---- skill: the perfect turn. A latch snaps home, two bright notes; one step higher for every hit in a row (8 of them, then the top answers itself)
+  'perfect-turn': (x) => { const row = Math.max(1, x.row || 1), n = 2 + Math.min(8, row); return { bus: 'player', parts: [{ id: 'latch' }, { id: 'kalimba', note: n, db: 1, at: 0.03 }, { id: 'coin', note: n + (row > 8 && row % 2 ? 3 : 2), db: -5, at: 0.095 }] }; },
+
+  // ---- the test drive: a mug on the roof, gates, home again
+  'drive-go': () => ({ parts: [{ id: 'mug', v: 0 }, ...tune('marimba', -4, [[0, 0.14], [3, 0.24], [5, 0.34]])] }),
+  // from D up to a high A over the whole course, however many gates it has: a gate left out is a hole in the tune, and the last note waits for home
+  'gate-pass': (x) => { const n = Math.round(8 * Math.min(1, (x.gate || 0) / Math.max(1, (x.of || 7) - 1))); return { parts: [{ id: 'fault_air', db: -9, rate: 0.85 }, { id: 'marimba', note: n, db: -4 }, { id: 'glock', note: n + 5, db: -9, at: 0.03 }] }; },
+  cone: () => ({ parts: [{ id: 'cone' }] }),
+  'tyre-squeal': () => ({ parts: [{ id: 'squeal' }] }),
+  'coffee-spill': () => ({ parts: [{ id: 'spill' }] }),
+  'coffee-drip': () => ({ parts: [{ id: 'mug', db: -8 }, { id: 'fault_drip', db: 0, at: 0.06 }, { id: 'fault_drip', db: -4, at: 0.23, rate: 1.15 }] }),
+  'drive-done': () => ({ duck: [-4, 0.6], parts: [...tune('marimba', -3, [[3, 0], [4, 0.13, -1], [5, 0.27]]), ...tune('kalimba', 0, [[5, 0.27]]), { id: 'mug', db: -5, at: 0.52 }] }),
+  // the tune of the gates once more, quickly, and now it gets home to D
+  'drive-perfect': () => ({ duck: [-7, 1.3], parts: [...tune('kalimba', 2, [[0, 0], [2, 0.06], [3, 0.12], [5, 0.18], [6, 0.24], [8, 0.31]]), ...tune('marimba', -3, [[3, 0.42], [5, 0.425]]), ...tune('glock', -5, [[10, 0.42], [12, 0.52, -3], [13, 0.6, -5]]), ...tune('bell', -6, [[5, 0.42]]), { id: 'mug', db: -6, at: 0.86 }] }),
+
+  // ---- the star customer
+  'star-arrives': () => ({ bus: 'player', parts: [{ id: 'whisper', db: 2 }, ...tune('glock', -13, [[8, 0.12], [10, 0.22], [7, 0.36, -2]])] }),
+  'step-done': (x) => { const s = Math.min(3, Math.max(1, x.step || 1)) - 1; return { parts: [...tune('marimba', -3, [[s, 0], [s + 2, 0.08]]), ...tune('kalimba', 3, [[s + 5, 0.16]]), ...tune('glock', -8, [[s + 7, 0.22]])] }; },
+  // comes with the fanfare: the paper is handed over first, the click falls when the picture is in front of your eyes
+  photo: () => ({ parts: [{ id: 'paper', db: 2, at: 0.05 }, { id: 'shutter', db: 3, at: 0.62 }, { id: 'flash', db: -2, at: 0.64 }] }),
+  'star-done': () => ({ duck: [-8, 2], parts: [...tune('marimba', 0, [[0, 0], [3, 0.01, -2], [4, 0.17, -1], [3, 0.29, -2], [5, 0.42]]), ...tune('glock', -4, [[5, 0.42], [7, 0.5, -1], [10, 0.6, -2]]), ...tune('bell', -5, [[3, 0.42], [5, 0.43]]),
+    ...[[2, 0.5], [6, 0.63], [10, 0.71]].map(([v, at], i) => ({ id: 'voice_yay', v: [v, 2], at, db: -1 - i })), { id: 'applause', db: -7, at: 0.6 }] }),
+
+  // ---- the Flame Rod: only the fire, its engine runs underneath (soundscape). Every pipe that pops calls by itself
+  'flame-rev': (x) => ({ parts: [{ id: 'flame_roar', db: x.moving ? -5 : -1, rate: x.moving ? 1.1 : 1 }] }),
+  'flame-pop': (x) => ({ parts: [{ id: 'flame_pop', db: x.run ? -3 : 0 }] }),
+
+  // ---- the Platinum Club: slower and lower than the garage
+  'club-arrive': () => ({ parts: [...tune('marimba', -3, [[3, 0], [5, 0.32]]), ...tune('glock', -15, [[8, 0.02], [10, 0.34]])] }),
+  'club-flash': () => ({ parts: [{ id: 'shutter' }, { id: 'flash', at: 0.03 }] }),
+  // three steps of one chord, D F# A; the third brings the whole chord with it
+  'star-fill': (x) => { const n = Math.min(3, Math.max(1, x.n || 1)), s = [0, 2, 3][n - 1]; return { duck: n === 3 ? [-5, 1] : undefined, parts: [...tune('marimba', -2, [[s, 0]]), ...tune('glock', -6, [[s + 5, 0.05], [s + 10, 0.13, -4]]), ...(n === 3 ? [...tune('marimba', -4, [[0, 0.13], [5, 0.13]]), ...tune('bell', -8, [[5, 0.13]])] : [])] }; },
+  'star-crack': () => ({ parts: [{ id: 'star_crack' }, ...tune('kalimba', -3, [[4, 0.3], [3, 0.47, -2]])] }),
+  'polish-wipe': () => ({ parts: [{ id: 'wipe' }] }),
+  'polish-sweep': () => ({ duck: [-4, 0.9], parts: [{ id: 'wipe', db: 5, rate: 0.72 }, ...tune('kalimba', 0, [[3, 0.03], [5, 0.075], [6, 0.12], [8, 0.165]]), ...tune('glock', -7, [[10, 0.21], [12, 0.255, -1], [13, 0.3, -2]]), ...tune('bell', -9, [[7, 0.21]])] }),
+  'club-goodbye': () => ({ duck: [-6, 1.2], parts: [...tune('marimba', 0, [[0, 0], [3, 0.01, -3], [2, 0.2, -2], [3, 0.36, -1], [5, 0.56]]), ...tune('kalimba', 0, [[5, 0.57]]), ...tune('glock', -8, [[7, 0.62], [8, 0.72, -2]]), ...tune('bell', -6, [[3, 0.56], [5, 0.575]])] }),
+
   // an owner says something without words: who 0..5, mood hm oh yay tsk
   voice: (x) => ({ parts: [{ id: 'voice_' + x.mood, v: x.mood === 'tsk' ? undefined : [x.who * 2, 2], at: x.wait || 0 }] }),
 };
 /** Shortest time between two of the same name (ms), as before. */
-export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500 };
+export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500, 'perfect-turn': 120, 'gate-pass': 150, cone: 180, 'flame-rev': 700, 'flame-pop': 60, 'polish-wipe': 120, 'club-flash': 250, 'star-fill': 250, 'star-crack': 400 };
 /** Two of the same name closer than this (ms) count as a run. */
-export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300 };
+export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300, 'flame-pop': 400 };
 
 /** Seconds the starter turns before the engine catches (tools/sound/recipes/cars.mjs): the running loop comes in after it. */
 export const CRANK = { compact: 0.3, sedan: 0.32, van: 0.42, sports: 0.24, air: 0.36, v8: 0.34 };

@@ -23,14 +23,14 @@ function flash(r) {
 /** People who have seen somebody famous: breath only, no voice, four of them behind their hands. */
 function whisper(r) {
   const b = buf(1.25), V = [[[480, 1500, 2600], [420, 900, 2400]], [[640, 1250, 2700], [460, 1900, 2800]], [[430, 880, 2500], [560, 1700, 2600]], [[600, 1150, 2500], [440, 2050, 2900]]];
-  [[0, 0, 1], [0.17, 1, 0.8], [0.34, 2, 0.75], [0.6, 3, 0.6], [0.72, 0, 0.5]].forEach(([at, who, g]) => {
+  [[0, 0, 1], [0.32, 1, 0.8], [0.44, 2, 0.45], [0.86, 3, 0.6]].forEach(([at, who, g]) => {
     let t = at; for (let k = 0; k < 2 + (who % 2); k++) {
-      const d = r.in(0.1, 0.17), src = white(d, r), s = buf(d); V[who][k % 2].forEach((f, j) => { const y = eq(Float64Array.from(src), 'bp', f * r.pm(0.06), 4); for (let i = 0; i < s.length; i++) s[i] += y[i] * [1, 0.9, 0.55][j]; });
-      mix(b, shape(toPeak(s), [[0, 0], [0.025, 1], [d * 0.6, 0.7], [d, 0]]), t, g); if (k === 0) mix(b, shape(eq(white(0.06, r), 'bp', 5200, 0.9), [[0, 0], [0.02, 1], [0.06, 0]]), Math.max(0, t - 0.035), 0.3 * g);
-      t += d * 0.86;
+      const d = r.in(0.085, 0.13), src = white(d, r), s = buf(d); V[who][k % 2].forEach((f, j) => { const y = eq(Float64Array.from(src), 'bp', f * r.pm(0.06), 4); for (let i = 0; i < s.length; i++) s[i] += y[i] * [1, 0.9, 0.55][j]; });
+      mix(b, shape(toPeak(s), [[0, 0], [0.016, 1], [d * 0.45, 0.55], [d, 0]]), t, g); if (k === 0) mix(b, shape(eq(white(0.06, r), 'bp', 5200, 0.9), [[0, 0], [0.02, 1], [0.06, 0]]), Math.max(0, t - 0.035), 0.3 * g);
+      t += d + 0.012;
     }
   });
-  return room(eq(b, 'lp', 7000), { wet: 0.14, rt: 0.3 });
+  return room(eq(b, 'lp', 7000), { wet: 0.08, rt: 0.22 });
 }
 /** The careful star is gone: a dull bump first, then a hairline runs through thin glass. */
 function crack(r, i) {

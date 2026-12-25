@@ -8,7 +8,7 @@ const MASTER = -4.5;                                       // dB on everything
 const MAX = 16;                                             // sounds at once, loops included
 const BUSES = { ui: 1, player: 1, world: 0.8, ambience: 1, music: 1 };
 const DUCKED = ['world', 'ambience', 'music'];
-const PRIO = { big: 9, reward: 8, key: 7, alert: 6, action: 6, work: 5, often: 4, start: 4, voice: 4, engine: 3, step: 1, room: 0 };
+const PRIO = { big: 9, reward: 8, key: 7, alert: 6, action: 6, work: 5, often: 4, start: 4, voice: 5, engine: 3, step: 1, room: 0 };
 const dB = (x) => 10 ** (x / 20);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -29,13 +29,14 @@ export function createPlayer(ctx, opts = {}) {
   const clock = (t) => t ?? ctx.currentTime;
   const alive = (t) => { for (let i = groups.length - 1; i >= 0; i--) if (groups[i].end <= t) groups.splice(i, 1); return groups.length + loops.size; };
 
-  /** Room for one more? Takes the least important sound away if it matters less than this one. */
-  function room(prio, t) {
+  /** Room for one more? Takes the least important sound away if it matters no more than this one. */
+  function room(prio, t, by) {
     if (alive(t) < MAX) return true;
-    let w = null; for (const g of groups) if (!w || g.prio < w.prio || (g.prio === w.prio && g.vol < w.vol)) w = g;
-    if (!w || w.prio > prio) return false;
+    // what is missed least: a sound that has nearly rung out counts five steps less; among equals the one with the least still to come
+    let w = null, wp = 0, wl = 0; for (const g of groups) { const left = (g.end - t) / (g.end - g.t), p = g.prio - (left < 0.3 ? 5 : 0), l = left * g.vol; if (!w || p < wp || (p === wp && l < wl)) { w = g; wp = p; wl = l; } }
+    if (!w || wp > prio) return false;
     for (const s of w.nodes) { s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, 0.006); try { s.src.stop(t + 0.04); } catch { /* ended */ } }
-    groups.splice(groups.indexOf(w), 1); player.stats.stolen++;
+    groups.splice(groups.indexOf(w), 1); player.stats.stolen++; log?.({ t, k: 'cut', name: w.name, by, left: +(w.end - t).toFixed(2), of: +(w.end - w.t).toFixed(2) });
     return true;
   }
   /** Away from the middle of the screen: quieter, duller (the highs die first with distance) and from its side. */
@@ -68,7 +69,7 @@ export function createPlayer(ctx, opts = {}) {
       const def = MADE[name](o.x || {}), t = clock(o.t), vol = o.vol ?? 1; if (!def) return 'nothing';
       const parts = def.parts.filter((p) => bank.get(p.id)); if (!parts.length) { player.stats.waiting++; return 'waiting'; }
       const prio = Math.max(...parts.map((p) => PRIO[bank.data[p.id].cls])) + ((def.bus || o.bus) === 'world' ? -2 : 0);
-      if (!room(prio, t)) { player.stats.dropped++; return 'dropped'; }
+      if (!room(prio, t, name)) { player.stats.dropped++; log?.({ t, k: 'drop', name }); return 'dropped'; }
       const where = bus[def.bus || o.bus || 'player'], to = vol < 0.999 || o.pan ? place(where, vol, o.pan || 0) : where, nodes = [], used = [];
       let end = t, left = parts.length;
       for (const p of parts) {
@@ -79,7 +80,7 @@ export function createPlayer(ctx, opts = {}) {
         src.onended = () => { g.disconnect(); if (--left === 0 && to !== where) to.disconnect(); };
         nodes.push({ src, g }); used.push(`${p.id}${e.v.length > 1 ? '#' + pick.v : ''}`);
       }
-      groups.push({ name, prio, vol, end, nodes }); player.stats.played++; player.stats.most = Math.max(player.stats.most, groups.length + loops.size);
+      groups.push({ name, prio, vol, t, end, nodes }); player.stats.played++; player.stats.most = Math.max(player.stats.most, groups.length + loops.size);
       if (def.duck && o.bus !== 'world') duckNow(def.duck[0], def.duck[1], t);
       log?.({ t, k: 'play', name, vol, pan: o.pan || 0, bus: def.bus || o.bus || 'player', gain: o.gain || 0, x: o.x, used });
       return 'played';
@@ -88,7 +89,7 @@ export function createPlayer(ctx, opts = {}) {
     /** One baked loop that runs until stop(). o: { bus, vol, pan, rate, gain (dB), from (0..1 of the loop), fade, t }. null = no room or not loaded. */
     loop(id, o = {}) {
       const e = bank.data[id], b = bank.get(id), t = clock(o.t); if (!b) { player.stats.waiting++; return null; }
-      if (!room(PRIO[e.cls] + (o.bus === 'player' ? 2 : 0), t)) { player.stats.dropped++; return null; }
+      if (!room(PRIO[e.cls] + (o.bus === 'player' ? 2 : 0), t, id)) { player.stats.dropped++; return null; }
       const [s, len] = e.v[0], g = node(0), f = ctx.createBiquadFilter(), src = ctx.createBufferSource(), base = e.gain * dB(o.gain || 0), now = { vol: -1, pan: -9, rate: -1, tone: -1 };
       f.type = 'lowpass'; f.Q.value = 0.5; src.buffer = b; src.loop = true; src.loopStart = s / e.rate; src.loopEnd = (s + len) / e.rate;
       const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; src.connect(g); g.connect(f); if (p) { f.connect(p); p.connect(bus[o.bus || 'world']); } else f.connect(bus[o.bus || 'world']);
@@ -117,7 +118,7 @@ export function createPlayer(ctx, opts = {}) {
      */
     engine(kind, o = {}) {
       const ids = ['idle', 'low', 'high'].map((s) => `engine_${kind}_${s}`), t = clock(o.t); if (!ids.every((id) => bank.get(id))) { player.stats.waiting++; return null; }
-      if (!room(PRIO.engine + (o.bus === 'player' ? 4 : 0), t)) { player.stats.dropped++; return null; }
+      if (!room(PRIO.engine + (o.bus === 'player' ? 4 : 0), t, kind)) { player.stats.dropped++; return null; }
       const E = ids.map((id) => bank.data[id]), rp = E.map((e) => e.rpm), tune = o.tune || 1, top = rp[2] * 1.18, lay = [], g = node(0), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, tone = o.tone || 1;
       f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(3000 * tone, t); g.connect(f); if (p) { f.connect(p); p.connect(bus[o.bus || 'world']); } else f.connect(bus[o.bus || 'world']);
       E.forEach((e, i) => { const s = ctx.createBufferSource(), k = node(i ? 0 : 1, g); s.buffer = bank.get(ids[i]); s.loop = true; s.loopStart = e.v[0][0] / e.rate; s.loopEnd = (e.v[0][0] + e.v[0][1]) / e.rate; s.playbackRate.setValueAtTime(rp[0] / rp[i] * tune, t); s.connect(k); s.start(t, e.v[0][0] / e.rate); lay.push({ s, k, g: e.gain }); });
