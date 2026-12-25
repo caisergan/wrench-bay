@@ -171,7 +171,7 @@ class TrafficCar {
       } else to = this.lat0 ?? r.lanes[mine];
       if (!mineStays) L = Math.max(4.7, this.speed * 1.4); if (this.leaves(r, ax, v) < L + 3) { this.lane0 = undefined; return false; }
     } else {
-      if (!g.hit || !g.round || g.v > Math.min(3.2, top * 0.5) || gap > SEE || atCorner(r, g)) { this.slowT = 0; return false; } this.slowT += dt;
+      if (!g.hit || !g.round || g.v > Math.min(4.4, top * 0.68) || gap > SEE || atCorner(r, g)) { this.slowT = 0; return false; } this.slowT += dt;
       const own = r.lanes[mine] < c ? -1 : 1, need = (own > 0 ? g.lo : g.hi) - own * (hw + 0.18), step = (v - need) * own, turn = this.leaves(r, ax, v); if (step <= 0.02) return false;
       to = step < DODGE ? need : passLine(r, -own, this.width); if (step >= DODGE) { this.signT = 0.4; this.laneSide = -own * dir * (ax ? 1 : -1) > 0 ? -1 : 1; }
       if (gap > OUT || gap < 1.5 + Math.max(0, this.half - 1.7) * 3 || (this.slowT < 0.5 && gap > 5)) return false; const end = g.to - u + this.half; if (turn < end + (step < DODGE ? 5 : SPARE + 10) || (g.v > 1 && ((end + SPARE) / (top - g.v)) * top > Math.min(60, turn - 12))) return false;

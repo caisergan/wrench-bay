@@ -121,7 +121,7 @@ export class LaneKeeper {
       return;
     }
     if (this.signT > 0) { this.signT -= dt; this.signal(this.side, dt); if (this.signT <= 0) this.signal(0, dt); }
-    const gap = g.from - u - half; if (!g.hit || !g.round || g.from > u + left || g.v > Math.min(3.2, top * 0.5) || gap > SEE || atCorner(r, g)) { this.waitT = 0; return; }
+    const gap = g.from - u - half; if (!g.hit || !g.round || g.from > u + left || g.v > Math.min(4.4, top * 0.68) || gap > SEE || atCorner(r, g)) { this.waitT = 0; return; }
     this.sees = true;
     // a small step inside our own lane is enough: something at the kerb that sticks out a little
     const edge = own > 0 ? g.lo : g.hi, need = edge - own * (this.hw + 0.18), step = (this.lane - need) * own; if (step <= 0) return;
@@ -140,7 +140,10 @@ export class LaneKeeper {
 /** m/s beside a truck that stands or creeps with a car on its hook (it may move off any moment, and its tail goes wide), a little faster than it when it drives straight on; 99 = there is none beside or just ahead. */
 export function besideTow(ctx, self, half) {
   const p = self.pos, s = Math.sin(self.yaw), k = Math.cos(self.yaw);
-  for (const c of ctx.capsules) { if (c.vx === undefined || Math.abs(c.owner.speed || 0) > 4) continue; for (const q of [c, c.owner.capsule]) { const x = (q.ax + q.bx) / 2 - p.x, z = (q.az + q.bz) / 2 - p.z, on = x * s + z * k, lat = Math.abs(x * k - z * s); if (lat > 1 && lat < 3 && on > -half - 1 && on < half + 7) { const v = Math.abs(c.owner.speed || 0); return v > 1.5 && [c, c.owner.capsule].every((o) => Math.abs((o.bx - o.ax) * k - (o.bz - o.az) * s) < 0.14 * Math.hypot(o.bx - o.ax, o.bz - o.az)) ? Math.max(4.2, v + 3) : 4.2; } } }
+  for (const c of ctx.capsules) {
+    if (c.vx === undefined) continue; const o = c.owner, v = Math.abs(o.speed || 0), straight = [c, o.capsule].every((b) => Math.abs((b.bx - b.ax) * k - (b.bz - b.az) * s) < 0.14 * Math.hypot(b.bx - b.ax, b.bz - b.az)); if (v > 4 && straight) continue;
+    for (const q of [c, o.capsule]) { const x = (q.ax + q.bx) / 2 - p.x, z = (q.az + q.bz) / 2 - p.z, on = x * s + z * k, lat = Math.abs(x * k - z * s); if (lat > 1 && lat < 3 && on > -half - 1 && on < half + 7) return v > 1.5 && straight ? Math.max(4.2, v + 3) : v > 4 && on > 0 ? 2.4 : 4.2; }      // (it turns off at speed: its tail comes our way, we drop back)
+  }
   return 99;
 }
 
