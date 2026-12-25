@@ -2,7 +2,7 @@
 // A car without a bonnet a cat fits on offers its boot lid or its roof instead, when a cat can jump that high.
 import * as THREE from 'three';
 
-const places = new Map(), HALF = 0.245, STEP = 0.035, NOSE = 0.5;
+const places = new Map(), HALF = 0.245, STEP = 0.035, NOSE = 0.5, EDGE = 0.42;
 const bodyOf = (car) => car.group.children[0]?.children[0]?.children[0];             // group > tow > chassis > body (cars/build.js)
 
 /** Heights of everything seen from straight above, on a grid of STEP over the car. */
@@ -33,12 +33,15 @@ export function catPlace(car) {
     const b = bed(R, z); if (!b || b.y > 1.12 || Math.abs(b.slope) > 0.36 || b.rough > 0.1) continue;
     const on = z > 0.35 ? 'bonnet' : z < -0.55 ? 'boot' : 'roof', s = b.rough * 9 + Math.abs(b.slope) * 0.9 + { bonnet: 0, boot: 1.2, roof: 2 }[on]; if (s < score) { score = s; best = { on, y: b.y, z, slope: b.slope, front }; }
   }
+  // the edge towards the sides: as far out as the metal goes on at about the same height; there it stands on whatever is highest under its paws
+  if (best) { const flat = (x) => { const y = R.at(x, best.z); return y > 0.3 && Math.abs(y - best.y) < 0.13; }; let x = 0.1; while (x < EDGE && flat(x + STEP) && flat(x + 0.12)) x += STEP; let h = 0; for (let e = x - 0.08; e <= x + 0.15; e += STEP) for (let d = -0.1; d <= 0.101; d += STEP) h = Math.max(h, R.at(e, best.z + d)); best.edge = [x, h - 0.012]; }
   places.set(key, best); return best;
 }
 /**
- * createCatSpot(car) -> null or { on, at(out), up(out), yaw(), from(side, out) }: where the cat lies (world), the way up of the metal there (world), a
+ * createCatSpot(car) -> null or { on, at(out), up(out), yaw(), from(side, out), edge(side, out) }: where the cat lies (world), the way up of the metal there (world), a
  * good way to turn (lying across the bonnet: both ways, the one with its face to the camera first), and where on the floor it jumps from: 'front' (or behind, for a boot), 'L', 'R'.
- * cat.jump(spot.at(v), { up: spot.up(n), yaw: spot.yaw() }) for a cat whose parent is the world.
+ * edge(side, out): where it steps to before it leaps down there again.
+ * Up: cat.jump(spot.at(v), { up: spot.up(n), yaw: spot.yaw() }); down: cat.jump(spot.from('L', v), { edge: spot.edge('L', w) }), for a cat whose parent is the world.
  */
 export function createCatSpot(car) {
   const p = catPlace(car); if (!p) return null; const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), g = car.group, world = (v) => { g.updateWorldMatrix(true, false); return g.localToWorld(v); };
@@ -46,7 +49,8 @@ export function createCatSpot(car) {
     on: p.on, height: p.y,
     at: (out = new THREE.Vector3()) => world(out.set(0, p.y, p.z)),
     up: (out = new THREE.Vector3()) => { g.updateWorldMatrix(true, false); return out.set(0, 1, -p.slope).normalize().applyQuaternion(g.getWorldQuaternion(_q)); },
+    edge: (side = 'L', out = new THREE.Vector3()) => world(side === 'front' ? out.set(0, p.y, p.z + (p.on === 'boot' ? -0.15 : 0.15)) : out.set((side === 'L' ? 1 : -1) * p.edge[0], p.edge[1], p.z)),
     yaw: () => { world(_p.set(0, 0, 1)).sub(g.getWorldPosition(new THREE.Vector3())); const a = Math.atan2(_p.x, _p.z), b = a + Math.PI / 2, c = a - Math.PI / 2; return Math.cos(b) > Math.cos(c) ? [b, c] : [c, b]; },
-    from: (side = 'front', out = new THREE.Vector3()) => { const v = side === 'front' ? out.set(0, 0, p.on === 'boot' ? -1.4 - NOSE : p.front + NOSE) : out.set((side === 'L' ? 1 : -1) * (0.75 + NOSE), 0, p.z); world(v); v.y = g.getWorldPosition(_p).y; return v; },
+    from: (side = 'front', out = new THREE.Vector3()) => { const v = side === 'front' ? out.set(0, 0, p.on === 'boot' ? -1.4 - NOSE : p.front + NOSE) : out.set((side === 'L' ? 1 : -1) * (0.75 + NOSE + Math.max(0, p.y - 0.8)), 0, p.z); world(v); v.y = g.getWorldPosition(_p).y; return v; },
   };
 }

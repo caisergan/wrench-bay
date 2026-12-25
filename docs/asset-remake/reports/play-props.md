@@ -1,4 +1,48 @@
-# play-props: things to play with. First half: diner, pumps, pit stop, outfits, movements
+# play-props: things to play with
+
+**Both halves are done.** Second half (cat, fishing, time trial) first, the first half (diner, pumps, pit stop, outfits, movements) below it. Every call: CONTRACTS.md 4a.
+
+# Second half: the garage cat, fishing, the time trial
+
+Pictures, game camera beside close ups: `img/play-cat.jpg`, `play-fishing.jpg`, `play-trial.jpg`. Film of the cat: `/tmp/wb-assets/cat.mp4` (31.5 s, 2.96 MB, no sound track). Lab scenes: `cat`, `cat-moves`, `fishing`, `trial`, `ghosts`, `catches`.
+
+## What there is
+| | Triangles (budget) | Note |
+|---|---|---|
+| Cat, 3 coats (ginger, tuxedo, calico) | up to 1,398 (1,400) | 1 draw call, 2 with the coin; 31 bones, collar and tag in the same mesh |
+| Bowl | about 300 (none given) | 2 draw calls |
+| 14 catches | 172 to 250 (250) | 1 draw call each; 9 fish of different outline, the golden koi is the rare one |
+| Rod, line, float, rings and drops, bucket, rest with a fish sign | none given | rings and drops cost 2 draw calls while they are seen, none otherwise |
+| Catch board | 172 (300) | 2 draw calls; its pictures are drawn from the catches themselves |
+| Arch | 465 (none given) | 2 draw calls; one post on the pavement, 3.36 m free height, highest vehicle 2.94 m |
+| Ghost car | up to 6,418, **drawn twice** | **2 draw calls, not 1**: the first writes only depth, so no inside and no far side shows |
+| Medals, trial board | 260, 204 (300) | the board shares frame, digits and medals with the pit's stopwatch |
+
+The cat: walk, trot and run in one gait (0 to 4.8 m/s measured), sit, look up, lick a paw, eat, being stroked, sleep curled up, stretch, lay down a coin, rub round somebody's legs, jump up and down. Slow blink, ear twitch, breath and a tail that speaks run on top of every state.
+
+## Checks
+- `run.mjs`, everything: 395 assets, 0 failures, 462 warnings. After it only the cat's jump down, `cat-spot.js` and two lab scenes changed; set `play` run again on the final code: 52 assets, 0 failures.
+- `selftest.mjs` passed. `moves.mjs lift`: fine. Production build works, on the final code.
+- `play-test/cat.mjs` (new), on the final code: no failures. No state goes below the floor by more than 1.2 cm, no jerk from frame to frame, planted paws slide under 4 cm/s on average, single frames up to 30 cm/s. Rubbing stays 0.2 cm clear of the outline of legs and hands. Leaps up from three sides and down again, on all 22 car looks with a place to lie: at most 4.5 cm (up) and 7 cm (down) in the metal, seen from above.
+- `play-test/trial.mjs` (new): 35 vehicles pass under the arch and beside its post; 26 ghosts fine.
+- **Found by these checks and repaired**: knees that flipped in the swing, a paw drawn through its own shoulder, hindquarters that swept through the wing when it jumped down, a ghost flickering inside the player's car at the start.
+- **Not seen**: the running game (as the brief asks), a phone. Fishing and time trial were looked at as still pictures, only the cat as a film (I looked at frames of it).
+
+## Decisions
+- The cat is larger than life (back at 0.30 m, 0.65 m long): at 0.24 m it was hard to read. So `petCat` needs `{ height: CAT.back }`.
+- It hops at most 16 cm higher than it must, with real gravity, and walks to the edge before it leaps down.
+- It rubs along shins and calves and swings wide at the sides, because the player's hands hang exactly at the height of its head.
+- The arch hangs from one mast. Its roof carries the squares and the three lamps, because from the game camera a banner would be seen from its edge.
+- `BANDS`, digits and medals moved out of the stopwatch into shared functions of `wheel.js`; the stopwatch looks as before.
+
+## Needed from others (gameplay)
+1. **Four cars have no place for the cat**: camper, surf van, bubble and hot rod. `createCatSpot` returns null there.
+2. A sleeping cat does not move with a car or a lift. Let it jump down first (about 3.3 s).
+3. Call `ghost.giveWay(car.group)` every frame, or the ghost flickers inside the player's car at the start.
+4. The cat does not find its way by itself: gameplay steers it round cars and people. `steer()` in `lab/play-cat.js` is a small example.
+5. `CATCHES[i].name` holds English working names; the UI may want its own texts.
+
+# First half: diner, pumps, pit stop, outfits, movements
 
 Pictures, game camera beside close ups: `img/play-diner.jpg`, `play-pump.jpg`, `play-pit.jpg`. Every call: CONTRACTS.md 4a. Worked examples: `src/models/lab/play.js`.
 
@@ -38,6 +82,3 @@ Found on each body, above or beside the rear wheel, the same on both sides; the 
 2. **Between pump island and car there are only 0.70 m**, exactly one player. The hand's place at the flap is about 0.44 m from the car's side, so the player would stand partly in the island's box. Stop visitors 0.2 to 0.3 m further east (`VISITS.gas`, x -54.8), and move the painted lane with it.
 3. `quickfitSolids(1 | 2)` has a new box for the rack. The lamp of bay 0 moved to the door post, because the board hangs where it was.
 4. Between `wheelOff` and turning round the player has to step back about 0.4 m, else the wheel passes through the car.
-
-## Not done
-Second half: cat, fishing, time trial. Next steps in `progress/play-props.md`.

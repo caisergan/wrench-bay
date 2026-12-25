@@ -44,14 +44,14 @@ export function createCat(coat = 'ginger') {
   const coin = new THREE.Mesh(coinGeometry(), vinylMat); coin.visible = false; coin.castShadow = true; rig.add(mesh, coin); group.add(rig);
   const pos = bones.map(() => V()), rot = bones.map(() => Q()), now = new Float32Array(NC), aim = new Float32Array(NC), from = new Float32Array(NC); now.set(REST);
   const rnd = () => Math.random(), glance = { a: 0, b: 0 }, goal = { a: 0, b: 0 };
-  let state = 'stand', shown = 'stand', T = rnd() * 20, st = T, k = 1, dur = 0.4, phase = rnd(), speed = 0, spin = 0, yaw0 = null, x0 = 0, z0 = 0, look = null, lx = 0, ly = 0, lk = 0, nextLook = 1, blinkAt = 2, blink = 9, slow = false, twitchAt = 1.5, twitch = 9, ear = 0, shot = null, sT = 0, leapT = null, rubT = null, coinIn = false, coinK = 0;
+  let state = 'stand', shown = 'stand', T = rnd() * 20, st = T, k = 1, dur = 0.4, phase = rnd(), speed = 0, spin = 0, yaw0 = null, x0 = 0, z0 = 0, look = null, lx = 0, ly = 0, lk = 0, nextLook = 1, blinkAt = 2, blink = 9, slow = false, twitchAt = 1.5, twitch = 9, ear = 0, shot = null, sT = 0, leapT = null, rubT = null, walkT = null, coinIn = false, coinK = 0;
   const upAim = V().copy(UP), upNow = V().copy(UP), upFrom = V().copy(UP);
 
   function enter(next, secs) { dur = secs ?? Math.max(INTO[next] ?? 0.45, OUT[shown] ?? 0); from.set(now); shown = next; k = 0; if (next !== 'go' && next !== 'stand') st = 0; }
-  function setState(next, opts = {}) { if (!STATES[next]) throw new Error('cat: no state ' + next); if (state === next && !shot) return; const was = shown; state = next; if (leapT) return; shot = null;                    // in a jump: when it has landed
+  function setState(next, opts = {}) { if (!STATES[next]) throw new Error('cat: no state ' + next); if (state === next && !shot) return; const was = shown; state = next; if (leapT || walkT) return; shot = null;                    // in a jump: when it has landed
     if (shown !== next && shown !== 'go') enter(next, opts.now ? 1e-3 : Math.max(INTO[next], OUT[was] ?? 0)); }
   /** 'stretch' | 'drop' once, then back to the state it was in. Returns the seconds it takes (0: not now, it is in a jump). */
-  function play(n) { const s = SHOTS[n]; if (!s || leapT) return 0; const was = shown; enter('stand', Math.max(0.3, OUT[was] ?? 0)); shot = s; sT = 0; return s.dur; }
+  function play(n) { const s = SHOTS[n]; if (!s || leapT || walkT) return 0; const was = shown; enter('stand', Math.max(0.3, OUT[was] ?? 0)); shot = s; sT = 0; return s.dur; }
 
   function pose(dt) {
     aim.set(REST);
@@ -128,13 +128,21 @@ export function createCat(coat = 'ginger') {
   // ---- things in which the cat moves its own group
   /**
    * Jumps to a place (in the space of the group's parent; up to about 1.15 m higher or lower): turns, crouches, leaps, lands. opts.up: the way up of the
-   * surface there (a sloping bonnet), opts.yaw: turned to this way in the end (a list: to the nearest of them). Returns the seconds until it stands; until then `busy`.
+   * surface there (a sloping bonnet), opts.edge: walk to this place first and leap from there (down from a car: spot.edge(side)), opts.yaw: turned to this way in the end (a list: to the nearest of them). Returns the seconds until it stands; until then `busy`.
    */
-  function jump(to, { up = null, yaw = null } = {}) {
-    const a = group.position, dx = to.x - a.x, dz = to.z - a.z, rise = to.y - a.y, G = 9.8, over = rise > 0 ? 0.16 : 0.06, vy = Math.sqrt(2 * G * (Math.max(rise, 0) + over)), air = vy / G + Math.sqrt((2 * (Math.max(rise, 0) + over - rise)) / G);
+  function jump(to, { up = null, yaw = null, edge = null } = {}) {
+    if (edge) { const p = group.position, d = Math.hypot(edge.x - p.x, edge.z - p.z), turn = Math.abs(angDiff(group.rotation.y, Math.atan2(edge.x - p.x, edge.z - p.z))); if (d > 0.04) { walkT = { edge: edge.clone(), to: to.clone(), opts: { up, yaw }, y: p.y, d, t: 0 }; shot = null; state = 'stand'; return d / 0.55 + turn / 4 + flight(to.y - edge.y).air + 1.04; } }
+    const a = group.position, dx = to.x - a.x, dz = to.z - a.z, rise = to.y - a.y, { G, vy, air } = flight(rise);
     const L = { x: a.x, y: a.y, z: a.z, dx, dz, to: V().copy(to), vy, air, yaw: Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : group.rotation.y, end: yaw, y0: group.rotation.y, wait: 0.62, land: 0.42, t: 0, G };
     if (Array.isArray(yaw)) L.end = yaw.reduce((a, b) => (Math.abs(angDiff(L.yaw, b)) < Math.abs(angDiff(L.yaw, a)) - 0.1 ? b : a));
     leapT = L; shot = null; upFrom.copy(upNow); upAim.copy(UP); if (up) { upAim.copy(up); } L.up = upAim.clone(); state = state === 'go' ? 'stand' : state; if (shown !== 'stand') enter('stand', 0.35); return L.wait + air + L.land;
+  }
+  /** Real gravity: how fast it leaves the ground and how long it flies, a little higher than it has to. */
+  function flight(rise) { const G = 9.8, top = Math.max(rise, 0) + (rise > 0 ? 0.16 : 0.12), vy = Math.sqrt(2 * G * top); return { G, vy, air: vy / G + Math.sqrt((2 * (top - rise)) / G) }; }
+  /** A few steps to the edge it leaps from. */
+  function stepping(dt) {
+    const W = walkT, p = group.position, dx = W.edge.x - p.x, dz = W.edge.z - p.z, d = Math.hypot(dx, dz); W.t += dt; if (d < 0.015 || W.t > 4) { walkT = null; jump(W.to, W.opts); return 0; }
+    const e = angDiff(group.rotation.y, Math.atan2(dx, dz)), v = d > 0.05 ? 0.55 * Math.max(0, Math.cos(e)) ** 3 : 0.3; if (d > 0.05) group.rotation.y += clamp(e * damp(9, dt), -4 * dt, 4 * dt); const s = Math.min(d, v * dt); p.x += (dx / d) * s; p.z += (dz / d) * s; p.y = lerp(W.edge.y, W.y, clamp((d - s) / W.d, 0, 1)); return v;
   }
   function leaping(dt) {
     const L = leapT; L.t += dt; const t = L.t, u = (t - L.wait) / L.air, done = t >= L.wait + L.air + L.land;
@@ -142,10 +150,10 @@ export function createCat(coat = 'ginger') {
     if (u < 0) { STATES.stand(aim, st, glance); const c = ramp(t, 0.12, 0.42) * (1 - ramp(t, L.wait - 0.07, L.wait + 0.02) * 0.6); const w = 0.012 * Math.sin(t * 30) * (t > 0.36 && t < 0.52 ? 1 : 0); leap(aim, c, -1, 0, 0); aim[C.hx] = w; }
     else if (u < 1) {
       const s = u * L.air; group.position.set(L.x + L.dx * u, L.y + L.vy * s - 0.5 * L.G * s * s, L.z + L.dz * u);
-      const vh = Math.max(0.5, Math.hypot(L.dx, L.dz) / L.air), slope = clamp(Math.atan2(L.vy - L.G * s, vh) * 0.72, -0.8, 1.0); leap(aim, 0, u, 0, slope * (1 - ramp(u, 0.86, 1) * 0.6));
+      const vh = Math.max(0.5, Math.hypot(L.dx, L.dz) / L.air), slope = clamp(Math.atan2(L.vy - L.G * s, vh) * 0.72, -0.8, 1.0); leap(aim, 0, u, 0, slope * (1 - ramp(u, 0.68, 0.98) * 0.8));
     } else { group.position.copy(L.to); const s = t - L.wait - L.air; leap(aim, 0, -1, ramp(s, 0, 0.09) * (1 - ramp(s, 0.1, L.land)), 0); }
     if (L.end != null && u > 0) group.rotation.y = L.yaw + angDiff(L.yaw, L.end) * ramp(t, L.wait + 0.3 * L.air, L.wait + L.air + 0.05);
-    upNow.copy(upFrom).lerp(L.up, ramp(u, 0.35, 1)).normalize();
+    upNow.copy(upFrom).lerp(L.up, ramp(u, 0.2, 0.8)).normalize();
     const quick = u > 0 && u < 0.2 ? 24 : 16, d = damp(quick, dt); for (let i = 0; i < NC; i++) now[i] += (aim[i] - now[i]) * d;
     const floor = u < 0.3 ? L.y - group.position.y : u > 0.5 ? L.to.y - group.position.y : -9; for (const f of FOOT) now[f + 1] = Math.max(now[f + 1], floor);     // no paw below the ground it leaves or the one it reaches
     if (done) { leapT = null; from.set(now); k = 0; dur = INTO[state] ?? 0.45; shown = state; st = 0; yaw0 = null; }
@@ -177,7 +185,7 @@ export function createCat(coat = 'ginger') {
       T += dt; st += dt; const g = group.position; let v = mps;
       if (leapT) leaping(dt);
       else {
-        if (rubT) v = circling(dt); if (yaw0 === null) { yaw0 = group.rotation.y; x0 = g.x; z0 = g.z; }
+        if (rubT) v = circling(dt); if (walkT) v = stepping(dt); if (yaw0 === null) { yaw0 = group.rotation.y; x0 = g.x; z0 = g.z; }
         if (v === undefined) { const d = Math.hypot(g.x - x0, g.z - z0) / dt; v = d > 9 ? 0 : d; } let w = angDiff(yaw0, group.rotation.y); w = Math.abs(w) > 0.7 ? 0 : clamp(w / dt, -7, 7); const d = damp(14, dt); speed += (v - speed) * d; spin += (w - spin) * d; if (v < 0.02 && speed < 0.08) speed = 0;
         const going = speed > 0.08 || Math.abs(spin) > 0.7; if (going) shot = null; if (going && shown !== 'go') enter('go', shown === 'stand' ? 0.26 : 0.4); else if (!going && shown === 'go') { const c = state; enter(c, c === 'stand' ? 0.34 : INTO[c]); } pose(dt);
         upNow.lerp(upAim, damp(8, dt)).normalize();
@@ -190,7 +198,7 @@ export function createCat(coat = 'ginger') {
   update(0); life(0); solve();
   return {
     group, mesh, coat: name, update, setState, play, jump, rub,
-    get state() { return state; }, get busy() { return !!(leapT || rubT); }, get playing() { return !!shot; }, get speed() { return speed; },
+    get state() { return state; }, get busy() { return !!(leapT || rubT || walkT); }, get playing() { return !!shot; }, get speed() { return speed; },
     /** Look at a place in the world (Vector3, read every frame) or null. */ lookAt(v) { look = v; },
     /** The coin in its mouth; play('drop') lays it down CAT.coin ahead, setCoin(false) takes it away. */ setCoin(on) { coin.visible = !!on; coinIn = !!on; coinK = 0; solve(); }, get coin() { return coin.visible ? (coinIn ? 'mouth' : 'ground') : null; }, coinMesh: coin,
     /** The ground slopes here: its way up in the parent's space; null = level. */ setGround(up) { upAim.copy(up ?? UP); },

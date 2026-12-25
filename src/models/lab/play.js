@@ -31,7 +31,7 @@ export const PLAY = {
     S.person((H) => H.pedestrianLook(11), 0.2, -0.9, 0.2, (p) => p.setActivity('petCat', { height: M.PL.CAT.back })); S.cat('calico', 0.2 + 0.42 * Math.sin(0.2), -0.9 + 0.42 * Math.cos(0.2), 0.2 + Math.PI / 2).setState('enjoy');
     const st = S.cat('tuxedo', 0.0, 1.0, 0.5), dr = S.cat('ginger', 1.4, 0.4, 0.3); S.cue(5, 0, () => { st.play('stretch'); dr.setCoin(true); }); S.cue(5, 1, () => dr.play('drop'));
     const car = M.C.createCar({ type: 'sedan', color: 0x4f8fc4, vip: false }); S.add(car, 3.4, 0, -0.6, 0); const spot = M.PL.createCatSpot(car), j = S.cat('calico', 4.65, 0.3, 0);
-    S.cue(8, 0, () => { j.setState('stand', { now: true }); j.setGround(null); spot.from('L', j.group.position); j.group.rotation.y = -Math.PI / 2; }); S.cue(8, 0.3, () => j.jump(spot.at(new V()), { up: spot.up(new V()), yaw: spot.yaw() })); S.cue(8, 2.4, () => j.setState('sleep'));
+    S.cue(8, 0, () => { j.setState('stand', { now: true }); j.setGround(null); spot.from('L', j.group.position); j.group.rotation.y = -Math.PI / 2; }); S.cue(8, 0.3, () => j.jump(spot.at(new V()), { up: spot.up(new V()), yaw: spot.yaw() })); S.cue(8, 2.4, () => j.setState('sleep')); S.cue(8, 5, () => j.jump(spot.from('L', new V()), { edge: spot.edge('L', new V()) }));
   })],
   // fishing: the 14 catches (hanging from a line at 0.75 m), the board, the small things
   ...Object.fromEntries(['sprat', 'perch', 'flounder', 'pike', 'puffer', 'eel', 'moonfish', 'catfish', 'goldfish', 'boot', 'hubcap', 'bottle', 'steering', 'duck'].map((id) => ['catch-' + id, [(M) => { const g = new M.THREE.Group(); put(g, M.PL.createCatch(id).group, 0, 0.75); return g; }, 250, 1]])),
