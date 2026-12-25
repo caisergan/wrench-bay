@@ -1,4 +1,5 @@
 // Bakes the menu pictures: node src/ui/pics/bake.mjs [dev server, default http://127.0.0.1:5173] [ids, comma separated]
+// PORT=<n> before the command gives the receiver a fixed port.
 // Prints a link; open it in any browser. The page renders shots.js and posts the pictures here, `cwebp` (brew install webp)
 // packs them into src/ui/pics/<id>.webp, and the script ends.
 import http from 'node:http';
@@ -38,7 +39,7 @@ const server = http.createServer((req, res) => {
     files.add(name);
   });
 });
-server.listen(0, '127.0.0.1', () => {
+server.listen(+process.env.PORT || 0, '127.0.0.1', () => {
   const u = new URL('/src/ui/pics/studio.html', base);
   u.searchParams.set('to', server.address().port);
   if (only) u.searchParams.set('only', only);
