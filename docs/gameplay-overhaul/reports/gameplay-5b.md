@@ -2,7 +2,7 @@ STATUS: DONE
 
 # G5b: perfect turn, test drive and star customer are in
 
-Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit @SHA@. All six points of the second session are done. Everything was played by bots and scripts, **not yet by a person**.
+Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit with code or checks `dd8c850`. All six points of the second session are done. Everything was played by bots and scripts, **not yet by a person**.
 
 ## What is new
 - **Star customer** (at most every fourth offer, with the Spray Bay or the car wash): one of twelve invented celebrities comes in a club car. The player repairs it, drives it to the Spray Bay, paints it in
@@ -18,21 +18,24 @@ Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit @SHA@. All 
 | | Result | Target |
 |---|---|---|
 | Active with special jobs against idle, finished garage | **1.50 x** | 1.5, at most 1.7 |
-| The same with the town open (test drive and star in the mix) | **1.44 x** | the same |
+| The same with the town open / in the late game (star in the mix) | **1.44 x / 1.48 x** | the same |
 | Active without special jobs | 1.16 x and 1.10 x | |
 | Perfect turn, tips as a share of income: early / finished garage / late | 6 % / 7.6 % / 4.2 % | 5 to 8 %, late at least 3 % |
 | Visits to a mat with a ring: early / finished garage / late | 88 % / 74 % / 58 % | at least 50 % |
-| Second mechanic to garage complete, idle player | @PACE@ | within noise |
+| Second mechanic to garage complete, idle player | 6.3 min, before 6.3 min (ten runs each) | within noise |
 | Cars finished with owners staying in, idle / active, six runs | 69.0 / 80.7, before 70.0 / 79.5 | within noise |
 | Star customer, three shops, bot | about 60 s | |
 | Trail points on a street nearer than 0.6 m to a kerb | 28 %, before 76 % (the rest: turning in and out) | |
 
 ## Checks
-@CHECKS@
+- **Full gameplay check: 881 ok, 0 failed**, 127 s with the two processes allowed today. The limit of 80 s is meant for four processes; I did not measure that.
+- After it I only added one line to the offers check (every kind comes in turn) and ran all six offers jobs again: 66 ok, 0 failed. All four kinds come, every offer ends, no lift stays blocked.
+- New jobs: `starShops`, `starAlone`, `starAlone2`, `starRules`, `starReload`, `starPhotos`, `perfectPayGarage`, `perfectPayLate`; `atTheWheel` now covers every car and catches people who are in two places.
+- One production build: no errors. I started it from the title screen and played on: no errors in the page.
 
 ## Seen in the browser (430 x 932, silent)
 - Ring: empty, in the gold, hit, missed, with three stars, one ring for four parts. Star customer: offer, repair, road, booth, wash, handover, photo, the full photo board, the star on the sign.
-- **Film**: `/tmp/wb-assets/g5b.mp4`, @FILM@. It shows the game picture only, without job bubbles and hint lines.
+- **Film**: `/tmp/wb-assets/g5b.mp4`, 45 s, 5.1 MB, silent. It shows the game picture only, without job bubbles and hint lines.
 - Not looked at in the browser: the new hint text, the owners staying in their cars, a star's car left alone. The checks cover them.
 
 ## Decisions
@@ -44,7 +47,7 @@ Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit @SHA@. All 
 
 ## Known flaws, not verified
 - At the pick-up stop the yard hand is replaced by the owner without getting out.
-- Whether a thumb finds the shared ring at 0.8 s fair is my guess: `TURN.shortest`, `TURN.least`.
+- Whether a ring of 0.8 s is fair for a thumb is my guess: `TURN.shortest`, `TURN.least`.
 - The 12 ms saved by the particle sheet were not measured again.
 
 ## Needed from others

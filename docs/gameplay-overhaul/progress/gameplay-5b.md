@@ -1,27 +1,21 @@
 # Progress: gameplay, step G5b (perfect turn, test drive, star customer)
 
-**HAND-OFF at 50 % of the context, 2026-12-25.** Port 5217, save slots `g5b-early|garage|town|late` (dev tool presets, already in the browser's storage of 127.0.0.1:5217).
-Brief `../briefs/gameplay-5b.md`. What is built and measured: `../reports/gameplay-5b.md`.
-
-Rules from the lead during the work (they replace older ones): at most TWO Node check processes (`WORKERS=2`), one browser tab, closed after each look, no build before the
-very end, `df -h /System/Volumes/Data` before a full check run; under 1.5 GB free: commit and end with `STATUS: BLOCKED`.
-The agent `guide` owns `src/game/guide*.js`, `src/game/pointers.js`, `src/ui/guidance.js`, `makeArrow` in `src/game/util.js`, the free-lift marker in `lifts.js`, the arrow in
-`project.js`. No arrows of our own: only `ctx.pointers` and `ctx.town.setGuide`.
+**DONE, 2026-12-25.** Report: `../reports/gameplay-5b.md`. Nothing is half-done; what follows is kept for its decisions and traps.
 
 ## Second session (2026-12-25), six points of the brief
 - [x] 1. slim ring (`src/models/special/turn.js`, one quad, distances in pixels)
 - [x] 2. one ring for all parts at the car (`turn.js`, `TURN.shortest` 0.8, `tipJobs` 2.5); means of long runs: tips early 6 %, garage 7.6 %, late 4.2 %; ring on 88 / 74 / 58 % of the visits
 - [x] 3. star customer: `special-star.js`, `special-road.js`, `models/special/star.js`, `STAR`; `lendToPaint` (paint.js), `ctx.wash.take` (wash.js); checks `star*`; seen in the browser
-- [ ] 4. nobody drives an empty car (owners.js, cars.js)
-- [ ] 5. offers with four kinds, income, time to complete, film, build
-- [ ] 6. small ones: yellow hint, particle sheet, trail on a test drive
+- [x] 4. nobody drives an empty car (owners.js, cars.js)
+- [x] 5. offers with four kinds, income, time to complete, film, build
+- [x] 6. small ones: yellow hint, particle sheet, trail on a test drive
 
 ## First session
 - [x] 1. perfect turn: `src/game/turn.js`, `src/models/special/turn.js`, `TURN`; checks `perfectTurn`, `perfectPay`; seen in the browser
 - [x] 2. test drive: `src/game/special-drive.js`, `fetch.js`, `way.js`, `src/models/special/drive.js`, `DRIVE`; checks `drive*`; seen in the browser
 - [x] 4. rest from `wiring`: rescued car and tow truck have a driver; check `atTheWheel`; seen in the browser
-- [ ] **3. star customer: not begun, no code** (plan below)
-- [ ] after it: `offers*` with all four kinds, `income.mjs` again, film `/tmp/wb-assets/g5b.mp4` of all three (< 6 MB, silent), pictures, one production build, final report
+- [x] 3. star customer: second session
+- [x] after it: `offers*` with all four kinds, `income.mjs` again, film `/tmp/wb-assets/g5b.mp4` of all three (< 6 MB, silent), pictures, one production build, final report
 
 ## Plan for the star customer (`src/game/special-star.js`, models in `src/models/special/star.js`)
 1. `SPECIALS.order` gets `'star'` as the fourth: that alone makes it at most every fourth offer. `can: (ctx) => owns('wash') || paint facility exists`.
