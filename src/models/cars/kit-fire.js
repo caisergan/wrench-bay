@@ -223,7 +223,7 @@ export class Fire {
     this.nextBlue -= dt;
     if (idle && this.nextBlue <= 0) { this.nextBlue = 1.6 + Math.random() * 3.4; const i = Math.floor(Math.random() * 8); if (this.level[i] < 0.02) this.blue[i] = 1; }
     for (let i = 0; i < 8; i++) {
-      const q = this.rate[i], beat = 0.8 + 0.13 * Math.sin(this.t * 17 * q + i * 2.4) + 0.12 * Math.sin(this.t * 29 * q + i * 4.1), want = burns ? this.gas * beat * (0.82 + 0.22 * ((i * 0.38) % 1)) : 0;
+      const q = this.rate[i], beat = 0.8 + 0.13 * Math.sin(this.t * 17 * q + i * 2.4) + 0.12 * Math.sin(this.t * 29 * q + i * 4.1), want = burns ? this.gas * beat * (0.7 + 0.38 * ((i * 0.618 + 0.2) % 1)) : 0;
       this.level[i] += (want - this.level[i]) * Math.min(1, dt * (want > this.level[i] ? 13 + 15 * ((i * 0.73) % 1) : 7 + 7 * ((i * 0.41) % 1)));
       if (this.wait[i] > 0 && (this.wait[i] -= dt) <= 0 && this.pop[i] < 0) { this.pop[i] = -this.pop[i]; this.heard?.('pop'); }
       const pop = this.pop[i] > 0 ? (this.pop[i] = Math.max(0, this.pop[i] - dt * 2.6)) : 0;

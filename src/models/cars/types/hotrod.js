@@ -190,7 +190,7 @@ export default {
       k.lathe([[0, -0.225], [0.055, -0.218], [0.088, -0.18], [0.088, 0.18], [0.055, 0.218], [0, 0.225]], CH, 0, 0.375, 1.25, 'x', 11);
       k.tube([[-0.34, 0.6, 1.07], [0.34, 0.6, 1.07]], 0.02, CH, 5); k.mirror(() => k.tube([[0.34, 0.6, 1.07], [0.352, 0.65, 1.075]], 0.026, CH, 5));
     });
-    k.with({ surf: 'satin' }, () => { for (const s of [-1, 1]) k.lathe([[0.091, -0.02], [0.094, -0.02], [0.094, 0.02], [0.091, 0.02]], STEEL, s * 0.12, 0.375, 1.25, 'x', 11); k.cyl(0.026, 0.024, 0.03, 0xe3a02f, 0, 0.472, 1.25, 'y', 7); });
+    k.with({ surf: 'satin' }, () => { for (const s of [-1, 1]) k.lathe([[0.0935, -0.02], [0.0935, 0.02]], STEEL, s * 0.12, 0.375, 1.25, 'x', 11); k.cyl(0.026, 0.024, 0.03, 0xe3a02f, 0, 0.472, 1.25, 'y', 7); });
     stage(k, '123', () => { R.grille(k); R.wrench(k); }); stage(k, '0', () => R.grille(k, { bars: [0, 3, 5], col: 0x8d7a69, surf: 'satin' }));
     k.mirror((sx) => { stage(k, '123', () => R.lamp(k, eye, 0.112)); stage(k, '0', () => K.lampPod(k, eye, 0.112, { len: 0.19, col: 0x6f5a48, lamp: sx > 0 ? 'lost' : 'dull' })); });
   },
@@ -199,7 +199,7 @@ export default {
     const z = ENG;
     k.with({ surf: 'matte' }, () => {
       k.tube([[0.02, 0.6, z], [0.0, 0.84, z - 0.02], [0.04, 1.02, z + 0.01]], 0.026, 0x6b5136, 5); k.tube([[0.0, 0.84, z - 0.02], [-0.13, 0.97, z - 0.05]], 0.015, 0x6b5136, 4);
-      const puff = (x, y, zz, r, col) => k.lathe([[0, -r * 0.72], [r * 0.8, -r * 0.45], [r, r * 0.05], [r * 0.7, r * 0.6], [0, r * 0.82]], col, x, y, zz, 'y', 7);
+      const puff = (x, y, zz, r, col) => k.lathe([[0, -r * 0.72], [r * 0.8, -r * 0.45], [r, r * 0.05], [r * 0.7, r * 0.6], [0, r * 0.82]], col, x, y, zz, 'y', 6);
       puff(0.06, 1.08, z + 0.03, 0.155, 0x6b9a3f); puff(-0.14, 1.0, z - 0.07, 0.11, 0x4f7f35); puff(0.1, 0.97, z - 0.12, 0.1, 0x7fae4b);
     });
   },
@@ -217,10 +217,10 @@ export default {
   /** The years in the field. */
   years(k, on) {
     K.stage(k, '0', () => {
-      K.moss(k, on, 'top', -0.2, -0.72, 0.13, { seed: 4 }); K.moss(k, on, 'top', -0.12, -1.05, 0.12, { seed: 7 });
+      K.moss(k, on, 'top', -0.2, -0.72, 0.13, { seed: 4, n: 3, puffs: 1 }); K.moss(k, on, 'top', -0.12, -1.05, 0.12, { seed: 7, n: 3, puffs: 1 });
       K.crack(k, on, 'front', -0.17, 0.95, 0.12, { rays: 5 });
       K.tuft(k, on.hit('top', 0.62, -0.6), 0.12); K.tuft(k, on.hit('top', -0.24, 0.17), 0.1, { n: 5 });
-      K.tuft(k, { p: [0.16, 0.42, 0.97] }, 0.17); K.tuft(k, { p: [-0.2, 0.42, 0.4] }, 0.16);
+      K.tuft(k, { p: [0.16, 0.42, 0.97] }, 0.17);
     });
   },
 };

@@ -40,7 +40,7 @@ export function pipes(k, kind, sx = 1) {
       return;
     }
     const lost = kind === 'rusty' && i === (sx > 0 ? 1 : 2), w = way(z, lost ? -0.05 : STUB), c = kind === 'rusty' ? [i % 2 ? RUST : 0x8a5434, 'matte'] : [0x8b929a, 'satin'];
-    hose(k, lost ? w.slice(0, 3) : [w[0], w[1], w[2], w[4]], lost ? [0.034, 0.035, 0.035] : [0.034, 0.035, 0.035, 0.036], [c, c, c], 6, true);
+    hose(k, lost ? w.slice(0, 3) : [w[0], w[1], w[2], w[4]], lost ? [0.034, 0.035, 0.035] : [0.034, 0.035, 0.035, 0.036], [c, c, c], 5, true);
   });
 }
 
@@ -55,8 +55,8 @@ const arch = (w, y0, y1, c) => [[w, y0], [w, y1 - c], [w - c, y1], [c - w, y1], 
 /** Block, heads and sump: the same at every stage, only the colours differ. */
 function block(k, col, head, surf) {
   k.with({ surf }, () => {
-    k.box(0.25, 0.27, 0.56, col, 0, 0.47, ENG, 0.02); k.box(0.17, 0.08, 0.4, DARK, 0, 0.315, ENG - 0.05, 0.02);
-    k.mirror(() => k.at(0.165, 0.615, ENG, 0, 0, -0.72, () => k.box(0.15, 0.13, 0.57, head, 0, 0, 0, 0.012)));
+    k.box(0.25, 0.27, 0.56, col, 0, 0.47, ENG); k.box(0.17, 0.08, 0.4, DARK, 0, 0.315, ENG - 0.05);
+    k.mirror(() => k.at(0.165, 0.615, ENG, 0, 0, -0.72, () => k.box(0.15, 0.13, 0.57, head)));
   });
 }
 /** A valve cover: three ribs along it, dark between them. */

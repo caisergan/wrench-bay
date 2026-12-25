@@ -62,3 +62,16 @@ export async function burst({ color = 0x3b82c4, times = [0.12, 0.25, 0.45, 0.65,
   P.scene.remove(car.group); for (const [e, mat] of old) e.material = mat;
   return send(o, post);
 }
+/** A table: one column per entry of `cars` ({ make() -> car, label, run }), rows = views, then the game camera. For old | new and for the stages. */
+export async function table({ cars, views = ['front', 'rear'], game = [Math.PI / 2], w = 560, h = 380, frames = 60, mag = null, post = null }) {
+  const o = document.createElement('canvas'), x = o.getContext('2d'), m = mag ?? w / 233, s = Math.round(w / m); o.width = w * cars.length; o.height = h * views.length + Math.round(w * 0.62) * game.length;
+  if (window.__car) window.__car.group.visible = false; R.setScissorTest(false); R.setPixelRatio(1);
+  cars.forEach((e, i) => {
+    const car = e.make(P.C); P.scene.add(car.group); e.run?.(car); for (let f = 0; f < frames; f++) { car.update(1 / 60, 0); e.each?.(car, f); }
+    views.forEach((v, j) => shoot(car, x, i * w, j * h, w, h, v));
+    game.forEach((yaw, j) => { const t = document.createElement('canvas'), y = t.getContext('2d'); t.width = t.height = w; shootGame(car, y, 0, 0, s, m, yaw); const H = Math.round(w * 0.62); x.drawImage(t, 0, (w - H) / 2, w, H, i * w, views.length * h + j * H, w, H); });
+    if (e.label) { x.font = '700 24px Fredoka, system-ui'; x.fillStyle = '#1f3a4d'; x.textBaseline = 'top'; x.fillText(e.label, i * w + 16, 14); }
+    P.scene.remove(car.group);
+  });
+  return send(o, post);
+}

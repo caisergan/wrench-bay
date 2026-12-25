@@ -1,9 +1,7 @@
-# Progress `hotrod` (branch mc/agent-cars2-6750244530198184, port 5211, picture receiver 5326)
+# Progress `hotrod`
 
-Brief: `../briefs/hotrod.md`. Order: shape (stage 3) -> fire -> stages 0 to 2 -> game calls -> checks, pictures, film.
+Done: everything in `../briefs/hotrod.md`. Report: `../reports/hotrod.md`. Nothing half-done.
 
-## Done
-- Shape: `types/hotrod.js` rewritten, engine / pipes / grille / paint flames in the new `kit-rod.js`, rim `rod` in `kit-wheel.js`, `decal` takes a colour function (`kit-skin.js`).
-- Look at it: `tools/cars-test/rod-sheet.js` (`rod()` = the four views of the reference + game camera, `row()` = many colours or states).
-## Next
-- asset-check, check-steer; then the fire in `kit-fire.js`.
+Traps: no backticks in shader comments (they end the template string). Editing a file reloads the page and loses the bot's run. `rod-film.js` and `rod-sheet.js` need a receiver
+(`tools/gameplay-check/browser/shots.mjs <folder> <port>`). Effects hang under `chassis`: `tow` holds only the chassis and the four wheels (the checks count its children).
+Open wishes: forked flames, clearer licks on lime, fewer triangles for the painted light (about 350 of the fire's 1,300).
