@@ -259,7 +259,7 @@ export const PROPERTIES = {
     blurb: 'Sail to the next town: everything there is worth 3x',
     plot: { minX: 50.5, maxX: 61, minZ: 15.5, maxZ: 23.5 }, pad: { x: 56.0, z: 20.0 },
     requiresAll: true,          // every other property at level >= 1 and the garage complete
-    levels: [{ price: 3500000, fame: 20, label: 'All aboard!' }],
+    levels: [{ price: 4000000, fame: 21, label: 'All aboard!' }],
   },
 };
 // NPC-run places on Main Street (open with the district, nothing to buy; they sell upgrades).
