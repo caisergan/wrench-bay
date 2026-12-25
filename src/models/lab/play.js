@@ -1,4 +1,5 @@
 // The things to play with (src/models/play/) for the lab and the checks. PL = play/index.js, BM = buildings-main.js.
+import { catStory } from './play-cat.js';
 const put = (g, o, x = 0, y = 0, z = 0, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
 /** A tray with n dishes, all kinds mixed. */
 export function loaded(M, n, seed = 0) {
@@ -21,6 +22,15 @@ export const PLAY = {
   ...Object.fromEntries(['ginger', 'tuxedo', 'calico'].map((c) => ['cat-' + c, [(M) => scene(M, (S) => { S.cat(c, 0, 0, 0); }), 1400, 2]])),
   'cat-states': [(M) => scene(M, (S) => M.PL.CAT_STATES.forEach((n, i) => { const c = S.cat(i % 3, (i % 4 - 1.5) * 1.15, i < 4 ? -0.65 : 0.75, 0.35); c.setState(n, { now: true }); if (n === 'eat') { const b = M.PL.createCatBowl(); b.position.set(c.group.position.x + Math.sin(0.35) * M.PL.CAT.bowl, 0, c.group.position.z + Math.cos(0.35) * M.PL.CAT.bowl); S.group.add(b); } }))],
   'cat-gaits': [(M) => scene(M, (S) => [0.5, 1.1, 2.2, 4.6].forEach((v, i) => { const c = M.PL.createCat(M.PL.CAT_COATS[i % 3]); c.group.position.set((i - 1.5) * 0.9, 0, 0); c.group.rotation.y = 1.1; S.group.add(c.group); S.every((dt) => c.update(dt, v)); }))],
+  cat: [(M) => scene(M, (S) => { S.group.userData.story = catStory(M, S); })],
+  // the cat with somebody: round the legs, stroked, looking up with a coin; a leap onto a bonnet and onto a crate 1.1 m high, a sleeper on a warm bonnet
+  'cat-moves': [(M) => scene(M, (S) => {
+    const V = M.THREE.Vector3, boss = S.person((H) => H.playerLook(), -1.6, 0, 0.3), rub = S.cat('ginger', -0.9, 0.5, -2.4); S.cue(7, 0, () => { rub.group.position.set(-0.9, 0, 0.5); rub.group.rotation.y = -2.4; rub.rub(boss.group); });
+    S.person((H) => H.pedestrianLook(11), 0.2, -0.9, 0.2, (p) => p.setActivity('petCat', { height: M.PL.CAT.back })); S.cat('calico', 0.2 + 0.42 * Math.sin(0.2), -0.9 + 0.42 * Math.cos(0.2), 0.2 + Math.PI / 2).setState('enjoy');
+    const st = S.cat('tuxedo', 0.0, 1.0, 0.5), dr = S.cat('ginger', 1.4, 0.4, 0.3); S.cue(5, 0, () => { st.play('stretch'); dr.setCoin(true); }); S.cue(5, 1, () => dr.play('drop'));
+    const car = M.C.createCar({ type: 'sedan', color: 0x4f8fc4, vip: false }); S.add(car, 3.4, 0, -0.6, 0); const spot = M.PL.createCatSpot(car), j = S.cat('calico', 4.65, 0.3, 0);
+    S.cue(8, 0, () => { j.setState('stand', { now: true }); j.setGround(null); spot.from('L', j.group.position); j.group.rotation.y = -Math.PI / 2; }); S.cue(8, 0.3, () => j.jump(spot.at(new V()), { up: spot.up(new V()), yaw: spot.yaw() })); S.cue(8, 2.4, () => j.setState('sleep'));
+  })],
   // the people of the three places
   crew: [(M) => scene(M, (S) => [(H) => H.cookLook(), (H) => H.waitressLook(0), (H) => H.waitressLook(1), (H) => H.attendantLook(), (H) => H.pitCrewLook(0), (H) => H.pitCrewLook(1), (H) => H.playerLook()].forEach((l, i) => S.person(l, (i - 3) * 0.95, 0, 0.12 * (3 - i))))],
   // Pump & Go: a car at the live pump, the player fills it, the attendant is on the way with the second hose, the needle in the zone, the globe lit
@@ -94,7 +104,7 @@ export function person(M, g, look, x, z, ry, on) {
 }
 /** Everything in a scene that wants its update(dt). */
 export function scene(M, build) {
-  const group = new M.THREE.Group(), list = [], S = { group, add: (o, x, y, z, ry) => { put(group, o.group ?? o, x, y, z, ry); if (o.update) list.push(o); return o; }, every: (f) => { list.push({ update: f }); }, cat: (coat, x, z, ry) => { const c = M.PL.createCat(coat); put(group, c.group, x, 0, z, ry); list.push({ update: (dt) => c.update(dt) }); return c; }, person: (look, x, z, ry, on) => { const c = person(M, group, look, x, z, ry, on); list.push({ update: (dt) => c.update(dt, 0) }); return c; } };
+  const group = new M.THREE.Group(), list = [], S = { group, add: (o, x, y, z, ry) => { put(group, o.group ?? o, x, y, z, ry); if (o.update) list.push(o); return o; }, every: (f) => { list.push({ update: f }); }, cue: (period, when, f) => { let last = -1; list.push({ update: (dt, t) => { const n = Math.floor((t - when) / period + 1e-6); if (n > last) { last = n; f(); } } }); }, cat: (coat, x, z, ry) => { const c = M.PL.createCat(coat); put(group, c.group, x, 0, z, ry); list.push({ update: (dt) => c.update(dt) }); return c; }, person: (look, x, z, ry, on) => { const c = person(M, group, look, x, z, ry, on); list.push({ update: (dt) => c.update(dt, 0) }); return c; } };
   let t = 0; build(S);
   return { group, update(dt) { t += dt; for (const o of list) o.update(dt, t); } };
 }

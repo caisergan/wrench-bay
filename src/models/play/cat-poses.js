@@ -58,14 +58,14 @@ export const STATES = {
   /** Crouched at a bowl (its middle BOWL_AT ahead), the head going down and up in small bites. */
   eat(p, t) {
     const u = (t % 6.5) / 6.5, look = ramp(u, 0.84, 0.88) * (1 - ramp(u, 0.96, 1)), b = 0.5 + 0.5 * sin(t * 8.2), c = 0.5 + 0.5 * sin(t * 8.2 - 1);
-    p[C.hy] = -0.048; p[C.hrx] = 0.12; p[C.srx] = 0.05; p[C.crx] = 0.1; p[C.nrx] = lerp(0.34, 0.1, look); p[C.krx] = lerp(0.42 + 0.09 * b, 0.02, look); p[C.kry] = 0.05 * sin(t * 0.9) + 0.4 * look * sin(t * 0.43); p[C.nz] = lerp(0.012 * c, 0, look);
+    p[C.hy] = -0.04; p[C.hrx] = 0.1; p[C.srx] = 0.03; p[C.crx] = 0.06; p[C.nrx] = lerp(0.3, 0.0, look); p[C.krx] = lerp(0.2 + 0.09 * b, -0.05, look); p[C.kry] = 0.05 * sin(t * 0.9) + 0.4 * look * sin(t * 0.43); p[C.nz] = lerp(0.012 * c, 0, look);
     foot(p, 0, 0.078, 0, 0.15); foot(p, 1, -0.078, 0, 0.15); foot(p, 2, 0.092, 0, -0.1, 0, -0.3); foot(p, 3, -0.092, 0, -0.1, 0, -0.3);
     tail(p, -0.42, 0.13, 0.0, 0.12, 0.06, 0.02); swish(p, t, 0.1, 1.1); p[C.shut] = 0.45 * (1 - look); p[C.earLf] = p[C.earRf] = -0.1;
   },
   /** Curled up, nose on the tail. Breathes slowly (cat.js), an ear twitches now and then. */
   sleep(p, t) {
-    p[C.hy] = -0.116; p[C.hx] = -0.135; p[C.hz] = 0.1; p[C.hry] = -0.62; p[C.hrz] = -0.2; p[C.lry] = 0.62; p[C.sry] = 0.66; p[C.cry] = 0.66; p[C.crx] = 0.1; p[C.crz] = -0.05; p[C.nry] = 0.62; p[C.nrx] = 0.42; p[C.kry] = 0.5; p[C.krx] = 0.16; p[C.krz] = -0.2; p[C.breath] = 1; p[C.shut] = 1; p[C.nz] = -0.004;
-    foot(p, 0, 0.09, 0.0, 0.02, 0.1); foot(p, 1, 0.02, 0.005, 0.06, 0.1); foot(p, 2, 0.02, 0.0, -0.04, 0, -0.9); foot(p, 3, -0.06, 0.0, -0.03, 0, -0.9);
+    p[C.hy] = -0.091; p[C.hx] = -0.11; p[C.hz] = 0.035; p[C.hry] = -0.62; p[C.hrz] = -0.2; p[C.lry] = 0.62; p[C.sry] = 0.66; p[C.cry] = 0.66; p[C.crx] = 0.1; p[C.crz] = -0.05; p[C.nry] = 0.62; p[C.nrx] = 0.42; p[C.kry] = 0.5; p[C.krx] = 0.16; p[C.krz] = -0.2; p[C.breath] = 1; p[C.shut] = 1; p[C.nz] = -0.004;
+    foot(p, 0, 0.115, 0.0, -0.045, 0.1); foot(p, 1, 0.045, 0.005, -0.005, 0.1); foot(p, 2, 0.045, 0.0, -0.105, 0, -0.9); foot(p, 3, -0.035, 0.0, -0.095, 0, -0.9);
     tail(p, -0.62, 0.075, -0.012, -0.55, -0.47, 0.0); p[C.earLf] = p[C.earRf] = -0.15;
   },
   /** Being stroked: stands, pushes its back and head into the hand, tail straight up, eyes shut. The back stays at BACK. */
@@ -93,7 +93,7 @@ export const SHOTS = {
   /** Puts down what it carries in its mouth, gives it a small push with the nose and looks up. The coin lies there from COIN_DOWN on. */
   drop: { dur: 1.9, f(p, t) {
     const a = ramp(t, 0.05, 0.6) * (1 - ramp(t, 0.95, 1.5)), n = Math.max(0, sin((t - 0.72) * 14)) * (t > 0.72 && t < 0.95 ? 1 : 0), up = ramp(t, 1.25, 1.65) * (1 - ramp(t, 1.8, 1.9) * 0.4);
-    p[C.hrx] = 0.16 * a; p[C.crx] = 0.24 * a; p[C.srx] = 0.06 * a; p[C.nrx] = 0.52 * a - 0.1 * up; p[C.krx] = -0.06 + 0.42 * a - 0.3 * up; p[C.nz] = 0.012 * n; p[C.hz] = 0.012 * a;
+    p[C.hrx] = 0.14 * a; p[C.crx] = 0.17 * a; p[C.srx] = 0.05 * a; p[C.nrx] = 0.4 * a - 0.1 * up; p[C.krx] = -0.06 + 0.2 * a - 0.3 * up; p[C.nz] = 0.012 * n; p[C.hz] = 0.012 * a;
     tail(p, 0.55 + 0.5 * a, 0.16, 0.05); swish(p, t, 0.17, 1.9);
   } },
 };
@@ -112,10 +112,10 @@ export function go(p, ph, v, w, t) {
   for (let i = 0; i < 4; i++) {
     const u = (((ph + offs[i]) % 1) + 1) % 1, s = STAND[i], k = FOOT[i], hind = i > 1; let q, y = 0, toe = 0, m = 0;
     if (u < duty) { q = u / duty - 0.5; const late = ramp(q, 0.18, 0.5); m = hind ? 0.45 * late : 0; toe = 0.0; }
-    else { const a = (u - duty) / (1 - duty), e = a - (sin(a * TAU) / TAU) * 0.75; q = 0.5 - e; y = lift * sin(Math.PI * a) ** 0.9 * (1 - 0.25 * a); toe = 1.0 * sin(Math.PI * Math.min(1, a * 1.25)) - 0.35 * sin(Math.PI * clamp(a * 2 - 1, 0, 1)); m = hind ? 0.45 * (1 - ramp(a, 0.2, 0.7)) : 0; }
+    else { const a = (u - duty) / (1 - duty), e = a - (sin(a * TAU) / TAU) * 0.75; q = 0.5 - e; y = lift * (hind ? 0.5 : 1) * sin(Math.PI * a) ** 0.9 * (1 - 0.25 * a); toe = (hind ? 0.55 : 1) * sin(Math.PI * Math.min(1, a * 1.25)) - 0.35 * sin(Math.PI * clamp(a * 2 - 1, 0, 1)); m = hind ? 0.45 * (1 - ramp(a, 0.2, 0.7)) : 0; }
     // through the stance the paw stays put while the body moves on (v) and turns (w)
-    const a = -w * q * Ts, c = Math.cos(a), n = sin(a), nx = s[0] * (1 - 0.3 * Math.min(1, v / 1.2)), fz = s[2] + ga * (hind ? 0.03 : 0.05);
-    p[k] = nx * c + fz * n; p[k + 1] = y; p[k + 2] = fz * c - nx * n - v * q * Ts; p[k + 3] = toe; p[k + 4] = m;
+    const tau = q * Ts, a = w * tau, c = Math.cos(a), n = sin(a), X = s[0] * (1 - 0.3 * Math.min(1, v / 1.2)) - 0.5 * v * w * tau * tau, Z = s[2] + ga * (hind ? 0.03 : 0.05) - v * tau * (1 - (a * a) / 6);
+    p[k] = X * c - Z * n; p[k + 1] = y; p[k + 2] = Z * c + X * n; p[k + 3] = toe; p[k + 4] = m;
   }
   const A = ph * TAU, f = Math.min(1, v / 0.5), walk = (1 - tr) * f, run = ga;
   p[C.hy] = -0.012 * f - 0.012 * run + lerp(0.004 * sin(A * 2 + 0.6), 0.009 * sin(A * 2 + 1.2), tr) * f * (1 - run) + 0.024 * run * sin(A - 1.2);

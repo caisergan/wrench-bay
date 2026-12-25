@@ -70,15 +70,15 @@ export function catGeometry(coat) {
     const u = up(j), x = side(j);
     if (P === 'tabby') return u < -0.8 ? C.light : i >= 9 && u < 0 ? C.light : i % 2 === 1 && i < 10 && u > 0.2 ? C.dark : C.fur;
     if (P === 'tuxedo') return i >= 8 && u < 0.1 ? C.light : u < -0.9 && i > 3 ? C.light : C.fur;
-    if ((i >= 2 && i <= 4 && x > -0.3 && u > -0.3) || (i >= 9 && i <= 10 && x < 0.1 && u > 0)) return C.dark;
-    if ((i >= 5 && i <= 8 && x < 0.3 && u > -0.5) || (i <= 1 && x < 0)) return C.spot;
+    if (i <= 1 || (i >= 2 && i <= 4 && x > -0.3 && u > -0.3) || (i >= 9 && i <= 10 && x < 0.1 && u > 0)) return C.dark;
+    if (i >= 5 && i <= 8 && x < 0.3 && u > -0.5) return C.spot;
     return C.fur;
   } });
   // ---- head: rings round the nose axis: z, half width, top, bottom, height of the widest place
   const H = [[0.424, 0, -0.028, -0.028], [0.415, 0.056, 0.022, -0.068], [0.394, 0.1, 0.072, -0.09], [0.352, 0.14, 0.111, -0.106], [0.302, 0.157, 0.128, -0.112], [0.252, 0.153, 0.126, -0.106], [0.204, 0.13, 0.108, -0.088], [0.166, 0.088, 0.074, -0.058], [0.146, 0, 0.01, 0.01]], hy = 0.385, M = 14;
   m.grid(H.map(([z, w, t, b]) => Array.from({ length: M }, (_, j) => { const a = (j / M) * Math.PI * 2 + Math.PI / 2, s = Math.sin(a), c = Math.cos(a), k = Math.sign(c) * Math.abs(c) ** 0.86, mid = w ? -0.018 : (t + b) / 2; return [k * w * (s > 0 ? 1 - 0.1 * s : 1), hy + mid + (s > 0 ? (t - mid) * s : (mid - b) * s), z]; })), { wrap: true, skin: (p) => (p[2] < 0.2 && p[1] < 0.36 ? [B.head, 0.7, B.neck, 0.3] : B.head), col: (i, j) => {
     const a = ((j + 0.5) / M) * Math.PI * 2 + Math.PI / 2, u = Math.sin(a), x = Math.cos(a);
-    if (P === 'tabby') return i < 3 && u < -0.1 ? C.light : i < 5 && u < -0.7 ? C.light : i >= 2 && i <= 5 && (Math.abs(x) < 0.23 ? i !== 3 : Math.abs(x) > 0.55 && Math.abs(x) < 0.9 && u > 0.2 && i >= 4) ? C.dark : C.fur;
+    if (P === 'tabby') return i < 3 && u < -0.1 ? C.light : i < 5 && u < -0.7 ? C.light : i >= 4 && i <= 5 && Math.abs(x) > 0.8 && u > -0.2 ? C.dark : C.fur;
     if (P === 'tuxedo') return i < 3 && u < 0.2 ? C.light : i < 4 && u < -0.5 ? C.light : i < 3 && Math.abs(x) < 0.23 ? C.light : C.fur;
     return u > -0.2 && i >= 2 ? (x > 0.2 ? C.spot : x < -0.25 && i >= 2 ? C.dark : C.fur) : C.fur;
   } });
@@ -86,6 +86,11 @@ export function catGeometry(coat) {
   const inside = (x, y, z) => { for (let i = 1; i < H.length; i++) if (z <= H[i - 1][0] && z >= H[i][0]) { const q = (H[i - 1][0] - z) / (H[i - 1][0] - H[i][0]), a = H[i - 1], b = H[i], w = lerp(a[1], b[1], q), t = lerp(a[2], b[2], q) + 0.018, d = -0.018 - lerp(a[3], b[3], q), v = y - hy + 0.018, u = v > 0 ? v / t : -v / d; return w > 0 && u < 1 && Math.abs(x) < w * Math.sqrt(1 - u * u) ** 0.86 * (v > 0 ? 1 - 0.1 * u : 1); } return false; };
   const skinZ = (x, y) => { for (let z = 0.424; z > 0.25; z -= 0.0015) if (inside(x, y, z)) return z; return 0.25; };
   const faceAt = (x, y) => { const e = 0.02; return { c: [x, y, (skinZ(x, y) * 2 + skinZ(x + e, y) + skinZ(x - e, y)) / 4], n: [(skinZ(x - e, y) - skinZ(x + e, y)) / (2 * e), (skinZ(x, y - e) - skinZ(x, y + e)) / (2 * e), 1] }; };
+  // a tabby's forehead: three soft stripes running back between the ears
+  if (P === 'tabby') for (const s of [0, 1, -1]) {
+    const topY = (x, z) => { let y = hy; while (y < hy + 0.2 && inside(x, y, z)) y += 0.002; return y; }, rows = (s ? [[0.372, 0.006], [0.345, 0.016], [0.3, 0.016], [0.262, 0.006]] : [[0.39, 0.007], [0.36, 0.018], [0.3, 0.02], [0.225, 0.008]]).map(([z, w]) => { const x = s * (0.05 + (0.38 - z) * 0.12); return [-1, 1].map((e) => [x + e * w, topY(x + e * w, z) + 0.0045, z]); });
+    m.grid(rows, { col: C.dark, skin: B.head, inside: [0, hy, 0.3], shadow: false });
+  }
   // muzzle: two soft pads, a small nose
   for (const s of [1, -1]) dome(m, [s * 0.027, hy - 0.05, 0.409], [s * 0.35, -0.15, 1], 0.036, 0.029, 0.02, C.light, B.head, 8);
   dome(m, [0, hy - 0.026, 0.424], [0, 0.35, 1], 0.017, 0.012, 0.012, C.nose, B.head, 6, 0.01);
@@ -107,7 +112,7 @@ export function catGeometry(coat) {
   // ---- collar with its tag under the chin
   const band = (z, d) => { let i = 1; while (T[i][0] < z) i++; const q = (z - T[i - 1][0]) / (T[i][0] - T[i - 1][0]), [y, w, h] = [1, 2, 3].map((c) => lerp(T[i - 1][c], T[i][c], q)); return ring(z, y, w + d, h + d, (z - 0.14) * 0.5 + 0.006); };
   m.grid([band(0.15, 0.001), band(0.151, 0.01), band(0.184, 0.01), band(0.185, 0.001)], { wrap: true, col: C.collar, skin: [B.neck, 0.6, B.chest, 0.4], hard: [1, 2], shadow: false });
-  dome(m, [0, 0.148, 0.184], [0, -0.12, 1], 0.031, 0.031, 0.012, GOLD, [B.neck, 0.6, B.chest, 0.4], 9, 0.02);
+  dome(m, [0, 0.148, 0.184], [0, -0.12, 1], 0.031, 0.031, 0.012, GOLD, [B.neck, 0.6, B.chest, 0.4], 8, 0.02);
   // ---- tail: thick and soft, rounded at its end
   const Z = J.tail0[2], L = TAIL * TAIL_STEP, tr = [[-0.05, 0.03], [0.02, 0.036], [0.14, 0.036], [0.3, 0.037], [0.4, 0.035], [L, 0.024]], rows = 10;
   const tz = Array.from({ length: rows }, (_, i) => -0.05 + (i / (rows - 1)) * (L + 0.05));
