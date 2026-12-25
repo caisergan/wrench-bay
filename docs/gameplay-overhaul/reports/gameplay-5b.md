@@ -36,7 +36,7 @@ Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit with code o
 ## Seen in the browser (430 x 932, silent)
 - Ring: empty, in the gold, hit, missed, with three stars, one ring for four parts. Star customer: offer, repair, road, booth, wash, handover, photo, the full photo board, the star on the sign.
 - **Film**: `/tmp/wb-assets/g5b.mp4`, 45 s, 5.1 MB, silent. It shows the game picture only, without job bubbles and hint lines.
-- Not looked at in the browser: the new hint text, the owners staying in their cars, a star's car left alone. The checks cover them.
+- Not looked at closely: owners getting out late in the lane, a star's car left alone (both covered by checks), and the new hint text, which **no check covers**.
 
 ## Decisions
 - **The star's job ends at the exit of the wash**, not at the boss spot: Harbor St is one-way, so the way back would be a lap round the town. Without a wash it ends at the boss spot.
@@ -49,6 +49,7 @@ Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit with code o
 - At the pick-up stop the yard hand is replaced by the owner without getting out.
 - Whether a ring of 0.8 s is fair for a thumb is my guess: `TURN.shortest`, `TURN.least`.
 - The 12 ms saved by the particle sheet were not measured again.
+- The early figures of the perfect turn (6 %, 88 %) are from just before the last tuning; early cars hardly ever share a ring, so they should hold.
 
 ## Needed from others
 - **`sound`**, through `ctx.sfxAt`, silent until they exist. New: `star-arrives` (a car worth a look, whispers), `step-done` (a shop is finished: short, upwards), `photo` (camera click, paper), `star-done` (warm
