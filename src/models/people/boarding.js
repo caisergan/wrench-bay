@@ -85,8 +85,8 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
   const R = { x: 0, y: 0, z: 0, yaw: 0, k: 1 };           // the person's root in the car's frame
   const legX = p.legX, plant = (at, yaw, s, o2) => { const w = legX + 0.012; o2.x = at.x + s * w * Math.cos(yaw); o2.z = at.z - s * w * Math.sin(yaw); o2.y = floor; o2.yaw = yaw; return o2; };
   // where each foot stands: outer = the leg away from the car once inside (the left one on the left side)
-  const F = { a: { o: {}, i: {} }, b: { o: {}, i: {} }, c: { o: {}, i: {} } }, yB = q * 0.25;
-  if (out) { plant(A, yawOut, q, F.a.o); plant(A, yawOut, -q, F.a.i); plant(B, q * 0.9, q, F.b.o); plant(B, q * 0.9, -q, F.b.i); }
+  const F = { a: { o: {}, i: {} }, b: { o: {}, i: {} }, c: { o: {}, i: {} } }, yB = q * (o.post ? -0.3 : 0.25), yO = q * (o.post ? 0.2 : 0.9);       // beside a post the body does not turn (and bend) towards it
+  if (out) { plant(A, yawOut, q, F.a.o); plant(A, yawOut, -q, F.a.i); plant(B, yO, q, F.b.o); plant(B, yO, -q, F.b.i); }
   else { plant(A, yawA, q, F.a.o); plant(A, yawA, -q, F.a.i); plant(B, yB * 0.4, q, F.b.o); plant(B, yB * 0.4, -q, F.b.i); }
   const F0 = { o: {}, i: {} };                                                         // where the feet are now
   if (near) { plant(A, yawA, q, F0.o); plant(A, yawA, -q, F0.i); }
@@ -109,7 +109,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
       const cb = ramp(w, 0.04, 0.62), ba = ramp(w, 0.5, 0.88), dn = ramp(w, 0.06, high ? 0.66 : 0.56);
       R.x = inside(B.x, seatRoot.x, G && G.x, 1 - cb); R.z = inside(B.z, seatRoot.z, G && G.z, 1 - cb);
       if (N) { const k = ba * 2; R.x = k < 1 ? lerp(R.x, N.x, k) : lerp(N.x, A.x, k - 1); R.z = k < 1 ? lerp(R.z, N.z, k) : lerp(N.z, A.z, k - 1); } else { R.x = lerp(R.x, A.x, ba); R.z = lerp(R.z, A.z, ba); } R.y = lerp(seatRoot.y, floor, dn);
-      R.yaw = face(q * 0.9 * ramp(w, 0.08, 0.48), yawOut, ramp(w, 0.6, 1)); R.k = lerp(FIT, 1, G ? ramp(w, 0.24, 0.72) : ramp(w, 0.08, 0.6));
+      R.yaw = face(yO * ramp(w, 0.08, 0.48), yawOut, ramp(w, 0.6, 1)); R.k = lerp(FIT, 1, G ? ramp(w, 0.24, 0.72) : ramp(w, 0.08, 0.6));
     }
   }
   /** The car has moved or is on its way up: its ground is somewhere else in its own frame now. */
@@ -188,7 +188,7 @@ export function boarding(who, car, p, out, o, isPlayer, now) {
       }
       P[CH.hipY] = lerp(P[CH.hipY], SIT.hips - p.hipY, sitK); P[CH.hipZ] = lerp(P[CH.hipZ], SIT.feet, sitK);
       P[CH.hipRx] += (-0.12 - P[CH.hipRx]) * sitK + 0.3 * duck; P[CH.spRx] += (0.08 - P[CH.spRx]) * sitK + 0.5 * duck; P[CH.headRx] += 0.1 * duck;
-      P[CH.spRz] -= q * 0.2 * duck; P[CH.hipRz] = -q * 0.08 * duck;
+      P[CH.spRz] -= q * (o.post ? -0.1 : 0.2) * duck; P[CH.hipRz] = -q * 0.08 * duck;
       // feet
       const fo = q, fi = -q;
       if (!out) {

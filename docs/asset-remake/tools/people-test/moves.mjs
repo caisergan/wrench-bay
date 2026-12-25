@@ -191,13 +191,14 @@ if (want('lift')) {
     let done = false; const o = { side, time: who === 'leave' ? DOOR.leave : who === 'player' ? (out ? DOOR.playerOut : DOOR.player) : out ? DOOR.staffOut : DOOR.staff, post: postOf(bay), hide: false, onDone: () => { done = true; } };
     if (who === 'player' && out) o.to = car.group.localToWorld(new V(q * 1.74, 0, -0.3));
     (out ? getOut : getIn)({ ch: p }, car, o);
-    let wide = 0, metal = 9, held = 0, inDoor = 0, inPost = 0, pillar = 0, T = 0;
+    let wide = 0, metal = 9, held = 0, inDoor = 0, inPost = 0, pillar = 0, head = 0, T = 0;
     for (; T < 2 && !done; T += dt) {
       p.update(dt, 0); car.update(dt, 0); p.group.updateMatrixWorld(true); car.group.updateMatrixWorld(true);
       let a = 0; car.group.traverse((e) => { if (Math.abs(e.position.x - q * D.x) < 1e-4 && Math.abs(e.position.z - D.z) < 1e-3 && Math.abs(e.rotation.y) > 1e-4) a = Math.abs(e.rotation.y); });
       const opening = a > wide; wide = Math.max(wide, a); if (a) metal = Math.min(metal, between(doorAt(D, a), block));
       const palm = toCar(p.sockets[q > 0 ? 'handL' : 'handR'].getWorldPosition(new V())), sc = p.group.scale.x, b = pos(p), R = D.z - K.rear;
       if (!out && opening && a < 0.32 * full) { const r = D.z - K.z, off = K.x - D.x; held = Math.max(held, Math.hypot(Math.max(0, Math.abs(q * palm.x - D.x - Math.sin(a) * r - Math.cos(a) * off) - 0.03), Math.max(0, Math.abs(palm.z - D.z + Math.cos(a) * r - Math.sin(a) * off) - 0.06), Math.max(0, Math.abs(palm.y - K.y) - 0.05))); }
+      { if (process.env.HEAD_OF && Math.round(T * 120) % 3 === 0) { const c = toCar(b.head.clone()), r = toCar(p.group.position.clone()); console.log('  ' + [T, q * r.x, r.z, q * c.x, c.y, c.z, sc].map((v) => v.toFixed(2)).join(' ')); } const c = toCar(b.head.clone().lerp(b.headTop, 0.5)); head = Math.max(head, 0.227 * sc - gapTo(block, q * c.x, c.z)); }
       for (const [bone, r0] of [['hips', 0.13], ['chest', 0.13]]) {
         const c = toCar(b[bone].clone()), x = q * c.x;
         if (a > 0.02) { let d = 9; for (let k = 0; k <= 1; k += 0.05) d = Math.min(d, Math.hypot(x - D.x - Math.sin(a) * R * k, c.z - D.z + Math.cos(a) * R * k)); inDoor = Math.max(inDoor, r0 * sc - d); }
@@ -208,7 +209,7 @@ if (want('lift')) {
     }
     (shares[type] ??= [9, 0]); shares[type][0] = Math.min(shares[type][0], wide / D.open); shares[type][1] = Math.max(shares[type][1], wide / D.open);
     if (process.env.LIST) console.log(`${name}: ${T.toFixed(2)} s, door ${(wide / D.open).toFixed(2)}, ${cm(metal)} from the post, hand off ${cm(held)}, body in the door ${cm(inDoor)}, in the post ${cm(inPost)}, in the pillar ${cm(pillar)}`);
-    note('door to post (minus = clear)', -metal, name); note('hand from the handle', held, name); note('body in the door', inDoor, name); note('body in the post', inPost, name); note('body in the pillar', pillar, name);
+    note('door to post (minus = clear)', -metal, name); note('hand from the handle', held, name); note('body in the door', inDoor, name); note('body in the post', inPost, name); note('body in the pillar', pillar, name); note('head in the post', head, name);
     if (![wide, metal, held, inDoor, inPost, pillar].every(Number.isFinite)) fail(name + ': broken numbers');
     if (!done) fail(name + ' never ends'); if (metal < 0.015) fail(`${name}: the door comes within ${cm(metal)} of the post`); if (wide < 0.2) fail(name + ': the door hardly opens');
     if (pillar > 0.05) fail(`${name}: body ${cm(pillar)} in the frame behind the door`);
