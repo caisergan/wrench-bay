@@ -25,8 +25,9 @@ function build(group) {
   n.tube([[-0.86, 0.2, 0.41], [1.1, 0.2, 0.41]], 0.022, K.gold, 0, 0, 0, { sides: 6 }); for (const x of [-0.6, 0.85]) n.box(0.03, 0.03, 0.1, K.goldDark, x, 0.185, 0.36, { r: 0, open: 'zZ' });
   // back shelf in two steps, so that both rows show from above; the wall behind it glows
   k.box(2.2, 0.94, 0.2, [darker(K.walnut, 0.35), darker(K.walnut, 0.1)], 0.18, 0.012, -0.695, { r: 0.015, open: 'yz' }); n.box(2.26, 0.05, 0.24, K.cream, 0.18, 0.94, -0.68, { r: 0.015, open: 'z' });
-  g.box(2.1, 0.46, 0.015, [0xffeac0, 0xffd894], 0.18, 0.99, -0.79, { r: 0, open: 'yYz', fade: 0 }); n.box(2.2, 0.045, 0.15, K.walnut, 0.18, 1.45, -0.725, { r: 0.012, open: 'z' }); 
-  [WATER, LEMON, WATER, ROSE, WATER, LIME, LEMON].forEach((c, i) => bottle(n, -0.72 + i * 0.3, 0.99, -0.66, c)); [LEMON, ROSE, WATER, LIME, LEMON].forEach((c, i) => bottle(n, -0.62 + i * 0.4, 1.495, -0.72, c));
+  g.box(2.1, 0.46, 0.015, [0xffeac0, 0xffd894], 0.18, 0.99, -0.75, { r: 0, open: 'yYz', fade: 0 });       // clear of the hall's walnut panels (3 cm)
+  n.box(2.2, 0.045, 0.16, K.walnut, 0.18, 1.4, -0.71, { r: 0.012, open: 'z' });
+  [WATER, LEMON, WATER, ROSE, WATER, LIME, LEMON].forEach((c, i) => bottle(n, -0.72 + i * 0.3, 0.99, -0.66, c)); [LEMON, ROSE, WATER, LIME, LEMON].forEach((c, i) => bottle(n, -0.62 + i * 0.4, 1.445, -0.675, c));
   // on the counter: a tall jar of lemonade with a tap, glasses, a bowl of lemons
   const y = 1.04, jar = -0.88; n.cyl(0.1, 0.12, 0.05, K.gold, jar, y, 0.14, { seg: 10, r: 0 }); n.lathe([[0.11, 0.05], [0.125, 0.09, 0.02], [0.125, 0.36, 0.03], [0.05, 0.41]], [LEMON, 0xfbeeb4], jar, y, 0.14, { seg: 11, fade: 0 }); n.cyl(0.06, 0.06, 0.03, K.gold, jar, y + 0.405, 0.14, { seg: 9, r: 0.01 }); n.box(0.035, 0.035, 0.08, K.goldDark, jar, y + 0.09, 0.29, { r: 0.01 });
   for (const [x, z] of [[-0.62, 0.05], [-0.52, 0.2], [-0.4, 0.06]]) n.cyl(0.036, 0.027, 0.11, 0xdff0f2, x, y, z, { seg: 7, r: 0 });

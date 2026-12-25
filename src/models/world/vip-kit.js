@@ -34,7 +34,7 @@ export function tubSofa(k, n) {
   const p = { r: 0, fade: 0, open: 'y' }; k.box(1.3, 0.28, 0.5, CLUB.redDark, 0, 0.12, 0, p); k.box(1.05, 0.5, 0.12, CLUB.redDark, 0, 0.12, -0.215, p);
 }
 /** Slender post for a rope: a disc, a rod, a knob. */
-export const ropePost = (n, x, z, y = 0.014) => n.lathe([[0.16, 0], [0.16, 0.03, 0.012], [0.028, 0.055], [0.028, 0.8], [0.06, 0.82, 0.012], [0.06, 0.92, 0.03], [0, 0.95]], [CLUB.goldDark, CLUB.gold], x, y, z, { seg: 9, fade: 0 });
+export const ropePost = (n, x, z, y = 0.014) => n.lathe([[0.16, 0], [0.16, 0.03, 0.012], [0.028, 0.055], [0.028, 0.8], [0.06, 0.82, 0.012], [0.06, 0.92, 0.03], [0, 0.95]], [CLUB.goldDark, CLUB.gold], x, y, z, { seg: 13, fade: 0 });
 /** Velvet rope hanging between two points. */
 export function rope(n, a, b, { y = 0.86, sag = 0.26, r = 0.032 } = {}) {
   const p = []; for (let i = 0; i <= 6; i++) { const t = i / 6; p.push([a.x + (b.x - a.x) * t, y - sag * (1 - (2 * t - 1) ** 2), a.z + (b.z - a.z) * t]); }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { LAYOUT as L } from '../../config.js';
 import { Sculpt, softMat } from './sculpt.js';
 import { undersides, ground, contact } from './shade.js';
-import { TONE, darker, lighter } from './color.js';
+import { TONE, darker, lighter, mix } from './color.js';
 
 export const LIFT_RISE = 0.9;            // how far a car goes up at setHeight(1)
 const X = L.liftPostOffsetX, H = 2.2;
@@ -63,7 +63,9 @@ function goldGeo() {
   for (const s of [-1, 1]) k.at(s * X, 0, 0, s < 0 ? Math.PI : 0, () => {            // local -x looks at the car
     k.box(0.52, 0.045, 0.52, NAVY[0], 0, 0, 0, { r: 0.02, open: 'y' });
     const w = 0.15, q = 0.055, d = 0.05;
-    k.extrude([[-w, -w, 0.02], [w, -w, d, 2], [w, w, d, 2], [-w, w, 0.02], [-w, q], [-w + 0.12, q], [-w + 0.12, -q], [-w, -q]], H, NAVY, 0, 0.045, 0, { flat: true, bevel: 0.012, fade: 0.12 });
+    // in two lengths: the joint at 0.9 m gives the post corners at door height, where people/doors.js measures it
+    const post = [[-w, -w, 0.02], [w, -w, d, 2], [w, w, d, 2], [-w, w, 0.02], [-w, q], [-w + 0.12, q], [-w + 0.12, -q], [-w, -q]], mid = mix(NAVY[0], NAVY[1], 0.4), J = 0.855;
+    k.extrude(post, J, [NAVY[0], mid], 0, 0.045, 0, { flat: true, bevel: 0, fade: 0.12 }); k.extrude(post, H - J, [mid, NAVY[1]], 0, 0.045 + J, 0, { flat: true, bevel: 0.012, fade: 0 });
     k.box(0.02, H - 0.1, 0.108, 0x101b25, -w + 0.112, 0.06, 0, { r: 0, open: 'yYXzZ', fade: 0 }); k.box(0.03, H - 0.1, 0.034, GOLD[0], -w + 0.09, 0.06, 0, { r: 0, open: 'yYX', fade: 0 });
     k.box(0.38, 0.09, 0.38, GOLD, 0, 0.045 + H, 0, { r: 0.035, n: 2, open: 'y', fade: 0 });
   });
