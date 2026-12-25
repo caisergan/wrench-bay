@@ -535,7 +535,7 @@ export const VIP = {
   detailer: { x: 30.3, z: 3.75 },                               // beside her trolley
   hostDelay: 3.5,                                               // seconds a guest's car stands before the host takes it: the boss may be faster
   techPace: 0.42,                                               // the master tech's share of a mechanic's pace: careful rather than quick (one car in time, two at once with the bar)
-  detailerPace: 2.6,                                            // times VIP.polishTime she needs for a side
+  detailerPace: 2.2,                                            // times VIP.polishTime she needs for a side
   finishWait: { near: 9, away: 14, busy: 1 },                   // seconds the last side is left to the boss: in the club / somewhere else / somewhere else and the next car needs the turntable
   polishWait: { near: 45, away: 12, busy: 4 },                  // seconds a car waits on the turntable for the cloth: as above
 
@@ -547,7 +547,7 @@ export const VIP = {
   kitRestock: 3.2, kitMax: 4, work: 2.6,
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
   starBonus: [0, 0.2, 0.4, 1],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
-  shineBonus: 0.08,             // a polished side pays this much also when the third star is not reached
+  shineBonus: 0.1,              // a polished side pays this much also when the third star is not reached
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
   polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
   polishReach: 1.6, polishSpeed: 3.2,   // how close to the paint (m), and nobody runs with a cloth in the hand (m/s)

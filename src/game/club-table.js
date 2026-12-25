@@ -19,7 +19,7 @@ import { hands } from './moods.js';
 import { ease, hop } from './tween.js';
 import { angleDiff, clamp, damp, detach, fmt } from './util.js';
 
-const T = VIP.turntable, DECK = 0.06, DULL = 0.32, ARM = 0.43, ORDER = [1, 0, 2, 3];      // ORDER: the detailer's round; the last one is the flank towards the lounge
+const T = VIP.turntable, DECK = 0.06, DULL = 0.32, ARM = 0.43, ORDER = [2, 1, 0, 3];      // ORDER: the detailer's round; the last one is the flank towards the lounge
 const HAND_REACH = 6.5;                       // metres: the owner gives the money to a boss who is this close
 const _v = new THREE.Vector3(), at = {};
 
