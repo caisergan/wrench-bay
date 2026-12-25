@@ -71,7 +71,7 @@ export function comesOut(ctx, r, u0, side) {
 /** Metres from u to a truck of the crew that waits at a corner or in a drive to come onto this street just ahead (99 = none): it is let in once. */
 export function waitsToJoin(ctx, r, u) {
   const x = r.axis === 'x'; for (const v of ctx.vehicles?.list || []) {
-    if (v.mode !== 'auto' || (v.speed || 0) > 1) continue; const d = (x ? v.pos.x : v.pos.z) * r.dir - u, w = (x ? v.pos.z : v.pos.x) - middle(r), f = -Math.sign(w) * (x ? Math.cos(v.yaw) : Math.sin(v.yaw)); if (d > 3.6 && d < 13 && Math.abs(w) > 0.9 && Math.abs(w) < r.halfWidth + 3 && f > 0.6) return d;
+    if (v.mode !== 'auto') continue; const d = (x ? v.pos.x : v.pos.z) * r.dir - u, w = (x ? v.pos.z : v.pos.x) - middle(r), f = -Math.sign(w) * (x ? Math.cos(v.yaw) : Math.sin(v.yaw)); if (d > 3.6 && d < 13 && Math.abs(w) > 0.9 && Math.abs(w) < r.halfWidth + 3.6 && f > 0.6) return d;
   } return 99;
 }
 /** Is somebody coming along this lane that reaches u0 within `sec` seconds, or just passing it? (Whoever stands is not coming.) */

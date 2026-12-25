@@ -183,7 +183,7 @@ export class Car {
   }
   /** Real rules at the drives: who turns across the other lane, or comes out of a drive, lets the cars on the street go by (another customer, a truck). For `GIVE` seconds. */
   giveWay(dt, vt, st) {
-    if (st && this.letIn < 6) { const d = waitsToJoin(this.ctx, this.keeper.r, this.keeper.u); if (d < 99) { this.letIn += dt; this.waits = 1; return Math.min(vt, follow(Math.max(0, d - 4), 0, 0, 5)); } }
+    if (st && this.letIn < 12) { const d = waitsToJoin(this.ctx, this.keeper.r, this.keeper.u); if (d < 99) { this.letIn += dt; this.waits = 1; return Math.min(vt, follow(Math.max(0, d - 4), 0, 0, 5)); } }
     const p = this.path, n = p[1]; if (!n || this.reverse || this.giveT > GIVE) { if (!n) this.giveT = 0; return vt; } let rest = 99, r = null, lat = 0, u0 = 0;
     if (st) { const K = this.keeper; r = K.r; if (K.rest > 7 || Math.abs(K.lat - K.lane) > 0.6) return vt; const w = r.axis === 'x' ? n.z : n.x, side = Math.sign(w - K.lane), other = r.lanes[r.lanes[0] < middle(r) === K.lane < middle(r) ? 1 : 0]; if (Math.abs(w - K.lane) < 0.5 || side !== Math.sign(other - K.lane)) return vt; rest = K.rest - 1.35; lat = other; u0 = K.u + K.rest;
       if (K.rest > 1.6 && comesOut(this.ctx, r, u0, side)) { if (K.rest < 6) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(Math.max(0, K.rest - 4.6), 0, 0, 5)); } }

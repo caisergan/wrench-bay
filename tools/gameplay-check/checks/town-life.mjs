@@ -91,10 +91,10 @@ async function wheel(t, name, list, seconds, drive) {
 const E1 = Math.PI / 2;
 export async function streetsParks(t) {
   const still = (G) => { G.stick.mag = 0; };
-  await wheel(t, 'the truck stands in the outer lane, in the inner one, on Main Street', [[-25, 14.4, E1, 50], [8, 12.8, E1, 50], [10, -21.2, -E1, 50]], 150, still);
+  await wheel(t, 'the truck stands in the outer lane, in the inner one, on Main Street', [[-25, 14.58, E1, 50], [8, 12.62, E1, 50], [10, -21.02, -E1, 50]], 150, still);
 }
 export async function streetsAgainst(t) {
-  const r = await wheel(t, 'the truck drives against the arrows', [[45, 12.8, -E1, 45], [-45, -22.8, E1, 45], [-47.2, 8, Math.PI, 2.2], [47.2, -10, 0, 2.2]], 95, (G, v, k) => { const s = [[-1, 0], [1, 0], [0, -1], [0, 1]][k.i - 1] || [0, 0]; G.stick.x = s[0]; G.stick.z = s[1]; G.stick.mag = 0.8; const c = G.ctx.traffic.cars.find((q) => Math.hypot(q.pos.x - v.pos.x, q.pos.z - v.pos.z) < 8 && (q.pos.x - v.pos.x) * s[0] + (q.pos.z - v.pos.z) * s[1] > 0 && Math.abs(s[0] ? q.pos.z - v.pos.z : q.pos.x - v.pos.x) < 1.5); if (c) { const mid = s[0] ? (v.pos.z < 0 ? -22 : 13.6) : -48, q = s[0] ? c.pos.z : c.pos.x, me = s[0] ? v.pos.z : v.pos.x, way = q > mid ? mid - 0.95 - me : mid + 0.95 - me; if (s[0]) G.stick.z = Math.max(-1, Math.min(1, way)); else G.stick.x = Math.max(-1, Math.min(1, way)); } });
+  const r = await wheel(t, 'the truck drives against the arrows', [[45, 12.62, -E1, 45], [-45, -22.98, E1, 45], [-47.02, 8, Math.PI, 2.2], [47.02, -10, 0, 2.2]], 95, (G, v, k) => { const s = [[-1, 0], [1, 0], [0, -1], [0, 1]][k.i - 1] || [0, 0]; G.stick.x = s[0]; G.stick.z = s[1]; G.stick.mag = 0.8; const c = G.ctx.traffic.cars.find((q) => Math.hypot(q.pos.x - v.pos.x, q.pos.z - v.pos.z) < 8 && (q.pos.x - v.pos.x) * s[0] + (q.pos.z - v.pos.z) * s[1] > 0 && Math.abs(s[0] ? q.pos.z - v.pos.z : q.pos.x - v.pos.x) < 1.5); if (c) { const mid = s[0] ? (v.pos.z < 0 ? -22 : 13.6) : -48, q = s[0] ? c.pos.z : c.pos.x, me = s[0] ? v.pos.z : v.pos.x, way = q > mid ? mid - 0.95 - me : mid + 0.95 - me; if (s[0]) G.stick.z = Math.max(-1, Math.min(1, way)); else G.stick.x = Math.max(-1, Math.min(1, way)); } });
   void r;
 }
 /** People on the pavement for ten minutes in four places: nobody through anybody, nobody stuck, none appears in the picture, nobody run over. */

@@ -31,7 +31,7 @@ export function watchTruck(G, T, towOf) {
         const name = `${c.kind || c.mode || 'visitor'}${c.fac ? ' ' + c.fac.id : ''}`; let q = w.get(c); if (!q) w.set(c, q = { t: 0, side: 0 });
         if (q.swiped > 0 && bodies.every((b) => deep(c.capsule, b) < 0.02)) q.swiped = -9;
         for (const b of bodies) {
-          const h = deep(c.capsule, b); if (h <= 0.14 || Math.abs(c.pos.x) > 62) continue; const s = Math.sin(c.yaw), k = Math.cos(c.yaw), vx = b.vx ?? T.vx, vz = b.vz ?? T.vz, x = (b.ax + b.bx) / 2 - c.pos.x, z = (b.az + b.bz) / 2 - c.pos.z;
+          const h = deep(c.capsule, b); if (h <= 0.2 || Math.abs(c.pos.x) > 62) continue; const s = Math.sin(c.yaw), k = Math.cos(c.yaw), vx = b.vx ?? T.vx, vz = b.vz ?? T.vz, x = (b.ax + b.bx) / 2 - c.pos.x, z = (b.az + b.bz) / 2 - c.pos.z;
           // the truck swerves into somebody beside or before it: that is the player's doing (a scrape, the tow truck is pushed off again); everything else is theirs
           if (Math.abs(vx * k - vz * s) > 0.2 || x * s + z * k < 0 || q.swiped > 0) { q.swiped = G.time; if (h > r.swiped) { r.swiped = h; r.who = `${name} ${c.speed.toFixed(1)} m/s at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} yaw ${c.yaw.toFixed(1)}, truck ${T.pos.x.toFixed(1)},${T.pos.z.toFixed(1)} ${T.speed.toFixed(1)} m/s, body ${((b.ax + b.bx) / 2).toFixed(1)},${((b.az + b.bz) / 2).toFixed(1)} t ${G.time.toFixed(1)}`; } continue; }
           bad.hit.push(`${h.toFixed(2)} ${name} ${c.speed.toFixed(1)} m/s at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)}, truck ${T.pos.x.toFixed(1)},${T.pos.z.toFixed(1)} ${T.speed.toFixed(1)} m/s t ${G.time.toFixed(0)}`);
@@ -50,7 +50,7 @@ export function watchTruck(G, T, towOf) {
   };
 }
 /** Round the block; the outer lane is left before every corner: only the inner one turns, as painted. */
-const on = (G, p) => Object.values(G.C.TOWN.roads).find((r) => { const v = r.axis === 'x' ? p.z - r.z : p.x - r.x; return Math.abs(v) > 0.7 && Math.abs(v) < 1.25; }), inLane = (G, a, b) => { const r = on(G, a); return !!r && !!b && on(G, b) === r; };
+const on = (G, p) => Object.values(G.C.TOWN.roads).find((r) => { const v = r.axis === 'x' ? p.z - r.z : p.x - r.x; return Math.abs(v) > 0.7 && Math.abs(v) < 1.25; }), inLane = (G, a, b) => { const r = on(G, a), end = r && (r.axis === 'x' ? Math.abs(Math.abs(a.x) - 48) < 13 : a.z > -1 || a.z < -9); return !!r && !end && !!b && on(G, b) === r; };
 export const RING = (G, k) => {
   const R = G.C.TOWN.roads, h = R.harbor.lanes, m = R.main.lanes, e = R.east.lanes[0], w = R.west.lanes[0]; if (!k) return [[w, h[0]], [e, h[0]], [e, m[0]], [w, m[0]]];
   return [[w, h[0]], [w + 6, h[0]], [w + 15, h[1]], [e - 17, h[1]], [e - 8, h[0]], [e, h[0]], [e, m[0]], [e - 6, m[0]], [e - 15, m[1]], [w + 17, m[1]], [w + 8, m[0]], [w, m[0]]];

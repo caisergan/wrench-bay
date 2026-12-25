@@ -110,7 +110,7 @@ class TrafficCar {
     // somebody has been waiting at the kerb for a gap: we make one
     if (this.street) for (const c of sys.cars) if (c !== this && c.wait > 4 && c.speed < 0.6 && Math.abs(Math.sin(c.yaw - this.yaw)) > 0.4 && Math.abs(c.pos.x - X) < reach && Math.abs(c.pos.z - Z) < reach) { const l = c.half + 2.6, bx = c.pos.x + Math.sin(c.yaw) * l, bz = c.pos.z + Math.cos(c.yaw) * l; if (this.canStop(bx, bz)) sys.put(c.pos.x, c.pos.z, bx, bz, 0.8, c); }
     // the player's truck with its nose at the kerb is let out, for LET seconds at most
-    const pl = ctx.player, V = sys.truck, me = sys.me; if (V && sys.letT < LET && Math.abs(Math.sin(V.yaw - this.yaw)) > 0.6 && Math.abs(V.pos.x - X) < reach && Math.abs(V.pos.z - Z) < reach) { const l = 2.2 + Math.abs(V.speed || 0) * 0.7, k = (V.speed || 0) < -0.2 ? -1 : 1, bx = V.pos.x + Math.sin(V.yaw) * l * k, bz = V.pos.z + Math.cos(V.yaw) * l * k; if (this.canStop(bx, bz)) sys.put(V.pos.x, V.pos.z, bx, bz, 0.8, V); }
+    const pl = ctx.player, V = sys.truck, me = sys.me; if (V && sys.letT < (V.mode === 'auto' ? 14 : LET) && Math.abs(Math.sin(V.yaw - this.yaw)) > 0.6 && Math.abs(V.pos.x - X) < reach && Math.abs(V.pos.z - Z) < reach) { const l = 2.2 + Math.abs(V.speed || 0) * 0.7, k = (V.speed || 0) < -0.2 ? -1 : 1, bx = V.pos.x + Math.sin(V.yaw) * l * k, bz = V.pos.z + Math.cos(V.yaw) * l * k; if (this.canStop(bx, bz)) sys.put(V.pos.x, V.pos.z, bx, bz, 0.8, V); }
     // (the boss stands in the way and looks at the clouds: after two seconds it creeps on, and its bumper moves them aside; at walking pace it passes closer.
     //  Whoever runs into the street is seen where they will be in a moment)
     if (pl.onFoot && !(this.nudge > 0) && Math.abs(pl.pos.x - X) < reach && Math.abs(pl.pos.z - Z) < reach) { const q = this.speed < 2.4 ? 0 : 0.6; sys.put(pl.pos.x, pl.pos.z, pl.pos.x + me.vx * q, pl.pos.z + me.vz * q, this.speed < 2.4 ? 0.28 : 0.45, pl); }
@@ -159,10 +159,14 @@ class TrafficCar {
     if (this.back || this.laneT > 0) return false; const p = this.pos, r = roadAt(p.x, p.z); if (!r) return false;
     const ax = r.axis === 'x', dir = r.dir, u = (ax ? p.x : p.z) * dir, v = ax ? p.z : p.x, f = ax ? Math.sin(this.yaw) : Math.cos(this.yaw); if (f * dir < 0.995) return false;
     const c = middle(r), near = v < c === r.lanes[0] < c ? 0 : 1, mine = this.lane0 ?? near, hw = this.width / 2, g = ahead(this.ctx, r, this, u, r.lanes[mine], hw + 0.12, this.lane0 === undefined ? 0.2 - this.half : this.half + SPARE, this.half + SEE, this.half * 2 + SPARE, _g), gap = g.from - u - this.half;
-    let to, L;
+    let to, L, mineStays = false;
     if (this.lane0 !== undefined) {      // we are beside them or past them
-      if ((g.hit && (g.round || g.v < 1.5)) || !laneFree(this.ctx, r, this, u, r.lanes[mine], this.half, hw, u + this.half + 5, this.speed)) return false;
-      to = this.lat0 ?? r.lanes[mine]; L = Math.max(4.7, this.speed * 1.4); if (this.leaves(r, ax, v) < L + 3) { this.lane0 = undefined; return false; }
+      let step = 0; if ((g.hit && (g.round || g.v < 1.5)) || !laneFree(this.ctx, r, this, u, r.lanes[mine], this.half, hw, u + this.half + 5, this.speed)) {
+        // not past them yet, and something at the kerb sticks out in this lane as well: a small step round that one
+        const h = ahead(this.ctx, r, this, u, v, hw + 0.05, 0.2 - this.half, this.half + SEE, 3, _g), side = v < c ? -1 : 1, need = (side > 0 ? h.lo : h.hi) - side * (hw + 0.12); step = h.hit && h.round && h.v < 1 ? (v - need) * side : 0; if (step < 0.05 || step > DODGE || h.from - u - this.half > 8 || h.from - u - this.half < 1) return false;
+        to = need; L = Math.max(3, Math.min(6, h.from - u - this.half)); mineStays = true;
+      } else to = this.lat0 ?? r.lanes[mine];
+      if (!mineStays) L = Math.max(4.7, this.speed * 1.4); if (this.leaves(r, ax, v) < L + 3) { this.lane0 = undefined; return false; }
     } else {
       if (!g.hit || !g.round || g.v > Math.min(3.2, top * 0.5) || gap > SEE || atCorner(r, g)) { this.slowT = 0; return false; } this.slowT += dt;
       const own = r.lanes[mine] < c ? -1 : 1, need = (own > 0 ? g.lo : g.hi) - own * (hw + 0.18), step = (v - need) * own, turn = this.leaves(r, ax, v); if (step <= 0.02) return false;
@@ -175,7 +179,7 @@ class TrafficCar {
     if (turn < 1e9) { const e = this.rail[this.rail.length - 1], rest = stop !== null ? [ax ? { x: e.x, z: v } : { x: v, z: e.z }] : this.way(r, ax); if (!rest) return false; if (stop !== null && this.lane0 !== undefined) rest[0][ax ? 'z' : 'x'] = to; if (this.lane0 === undefined) { const back = u + turn - 3; if (back - 7 < u + nose + L) return false; put(back - 7, to); put(back, stop !== null ? v : r.lanes[mine]); } pts.push(...rest); } else { const e = this.rail[this.rail.length - 1]; put((ax ? e.x : e.z) * dir, to); }
     this.legs[this.leg] = { ...l, line: null, pts: w, from: undefined, to: undefined, rail: facts(rail(pts, this.street ? 2.2 : l.radius)) }; this.s = this.axle + 1.5; this.end = this.rail[this.rail.length - 1].s; this.stay = -1; this.slowT = 0;
     if (stop !== null) { const q = this.rail.find((k) => (ax ? k.x : k.z) * dir >= stop); this.end = q ? q.s : this.end; this.legs[this.leg].to = this.end; }      // (a bus that still has its stop ahead)
-    if (this.lane0 === undefined) this.lat0 = v; this.lane0 = this.lane0 === undefined ? mine : undefined; this.laneT = 2.2; this.laneSide = (to - v) * dir * (ax ? 1 : -1) > 0 ? -1 : 1; if (Math.abs(to - v) < DODGE + 0.1) this.laneSide = 0; this.place(); return true;
+    if (this.lane0 === undefined) this.lat0 = v; this.lane0 = this.lane0 === undefined || mineStays ? mine : undefined; this.laneT = 2.2; this.laneSide = (to - v) * dir * (ax ? 1 : -1) > 0 ? -1 : 1; if (Math.abs(to - v) < DODGE + 0.1) this.laneSide = 0; this.place(); return true;
   }
   /** The corners of its route that are still to come. */
   way(r, ax) { const w = this.legs[this.leg].pts || this.legs[this.leg].line?.pts; if (!w) return null; let i = 0; for (let k = 0; k < w.length - 1; k++) { const a = w[k], b = w[k + 1]; if (Math.abs(ax ? a.z - b.z : a.x - b.x) < 0.1 && roadAt((a.x + b.x) / 2, (a.z + b.z) / 2) === r) i = k + 1; } return i ? w.slice(i) : null; }
@@ -295,7 +299,7 @@ registerSystem('traffic', (ctx) => {
     update(dt) {
       let V = ctx.player.vehicle; if (!V) for (const v of ctx.vehicles?.list || []) if (v.mode === 'auto') V = v; sys.truck = V; const p = ctx.player, m = sys.me, dx = p.pos.x - m.x, dz = p.pos.z - m.z, k = dt > 0 && Math.hypot(dx, dz) < 1 ? 1 / dt : 0; m.vx += (dx * k - m.vx) * 0.4; m.vz += (dz * k - m.vz) * 0.4; m.x = p.pos.x; m.z = p.pos.z;
       // (its nose at the kerb, and it has not moved for a while: then it does not want to come out)
-      const road = V && roadAt(V.pos.x, V.pos.z); if (!V || road || Math.abs(V.speed || 0) > 0.6) sys.letT = Math.max(0, sys.letT - dt * (road ? 9 : 1)); else sys.letT = Math.min(LET + 1, sys.letT + dt);
+      const road = V && roadAt(V.pos.x, V.pos.z); if (!V || road || Math.abs(V.speed || 0) > 0.6) sys.letT = Math.max(0, sys.letT - dt * (road ? 9 : 1)); else sys.letT = Math.min(15, sys.letT + dt);
       for (const c of cars) if (!c.gone) c.update(dt); for (let i = cars.length - 1; i >= 0; i--) if (cars[i].gone) cars.splice(i, 1); },
     dispose() { for (const c of cars) c.remove(); cars.length = 0; const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1); },
   };
