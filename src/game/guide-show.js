@@ -241,6 +241,7 @@ export function createGuideShow(ctx) {
       else if (run.way && run.prog > speed * 0.35) { run.right += dt; run.still = 0; run.wrong = 0; }
       else { run.wrong += dt; run.still = 0; run.right = 0; }
       if (run.still > WAIT || run.wrong > WAIT) run.lit = true;
+      if (ways.state === 'none' && !run.way && clock - run.last > 2) run.need = true;                  // somebody stood in the way: look again
       if (run.need && ways.state !== 'busy' && clock - run.last > 0.5) {
         const t = tgt; run.need = false; run.last = clock;
         ways.seek(p, t.to || t.pos, { mode: t.mode, tail: t.tail, skip: t.skip || body, bounds: t.bounds });
