@@ -64,7 +64,7 @@ export class Sampler {
   /**
    * Cut a convex outline [[u, v], ...] out of the skin as seen from `dir` and add it to `kit`, lifted by `off`.
    * o: { col, surf, off, filter(t), face (how squarely the skin must face dir, default 0.25), min / max (range along the
-   * direction, to reach only the hood or only the roof), bend(p, n, u, v) -> new normal (dents) }.
+   * direction, to reach only the hood or only the roof), bend(p, n, u, v) -> new normal (dents) }. col: a colour, or f(point) -> colour.
    */
   decal(kit, dir, poly, o = {}) {
     const { a, b, n, s } = DIR[dir], face = o.face ?? 0.25, off = o.off ?? 0.004;
@@ -101,7 +101,7 @@ export class Sampler {
         return { p, n: o.bend ? o.bend(p, nn, w.p[a], w.p[b]) : nn };
       });
       kit.with({ part: partOf(kit, t), surf: o.surf ?? 'paint', lay: true }, () => {
-        for (let i = 1; i + 1 < V.length; i++) kit.tri(V[0].p, V[i].p, V[i + 1].p, o.col, [V[0].n, V[i].n, V[i + 1].n]);
+        for (let i = 1; i + 1 < V.length; i++) kit.tri(V[0].p, V[i].p, V[i + 1].p, typeof o.col === 'function' ? [V[0], V[i], V[i + 1]].map((w) => o.col(w.p)) : o.col, [V[0].n, V[i].n, V[i + 1].n]);
       });
     }
     return this;

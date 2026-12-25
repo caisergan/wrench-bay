@@ -131,7 +131,14 @@ Object.assign(RIMS, {
     cap(k, r, h, 0.2, 0.92, 0xe6eaee, 'chrome');
   },
 });
-const DEEP = new Set(['twin', 'five', 'wire', 'forged', 'turbine', 'grand']);      // rims with a barrel to look into
+// the hot rod's: a wide polished lip, five fat coloured spokes, a chrome cap that stands out
+RIMS.rod = (k, r, h) => {
+  dish(k, r, h, 0x1d2126, 0.12);
+  spokes(k, r, h, 5, { w0: 0.11, w1: 0.15, x0: 0.74, x1: 0.84, r1: 0.55 });
+  k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.2, h * 0.66], [r * 0.19, h * 0.92], [r * 0.1, h * 1.02], [0, h * 1.04]], LIP, 0, 0, 0, 'x', 9));
+};
+const LIP = 0xe2e6ea;
+const DEEP = new Set(['twin', 'five', 'wire', 'forged', 'turbine', 'grand', 'rod']);      // rims with a barrel to look into
 function dish(k, r, h, col, x) {   // the dark bottom of the rim with the brake disc in it
   k.lathe([[r * 0.6, h * x], [r * 0.46, h * x]], col, 0, 0, 0, 'x', SEG);
   k.with({ surf: 'satin' }, () => k.lathe([[r * 0.46, h * (x + 0.05)], [0, h * (x + 0.05)]], 0x8b929a, 0, 0, 0, 'x', 10));
@@ -142,6 +149,7 @@ function cap(k, r, h, rr, x, col, surf) {
 function rim(k, r, w, style) {
   const h = w / 2, x = DEEP.has(style) ? 0.12 : 0.86;
   // the lip and the barrel behind it
+  if (style === 'rod') { k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.665, h * 0.95], [r * 0.64, h * 1.0], [r * 0.55, h * 0.82], [r * 0.55, h * x]], LIP, 0, 0, 0, 'x', SEG)); k.with({ surf: 'satin' }, () => RIMS.rod(k, r, h)); return; }
   k.with({ surf: 'chrome' }, () => k.lathe([[r * 0.665, h * 0.95], [r * 0.6, h * 0.99]], HUB, 0, 0, 0, 'x', SEG));
   if (x < 0.5) k.with({ surf: 'satin' }, () => k.lathe([[r * 0.6, h * 0.99], [r * 0.6, h * x]], HUB_D, 0, 0, 0, 'x', SEG));
   k.with({ surf: 'satin' }, () => (RIMS[style] ?? RIMS.five)(k, r, h));
