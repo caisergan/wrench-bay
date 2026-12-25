@@ -68,7 +68,7 @@ export function createPlayer(ctx, opts = {}) {
     play(name, o = {}) {
       const def = MADE[name](o.x || {}), t = clock(o.t), vol = o.vol ?? 1; if (!def) return 'nothing';
       const parts = def.parts.filter((p) => bank.get(p.id)); if (!parts.length) { player.stats.waiting++; return 'waiting'; }
-      const prio = Math.max(...parts.map((p) => PRIO[bank.data[p.id].cls])) + ((def.bus || o.bus) === 'world' ? -2 : 0);
+      const prio = (def.prio ?? Math.max(...parts.map((p) => PRIO[bank.data[p.id].cls]))) + ((def.bus || o.bus) === 'world' ? -2 : 0);
       if (!room(prio, t, name)) { player.stats.dropped++; log?.({ t, k: 'drop', name }); return 'dropped'; }
       const where = bus[def.bus || o.bus || 'player'], to = vol < 0.999 || o.pan ? place(where, vol, o.pan || 0) : where, nodes = [], used = [];
       let end = t, left = parts.length;
@@ -81,7 +81,7 @@ export function createPlayer(ctx, opts = {}) {
         nodes.push({ src, g }); used.push(`${p.id}${e.v.length > 1 ? '#' + pick.v : ''}`);
       }
       groups.push({ name, prio, vol, t, end, nodes }); player.stats.played++; player.stats.most = Math.max(player.stats.most, groups.length + loops.size);
-      if (def.duck && o.bus !== 'world') duckNow(def.duck[0], def.duck[1], t);
+      if (def.duck && (def.bus || o.bus) !== 'world') duckNow(def.duck[0], def.duck[1], t);
       log?.({ t, k: 'play', name, vol, pan: o.pan || 0, bus: def.bus || o.bus || 'player', gain: o.gain || 0, x: o.x, used });
       return 'played';
     },

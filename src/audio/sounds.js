@@ -1,6 +1,7 @@
 // What each name of ui.sfx() plays: one or more baked sounds in layers. x = what the soundscape knows about the cause (which part, which
 // car, how far along: src/game/soundscape.js) plus run = how many of this name came in a row. db: level against the baked class.
 // at: seconds later. note: step on the D major pentatonic scale, 0 = D5, 5 = D6, 10 = D7. v: only this variation, or [first, how many].
+// prio: how much it matters when too much goes on (else its class says it, player.js PRIO).
 // Fanfares are layered here from notes that are baked once: they cost nothing and are always in the scale. null = heard as nothing.
 const tune = (id, db, list) => list.map(([note, at, more = 0]) => ({ id, note, at, db: db + more }));
 const LAMP = [1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0];        // how the tail lamps stutter (models/special/fx.js flicker)
@@ -25,7 +26,8 @@ export const MADE = {
   // tool down, and a wooden note that climbs with the jobs of this car (quiet: a perfect turn has the notes)
   fix: (x) => ({ parts: x.quiet ? [{ id: 'tok', db: -3 }] : [{ id: 'tok' }, { id: 'marimba', note: [0, 2, 3, 5][Math.min(3, x.job || 0)], db: -2, at: 0.02 }] }),
   // the last note stands one step higher for every car of the streak, up to 10
-  done: (x) => ({ duck: [-6, 0.9], parts: [{ id: 'done' }, { id: 'glock', note: 3 + Math.min(10, x.streak || 0), db: -1, at: 0.262 }] }),
+  // (a perfect turn that finishes the car says its two notes first: wait)
+  done: (x) => ({ duck: [-6, 0.9], parts: [{ id: 'done', at: x.wait || 0 }, { id: 'glock', note: 3 + Math.min(10, x.streak || 0), db: -1, at: 0.262 + (x.wait || 0) }] }),
   // a VIP: a few high bells after the chord (from the same notes, so they never fight)
   vip: () => ({ parts: [6, 8, 10, 12].map((note, i) => ({ id: 'glock', note, db: -9 - i, at: 0.36 + i * 0.07 })) }),
   lift: (x) => ({ parts: [{ id: x.down ? 'lift_down' : 'lift_up', db: -4 }] }),
@@ -98,12 +100,13 @@ export const MADE = {
   'sign-flip': () => ({ parts: [{ id: 'sign' }] }),
 
   // ---- skill: the perfect turn. A latch snaps home, two bright notes; one step higher for every hit in a row (8 of them, then the top answers itself)
-  'perfect-turn': (x) => { const row = Math.max(1, x.row || 1), n = 2 + Math.min(8, row); return { bus: 'player', parts: [{ id: 'latch' }, { id: 'kalimba', note: n, db: 1, at: 0.03 }, { id: 'coin', note: n + (row > 8 && row % 2 ? 3 : 2), db: -5, at: 0.095 }] }; },
+  'perfect-turn': (x) => { const row = Math.max(1, x.row || 1), n = 2 + Math.min(8, row); return { bus: 'player', prio: 8, duck: [-5, 0.4], parts: [{ id: 'latch', db: 1 }, { id: 'kalimba', note: n, db: 4, at: 0.03 }, { id: 'coin', note: n + (row > 8 && row % 2 ? 3 : 2), db: -2, at: 0.095 }] }; },
 
   // ---- the test drive: a mug on the roof, gates, home again
   'drive-go': () => ({ parts: [{ id: 'mug', v: 0 }, ...tune('marimba', -4, [[0, 0.14], [3, 0.24], [5, 0.34]])] }),
-  // from D up to a high A over the whole course, however many gates it has: a gate left out is a hole in the tune, and the last note waits for home
-  'gate-pass': (x) => { const n = Math.round(8 * Math.min(1, (x.gate || 0) / Math.max(1, (x.of || 7) - 1))); return { parts: [{ id: 'fault_air', db: -9, rate: 0.85 }, { id: 'marimba', note: n, db: -4 }, { id: 'glock', note: n + 5, db: -9, at: 0.03 }] }; },
+  // from D up to a high A over the whole course, however many gates it has: a gate left out is a hole in the tune, and the last note waits for home.
+  // The higher the note the shorter it rings: a little louder each time, or the engine covers the end of the tune
+  'gate-pass': (x) => { const n = Math.round(8 * Math.min(1, (x.gate || 0) / Math.max(1, (x.of || 7) - 1))); return { parts: [{ id: 'fault_air', db: -9, rate: 0.85 }, { id: 'marimba', note: n, db: -1.5 + n * 0.35 }, { id: 'glock', note: n + 5, db: -6.5 + n * 0.35, at: 0.03 }] }; },
   cone: () => ({ parts: [{ id: 'cone' }] }),
   'tyre-squeal': () => ({ parts: [{ id: 'squeal' }] }),
   'coffee-spill': () => ({ parts: [{ id: 'spill' }] }),
@@ -114,7 +117,7 @@ export const MADE = {
 
   // ---- the star customer
   // the car says hello with its horn at the same moment: the whispers begin when that is over
-  'star-arrives': () => ({ bus: 'player', parts: [{ id: 'whisper', db: 2, at: 0.45 }, ...tune('glock', -13, [[8, 0.6], [10, 0.7], [7, 0.84, -2]])] }),
+  'star-arrives': () => ({ bus: 'player', duck: [-6, 1.5], parts: [{ id: 'whisper', db: 5, at: 0.45 }, ...tune('glock', -11, [[8, 0.6], [10, 0.7], [7, 0.84, -2]])] }),
   'step-done': (x) => { const s = Math.min(3, Math.max(1, x.step || 1)) - 1; return { parts: [...tune('marimba', -3, [[s, 0], [s + 2, 0.08]]), ...tune('kalimba', 3, [[s + 5, 0.16]]), ...tune('glock', -8, [[s + 7, 0.22]])] }; },
   // comes with the fanfare: the paper is handed over first, the click falls when the picture is in front of your eyes
   photo: () => ({ parts: [{ id: 'paper', db: 2, at: 0.05 }, { id: 'shutter', db: 3, at: 0.62 }, { id: 'flash', db: -2, at: 0.64 }] }),
