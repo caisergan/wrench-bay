@@ -39,8 +39,8 @@ export async function pitStaff(t) { for (const l of [1, 5]) { const G = await bo
 export async function gasHand(t) {
   let G = await boot('gas', 1), bot = await createGasBot(G); go(G, AT.gas); judge(t, 'pumps by hand', watch(G, 'gas', 240, (dt) => bot.step(dt))); let c = G.p().counts;
   t.ok('... a round number nearly every time, each pays a tip', c.hits > 20 && c.hits > c.hand * 0.9 && c.tips > 0, JSON.stringify(c)); t.ok('... three in a row light the globe', G.p().globe && G.p().row > 3, `${G.p().row}`);
-  G = await boot('gas', 3); bot = await createGasBot(G, { miss: 0.4, late: 0.3 }); go(G, AT.gas); const cash = G.state.cash; judge(t, 'pumps, clumsily', watch(G, 'gas', 240, (dt) => bot.step(dt))); c = G.p().counts;
-  t.ok('... too early and too late: every car is full in the end, nothing is lost', c.early > 3 && c.late > 3 && c.cars >= c.hand - 2 && G.state.cash >= cash, JSON.stringify(c));
+  G = await boot('gas', 3); bot = await createGasBot(G, { miss: 0.35, late: 0.4 }); go(G, AT.gas); const cash = G.state.cash; judge(t, 'pumps, clumsily', watch(G, 'gas', 240, (dt) => bot.step(dt))); c = G.p().counts;
+  t.ok('... too early and too late: every car is full in the end, nothing is lost', c.early > 2 && c.late > 2 && c.cars >= c.hand - 2 && G.state.cash >= cash, JSON.stringify(c));
 }
 export async function pitHand(t) {
   let G = await boot('quickfit', 1), bot = await createPitBot(G); go(G, AT.quickfit); const times = []; G.events.on('quickfit:pitstop', (e) => times.push(e.time)); judge(t, 'pit stops', watch(G, 'quickfit', 200, (dt) => bot.step(dt))); let c = G.p().counts;

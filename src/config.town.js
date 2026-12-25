@@ -623,7 +623,7 @@ export const QUICKFIT = {
   rise: 0.35, pace: [1, 1, 1.2, 1.35, 1.5],                // m the car goes up; how fast the crew works and walks, by level
   crew: { off: 0.9, swap: 0.5, on: 0.9, gun: 1.3, walk: 1.9, race: 1.45 },      // seconds a grip; m/s; times faster in a pit stop
   // the pit stop: step on the mat while it is lit (`offer` s after the car is up); the crew does the front, the player the back
-  mat: { x: 53.9, z: 5.75, size: 1.35 }, offer: 9, rack: { x: 52.1, z: 4.9, reach: 1.55 }, reach: 0.78,
+  mat: { x: 53.5, z: 5.8, size: 1.35 }, offer: 9, rack: { x: 52.1, z: 4.9, reach: 1.55 }, reach: 0.78,
   hand: { off: 0.42, swap: 0.3, on: 0.42, gun: 0.55 },     // seconds: no grip takes longer
   bands: { gold: 12, silver: 16, bronze: 23 },             // seconds; slower than bronze is fine as well
   tip: { gold: 9, silver: 7.5, bronze: 6, none: 4 },     // average garage cars

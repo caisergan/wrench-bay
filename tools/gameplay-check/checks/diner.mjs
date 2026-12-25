@@ -34,7 +34,8 @@ export async function till(t) {
 function watch(G, seconds, act) {
   const bad = { table: [], lost: [], long: 0, two: [] }, waits = new Map(), tables = G.d().seats.map((s) => s.table), people = watchPeople(G); let i = 0;
   G.step(seconds, 1 / 30, (dt) => {
-    act(dt); people.look(dt); const D = G.d(); if (!D.live || ++i % 5) return false;
+    act(dt); people.look(dt); const D = G.d(); if (!D.live) waits.clear();      // (the same guest objects sit down again next time)
+    if (!D.live || ++i % 5) return false;
     for (const w of [...D.guests.filter((g) => g.state === 'in' || g.state === 'toSeat' || g.state === 'out'), ...D.staff]) for (const q of D.seats) if (Math.hypot(w.pos.x - q.table.x, w.pos.z - q.table.z) < 0.5) bad.table.push(`${w.state} at ${w.pos.x.toFixed(1)},${w.pos.z.toFixed(1)}`);
     for (const g of D.guests) { if (g.wants) { const n = (waits.get(g) || 0) + dt * 5; waits.set(g, n); bad.long = Math.max(bad.long, n); } else waits.delete(g); }
     const seated = D.seats.filter((s) => s.guest && Math.hypot(s.guest.pos.x - s.x, s.guest.pos.z - s.z) < 0.1).map((s) => s.guest); if (new Set(seated).size !== seated.length) bad.two.push('a guest on two seats');

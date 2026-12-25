@@ -27,6 +27,14 @@ class Crowd {
     return false;
   }
   free(x, z, me = null, r = BODY) { for (const o of this.list) if (o !== me && Math.hypot(o.pos.x - x, o.pos.z - z) < r) return false; return !this.hits(x, z); }
+  /** A way round what is solid, for somebody who has got lost behind a table: corners from p to q on a grid of 0.3 m (rare, about a millisecond), null = none. */
+  route(me, q) {
+    const S = 0.3, p = me.pos, x0 = Math.min(p.x, q.x) - 3, z0 = Math.min(p.z, q.z) - 3, W = Math.ceil((Math.max(p.x, q.x) + 3 - x0) / S), D = Math.ceil((Math.max(p.z, q.z) + 3 - z0) / S), from = new Int32Array(W * D).fill(-1);
+    const cell = (a) => Math.round((a.x - x0) / S) + Math.round((a.z - z0) / S) * W, at = (k) => ({ x: x0 + (k % W) * S, z: z0 + Math.floor(k / W) * S }), a = cell(p), b = cell(q), todo = [a]; from[a] = a;
+    for (let i = 0; i < todo.length && from[b] < 0; i++) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = todo[i], x = (k % W) + u, z = Math.floor(k / W) + v, n = x + z * W; if (x < 0 || z < 0 || x >= W || z >= D || from[n] >= 0) continue; const c = at(n); if (n !== b && this.hits(c.x, c.z, WALL + 0.02, me)) continue; from[n] = k; todo.push(n); }
+    if (from[b] < 0) return null; const out = []; for (let k = b; k !== a; k = from[k]) out.unshift(at(k)); out.pop();
+    return [...out.filter((_, i) => i % 2 === 1), { x: q.x, z: q.z }];
+  }
   /** Once a frame, from whoever comes first: how fast the player goes, and room for them. */
   player(dt, t) {
     if (this.at === t) return; this.at = t; const pl = this.ctx.player, m = this.me, l = this.last, d = Math.hypot(pl.pos.x - l.x, pl.pos.z - l.z);
@@ -36,7 +44,7 @@ class Crowd {
 export const crowdOf = (ctx) => (ctx.crowd ||= new Crowd(ctx));
 
 export class Passer extends Walker {
-  constructor(ctx, ch, speed, yaw = 0) { super(ch, speed, yaw); this.ctx = ctx; this.crowd = crowdOf(ctx); this.vx = this.vz = 0; this.stuckT = 0; this.side = 0; this.away = null; this.back = null; this.trail = []; this.waits = 0; this.id = ++ids; }
+  constructor(ctx, ch, speed, yaw = 0) { super(ch, speed, yaw); this.ctx = ctx; this.crowd = crowdOf(ctx); this.vx = this.vz = 0; this.stuckT = 0; this.side = 0; this.away = null; this.back = null; this.trail = []; this.waits = this.lost = this.noT = 0; this.best = 0; this.lastW = null; this.id = ++ids; }
   enter() { if (!this.crowd.list.includes(this)) this.crowd.list.push(this); this.vx = this.vz = 0; this.stuckT = 0; this.away = this.back = null; this.trail.length = 0; }
   exit() { const l = this.crowd.list, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); }
   setPath(p) { this.path = p; this.away = this.back = null; this.stuckT = 0; }
@@ -85,8 +93,10 @@ export class Passer extends Walker {
     if (!wall && C.hits(p.x, p.z, 0.13, this)) { const x = p.x, z = p.z; if (!C.hits(x, z0, 0.13, this)) p.z = z0; else if (!C.hits(x0, z, 0.13, this)) p.x = x0; else { p.x = x0; p.z = z0; } }
     // no way on (somebody there, or caught in a corner): ask them to make room, else back a little and try again
     if (w && dt > 0) {
-      this.stuckT = held || Math.hypot(p.x - x0, p.z - z0) < 0.2 * dt ? this.stuckT + dt : Math.max(0, this.stuckT - dt * 0.5); if (!this.stuckT) this.waits = 0;
-      if (this.stuckT > 0.8) { this.stuckT = 0.3; if (b) { this.back = null; tr.length = 0; } else if (this.path.length > 1 && this.clear(this.path[1])) this.path.shift(); else if (!this.ask(who, dir) && (!held || ++this.waits > 4) && tr.length > 1) this.back = { t: 1.4, way: tr.slice(0, -1).reverse() }; }
+      this.stuckT = held || Math.hypot(p.x - x0, p.z - z0) < 0.2 * dt ? this.stuckT + dt : Math.max(0, this.stuckT - dt * 0.5); if (!this.stuckT) { this.waits = 0; if (this.noT === 0) this.lost = Math.max(0, this.lost - dt); }
+      // (treading on the spot is no way on either)
+      const far = Math.hypot(w.x - p.x, w.z - p.z); if (w !== this.lastW || far < this.best - 0.08) { this.lastW = w; this.best = far; this.noT = 0; } else if ((this.noT += dt) > 1.6) { this.noT = 0.6; this.stuckT = 0.81; }
+      if (this.stuckT > 0.8) { this.stuckT = 0.3; const q = this.path[this.path.length - 1]; if (++this.lost > 4 && q && !this.clear(q)) { this.lost = 0; this.back = null; const r = C.route(this, q); if (r) this.path = r; } else if (b) { this.back = null; tr.length = 0; } else if (this.path.length > 1 && this.clear(this.path[1])) this.path.shift(); else if (this.path.length === 1 && !C.me.off && Math.hypot(w.x - p.x, w.z - p.z) < 0.85 && Math.hypot(C.me.pos.x - w.x, C.me.pos.z - w.z) < 0.7) this.path.shift();      /* (the boss stands right there: near enough, they reach past) */ else if (!this.ask(who, dir) && (!held || ++this.waits > 4) && tr.length > 1) this.back = { t: 1.4, way: tr.slice(0, -1).reverse() }; }
     }
     if (dt > 0) { this.vx = (p.x - x0) / dt; this.vz = (p.z - z0) / dt; }
     this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(12, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, Math.min(1, Math.max(this.cur * (w ? 1 : 0.6), Math.hypot(this.vx, this.vz) * 0.8) / 2.4));
