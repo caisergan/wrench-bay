@@ -10,10 +10,10 @@
 // A way: { n, x: Float32Array, z: Float32Array, s: Float32Array (metres from the start), yaw: Float32Array (never jumps by a turn), length }.
 import * as THREE from 'three';
 
-export const GAP = 0.92, CHEVRONS = 30;              // metres between two chevrons; the most one trail can have
+export const GAP = 0.82, CHEVRONS = 34;              // metres between two chevrons; the most one trail can have
 const SLOTS = 2, BAYS = 8, FIX = SLOTS * CHEVRONS;    // instances: chevrons, then zones, shadows, bays
 const N = FIX + SLOTS * 2 + BAYS;
-const Y = 0.03, FADE = 1.1;
+const Y = 0.03, FADE = 0.7;
 
 const VERT = /* glsl */`
 attribute vec4 aA;      // x, y, z, kind (0 chevron, 1 zone, 2 shadow)
@@ -30,8 +30,8 @@ void main() {
     at.xz = mix(at.xz, aB.yz, uFlow); yaw = mix(yaw, aB.w, uFlow);
     float s = aC.x + uFlow * ${GAP.toFixed(2)};
     float k = clamp((s - t.x) / max(1.0, min(t.y - t.x, 9.0)), 0.0, 1.0);          // faint at the feet, clear before the target
-    vA = t.z * mix(0.28, 1.0, k) * smoothstep(t.x + 0.5, t.x + 0.5 + ${FADE.toFixed(1)}, s) * (1.0 - smoothstep(t.y - 0.5, t.y, s));
-    half2 = vec2(0.3, 0.3) * step(0.004, vA);
+    vA = t.z * mix(0.55, 1.0, k) * smoothstep(t.x + 0.3, t.x + 0.3 + ${FADE.toFixed(1)}, s) * (1.0 - smoothstep(t.y - 0.5, t.y, s));
+    half2 = vec2(0.36, 0.36) * step(0.004, vA);
   } else if (aA.w < 1.5) { vA = aC.x; half2 = (aB.yz * 0.5 + 0.75) * step(0.004, vA); }
   else { vA = aC.x; half2 = vec2(aB.y * 1.05) * step(0.004, vA); }
   vP = position.xy * half2;
@@ -48,9 +48,9 @@ const vec3 INK = vec3(0.122, 0.2, 0.251);
 void main() {
   vec4 c = vec4(0.0);
   if (vKind < 0.5) {                          // a small V with round ends, tip at +y
-    vec2 p = vec2(abs(vP.x), vP.y), a = vec2(0.0, 0.085), b = vec2(0.165, -0.06), e = b - a, q = p - a;
-    float d = length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)) - 0.043, w = fwidth(d) * 0.7;
-    c = vec4(uInk[0], 1.0 - smoothstep(-w, w, d));
+    vec2 p = vec2(abs(vP.x), vP.y), a = vec2(0.0, 0.112), b = vec2(0.224, -0.08), e = b - a, q = p - a;
+    float d = length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)) - 0.06, w = fwidth(d) * 0.7;
+    c = vec4(mix(uInk[0], uInk[1], smoothstep(-w, w, d)), 1.0 - smoothstep(-w, w, d - 0.026));      // (a fine cream edge: teal alone is lost on dark asphalt)
   } else if (vKind < 1.5) {
     bool bay = vC.w > 0.5; float d = box(vP, vB.yz * 0.5, vB.w), w = fwidth(d) * 0.7, pulse = vC.y;
     vec3 line = bay ? uInk[3] : uInk[1], glow = bay ? uInk[3] : uInk[2];

@@ -3,9 +3,10 @@
 // pin takes the seat ui/guidance.js gives it among the other pointers.
 import * as THREE from 'three';
 import { camera, viewSize } from '../core/engine.js';
+import { PART_TYPES } from '../config.js';
 import { state, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
-import { createGuidePins, PIN_TIP } from '../models/world/guide-pin.js';
+import { createGuidePins, warmPictures, PIN_TIP } from '../models/world/guide-pin.js';
 import { createGuideFloor, GAP as STEP, CHEVRONS } from '../models/world/guide-floor.js';
 import { createWays, onWay } from './guide-way.js';
 import { bayZone } from './guide-steps.js';
@@ -19,6 +20,8 @@ const WAIT = 1.5;                          // later: after so long standing stil
 const TOWN_REACH = 10.5;                   // metres of trail one sees in the town
 const TILTS = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7, 2.4, -2.4, Math.PI];
 
+const PICTURES = [...PART_TYPES, 'steer', 'cash', 'lift', 'wrench', 'arrowUp', 'junk', 'flag', 'tow', 'phone', 'beacon', 'sprayGun', 'showroom', 'gauge', 'mystery', 'ferry'];
+
 const back = (k) => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; };       // eases out a little past the end
 const smooth = (k) => k * k * (3 - 2 * k);
 const v3 = new THREE.Vector3(), O = { x: 0, y: 0, ok: true };
@@ -28,6 +31,7 @@ function px(x, y, z) { v3.set(x, y, z).project(camera); O.x = (v3.x * 0.5 + 0.5)
 export function createGuideShow(ctx) {
   const pins = createGuidePins(), floor = createGuideFloor(), ways = createWays(ctx);
   ctx.root.add(pins.mesh, floor.mesh);
+  warmPictures(PICTURES);
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');       // no hop, no flow
   const calm = () => !!still && still.matches === true;
 
@@ -107,7 +111,7 @@ export function createGuideShow(ctx) {
     return sum / (4 * r * r);
   }
   function choose(a, fresh) {
-    const k = scale(), R = HEAD * k, s = px(a.pos.x, a.up + 0.05, a.pos.z), sx = s.x, sy = s.y, far = (PIN_TIP + 9) * k;
+    const k = scale() * (a.zone?.pin?.k ?? 1), R = HEAD * k, s = px(a.pos.x, a.up + 0.05, a.pos.z), sx = s.x, sy = s.y, far = (PIN_TIP + 9) * k;
     let n = ui.labelBoxes?.(sx, sy, far + R * 2, boxes);
     if (typeof n !== 'number') n = 0;
     if (ctx.player.group.visible !== false && n < 24) {      // the player's head and shoulders
@@ -133,7 +137,7 @@ export function createGuideShow(ctx) {
     const p = pins.list[a.i];
     if (a.phase === 'off') { p.alpha = 0; return; }
     a.age += dt;
-    const R = scale(), m = PXM(), on = a.phase === 'in' || a.phase === 'on';
+    const R = scale() * (a.zone?.pin?.k ?? 1), m = PXM(), on = a.phase === 'in' || a.phase === 'on';
     if (a === now && tgt) { a.pos.x = tgt.pos.x; a.pos.y = tgt.pos.y; a.pos.z = tgt.pos.z; a.up = tgt.up; a.icon = tgt.icon; a.zone = tgt.zone; a.yaw = tgt.yaw; a.ring = tgt.ring; }
     place(a);
     // over the target or at the edge of the screen
@@ -181,7 +185,7 @@ export function createGuideShow(ctx) {
     if (a === now && boxT <= 0) a.want = choose(a, false);
     const f = -150 * angleDiff(a.want, a.tilt) - 21 * a.vel; a.vel += f * Math.min(dt, 0.03); a.tilt += a.vel * Math.min(dt, 0.03);
     a.lift += (a.liftTo - a.lift) * damp(9, dt);
-    const over = DOWN + a.tilt, len = gap + a.lift + PIN_TIP * R * sy;
+    const over = DOWN + a.tilt, len = gap + a.lift + ((a.zone?.pin?.up ?? 0) + PIN_TIP * sy) * R;
     p.x = a.pos.x; p.y = a.up + 0.05; p.z = a.pos.z; p.edge = a.edge;
     p.ox = -Math.cos(over) * len; p.oy = -Math.sin(over) * len;
     if (a === now && ghost && (ghost.shown || a.edge > 0)) { a.ex = ghost.x; a.ey = ghost.y; a.dir = Math.atan2(ghost.sy - ghost.y, ghost.sx - ghost.x); }

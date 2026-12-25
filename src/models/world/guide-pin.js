@@ -14,6 +14,9 @@ export const PIN_TIP = 27;              // pixels from the middle of the head to
 export const LOOK = 'A';
 const COUNT = 2, CELL = 128, GRID = 4;  // the pictures: 16 cells, the one not used for longest is drawn over
 
+const loaded = new Map();
+/** Load pictures ahead: one that is used for the first time would come a moment after its pin. */
+export function warmPictures(names) { for (const n of names) if (!loaded.has(n)) loaded.set(n, picture(n)); }
 /** An icon as an image. One-colour signs (the arrow) are teal here: they lie on cream. */
 function picture(name) {
   const img = new Image();
@@ -50,7 +53,7 @@ export class IconSheet {
     if (i < 0) {
       i = 0;
       for (let k = 1; k < this.names.length; k++) if (this.used[k] < this.used[i]) i = k;
-      this.names[i] = name; this.draw(i, picture(name));
+      this.names[i] = name; warmPictures([name]); this.draw(i, loaded.get(name));
     }
     this.used[i] = ++this.clock;
     return i;

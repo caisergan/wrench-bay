@@ -11,14 +11,14 @@ export const FIRST_STEPS = 3;                       // purchases
 /** Outlines that lie exactly on the thing's own mat, pad, ring or paint: only that one lights up. w, d, r in metres, y = its top. */
 export const ZONES = {
   cash: { w: 1.34, d: 1.3, r: 0.4 },
-  station: { w: 1.32, d: 0.97, r: 0.17, y: 0.058 },
+  station: { w: 1.32, d: 0.97, r: 0.17, y: 0.058, pin: { k: 0.86, up: -4 } },      // pin: how large, px higher; here the parts on the shelf behind stay in view
   work: { w: 1.52, d: 1.02, r: 0.18, y: 0.058 },
   board: { w: 1.42, d: 1.42, r: 0.22, y: 0.075 },
   pad: { w: 1.62, d: 1.62, r: 0.25, y: 0.075 },
   car: { w: 1.8, d: 1.8, r: 0.342, y: 0.045 },       // createZoneRing(0.9)
   truck: { w: 1.5, d: 1.5, r: 0.285, y: 0.03 },      // createZoneRing(0.75)
   hook: { w: 2, d: 2, r: 0.38, y: 0.045 },           // createZoneRing(1.0), where the tow truck backs in
-  feed: { w: 0.97, d: 1.32, r: 0.17, y: 0.058 },     // the mat at a booth's rack
+  feed: { w: 0.97, d: 1.32, r: 0.17, y: 0.058, pin: { k: 0.86, up: -4 } },     // the mat at a booth's rack
   body: { w: 1.9, d: 3.1, r: 0.6 },                  // round a car that stands lengthways (its yaw: `yaw`)
   gate: { w: 2.1, d: 0.62, r: 0.12, y: 0.045 },      // the painted line of a test drive's gate
   deck: { w: 4.1, d: 4.1, r: 2.05, y: 0.12 },        // a turntable
