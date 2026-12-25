@@ -6,9 +6,9 @@ Pictures, game camera beside close ups: `img/play-diner.jpg`, `play-pump.jpg`, `
 | | Triangles (budget) | Note |
 |---|---|---|
 | Burger, pie, milkshake, each full and eaten | 146 to 260 (260) | 1 draw call each; golden dome in a basket, violet wedge, tall pink glass with a straw |
-| Serving tray | 164 (200) | 3 lengths, 8 gliding slots; two rows, so a dish hides less than half of the one behind |
-| Diner table with 2 stools | under 420 (none given) | extra, see "Needed" 1 |
-| Fuel hose, nozzle | 280, about 200 (none given) | rope with weight, 0.02 ms a frame, asleep when nothing moves, no new geometry |
+| Serving tray | 164 (200) | 3 lengths, 8 gliding slots; two rows; measured with boxes over all fillings and turns, one dish covers at most 39 % of another |
+| Diner table with 2 stools | 350 (none given) | extra, see "Needed" 1 |
+| Fuel hose, nozzle | 280 and 220 (none given) | rope with weight, 0.02 ms a frame, asleep when nothing moves, no new geometry |
 | Loose wheel | up to 406 (350) | **over budget for the finest rims**: it is the car's own wheel mesh, shared, no extra memory |
 | Hub under a missing wheel | 219 | on all 26 car looks |
 | Stopwatch board, pit mat | 2 meshes each | canvas drawn only when a digit changes (at most 10 a second) |
@@ -21,10 +21,10 @@ Outfits: cook, 2 waitresses, attendant, 2 pit mechanics. Movements: `nozzle`, `f
 Found on each body, above or beside the rear wheel, the same on both sides; the right side (local -x) faces the pumps. Hand height 0.46 (roadster) to 0.75 m (big club SUV). Hot rod and open tourer: at the tail. Full table: `node docs/asset-remake/tools/play-test/flaps.mjs`.
 
 ## Checks
-- `run.mjs` (everything): 363 assets, 0 failures, 440 warnings (the six new outfits add "no baseline entry": `baseline.json` was not touched). After it I only changed the feet of `wheelOff` / `wheelOn`; the player, waitresses and pit crew were checked again: 0 failures.
-- `selftest.mjs` passed; `moves.mjs lift`, `cuts`, `feet` fine (`feet` first found a glide of 8 cm in `wheelOn`, repaired); `compare-old.mjs`: all identical. `moves.mjs work` ran beside `feet` and reported nothing.
+- `run.mjs` (everything, on the final code): 363 assets, 0 failures, 439 warnings (the six new outfits add "no baseline entry": `baseline.json` was not touched).
+- Before the last change to the feet of `wheelOff` / `wheelOn`: `selftest.mjs` passed; `moves.mjs lift`, `cuts`, `feet` fine (`feet` first found a glide of 8 cm in `wheelOn`; repaired and run again); `compare-old.mjs`: all identical. `moves.mjs work` ran beside `feet` and reported nothing.
 - `flaps.mjs`: 26 car looks fine. `wheels.mjs`: 26 looks in 4 tyre stories, wheel off and on again, no trouble.
-- Production build works.
+- Production build worked (also before that small change; not run again).
 - Seen in the lab only, still pictures: dishes, tray with 1 to 8, crew, pump, pit, diner. **Not seen**: the running game (as the brief asks), the movements as a film, a phone.
 
 ## Decisions
