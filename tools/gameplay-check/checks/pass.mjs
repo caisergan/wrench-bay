@@ -124,3 +124,15 @@ export async function passRate(t) {
   const off = await garageRate(null), on = await garageRate(PLANS.half);
   t.ok('customers are not kept from the garage by the truck on tour', on.n > off.n * 0.97, `${off.n.toFixed(2)} cars a minute without, ${on.n.toFixed(2)} with it (${((on.n / off.n - 1) * 100).toFixed(1)} %)`);
 }
+/** The hired driver answers call after call at the places that once closed the street (h5, h6, h1, h7), the player far away: nobody stands longer than 45 s, the garage goes on. */
+export async function passJams(t) {
+  for (const [name, x, z, calls] of [['at Pump & Go', -52.6, 6.6, ['h5', 'h6', 'h1', 'h5']], ['at Quick-Fit', 52.6, 7.4, ['h7', 'h5', 'h2', 'h4']]]) {
+    const G = await boot('late', (s) => { s.town.props.tow = 3; }); while (!G.game.rescue) await new Promise((r) => { setTimeout(r, 60); }); const T = G.ctx.vehicles.get('tow'), still = new Map(), bad = []; let n = 0, k = 0, done = 0; G.events.on('car:repaired', (e) => { if (e.facility === 'garage') n++; }); G.events.on('rescue:hooked', () => done++);
+    G.ctx.player.teleport(x, z); G.engine.camTarget.set(x, 0, z); G.stick.mag = 0; G.step(8);
+    G.step(420, 1 / 30, () => {
+      if (!G.ctx.rescue.calls.length && T.mode === 'parked' && k < calls.length) G.game.rescue(calls[k++]);
+      for (const c of [...G.ctx.traffic.cars, ...G.ctx.allCars, T]) { if (c.stopped || (c === T ? T.mode !== 'auto' : c.fac && c.mode !== 'arriving' && c.mode !== 'exiting')) { still.delete(c); continue; } const q = still.get(c); if (!q || Math.hypot(q.x - c.pos.x, q.z - c.pos.z) > 0.4) still.set(c, { x: c.pos.x, z: c.pos.z, t: G.time }); else if (G.time - q.t > 45 && !q.told) { q.told = true; bad.push(`${c === T ? 'tow truck' : c.kind || c.mode || 'visitor'} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} t ${G.time.toFixed(0)}`); } } return false;
+    });
+    t.ok(`${name}, call after call: nobody stands longer than 45 s`, !bad.length, `${done} hooked; ${some(bad)}`); t.ok(`${name}: the garage goes on`, n > 50 && done >= 2, `${n} cars in 7 minutes, ${done} hooked`);
+  }
+}

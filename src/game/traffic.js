@@ -110,7 +110,7 @@ class TrafficCar {
     // somebody has been waiting at the kerb for a gap: we make one
     if (this.street) for (const c of sys.cars) if (c !== this && c.wait > 4 && c.speed < 0.6 && Math.abs(Math.sin(c.yaw - this.yaw)) > 0.4 && Math.abs(c.pos.x - X) < reach && Math.abs(c.pos.z - Z) < reach) { const l = c.half + 2.6, bx = c.pos.x + Math.sin(c.yaw) * l, bz = c.pos.z + Math.cos(c.yaw) * l; if (this.canStop(bx, bz)) sys.put(c.pos.x, c.pos.z, bx, bz, 0.8, c); }
     // the player's truck with its nose at the kerb is let out, for LET seconds at most
-    const pl = ctx.player, V = pl.vehicle, me = sys.me; if (V && sys.letT < LET && Math.abs(Math.sin(V.yaw - this.yaw)) > 0.6 && Math.abs(V.pos.x - X) < reach && Math.abs(V.pos.z - Z) < reach) { const l = 2.2 + Math.abs(V.speed || 0) * 0.7, k = (V.speed || 0) < -0.2 ? -1 : 1, bx = V.pos.x + Math.sin(V.yaw) * l * k, bz = V.pos.z + Math.cos(V.yaw) * l * k; if (this.canStop(bx, bz)) sys.put(V.pos.x, V.pos.z, bx, bz, 0.8, V); }
+    const pl = ctx.player, V = sys.truck, me = sys.me; if (V && sys.letT < LET && Math.abs(Math.sin(V.yaw - this.yaw)) > 0.6 && Math.abs(V.pos.x - X) < reach && Math.abs(V.pos.z - Z) < reach) { const l = 2.2 + Math.abs(V.speed || 0) * 0.7, k = (V.speed || 0) < -0.2 ? -1 : 1, bx = V.pos.x + Math.sin(V.yaw) * l * k, bz = V.pos.z + Math.cos(V.yaw) * l * k; if (this.canStop(bx, bz)) sys.put(V.pos.x, V.pos.z, bx, bz, 0.8, V); }
     // (the boss stands in the way and looks at the clouds: after two seconds it creeps on, and its bumper moves them aside; at walking pace it passes closer.
     //  Whoever runs into the street is seen where they will be in a moment)
     if (pl.onFoot && !(this.nudge > 0) && Math.abs(pl.pos.x - X) < reach && Math.abs(pl.pos.z - Z) < reach) { const q = this.speed < 2.4 ? 0 : 0.6; sys.put(pl.pos.x, pl.pos.z, pl.pos.x + me.vx * q, pl.pos.z + me.vz * q, this.speed < 2.4 ? 0.28 : 0.45, pl); }
@@ -268,7 +268,7 @@ registerSystem('traffic', (ctx) => {
     return null;
   }
   const sys = {
-    ctx, cars, rail, unseen, line, roadAt, ZONES, fleet: createFleet(), me: { vx: 0, vz: 0, x: 0, z: 0 }, letT: 0,
+    ctx, cars, rail, unseen, line, roadAt, ZONES, fleet: createFleet(), me: { vx: 0, vz: 0, x: 0, z: 0 }, letT: 0, truck: null,
     // what is near the car that looks ahead: a list that is filled again and again, nothing is made for it
     near: [], n: 0, clear() { sys.n = 0; },
     put(ax, az, bx, bz, r, owner, cross = false) { const c = sys.near[sys.n] || (sys.near[sys.n] = { ax: 0, az: 0, bx: 0, bz: 0, r: 0, owner: null, cross: false }); c.cross = cross; c.ax = ax; c.az = az; c.bx = bx; c.bz = bz; c.r = r; c.owner = owner; sys.n++; },
@@ -293,7 +293,7 @@ registerSystem('traffic', (ctx) => {
       return c;
     },
     update(dt) {
-      const p = ctx.player, m = sys.me, V = p.vehicle, dx = p.pos.x - m.x, dz = p.pos.z - m.z, k = dt > 0 && Math.hypot(dx, dz) < 1 ? 1 / dt : 0; m.vx += (dx * k - m.vx) * 0.4; m.vz += (dz * k - m.vz) * 0.4; m.x = p.pos.x; m.z = p.pos.z;
+      let V = ctx.player.vehicle; if (!V) for (const v of ctx.vehicles?.list || []) if (v.mode === 'auto') V = v; sys.truck = V; const p = ctx.player, m = sys.me, dx = p.pos.x - m.x, dz = p.pos.z - m.z, k = dt > 0 && Math.hypot(dx, dz) < 1 ? 1 / dt : 0; m.vx += (dx * k - m.vx) * 0.4; m.vz += (dz * k - m.vz) * 0.4; m.x = p.pos.x; m.z = p.pos.z;
       // (its nose at the kerb, and it has not moved for a while: then it does not want to come out)
       const road = V && roadAt(V.pos.x, V.pos.z); if (!V || road || Math.abs(V.speed || 0) > 0.6) sys.letT = Math.max(0, sys.letT - dt * (road ? 9 : 1)); else sys.letT = Math.min(LET + 1, sys.letT + dt);
       for (const c of cars) if (!c.gone) c.update(dt); for (let i = cars.length - 1; i >= 0; i--) if (cars[i].gone) cars.splice(i, 1); },
