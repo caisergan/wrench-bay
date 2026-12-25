@@ -274,8 +274,8 @@ function addTagApi(L, el) {
     return L;
   };
   L.resetKind = () => {
-    last = ''; near = false; can = null;
-    el.classList.remove('near', 'part', 'pic', 'can', 'cant'); el.dataset.k = 'buy'; el.dataset.r = ''; el.dataset.m = ''; badge.innerHTML = ''; name.textContent = '';
+    last = ''; near = false; can = null; L.ax = L.dy = 0; L.off = L.back = false;
+    el.classList.remove('back', 'near', 'part', 'pic', 'can', 'cant'); el.dataset.k = 'buy'; el.dataset.r = ''; el.dataset.m = ''; badge.innerHTML = ''; name.textContent = '';
     cnt.textContent = '';
     ic.style.removeProperty('--c');
   };
@@ -319,13 +319,39 @@ export function label(opts = {}) {
   return L;
 }
 
+// ---- a job bubble always wins: the tag of a pay pad beside it (icon and price, near: the name) moves out from under it, up to ASIDE px to the
+// side or down; where that is not enough it steps back until the car has gone ----
+const ASIDE = 46, CLEAR = 4;
+const jobs = [];
+function aside(L, x, y, now) {
+  const w = L.w / 2 + CLEAR, h = L.h / 2 + CLEAR, k = Math.min(1, (now - (L.asideT || now)) / 90); L.asideT = now;
+  let dx = 0, dy = 0, back = false;
+  for (const J of jobs) {
+    const x0 = J.lx - J.w / 2, x1 = x0 + J.w, y0 = J.ly - J.h, y1 = J.ly, g = L.off ? 0 : 1;      // (one pixel more to begin than to stay)
+    if (x + dx + w - g <= x0 || x + dx - w + g >= x1 || y + dy + h - g <= y0 || y + dy - h + g >= y1) continue;
+    const right = x1 - (x + dx - w), left = x + dx + w - x0, down = y1 - (y + dy - h);
+    const side = Math.min(right, left), d = Math.min(side, down);
+    if (d > ASIDE) { back = true; break; }
+    if (d === down) dy += down; else dx += right < left ? right : -left;
+    if (Math.abs(dx) > ASIDE || Math.abs(dy) > ASIDE) { back = true; break; }
+  }
+  L.off = back || dx !== 0 || dy !== 0;
+  if (back) dx = dy = 0;
+  L.ax = (L.ax || 0) + (dx - (L.ax || 0)) * k; L.dy = (L.dy || 0) + (dy - (L.dy || 0)) * k;
+  if (Math.abs(L.ax - dx) < 0.3) L.ax = dx; if (Math.abs(L.dy - dy) < 0.3) L.dy = dy;
+  if (back !== !!L.back) { L.back = back; L.el.classList.toggle('back', back); }
+}
+
 function update() {
   updateSeeBox();
+  const now = performance.now(); jobs.length = 0;
+  for (const L of active) if (L.kind === 'job' && L.shown && L.w) jobs.push(L);
   for (const L of active) {
     if (!L.wantVisible || !L.has) continue;
     const s = worldToScreen(L.pos);
     if (!s.visible) { L.hide(); continue; }
-    const x = Math.round(s.x * 10) / 10, y = Math.round(s.y * 10) / 10;
+    let x = Math.round(s.x * 10) / 10, y = Math.round(s.y * 10) / 10;
+    if (L.kind === 'tag' && L.w) { aside(L, x, y, now); x = Math.round((x + L.ax) * 10) / 10; y = Math.round((y + L.dy) * 10) / 10; }
     if (x !== L.lx || y !== L.ly) {
       L.lx = x; L.ly = y;
       L.el.style.transform = `translate3d(${x}px,${y}px,0) ${L.anchor}`;

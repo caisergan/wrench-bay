@@ -24,6 +24,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | projectRules, projectShare | offers, no loss, crew and customers first, a booth without a colour, the ferry, three cars in the showroom, a buyer, one truck for everything |
 | clubStars, clubStaff, clubNobody | the Platinum Club: three stars, none, one bump; staff alone never the third; without staff cars wait and nobody gets angry |
 | clubWish | the quiet word when the last side waits: no bell, not too often, enough time to come over |
+| clubGuide | the first visit while a rescue call waits: the club's own steps go first |
 | clubSeats, clubLeave, clubReload, clubOpens | guests sit and get up; the player leaves, or the game is saved and loaded, in each of 8 phases; a gold VIP on the lot when the club opens |
 | clubBar, clubCrew, clubMore, clubManager | what each piece of its chain, the place itself and its manager change |
 | clubHour1, 2, 3 | an hour of a busy club: nobody stuck, no car in another, nobody walks through a car or is in two places |

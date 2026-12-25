@@ -1,5 +1,6 @@
 // The first visit to the Platinum Club: the guide (guide.js) shows each step until the player has done it once, ever (state.town.hints.club_*), and
-// says one line with it: take the car, a gold case, the work mat, the cloth, the tray. Only while they are at the club: nobody is called over by it.
+// says one line with it: take the car, a gold case, the work mat, the cloth, the tray. Only while they are at the club: nobody is called over by it. While
+// one of its cars is being looked after there it goes before everything else, also in the pauses: a rescue call that waits keeps its chip and its pointer.
 import { VIP } from '../config.js';
 import { state, save } from '../core/state.js';
 import { ZONES } from './guide-steps.js';
@@ -17,7 +18,7 @@ export function createClubGuide(fac) {
   let t = 0, had = 0;
   const open = (k) => !state.town.hints['club_' + k];
   const learnt = (k) => { if (!open(k)) return; state.town.hints['club_' + k] = 1; save(); ctx.guide?.hide('club', true); };
-  const to = (key, icon, p, zone, more) => { at.x = p.x; at.y = 0; at.z = p.z; ctx.guide?.show('club', { key, kind: 'club-' + key, icon, pos: at, zone, rank: 32, ...more }); };
+  const to = (key, icon, p, zone, more) => { at.x = p.x; at.y = 0; at.z = p.z; ctx.guide?.show('club', { key, kind: 'club-' + key, icon, pos: at, zone, rank: ctx.guide.RANK.place, ...more }); };
 
   /** What was done since the last look. */
   function watch(pl) {
@@ -29,9 +30,10 @@ export function createClubGuide(fac) {
     if (had > 0 && !fac.tray.amount && Math.hypot(pl.pos.x - VIP.tray.x, pl.pos.z - VIP.tray.z) < 2.2) learnt('money');
     had = fac.tray.amount;
   }
+  const here = (pl) => { const p = pl.pos; return !pl.vehicle && p.x > F.minX - NEAR && p.x < F.maxX + NEAR && p.z > W.minZ - 2 && p.z < F.maxZ + NEAR; };
   function next(pl) {
-    const p = pl.pos, T = fac.table;
-    if (!pl.onFoot || p.x < F.minX - NEAR || p.x > F.maxX + NEAR || p.z < W.minZ - 2 || p.z > F.maxZ + NEAR) return false;
+    const T = fac.table;
+    if (!pl.onFoot || !here(pl)) return false;
     if (open('cloth') && T.phase === 'polish' && T.left >= 0) { to('cloth', 'sparkle', T.car.pos, DECK, { up: 0.9 }); say('cloth'); return true; }
     if (open('case') || open('work')) for (const b of fac.bays.active) {
       if (!b.isWorkable()) continue;
@@ -50,10 +52,11 @@ export function createClubGuide(fac) {
   return {
     update(dt) {
       if ((t -= dt) > 0) return; t = THINK;
-      if (!steps.some(open)) return;
-      watch(ctx.player);
-      if (!next(ctx.player)) ctx.guide?.hide('club');
+      if (!steps.some(open)) { ctx.guide?.stay('club', false); return; }
+      const pl = ctx.player; watch(pl);
+      ctx.guide?.stay('club', here(pl) && (pl.car?.fac === fac || !!fac.table.car || fac.bays.active.some((b) => b.car)));
+      if (!next(pl)) ctx.guide?.hide('club');
     },
-    dispose() { ctx.guide?.hide('club'); },
+    dispose() { ctx.guide?.hide('club'); ctx.guide?.stay('club', false); },
   };
 }
