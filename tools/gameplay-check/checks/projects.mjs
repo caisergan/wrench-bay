@@ -46,7 +46,7 @@ async function way(t, id, opts) {
   const bot = createProjectBot(G, createBot(G), { sell: false }); bot.want = id;
   const served = S.stats.repaired;
   const took = play(G, bot, () => (P.rec?.id === id && P.rec.done && !P.steps.moment) || !!G.ctx.showroom?.cars.length);
-  t.ok(`${name}: finished by hand`, took > 0, took > 0 ? `${took.toFixed(0)} s` : 'stuck at ' + at(G) + ' ' + JSON.stringify(P.state()).slice(0, 300));
+  t.ok(`${name}: finished by hand`, took > 0, took > 0 ? `${took.toFixed(0)} s` : 'stuck at ' + at(G) + ` boss ${G.ctx.player.mode} ${G.ctx.player.pos.x.toFixed(1)},${G.ctx.player.pos.z.toFixed(1)}, at the wreck: ${[...G.ctx.allCars, ...G.ctx.vehicles.list].filter((c) => Math.hypot(c.pos.x + 0.6, c.pos.z - 9.65) < 4.5).map((c) => `${c.mode} ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)}`)} ` + JSON.stringify(P.state()).slice(0, 300));
   if (took < 0) return;
   t.ok(`${name}: in the collection`, S.town.classics.includes(id) && Math.abs(G.S.collectionMult() - 1.02) < 1e-9);
   const rec = P.rec || S.town.show.cars[0];

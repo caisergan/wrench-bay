@@ -203,7 +203,7 @@ registerPropertySystem('diner', (ctx, prop) => {
     },
     dispose() { live = false; carryTray(false); till.dispose(); lunch.dispose(); guide.dispose(); for (const g of guests) g.dispose(); for (const w of staff) w.dispose(); },
   };
-  ctx.diner = sys;
+  ctx.diner = sys; ctx.guide.toys.push(() => held() > 0);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.diner = () => ({ live, counts: { ...counts }, till: till.amount, kitchen: kitchen.length, plates: plates.map((p) => p.kind), guests: guests.map((g) => [g.state, g.kind, g.seat?.i]), staff: staff.map((w) => w.state), run, held: held(), lunch: lunch.state() }); });
   return sys;
 });

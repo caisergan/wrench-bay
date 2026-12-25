@@ -15,7 +15,7 @@ import { JOBS } from './checks/index.mjs';
 const args = process.argv.slice(2);
 if (args[0] === '--job') {
   // ---- one job in its own process: the game keeps its state in modules
-  let s = 20261224;                              // the same random numbers every run
+  let s = 20261224 + (+process.env.SEED || 0);   // the same random numbers every run (SEED=1, 2 ... others)
   Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const out = [], rows = [], errors = [];
   console.error = (...a) => errors.push(a.map((x) => x?.stack || String(x)).join(' ').slice(0, 400));

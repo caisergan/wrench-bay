@@ -132,6 +132,7 @@ registerSystem('turn', (ctx) => {
     },
     dispose() { ring.dispose(); },
   };
+  ctx.guide.toys.push(() => !!cur?.zone);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.turn = () => ({ row, now: sys.now, ...counts, hintSeen: !!state.specials.hints.turn }); });
   return sys;
 });

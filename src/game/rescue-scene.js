@@ -287,7 +287,7 @@ function startRoll(ctx, call) {
   const curve = new Curve().push(s.x - f0 * back - r0, s.z - f1 * back - r1);
   if (back > ROLL_BACK * 0.75 + 0.1) curve.line(px, pz);
   curve.pose(curve.x[curve.x.length - 1], curve.z[curve.z.length - 1], y, s.x, s.z, y, 28);
-  call.roll = { curve, s: 0, v: 6.5 };
+  call.roll = { curve, s: 0, v: 6.5 }; ctx.traffic?.clearAt(curve.x[0], curve.z[0], 9);
   call.mover.hidden = false;
   call.owner.state = 'inCar';
   call.owner.ch.group.visible = false;
@@ -297,6 +297,7 @@ function startRoll(ctx, call) {
 export function rollStep(ctx, call, dt) {
   const r = call.roll, rem = r.curve.len - r.s;
   r.v = Math.max(0.15, Math.min(6.5, Math.sqrt(2 * 1.45 * Math.max(0, rem))));
+  const ahead = ctx.traffic?.gap(call.model.group.position, call.model.group.rotation.y, 1.4) ?? 99; if (ahead < 12) r.v = Math.min(r.v, Math.sqrt(2 * 4 * Math.max(0, ahead - 1)));      // (behind the traffic, like everybody)
   r.s = Math.min(r.curve.len, r.s + r.v * dt);
   r.curve.at(r.s, _p);
   const g = call.model.group;

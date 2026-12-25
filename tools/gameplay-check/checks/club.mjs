@@ -23,7 +23,7 @@ const say = (r) => `${r.e ? r.e.stars + ' stars, $' + r.e.total : 'never paid'},
 export async function clubSeats(t) {
   const B = await boot([]), { G, f, bot } = B, sat = new Set(), slid = [], twice = []; let most = 0;
   Object.assign(bot.opts, { fix: false, polish: false });                       // the car stays on the lift: its owner has time
-  G.ctx.player.teleport(38.4, 1.6); f().cars.spawn({ jobs: 2 }, true); f().cars.spawn({ jobs: 2 }, true);
+  G.ctx.player.teleport(38.4, 1.6); f().cars.spawn({ jobs: 2 }, true); G.step(1.5); t.ok('two guests one behind the other', !!f().cars.spawn({ jobs: 2 }, true));      // (never two in the same place: spawn() would refuse the second)
   const was = new Map(), look = () => {
     const l = f().owners.list, up = l.filter((o) => o.sitting); most = Math.max(most, up.length);
     for (const o of up) { sat.add(o); if (o.path.length) slid.push(`${o.state} walks sitting`); if (up.some((q) => q !== o && q.spot === o.spot)) twice.push(o.spot?.i); }
@@ -168,6 +168,7 @@ export async function clubManager(t) {
   for (const on of [false, true]) {
     B = await boot(ALL, {}, 'late', (s) => { s.town.managers = on ? ['garage', 'vip'] : ['garage']; }); ({ G, f } = B); away(G); let paid = 0;
     G.events.on('vip:done', (e) => { paid += e.total; }); f().cars.paused = false; G.step(on ? 130 : 45); f().cars.paused = true; G.step(on ? 100 : 70);      // (without him nothing ever reaches a safe: a short look is enough)
+    G.step(90, 1 / 30, () => !f().cars.list.length);      // (the money lies on the tray some seconds before the goodbye: nobody may be in between)
     const safe = G.state.town.safes.vip || 0; got.push({ safe, tray: Math.round(f().tray.amount), paid, off: G.S.offlineRate(), left: f().cars.list.length });
     if (!on) continue;
     G.S.save(); G.S.load(); G.game.rebuild(); G.step(0.2); t.near('the safe survives a reload', G.state.town.safes.vip, safe, 0.001);
@@ -175,7 +176,7 @@ export async function clubManager(t) {
     t.ok('the player empties the safe in one go', safe > 0 && G.state.cash - c0 >= safe, `${G.state.cash - c0} of ${safe}`);
   }
   const [a, b] = got;
-  t.ok('tray + safe = everything paid', [a, b].every((o) => Math.abs(o.safe + o.tray - o.paid) < 2), JSON.stringify(got));
+  t.ok('tray + safe = everything paid', [a, b].every((o) => o.paid > 0 && !o.left && Math.abs(o.safe + o.tray - o.paid) < 2), JSON.stringify(got));
   t.ok('a club that runs itself earns while the game is closed', a.off > off0 * 1.02, `${usd(off0 * 60)} -> ${usd(a.off * 60)} a minute`);
   t.row('MANAGERS.vip', 'cash to one safe, full income while away', `in the safe after 4 min ${usd(a.safe)} -> ${usd(b.safe)} of ${usd(b.paid)}; offline income of the town ${usd(a.off * 60)} -> ${usd(b.off * 60)} a minute`, !a.safe && b.safe > b.paid * 0.8 && b.off > a.off);
 }

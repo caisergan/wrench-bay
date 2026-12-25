@@ -52,7 +52,7 @@ export function createGuideShow(ctx) {
     pins, floor, ways, run, actors, get now() { return now; },
     /** A new target (or null). done: the old step has been done. */
     target(t, done) {
-      if (now) { if (now.phase === 'in' || now.phase === 'on') leave(now, done || now.here); else if (now.phase === 'dip') now.phase = 'pop'; else off(now); now = null; }
+      if (now) { if (now.phase === 'in' || now.phase === 'on') leave(now, done || now.here); else if (now.phase === 'dip') now.phase = 'pop'; else if (now.phase === 'fold') now.phase = 'sink'; else off(now); now = null; }
       if (done && tgt && run.first) learnt(tgt.kind);
       tgt = t; next = t; waitIn = t ? 0.06 : 0;
       ghost?.setVisible(false);
@@ -66,8 +66,11 @@ export function createGuideShow(ctx) {
       free.on = !!list && list.length > 0;
     },
     update,
+    /** Somebody plays a toy: pin and trail step back, whatever they point at. '' = no, 'all' = outline too, 'own' = it is the toy's own first lesson, its outline stays lit. */
+    hush(how) { if (how === hushed) return; hushed = how; ghost?.setVisible(!how && !!now); },
     dispose() { pins.dispose(); floor.dispose(); ghost?.remove(); },
   };
+  let hushed = '';
   const free = { list: new Array(8).fill(null), n: 0, on: false, level: 0 };
 
   function learnt(kind) { const h = state.town.hints, k = 'way_' + kind; h[k] = Math.min(9, (h[k] | 0) + 1); run.first = false; }
@@ -75,7 +78,7 @@ export function createGuideShow(ctx) {
   function enter(a, t) {
     a.phase = 'in'; a.age = 0; a.hop = 0; a.ripple = -1; a.kind = t.kind; a.icon = t.icon; a.zone = t.zone; a.yaw = t.yaw; a.ring = t.ring; a.here = false; a.sparkled = false; a.glow = 0;
     a.pos.x = t.pos.x; a.pos.y = t.pos.y; a.pos.z = t.pos.z; a.up = t.up;
-    if (ghost) { ghost.setPos(v3.set(t.pos.x, t.up, t.pos.z)); ghost.setVisible(true); }
+    if (ghost) { ghost.setPos(v3.set(t.pos.x, t.up, t.pos.z)); ghost.setVisible(!hushed); }
     place(a); a.edge = a.edgeT = ghost && ghost.look() ? 1 : 0; a.fresh = true;
     a.tilt = a.want = a.edge ? 0 : choose(a, true); a.vel = 0;
     now = a; next = null;
@@ -147,9 +150,9 @@ export function createGuideShow(ctx) {
     a.edgeT = clamp(a.edgeT + (out ? dt : -dt) / T_EDGE, 0, 1); a.edge = smooth(a.edgeT);
     // arrived: it dips and pops, the outline stays lit; it comes back when the player leaves without having done it
     if (a === now) {
-      const here = arrived(a);
+      const here = !!hushed || arrived(a);
       if (here && !a.here && on) {                          // (already there when the target came up, on the mat with the work before them: no pin at all, only the outline)
-        if (a.phase === 'in' && a.age < 0.1) { a.here = true; a.phase = 'away'; a.age = 0; } else { a.here = true; go(a, 'dip'); }
+        if (a.phase === 'in' && a.age < 0.1) { a.here = true; a.phase = 'away'; a.age = 0; } else { a.here = true; go(a, hushed ? 'fold' : 'dip'); }
       }
       else if (!here && a.here && a.phase === 'away' && a.age > 0.6) { a.here = false; a.phase = 'in'; a.age = 0; a.sparkled = false; a.tilt = a.want = choose(a, true); a.vel = 0; }
     }
@@ -177,9 +180,9 @@ export function createGuideShow(ctx) {
       gap = a.g0 * (1 - c);
       if (k < 0.45) { sy = a.y0 + (0.76 - a.y0) * c; sx = a.x0 + (1.16 - a.x0) * c; } else { const e = (k - 0.45) / 0.55; sx = 1.16 + 0.12 * e; sy = 0.76 + 0.5 * e; alpha = 1 - e * e; if (!a.sparkled) { a.sparkled = true; if (!a.edge) ctx.fx.sparkle(v3.set(a.pos.x, a.up + 0.5, a.pos.z)); } }
       if (k >= 1) { alpha = 0; if (a.phase === 'dip') { a.phase = 'away'; a.age = 0; } else { off(a); return; } }
-    } else if (a.phase === 'away') { alpha = 0; } else if (a.phase === 'sink') {
+    } else if (a.phase === 'away') { alpha = 0; } else if (a.phase === 'sink' || a.phase === 'fold') {
       k = Math.min(1, a.age / T_SINK); const e = k * k; gap = a.g0 * (1 - smooth(k)); sx = a.x0 * (1 - e); sy = a.y0 * (1 - e); alpha = 1 - Math.max(0, k - 0.6) / 0.4;
-      if (k >= 1) { off(a); return; }
+      if (k >= 1) { if (a.phase === 'sink') { off(a); return; } a.phase = 'away'; a.age = 0; alpha = 0; }
     }
     // nothing of the interface may hide it when its target is under the head of the screen
     if (a === now && ghost && ghost.off && !ghost.shown) alpha = 0;
@@ -206,7 +209,7 @@ export function createGuideShow(ctx) {
     // its shadow, the outline, the ripple
     const flat = 1 - a.edge, low = 1 - clamp(gap / (0.9 * m), 0, 0.75);
     floor.spot(a.i, a.pos.x, a.zone?.y ?? 0.03, a.pos.z, (0.3 + 0.2 * (1 - low)) * Math.min(1, sx), a.phase === 'away' ? 0 : 0.85 * low * alpha * flat);
-    a.glow += ((on || a.phase === 'dip' || a.phase === 'away' ? 1 : 0) - a.glow) * damp(a.phase === 'pop' || a.phase === 'sink' ? 14 : 8, dt);
+    a.glow += ((on || a.phase === 'dip' || a.phase === 'away' || a.phase === 'fold') && hushed !== 'all' ? 1 - a.glow : -a.glow) * damp(a.phase === 'pop' || a.phase === 'sink' ? 14 : 8, dt);
     const z = floor.zones[a.i]; z.alpha = a.glow * (a.phase === 'away' ? 0.6 : 1);
     if (a.ripple >= 0) { a.ripple += dt / RIPPLE; if (a.ripple >= 1) a.ripple = -1; }
     const beat = a.ripple >= 0 ? Math.max(0, 1 - a.ripple * 1.6) : 0;

@@ -57,7 +57,7 @@ export class Tow {
     this.lastFx = NaN; this.lastFz = NaN; this.lastYaw = NaN;
     this.speed = 0;
     this.pos = new THREE.Vector3();           // car centre (= model origin)
-    this.capsule = { ax: 0, az: 0, bx: 0, bz: 0, r: this.W / 2, owner: truck };
+    this.capsule = { ax: 0, az: 0, bx: 0, bz: 0, r: this.W / 2, owner: truck, vx: 0, vz: 0 };      // vx, vz: how its tail moves (it goes wide in a bend: others see it coming)
     this.mover = { pos: this.pos, radius: this.L / 2, hidden: false, owner: this };
   }
 
@@ -82,7 +82,7 @@ export class Tow {
     const T = this.truck;
     if (T.model !== this.hzModel) { this.hzModel = T.model; this.hz = hitchLocal(T.model, this.boom).z; }
     const yaw = T.yaw, Fx = T.pos.x + Math.sin(yaw) * this.hz, Fz = T.pos.z + Math.cos(yaw) * this.hz;
-    if (Fx === this.lastFx && Fz === this.lastFz && yaw === this.lastYaw) { this.speed = 0; return false; }
+    if (Fx === this.lastFx && Fz === this.lastFz && yaw === this.lastYaw) { this.speed = 0; this.capsule.vx = this.capsule.vz = 0; return false; }
     this.lastFx = Fx; this.lastFz = Fz; this.lastYaw = yaw;
     const R0x = this.Rx, R0z = this.Rz;
     let h = this.clampH(Math.atan2(Fx - R0x, Fz - R0z), yaw);
@@ -108,6 +108,7 @@ export class Tow {
     }
     // the rear wheels roll by how far the rear axle moved along the car
     this.speed = dt > 0 ? ((Rx - R0x) * Math.sin(h) + (Rz - R0z) * Math.cos(h)) / dt : 0;
+    if (dt > 0 && Math.hypot(Rx - R0x, Rz - R0z) < 1.5) { const k = Math.min(1, dt * 12), c = this.capsule; c.vx += ((Rx - R0x) / dt - c.vx) * k; c.vz += ((Rz - R0z) / dt - c.vz) * k; }
     this.Fx = Fx; this.Fz = Fz; this.Rx = Rx; this.Rz = Rz; this.h = h;
     this.apply();
     return true;

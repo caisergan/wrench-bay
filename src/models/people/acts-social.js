@@ -60,6 +60,10 @@ export const SOCIAL = {
     mix(CH.spRx, 0.04 - 0.06 * tilt); mix(CH.spRy, 0); mix(CH.headRx, 0.05 * up - 0.16 * tilt - 0.06 * (1 - up)); mix(CH.headRy, 0.2 * Math.sin(T * 0.7) * (1 - up)); mix(CH.headRz, 0);
     r.feel = 0.3 * pulse(u, 0.5, 0.6, 0.85, 1);
   },
+  /** Ice cream: the same way to the mouth as the cup. */
+  cone(r, T, c) { SOCIAL.sip(r, T, c); },
+  /** A paper bag in the arm, the other hand free to swing. */
+  bag(r, T, c) { const p = r.p; r.reachR.to(1, -0.12, p.t(0.8), 0.24, 0.1, 1, 0, 0.9, 0, 0.45, -0.9, -0.7, -0.15); if (!c.sit) casual(0.8); mix(CH.spRx, 0.03); r.feel = 0.2; },
   /** On the sofa in front of the TV: sunk back, following the picture; once in a while up on the edge of the seat. */
   watchTv(r, T, c) {
     const p = r.p, u = (T / 9.5) % 1, keen = pulse(u, 0.56, 0.62, 0.8, 0.86), laugh = pulse(u, 0.22, 0.25, 0.34, 0.4), ha = Math.sin(T * 17) * laugh;

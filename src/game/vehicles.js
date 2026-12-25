@@ -23,6 +23,7 @@ import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 import { Walker } from './walker.js';
 import { getIn, getOut, shirtOf, DOOR } from './getin.js';
 import { manoeuvre, trackStep } from './roads.js';
+import { laneFree, roadAt } from './passing.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
@@ -150,12 +151,30 @@ export class PlayerVehicle {
     joystickDrive(dt, drv, max, body, (p) => this.collide(p));
     this.yaw = body.yaw;
     this.speed = drv.dSpeed;
+    if (this.opts.keepsLane) this.keepLane(dt);
     this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;
     this.wheelSpeed = this.speed;
     // camera leads ahead of the velocity (east-west driving on a portrait screen needs it)
     this.ctx.cam?.lead(this.vx * 0.5, this.vz * 0.5, 1.15);
     this.checkStopped(dt);
     this.checkParking(dt);
+  }
+
+  /**
+   * On a street, driven straight along it, the truck drifts to the middle of the nearer lane by itself, at most half a metre a second, so the other lane stays open for
+   * those who want to pass. Off as soon as the stick asks for anything else, near a corner, where a call waits, and when somebody is there.
+   */
+  keepLane(dt) {
+    const p = this.pos, r = this.speed > 2 ? roadAt(p.x, p.z) : null, x = r?.axis === 'x', inp = input.vector, n = Math.hypot(inp.x, inp.z) || 1;
+    let on = !!r && inp.mag > 0.1 && Math.abs(x ? Math.sin(this.yaw) : Math.cos(this.yaw)) > 0.94 && Math.abs(x ? inp.x : inp.z) / n > 0.94, to = 0;
+    if (on) {
+      const u = x ? p.x : p.z, v = x ? p.z : p.x, [a, b] = r.lanes; to = Math.abs(v - a) < Math.abs(v - b) + (this.laneTo === a ? 0.25 : -0.25) ? a : b; this.laneTo = to; const d = to - v;
+      if (x ? Math.abs(Math.abs(u) - 48) < 10 : u > 3.5 || u < -12) on = false;
+      else if (Math.abs(d) < 0.04 || this.ctx.rescue?.calls?.some((c) => c.state === 'waiting' && Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < 12)) on = false;
+      else if (Math.abs(d) > 0.25 && !laneFree(this.ctx, r, this, u * r.dir, to, this.length / 2, this.width / 2, u * r.dir + this.length / 2 + 2, this.speed, (o) => o === this)) on = false;
+      if (on) { this.laneK = Math.min(1, (this.laneK || 0) + dt * 1.2); const step = clamp(d * 1.2, -0.5, 0.5) * this.laneK * dt; if (x) p.z += step; else p.x += step; this.collide(p); return; }
+    }
+    this.laneK = 0;
   }
 
   checkStopped(dt) {
@@ -525,7 +544,7 @@ registerPropertySystem('tow', (ctx, prop) => {
     if (b && districtOpen(bayDistrict(b))) { at = { x: b.x, z: b.z, yaw: saved.yaw ?? b.yaw }; bay = b.id; }
   }
   const truck = ctx.vehicles.add({
-    id: 'tow', model: make(Math.max(1, prop.level)), width: RESCUE.truck.width, length: RESCUE.truck.length,
+    id: 'tow', keepsLane: true, model: make(Math.max(1, prop.level)), width: RESCUE.truck.width, length: RESCUE.truck.length,
     speed: () => RESCUE.truck.speed[Math.max(0, Math.min(propLevel('tow'), RESCUE.truck.speed.length) - 1)] * (1 + proValue('truck')),
     at, bay, home: { x: H.x, z: H.z, yaw: H.yaw, bay: 'home' },
   });

@@ -22,7 +22,7 @@ import { hop } from './tween.js';
 import { act } from './moods.js';
 import { Tag, angleDiff, detach, fmt, rand } from './util.js';
 
-const X = GAS.lane, SIDE = -55.95, OUT = [{ x: X, z: 9.3 }, { x: -53, z: 12.8 }], GREEN = 0x43c98a, NO_FLAP_R = new Set(['hotrod', 'classic']);
+const X = GAS.lane, SIDE = -55.95, OUT = [{ x: X, z: 9.3 }, { x: -53, z: TOWN.roads.harbor.lanes[0] }], GREEN = 0x43c98a, NO_FLAP_R = new Set(['hotrod', 'classic']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const look = () => { let l; do l = M.randomCarLook({ vip: false }); while (NO_FLAP_R.has(l.type)); return l; };
 
@@ -68,7 +68,7 @@ registerPropertySystem('gas', (ctx, prop) => {
   // ---------------------------------------------------------------- cars
   function come(there = null) {
     const s = there || stands[n % stands.length], v = { s, k: 0, t: 0, state: 'come', flap: null, tried: false, by: null, n: n };
-    v.car = ctx.traffic?.visit('gas', { look: look(), there: !!there, inn: [...(there ? [] : [{ x: -48.8, z: -2.8 }, { x: X, z: -0.2 }]), ...(there ? [{ x: X, z: s.z - 3.4 }] : []), { x: X, z: s.z }], away: [{ pts: [{ x: X, z: s.z }, ...OUT] }], onStop: () => stop(v), onGone: () => { cars = cars.filter((q) => q !== v); } });
+    v.car = ctx.traffic?.visit('gas', { look: look(), there: !!there, inn: [...(there ? [] : [{ x: TOWN.roads.west.lanes[1], z: -2.8 }, { x: X, z: -0.2 }]), ...(there ? [{ x: X, z: s.z - 3.4 }] : []), { x: X, z: s.z }], away: [{ pts: [{ x: X, z: s.z }, ...OUT] }], onStop: () => stop(v), onGone: () => { cars = cars.filter((q) => q !== v); } });
     if (!v.car) return false; n++; cars.push(v); return true;
   }
   function stop(v) { if (v.state !== 'come') return; v.state = 'open'; v.t = 0; v.s.v = v; v.round = GAS.round[Math.floor(Math.random() * GAS.round.length)]; v.flap = M.createFlap(v.car.model, 'R'); v.flap.open(true); v.flap.spot(v.spot = new THREE.Vector3()); v.yaw = v.spot.yaw; }
@@ -188,7 +188,7 @@ registerPropertySystem('gas', (ctx, prop) => {
     },
     dispose() { if (play) end(null); live = false; till.dispose(); guide.dispose(); ring.dispose(); count.remove(); for (const s of stands) drop(s); for (const v of cars) clear(v); for (const a of staff) { a.exit(); detach(a.group); } delete ctx.facilities.garage?.mods.spawn.gas; },
   };
-  ctx.gas = sys;
+  ctx.gas = sys; ctx.guide.toys.push(() => !!play);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.gas = () => ({ live, row, globe: lit > 0, ...counts, till: till.amount, cars: cars.map((v) => [v.state, v.by, +v.k.toFixed(2), +v.car.pos.x.toFixed(1), +v.car.pos.z.toFixed(1)]), staff: staff.map((a) => a.state), now: sys.now }); });
   return sys;
 });

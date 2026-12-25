@@ -1,7 +1,7 @@
 // Oil leak fx in WORLD space. A leaking car calls leakDrop() every so often: a drop falls from under its engine and
-// lands as a dark spot on the floor, where it stays (the oil never rides along with the car). A moving car leaves a
-// trail of drip spots behind it; a parked car keeps hitting the same spot, which spreads into a puddle that stays
-// behind when the car drives off. Spots shrink away after a while. Every car shares three InstancedMeshes (falling
+// lands as a dark spot on the floor, where it stays (the oil never rides along with the car). A moving car loses a small
+// drop every 1.5 to 2.5 m (cars call as often as they like, most of those drops are skipped here), gone after 8 to 10 s;
+// a parked car keeps hitting the same spot, which spreads into a puddle that stays behind when the car drives off. Every car shares three InstancedMeshes (falling
 // drops, drip spots, puddles), so the whole effect costs 3 draw calls. updateLeaks(dt) must be called once per frame
 // (gameplay's car system does it; the model preview calls it from its own loop). No engine import on purpose: the
 // models stay usable without the game (preview, icon renderer).
@@ -20,7 +20,9 @@ const PUDDLE_AT = 0.2;     // a spot this big is drawn as a puddle
 const PUDDLE_R = 0.6;      // a puddle stops growing here (just wide enough to peek out from under a parked car)
 const GROW = 1.2;          // area one drop adds to a puddle, in DROP_R^2 units
 const MERGE = 0.22;        // a drop landing within (radius + MERGE) of its car's newest spot grows that spot
-const SPOT_LIFE = 11;      // seconds a spot stays at full size (every drop that lands on it restarts the clock)
+const SPOT_LIFE = [6.4, 8]; // seconds a spot stays at full size (every drop that lands on it restarts the clock); with SHRINK it is gone after 8 to 10
+const TRAIL = [1.5, 2.5];  // metres between two drops of a car that moves
+const STAYS = 0.36;        // drops within this of each other: the car stands
 const PUDDLE_LIFE = 16;
 const SHRINK = 1.8;        // seconds to shrink away
 
@@ -35,6 +37,18 @@ const drops = [];   // { x, y, z, vy, owner }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 let layer = 0;
+const span = (r) => r[0] + Math.random() * (r[1] - r[0]);
+let cars = new WeakMap();   // owner -> { x, z: where it was at its last calls, n: how many of them there, ox, oz: its last drop on the road, next: metres to the next one }
+
+/** Does this drop fall? A car that stands loses every one of them, a car that drives one now and then. */
+function falls(x, z, owner) {
+  let c = cars.get(owner);
+  if (!c) { cars.set(owner, c = { x, z, n: 0, ox: x, oz: z, next: span([0.4, 1.6]) }); return false; }
+  if (Math.hypot(x - c.x, z - c.z) > STAYS) { c.x = x; c.z = z; c.n = 0; } else c.n++;
+  if (c.n < 2 && Math.hypot(x - c.ox, z - c.oz) < c.next) return false;
+  c.ox = x; c.oz = z; c.next = span(TRAIL);
+  return true;
+}
 
 function instanced(geo, n) {
   const m = new THREE.InstancedMesh(geo, litMat, n);
@@ -55,7 +69,7 @@ function ensure(p) {
     dropMesh.receiveShadow = false;
   }
   if (parent !== p) {   // first use, or the world was rebuilt: start clean in the new parent
-    spots.length = 0; drops.length = 0;
+    spots.length = 0; drops.length = 0; cars = new WeakMap();
     parent = p;
     p.add(dripMesh, puddleMesh, dropMesh);
   }
@@ -68,7 +82,7 @@ function ensure(p) {
 export function leakDrop(p, x, y, z, owner) {
   if (!p) return;
   ensure(p);
-  if (drops.length >= MAX_DROPS) return;
+  if (drops.length >= MAX_DROPS || (owner && !falls(x, z, owner))) return;
   drops.push({ x, y, z, vy: -0.4, owner });
 }
 
@@ -78,7 +92,7 @@ function land(d) {
   if (s && s.age < s.life && Math.hypot(d.x - s.x, d.z - s.z) < s.target + MERGE) {
     s.target = Math.min(PUDDLE_R, Math.sqrt(s.target * s.target + GROW * DROP_R * DROP_R));
     s.age = 0;
-    s.life = s.target >= PUDDLE_AT ? PUDDLE_LIFE : SPOT_LIFE;
+    s.life = s.target >= PUDDLE_AT ? PUDDLE_LIFE : span(SPOT_LIFE);
     return;
   }
   if (spots.length >= MAX_SPOTS) spots.shift();   // oldest goes first
@@ -86,7 +100,7 @@ function land(d) {
   spots.push({
     x: d.x, z: d.z, y: FLOOR_Y + layer * 0.0007, rot: Math.random() * Math.PI * 2,
     sx: 0.85 + Math.random() * 0.3, sz: 0.85 + Math.random() * 0.3,
-    r: 0, target: DROP_R * (0.75 + Math.random() * 0.5), age: 0, life: SPOT_LIFE, owner: d.owner,
+    r: 0, target: DROP_R * (0.42 + Math.random() * 0.4), age: 0, life: span(SPOT_LIFE), owner: d.owner,
   });
 }
 

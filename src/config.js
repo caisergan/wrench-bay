@@ -4,6 +4,8 @@
 // z = 1.2, then the forecourt (exit lane, lounge, drop-off lane) and the street at the bottom.
 // Yaw convention everywhere: yaw = Math.atan2(dx, dz)  (0 faces +z / the camera, +PI/2 faces +x).
 
+import { LANES } from './config.town.js';
+
 export const PALETTE = {
   floorA: 0xd9e0e3,     // polished concrete light
   floorB: 0xc6d0d5,     // concrete dark tile
@@ -107,14 +109,14 @@ export const LAYOUT = {
   queuePickupOffsetZ: -1.55,
   queuePickupRadius: 0.9,
   // Arriving cars: spawn -> along the street -> turn in -> along the drop-off lane to their slot.
-  carSpawn: { x: -26, z: 14.4 },
-  carEntry: [{ x: -12.0, z: 14.4 }, { x: -12.0, z: 7.6 }],
+  carSpawn: { x: -26, z: LANES.harbor[1] },
+  carEntry: [{ x: -12.0, z: LANES.harbor[1] }, { x: -12.0, z: 7.6 }],
   // Leaving cars: reverse straight back from the lift to (lift.x, exitLaneZ), then drive forward along the exit lane
   // to the pickup stop (the owner hops in), then out along carExit.
   exitLaneZ: 3.0,
   pickupStop: { x: 8.3, z: 3.0 },
   ownerCurb: { x: 8.3, z: 4.2 },          // where the owner waits for the car to pull up
-  carExit: [{ x: 13.5, z: 3.0 }, { x: 13.5, z: 12.8 }, { x: 28, z: 12.8 }],
+  carExit: [{ x: 13.5, z: 3.0 }, { x: 13.5, z: LANES.harbor[0] }, { x: 28, z: LANES.harbor[0] }],
 
   // Customer lounge (outdoor patio on the right of the forecourt). Owners wait at these spots, facing -z.
   lounge: { minX: 6.0, maxX: 9.2, minZ: 4.5, maxZ: 6.3 },
@@ -293,16 +295,16 @@ export const DRIVE = {
   // via: the line the course follows. If something solid closes it (no 1.9 m free within 1.2 m of it), the course is not offered.
   courses: [
     { id: 'west', needs: 'harbor',                   // out by the tow yard, behind the Spray Bay, down West Ave, along the harbour
-      via: [[4.2, 4.2], [-15, 4.2], [-15, -15.4], [-47.2, -15.4], [-47.2, 13.2], [-12, 13.2], [-12, 4.9], [4.2, 4.9]],
+      via: [[4.2, 4.2], [-15, 4.2], [-15, -15.4], [LANES.west[0], -15.4], [LANES.west[0], 13.2], [-12, 13.2], [-12, 4.9], [4.2, 4.9]],
       gates: [{ x: -15.0, z: -6.5, yaw: Math.PI }, { x: -23.0, z: -15.4, yaw: -Math.PI / 2 }, { x: -30.0, z: -15.4, yaw: -Math.PI / 2 },
-        { x: -38.0, z: -15.4, yaw: -Math.PI / 2 }, { x: -47.2, z: -8.0, yaw: 0 }, { x: -47.2, z: 3.5, yaw: 0 }] },
+        { x: -38.0, z: -15.4, yaw: -Math.PI / 2 }, { x: LANES.west[0], z: -8.0, yaw: 0 }, { x: LANES.west[0], z: 3.5, yaw: 0 }] },
     { id: 'east', needs: 'harbor',                   // along the harbour, up East Ave, home by the back lane
-      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [47.2, 13.4], [47.2, -15.4], [-15, -15.4], [-15, 4.2], [4.2, 4.9]],
-      gates: [{ x: 47.2, z: 4.0, yaw: Math.PI }, { x: 47.2, z: -7.0, yaw: Math.PI }, { x: 36.0, z: -15.4, yaw: -Math.PI / 2 },
+      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [LANES.east[0], 13.4], [LANES.east[0], -15.4], [-15, -15.4], [-15, 4.2], [4.2, 4.9]],
+      gates: [{ x: LANES.east[0], z: 4.0, yaw: Math.PI }, { x: LANES.east[0], z: -7.0, yaw: Math.PI }, { x: 36.0, z: -15.4, yaw: -Math.PI / 2 },
         { x: 25.0, z: -15.2, yaw: -Math.PI / 2 }, { x: 10.5, z: -15.4, yaw: -Math.PI / 2 }, { x: -4.5, z: -15.2, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
     { id: 'main', needs: 'main',                     // the big lap: East Ave, Main Street, the west alley
-      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [47.2, 13.4], [47.2, -22], [-15, -22], [-15, 4.2], [4.2, 4.9]],
-      gates: [{ x: 47.2, z: 2.0, yaw: Math.PI }, { x: 47.2, z: -9.0, yaw: Math.PI }, { x: 34.0, z: -21.3, yaw: -Math.PI / 2 },
+      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [LANES.east[0], 13.4], [LANES.east[0], -22], [-15, -22], [-15, 4.2], [4.2, 4.9]],
+      gates: [{ x: LANES.east[0], z: 2.0, yaw: Math.PI }, { x: LANES.east[0], z: -9.0, yaw: Math.PI }, { x: 34.0, z: -21.3, yaw: -Math.PI / 2 },
         { x: 18.0, z: -22.3, yaw: -Math.PI / 2 }, { x: 6.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -6.0, z: -22.3, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
   ],
   // zebra crossings as painted by models/world/streets.js: { minX, maxX, minZ, maxZ }

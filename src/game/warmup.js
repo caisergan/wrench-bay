@@ -1,7 +1,8 @@
 // The first car of a type is worked out from its curves: 0.1 to 0.3 s in one go, a visible hitch when it rolls in during play. So one of each
 // type that can come is built behind the title screen, in small steps with free frames between them. The shapes are kept by the models, the
 // cars themselves are thrown away. The sheet of the particle effects (12 ms) comes first. Stops as soon as somebody plays.
-import { createCar } from '../models/index.js';
+import { createCar, createTrafficVehicle } from '../models/index.js';
+import { TRAFFIC_TYPES } from '../config.js';
 import { warmEffects } from '../models/world/effects.js';
 import { scene } from '../core/engine.js';
 import { carTypesAvailable, townOpen } from '../core/state.js';
@@ -20,6 +21,7 @@ export function warmCars(playing) {
   for (const type of types) one({ type, color: 0x3366aa });
   if (townOpen()) steps.push(() => { car.setDirt?.(1); car.update(0.016, 0); }, () => { car.setFoam?.(1); car.setWet?.(1); car.update(0.016, 0); }, () => { car.setMasked?.(true); car.update(0.016, 0); });
   for (const service of SERVICE_IDS) one({ service });
+  if (townOpen()) for (const kind of Object.keys(TRAFFIC_TYPES)) if (kind !== 'car') steps.push(() => createTrafficVehicle(kind));
   let n = 0;
   const tick = () => {
     if (playing() || !steps.length) { car = null; return; }

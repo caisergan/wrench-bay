@@ -11,7 +11,7 @@
 // ctx.project: rec, take(offer) (yard.js), can (a new one may be bought), next() -> { text, at }, holdBay(fac), wantsBay(bay), wantsTruck(), state().
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { PROJECT, CLASSICS, RESCUE, PLAYER, LAYOUT } from '../config.js';
+import { PROJECT, CLASSICS, RESCUE, PLAYER, LAYOUT, TOWN } from '../config.js';
 import { state, save, propLevel, placeWorks, isUnlocked } from '../core/state.js';
 import { events } from '../core/events.js';
 import { camera } from '../core/engine.js';
@@ -30,6 +30,7 @@ import { damp, detach } from './util.js';
 import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
+const INNER = TOWN.roads.harbor.lanes[0], OUTER = TOWN.roads.main.lanes[1];
 const LOT = PROJECT.lot, KERB = PROJECT.kerb, IN = LAYOUT.carEntry[1].x;       // IN: the driveway from Harbor Street
 export const classicOf = (id) => CLASSICS.find((c) => c.id === id);
 /** What the classic looks like at this point of its way. */
@@ -163,24 +164,24 @@ function createProject(ctx) {
   let alone = 0;
   /** No truck of your own: the yard's comes along Main Street, hooks it, and brings it the way every car comes. */
   function yardTruck() {
-    let x = KERB.x + 24; while (x < 64 && ctx.near({ x, z: -22.8 }, 5)) x += 6;
-    const W = RESCUE.truck, tv = ctx.vehicles.add({ id: 'yardtruck', model: M.createTowTruck(1), width: W.width, length: W.length, at: { x, z: -22.8, yaw: -Math.PI / 2 }, bay: null, bays: () => [] });
+    let x = KERB.x + 24; while (x < 64 && ctx.near({ x, z: OUTER }, 5)) x += 6;
+    const W = RESCUE.truck, tv = ctx.vehicles.add({ id: 'yardtruck', model: M.createTowTruck(1), width: W.width, length: W.length, at: { x, z: OUTER, yaw: -Math.PI / 2 }, bay: null, bays: () => [] });
     tv.driver = { yard: true };
     truck = { v: tv, phase: 'come' };
     const go = (pts, o) => { tv.mode = 'auto'; tv.script = [cruiseStep(ctx, pts, o)]; };
     const S = ctx.rescue.hookPose(haul);
-    const leave = () => { truck.phase = 'leave'; tv.model.setBeacon?.(false); go([{ x: 5.4, z: LOT.truckZ }, { x: 7.5, z: 10.9 }, { x: 10, z: 12.8 }, { x: 68, z: 12.8 }], { speed: 8, onDone: () => { ctx.vehicles.remove(tv); truck = null; } }); };
+    const leave = () => { truck.phase = 'leave'; tv.model.setBeacon?.(false); go([{ x: 5.4, z: LOT.truckZ }, { x: 7.5, z: 10.9 }, { x: 10, z: INNER }, { x: 68, z: INNER }], { speed: 8, onDone: () => { ctx.vehicles.remove(tv); truck = null; } }); };
     const bring = () => {
       truck.phase = 'bring';
       const tow = haul.tow, hz = hitchLocal(tv.model, TOW_BOOM).z;
-      tv.pos.set(-68, 0, 12.8); tv.yaw = Math.PI / 2;
-      tow.place(-68 + hz - tow.ax, 12.8, Math.PI / 2); tow.update(0);
+      tv.pos.set(-68, 0, INNER); tv.yaw = Math.PI / 2;
+      tow.place(-68 + hz - tow.ax, INNER, Math.PI / 2); tow.update(0);
       const sx = LOT.x + tow.ax - hz;
-      go([{ x: IN - 2.6, z: 12.8 }, { x: IN, z: 10.9 }, { x: IN + 2.6, z: LOT.truckZ }, { x: sx, z: LOT.truckZ }], { speed: 8, restYaw: Math.PI / 2, onDone: () => { if (!ctx.rescue.drop(tv, { onDone: leave })) leave(); } });
+      go([{ x: IN - 2.6, z: INNER }, { x: IN, z: 10.9 }, { x: IN + 2.6, z: LOT.truckZ }, { x: sx, z: LOT.truckZ }], { speed: 8, restYaw: Math.PI / 2, onDone: () => { if (!ctx.rescue.drop(tv, { onDone: leave })) leave(); } });
     };
-    go([{ x: KERB.x + 8, z: -22.8 }, { x: S.x + 2.2, z: -23.6 }, { x: S.x, z: S.z }], {
+    go([{ x: KERB.x + 8, z: OUTER }, { x: S.x + 2.2, z: -23.6 }, { x: S.x, z: S.z }], {
       speed: 8, restYaw: S.yaw,
-      onDone: () => { truck.phase = 'hook'; ctx.rescue.hook(tv, haul, { onDone: () => { truck.phase = 'go'; go([{ x: tv.pos.x - 5, z: -22.8 }, { x: -68, z: -22.8 }], { speed: 8, onDone: bring }); } }); },
+      onDone: () => { truck.phase = 'hook'; ctx.rescue.hook(tv, haul, { onDone: () => { truck.phase = 'go'; go([{ x: tv.pos.x - 5, z: OUTER }, { x: -68, z: OUTER }], { speed: 8, onDone: bring }); } }); },
     });
   }
 
@@ -356,7 +357,7 @@ function createProject(ctx) {
   /** The showroom has the car now, vehicle and all: only the record of the project ends. */
   sys.moveOut = () => { v = null; model = null; T().project = null; keep(); uiT = 0; };
   sys.busyKerb = () => !!roll;
-  sys.steps = steps;
+  sys.steps = steps; ctx.guide.toys.push(() => steps.side >= 0);
 
   // ------------------------------------------------------------ through the drop-off lane
   let way = null, wayT = 0;                  // { i, x }: the drivers have backed up for you, x = the middle of the gap

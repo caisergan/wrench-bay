@@ -18,13 +18,14 @@
 // .plan(spotId), .watch(on), .auto(on); ?nodispatch = it takes no calls (route tests).
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { RESCUE, PROPERTIES } from '../config.js';
+import { RESCUE, PROPERTIES, TOWN } from '../config.js';
 import { state, save, crewMult } from '../core/state.js';
 import { follow } from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
 import { shedManoeuvre } from './vehicles.js';
 import { getRoads, PathFollower } from './roads.js';
+import { roadAt } from './passing.js';
 import { Walker } from './walker.js';
 import { popIn, tween } from './tween.js';
 import { act } from './moods.js';
@@ -35,7 +36,7 @@ const DSP = RESCUE.dispatcher;
 const AXLE = 0.92;                 // truck centre ahead of its rear axle (the axle is the point that follows the road)
 const TRUCK_HALF = RESCUE.truck.width / 2, TRUCK_LEN = RESCUE.truck.length;
 const CAR_HALF_W = 0.75;           // stranded cars (CAR.width / 2)
-const PASS_GAP = 0.5;              // side gap when passing the stranded car in the lane
+const PASS_GAP = 0.15;             // side gap when passing the stranded car in the lane
 const STOP_GAP = 0.8;              // standstill gap to whatever blocks the corridor
 const SHED_LEAD = 5.2;             // straight out of the shed before steering (the tail clears the door posts)
 const SHED_MERGE_R = 7;            // then a long, gentle S onto the apron lane (the nose stays clear of the alley pallets)
@@ -62,7 +63,7 @@ class TruckDriver {
     this.ignore = null;            // capsule / mover owner the corridor check skips (the call: its stranded car)
     this.ignorePos = null;         // ... and anything centred within 1 m of this point (the stranded car again)
     this.ownTow = null;            // position of the car we tow (its mover is skipped)
-    this.blockT = 0; this.honked = false; this.blocker = null;
+    this.blockT = 0; this.mouthT = 0; this.honked = false; this.blocker = null;
     this.step = this.step.bind(this);
   }
   /** Take the truck: mode 'auto' with our script step, reference pose from where it stands. */
@@ -128,7 +129,7 @@ class TruckDriver {
     const mv = ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const m = mv[i];
-      if (m.hidden || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;
+      if (m.hidden || m.owner?.capsule || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;      // (whoever has a body was measured above)
       if (this.ownTow && Math.hypot(m.pos.x - this.ownTow.x, m.pos.z - this.ownTow.z) < 0.6) continue;
       if (ig && Math.hypot(m.pos.x - ig.x, m.pos.z - ig.z) < 1.0) continue;
       if (Math.hypot(m.pos.x - x, m.pos.z - z) < rad + (m.radius ?? 1) * 0.75) return m;
@@ -150,6 +151,10 @@ class TruckDriver {
       const o = this.hitAt(cx, cz, TRUCK_HALF + 0.05);
       if (o) { who = o; cap = Math.sqrt(2 * 4.0 * Math.max(0, d - STOP_GAP)); break; }
     }
+    // out of the garage's drive: behind the pavement until whoever is about to turn in has done so (they come across our nose)
+    if (dir > 0 && cap > 0 && r.v < 9 && fwdZ(r.yaw) > 0.5 && this.mouthT < 12) {
+      const t = this.truck.pos, left = 8.4 - t.z; if (left > -0.7 && left < 6 && t.x > -17 && t.x < -9 && this.ctx.allCars.some((c) => c.mode === 'arriving' && c.pos.x > -26 && c.pos.x < -10.4 && c.pos.z > 8 && (c.path[0]?.x ?? 99) < -9)) { cap = Math.min(cap, Math.sqrt(2 * 4.0 * Math.max(0, left))); if (left < 1) this.mouthT += dt; }
+    } else if (dir < 0 || fwdZ(r.yaw) < 0.2) this.mouthT = 0;
     this.blocker = who;
     if (who && r.v < 0.3) {
       this.blockT += dt;
@@ -397,6 +402,7 @@ class Dispatcher {
       if (this.log.length > 60) this.log.shift();
     }
     this.driver?.update(dt, this.truck);
+    this.keepOff();
     switch (this.phase) {
       case 'idle': this.updateIdle(dt); break;
       case 'walk': this.updateWalk(); break;
@@ -408,6 +414,16 @@ class Dispatcher {
         else if ((this.retryT -= dt) <= 0) this.hookUp();
         break;
     }
+  }
+
+  /** On the last metres to a wreck and while he backs up to it: the lane beside it and before it is his, cars stay behind it or pass in the other lane. */
+  keepOff() {
+    const c = this.call?.spot, t = this.truck; let k = null;
+    if (c && t.mode === 'auto' && (this.phase === 'out' || this.phase === 'kerb' || this.phase === 'hookWait') && (this.phase === 'kerb' || Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 17)) {
+      const r = Object.values(TOWN.roads).find((q) => Math.abs(q.axis === 'x' ? c.z - q.z : c.x - q.x) < 3.2), x = r?.axis === 'x';
+      if (r && roadAt(t.pos.x, t.pos.z) === r) { k = this.zone ||= { ax: 0, az: 0, bx: 0, bz: 0, r: 0.8, owner: { driver: 'crew', mode: 'auto', speed: 0, vx: 0, vz: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, capsule: null } }; k.owner.capsule = k; const l = r.lanes[1], u = (x ? c.x : c.z) - r.dir * 0.3, back = ((x ? t.pos.x - c.x : t.pos.z - c.z) * r.dir) - TRUCK_LEN / 2 - 1.2, e = u + r.dir * (this.phase === 'kerb' && back < 28 ? Math.max(1, back) : 8.6); if (x) { k.ax = u; k.bx = e; k.az = k.bz = l; } else { k.az = u; k.bz = e; k.ax = k.bx = l; } k.owner.pos.x = (k.ax + k.bx) / 2; k.owner.pos.z = (k.az + k.bz) / 2; k.owner.yaw = Math.atan2(x ? r.dir : 0, x ? 0 : r.dir); }
+    }
+    if (k || this.ctx.keepOff === this.zone) this.ctx.keepOff = k;
   }
 
   updateIdle(dt) {

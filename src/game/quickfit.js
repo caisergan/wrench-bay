@@ -155,7 +155,8 @@ registerPropertySystem('quickfit', (ctx, prop) => {
   const mid = () => _w.set(Q.mid.x, 0, Q.mid.z);
   function start() { live = true; comeT = 1; for (const m of crew) enter(m); if (!ctx.near(mid(), 3)) for (const b of bays) if (!b.v) come(b, true); }
   function sleep() {
-    live = false; till.flush(); if (run) leave(); for (const b of bays) { if (b.v && b.v.state !== 'leave') b.v.car.remove(); G.setBusy(b.i, false); G.setGun(b.i, null); b.v = null; }
+    live = false; till.flush(); if (run) leave(); for (const b of bays) { if (b.v && b.v.state !== 'leave') b.v.car.remove(); else if (b.v) { const c = b.v.car, on = () => { if (c.leg + 1 < c.legs.length) c.go(); }; c.o.onStop = on; if (c.stopped) on(); }      // (who is on their way out turns round by themselves now)
+      G.setBusy(b.i, false); G.setGun(b.i, null); b.v = null; }
     for (const m of crew) { drop(m.ch, m.wheel?.w); m.wheel = null; m.jobs = []; m.state = 'home'; act(m, null); m.exit(); detach(m.group); } mark.setVisible(false); mat.setGlow(0); board.setTime(null); board.setBand(null);
   }
   plan();
@@ -176,7 +177,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     onLevel(l) { level = l; plan(); },
     update(dt, t) {
       const p = (pl.vehicle || pl.car || pl).pos, d = Math.hypot(p.x - Q.mid.x, p.z - Q.mid.z);
-      if (!live && d < Q.live && ctx.traffic) start(); else if (live && d > Q.live + 4 && !ctx.near(mid(), 7)) sleep();
+      if (!live && d < Q.live && ctx.traffic) start(); else if (live && d > Q.live + 4 && !ctx.near(mid(), 7) && !bays.some((b) => b.v?.car && ctx.near(b.v.car.pos, 3))) sleep();
       if (live) {
         crowdOf(ctx).player(dt, t);
         if ((comeT -= dt) <= 0) { comeT = 0.4; const kerb = ctx.rescue?.calls?.some((c) => c.spot?.id === 'h7' || c.spot?.id === 'h4'), b = [bays[0], bays[1]].find((q) => q && !q.v); if (b && !kerb && !moving() && !run && (next -= 0.4) <= 0 && come(b)) next = rand(0, 1.2); }
@@ -186,7 +187,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     },
     dispose() { if (run) leave(); live = false; till.dispose(); guide.dispose(); mark.remove(); board.dispose(); mat.dispose(); for (const b of bays) b.v?.car.remove(); for (const m of crew) { m.exit(); detach(m.group); } },
   };
-  ctx.quickfit = sys;
+  ctx.quickfit = sys; ctx.guide.toys.push(() => !!run);
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.quickfit = () => ({ live, best: saved.best ?? null, ...counts, till: till.amount, bays: bays.map((b) => b.v && [b.v.state, +b.v.t.toFixed(1), [...b.v.left].join('')]), crew: crew.map((m) => m.state), run: sys.run, goal: sys.goal?.key }); });
   return sys;
 });

@@ -5,7 +5,7 @@
 //           you walk along it. rec.gloss = the four sides. Then its moment: it turns (turntable), glints, the bonus for ever.
 //   sell    a finished car that stops at the yard's kerb for 1.5 s is bought at once. The turntables are showroom.js.
 import * as THREE from 'three';
-import { PROJECT, PAINT, PAINT_COLORS, CLASSICS, PLAYER } from '../config.js';
+import { PROJECT, PAINT, PAINT_COLORS, CLASSICS, PLAYER, TOWN } from '../config.js';
 import { state, addCash, addGems, addFame, fameMult, shopMult } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
@@ -222,7 +222,7 @@ export class ProjectSteps {
     const z = ghost.pos.z, pts = z < -26 ? [{ x: Math.min(36.4, Math.max(31.6, ghost.pos.x)), z: -27.4 }, { x: ghost.pos.x - 1.5, z: -23.6 }] : [];
     ghost.mover = { pos: ghost.pos, radius: model.dims.length / 2, hidden: false, owner: ghost };
     ctx.movers.push(ghost.mover);
-    const o = { ghost, model, wait, step: cruiseStep(ctx, [...pts, { x: Math.max(-66, ghost.pos.x - 6), z: -22.8 }, { x: -68, z: -22.8 }], { speed: 7.5 }) };
+    const o = { ghost, model, wait, step: cruiseStep(ctx, [...pts, { x: Math.max(-66, ghost.pos.x - 6), z: TOWN.roads.main.lanes[1] }, { x: -68, z: TOWN.roads.main.lanes[1] }], { speed: 7.5 }) };
     this.out.push(o);
     return o;
   }
