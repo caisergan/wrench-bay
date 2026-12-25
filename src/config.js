@@ -320,9 +320,10 @@ export const TURN = {
   least: 0.15,               // seconds: with fast tools the stretch is never shorter than this
   grace: 0.05,               // seconds after its end that still count: eye, thumb and screen are never quite on time
   lead: 0.35,                // seconds of ring there must be before the second half begins
-  shortest: 0.9,             // jobs that take less than this have no stretch
+  shortest: 0.8,             // seconds: a ring is never shorter than this, quicker jobs share one
   tip: 0.3,                  // each pays this share of an average car on top (the time saved alone is worth about 1 % of income)
   row: 3, narrow: 0.1, tipRow: 0.6,      // after this many in a row the stretches are this long and pay this much
+  tipJobs: 2.5,              // one ring for several jobs pays for each of them, up to this many
   bubble: 1.95,              // the job bubble moves up by this much, so the player shows inside the ring
 };
 

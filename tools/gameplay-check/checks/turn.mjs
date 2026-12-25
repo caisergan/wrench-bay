@@ -40,7 +40,7 @@ export async function perfectTurn(t) {
   const a = time(true), b = time(false);
   t.ok('standing still takes exactly as long as without a ring', Math.abs(a - b) < DT * 1.5 && T().row === 0, `${a.toFixed(3)} s and ${b.toFixed(3)} s`);
   // ---- too early, too late: a pause as ever
-  c = atMat(G, ['engine', 'engine']); c.jobs[0].turn = { from: 0.7, to: 0.84, late: 0.02, hard: false, lost: false }; r = leaveAt(G, -0.6); const k0 = c.jobs[0].progress; G.step(1.5, DT);
+  c = atMat(G, ['engine', 'engine']); c.jobs[0].turn = { jobs: [c.jobs[0]], work: [1], all: 1, from: 0.7, to: 0.84, late: 0.02, hard: false, lost: false }; r = leaveAt(G, -0.6); const k0 = c.jobs[0].progress; G.step(1.5, DT);
   t.ok('too early: the job waits where it was', !r.hit && c.jobs[0].state === 'ready' && c.jobs[0].progress === k0 && k0 > 0.5, k0.toFixed(2));
   stand(G); G.step(0.4, DT); const n0 = T().now; t.ok('... its stretch is gone, and it can be finished', n0?.lost === true && (G.step(4, DT), c.jobs[0].state === 'done'));
   c = atMat(G, ['engine', 'engine']); G.step(8, DT, () => !!T().now?.lost); r = leaveAt(G, 9);
@@ -55,23 +55,30 @@ export async function perfectTurn(t) {
   // ---- where there is none
   const none = (name, p, sp, prep) => { prep?.(); c = atMat(G, p, sp); let seen = false; G.step(4, DT, () => { if (T().now) seen = true; }); t.ok('no ring ' + name, !seen && c.finished, c.jobs.map((j) => j.state).join()); };
   none('on an express job', ['engine'], 'express');
-  none('on a job under 0.9 s', ['tire'], null, () => { G.state.upgrades.repair = 8; });
+  none('on one job under 0.8 s', ['tire'], null, () => { G.state.upgrades.repair = 8; });
+  // ---- fast tools, several parts at the car: one ring for all of them
+  const quick = ['tire', 'tire', 'oil', 'battery'];
+  T().reset(); c = atMat(G, quick); money = pile(); r = leaveAt(G, 0.5); const open = c.jobs.filter((j) => j.state !== 'done').length;
+  t.ok('fast tools: one hit finishes everything that lies at the car', r.hit?.jobs === 4 && !open, `${JSON.stringify(r.hit)} open ${open}`);
+  t.ok('... for one tip, and it is one hit in the row', T().counts.hits === 1 && T().counts.arcs === 1 && T().row === 1 && pile() - money >= r.hit?.tip, JSON.stringify(T().counts));
+  const all = (zone) => { c = atMat(G, quick); if (!zone) for (const j of c.jobs) j.turn = null; let n = 0, back = 0, k = 0; G.step(8, DT, () => { n++; const now = T().now; if (now) { if (now.k < k - 1e-6) back++; k = now.k; } return c.finished; }); return { s: n * DT, back }; };
+  const A = all(true), B = all(false);
+  t.ok('... standing still takes as long as without it, and the ring never runs back', Math.abs(A.s - B.s) < DT * 1.5 && !A.back, `${A.s.toFixed(3)} s and ${B.s.toFixed(3)} s, back ${A.back}`);
+  c = atMat(G, quick); G.step(8, DT, () => T().now && !T().now.lost && T().now.k > 0.5 && T().now.k < T().now.from - 0.04); const was = c.jobs.map((j) => j.state).join(); const early = T().now?.k < T().now?.from - T().now?.late; r = leaveAt(G, -9);
+  t.ok('... too early: what is done stays done, the rest waits', !early || (!r.hit && c.jobs.some((j) => j.state === 'ready')), was);
   G.state.upgrades.repair = 1; const first = await stageSave('garage'); first.unlocked = first.unlocked.slice(0, 2); first.stats.unlocks = 2; await load(G, first);
   none('in the first steps', ['tire', 'oil']);
 }
 
 /** What it is worth to somebody who tries every one and hits 70 %. Tips are counted, so chance hides nothing; the time saved comes on top. */
-export async function perfectPay(t) {
+const pay = (st, secs, check) => async (t) => {
   const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9;
-  const G = await bootGame(await stageSave('garage')), share = {};
-  for (const st of ['early', 'garage', 'late']) {
-    await load(G, st); const bot = createBot(G, { work: true, turn: 0.7 }); let sum = 0, tips = 0;
-    const offs = [G.events.on('car:repaired', (e) => { if (e.facility === 'garage') sum += e.total; }), G.events.on('turn:perfect', (e) => { tips += e.tip; })];
-    G.ctx.player.teleport(0, 2.4); G.step(st === 'early' ? 1500 : 420, 1 / 30, bot.step);      // early: a hit is a big share of the income, 7 minutes gave 3 to 13 % by chance (nine long runs: 5.8 % on average)
-    offs.forEach((f) => f());
-    const n = G.ctx.turn.counts; share[st] = { tips: tips / sum * 100, rings: n.arcs / n.jobs * 100, hits: n.hits };
-  }
-  const say = Object.entries(share).map(([k, v]) => `${k}: +${v.tips.toFixed(1)} % in tips, a ring on ${v.rings.toFixed(0)} % of the jobs, ${v.hits} hits`).join('; ');
-  t.ok('skill pays, but not much: under 9 % at every stage', Object.values(share).every((v) => v.tips < 9), say);
-  t.ok('most jobs of a young garage have a ring', share.early.rings > 70 && share.early.hits > 5, say);
-}
+  const G = await bootGame(await stageSave(st)), bot = createBot(G, { work: true, turn: 0.7 }); let sum = 0, tips = 0;
+  G.events.on('car:repaired', (e) => { if (e.facility === 'garage') sum += e.total; }); G.events.on('turn:perfect', (e) => { tips += e.tip; });
+  G.ctx.player.teleport(0, 2.4); G.step(secs, 1 / 30, bot.step);
+  const n = G.ctx.turn.counts, v = { tips: tips / sum * 100, visits: n.ringed / n.visits * 100, hits: n.hits };
+  const say = `+${v.tips.toFixed(1)} % in tips, a ring on ${v.visits.toFixed(0)} % of ${n.visits} visits, ${n.bundles} for several jobs, ${n.hits} hits`;
+  t.ok(st + ': skill pays, but not much: under 11 %', v.tips > 1 && v.tips < 11, say);        // one run swings by chance; the mean of many is in the report
+  t.ok(st + ': a ring on ' + check + ' % of the visits at least', v.visits >= check && v.hits > 3, say);
+};
+export const perfectPay = pay('early', 900, 70), perfectPayGarage = pay('garage', 1500, 50), perfectPayLate = pay('late', 1500, 40);
