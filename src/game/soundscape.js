@@ -1,7 +1,7 @@
 // The sounds that go on: running engines, repairs, steps, the places of the town (wash, booth, lounge, harbour, air) and the owners' voices.
 // Also tells src/audio what a one-shot is about (which part landed, which car honks, how far a pad is paid), read from the world, so no
 // call site has to say it. Rule: every loop here has a visible cause and ends with it.
-// Loops the game turns itself (src/audio/live.js): call them every frame while they run, they end a quarter of a second after the last call:
+// Loops the game turns itself (src/audio/live.js): call them every frame while they run, they end a moment after the last call, or with the sound that says it is over:
 //   ctx.sfxAt('pump-flow', car.pos, true, { fill: 0..1 })    ctx.sfxAt('reel', pos, true, { load: 0..1 })    ctx.sfxAt('cat-purr', cat.group.position)
 import * as THREE from 'three';
 import { LAYOUT as L, WASH, LOUNGE } from '../config.js';
@@ -118,12 +118,15 @@ registerSystem('soundscape', (ctx) => {
   const turned = new Map();
   /** Remembers what is running now; false = it has just begun (then the call also goes the usual way, for whoever counts the names). */
   function feed(name, pos, mine, vol, o) {
-    const key = mine ? name : `${name} ${pos ? Math.round(pos.x) + ' ' + Math.round(pos.z) : ''}`, was = turned.get(key), s = was || {}; if (!was) turned.set(key, s);
+    const key = !mine && pos && name === 'pump-flow' ? `${name} ${Math.round(pos.x)} ${Math.round(pos.z)}` : name, was = turned.get(key), s = was || {}; if (!was) turned.set(key, s);
     s.name = name; s.t = clock; s.mine = mine; s.fill = o?.fill ?? o?.x?.fill; s.load = o?.load ?? o?.x?.load; s.vol = vol; s.pan = pos ? pan(pos) : 0; return !!was;
   }
+  // the nozzle clacks: not one gulp more. The fish is out or gone: nobody turns the reel
+  const over = (name) => (o) => { const mine = o?.haptic !== false; for (const [k, s] of turned) if (s.name === name && (s.mine === mine || name === 'reel')) { s.h?.stop(); turned.delete(k); } return {}; };
+  for (const [n, l] of [['pump-perfect', 'pump-flow'], ['pump-stop', 'pump-flow'], ['fish-out', 'reel'], ['fish-away', 'reel']]) about[n] = over(l);
   function live(dt) {
     for (const [k, s] of turned) {
-      if (clock - s.t > 0.25 || s.vol < 0.02) { s.h?.stop(); turned.delete(k); continue; }
+      if (clock - s.t > 0.18 || s.vol < 0.02) { s.h?.stop(); turned.delete(k); continue; }
       const vol = s.mine || s.name === 'cat-purr' ? s.vol : s.vol * 0.6, bus = s.mine ? 'player' : 'world';
       if (!s.h?.on) s.h = createLive(audio.player, s.name, { bus, vol, pan: s.pan, key: k }); s.h?.set({ fill: s.fill, load: s.load, vol, pan: s.pan }, dt);
     }
