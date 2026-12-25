@@ -76,7 +76,7 @@ registerSpecial('drive', {
     function aim() {
       const g = C.gates[idx];
       for (const q of gates) q.m.set(q.i === idx ? 'next' : 'after');
-      guide = g ? { x: g.x, z: g.z } : { x: SPOT.x, z: SPOT.z };
+      guide = g ? { x: g.x, z: g.z, yaw: g.yaw } : { x: SPOT.x, z: SPOT.z };
       ctx.town.setGuide(guide, 'drive');
     }
     function through(q) {

@@ -7,6 +7,7 @@
 //       'car'   it runs: a player vehicle (vehicles.js), it stands where state.town.vehicles['classic<uid>'] says
 // Every change of `at` is saved, so a reload finds it at the last of these places. No step has a clock.
 // Hands: haul (rescue.js, the hook) -> car (ProjectCar: pushed, on a lift, in a booth) -> v (PlayerVehicle). The model is always the same.
+// next() may add for the guide: icon, zone (ZONES), ring, up, to, quiet.
 // ctx.project: rec, take(offer) (yard.js), can (a new one may be bought), next() -> { text, at }, holdBay(fac), wantsBay(bay), wantsTruck(), state().
 import * as THREE from 'three';
 import * as M from '../models/index.js';
@@ -25,7 +26,8 @@ import { trackStep } from './roads.js';
 import { hitchLocal } from './towing.js';
 import { TOW_BOOM } from './rescue-scene.js';
 import { tween } from './tween.js';
-import { damp, detach, makeArrow } from './util.js';
+import { damp, detach } from './util.js';
+import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
 const LOT = PROJECT.lot, KERB = PROJECT.kerb, IN = LAYOUT.carEntry[1].x;       // IN: the driveway from Harbor Street
@@ -53,7 +55,6 @@ function createProject(ctx) {
   let model = null, haul = null, car = null, v = null, roll = null, start = null, truck = null, wait = 0, dirty = false, saveT = 0, uiT = 0, t = 0, glow = 0;
   let mine = null;                           // the record `model` belongs to
   let ptr = null, chipKey = '', place = null, pushing = false, look = null;
-  const arrow = makeArrow(); arrow.visible = false; ctx.root.add(arrow);
   const at = new THREE.Vector3();
 
   const sys = {
@@ -383,17 +384,17 @@ function createProject(ctx) {
     if (haul) {
       const own = myTruck();
       if (truck || !own) return { text: 'The yard brings it to you', x: LOT.x, z: LOT.z, quiet: true };
-      if (haul.state !== 'waiting') return { text: 'Tow it home', x: LOT.x, z: LOT.z };
-      if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z };
-      return { text: 'Fetch it with the truck', x: own.pos.x, z: own.pos.z, quiet: own.mode !== 'parked' };
+      if (haul.state !== 'waiting') return { text: 'Tow it home', x: LOT.x, z: LOT.z, icon: 'flag', zone: { w: LOT.w, d: LOT.d, r: 0.3 } };
+      if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z, icon: 'tow', zone: ZONES.hook };
+      return { text: 'Fetch it with the truck', ...entryOf(own), icon: 'steer', quiet: own.mode !== 'parked' };
     }
-    if (start) return start.t > FREE ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z } : { text: 'Will it start?' };
+    if (start) return start.t > FREE ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body, yaw: car.yaw } : { text: 'Will it start?' };
     if (car && car.fac === garage) {
-      if (car.lift) { const n = car.jobs.filter((j) => j.state !== 'done').length; return { text: n === 1 ? 'Repair it: last part' : `Repair it: ${n} parts to go`, x: car.lift.workPos.x, z: car.lift.workPos.z, quiet: car.lift.playerHere }; }
-      if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 1.2, quiet: car.beside };
+      if (car.lift) { const n = car.jobs.filter((j) => j.state !== 'done').length; return { text: n === 1 ? 'Repair it: last part' : `Repair it: ${n} parts to go`, x: car.lift.workPos.x, z: car.lift.workPos.z, icon: 'wrench', zone: ZONES.work, quiet: car.lift.playerHere }; }
+      if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 0.9, icon: 'lift', zone: ZONES.body, yaw: car.yaw, quiet: car.beside };
       let best = null, bd = 1e9;
       for (const l of garage.bays.list) if (l?.canCapture) { const d = Math.hypot(l.x - car.pos.x, l.z - car.pos.z); if (d < bd) { bd = d; best = l; } }
-      if (way && car.pos.z > garage.cars.laneZ + 0.2) return { text: 'They let you through', x: way.x, z: garage.cars.laneZ };
+      if (way && car.pos.z > garage.cars.laneZ + 0.2) return { text: 'They let you through', x: way.x, z: garage.cars.laneZ, icon: 'flag' };
       return best ? { text: 'Onto a free lift', x: best.x, z: best.z, quiet: true } : { text: 'Wait for a free lift', x: garage.bays.list[0].x, z: garage.bays.list[0].z, quiet: true };
     }
     return steps.next();
@@ -412,10 +413,10 @@ function createProject(ctx) {
         ptr ||= ctx.pointers.add({ kind: 'goal', icon: 'junk', worldPos: at });
         ptr.setPos(at).setVisible(true);
       } else ptr?.setVisible(false);
+      // the guide leads there (guide.js); quiet = the player is at it already, or on the way to a bay (the guide knows those itself)
+      if (n && n.x !== undefined && !n.quiet) ctx.guide?.show('project', { pos: at, icon: n.icon || 'junk', up: n.up || 0, zone: n.zone, yaw: n.yaw, ring: n.ring, to: n.to, key: n.icon, kind: 'project-' + (n.icon || 'go') });
+      else ctx.guide?.hide('project', !!n);
     }
-    const n = sys.shown, show = !!n && n.x !== undefined && !n.quiet && ctx.near(at, 1);
-    arrow.visible = show;
-    if (show) { arrow.position.set(at.x, 1.5 + (n.up || 0) + Math.sin(t * 5) * 0.16, at.z); arrow.quaternion.copy(camera.quaternion); }
   }
 
   // ------------------------------------------------------------ per frame
@@ -481,9 +482,9 @@ function createProject(ctx) {
   function dispose() {
     const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1);
     if (sys.rec && sys.rec === mine && car) keep();          // (a save that was swapped under us keeps its own car)
-    ptr?.remove(); place?.dispose(); smoke.dispose(); garage.cars.makeWay?.(null); sys.wide(); steps.dispose?.();
+    ptr?.remove(); ctx.guide?.hide('project'); place?.dispose(); smoke.dispose(); garage.cars.makeWay?.(null); sys.wide(); steps.dispose?.();
     ui.chip?.('project', null);
-    detach(arrow); detach(model?.group);
+    detach(model?.group);
     if (live === sys) live = null;
   }
   live = sys;

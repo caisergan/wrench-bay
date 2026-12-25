@@ -323,7 +323,7 @@ Expose `window.__game` debug helpers: `state`, `world`, `player`, `cars`, `lifts
 `teleport(x,z)`, `giveCash(n)`, `spawnCar(opts?)`, `unlockAll()`, `start()`.
 One system per file, wired in `world.js`: `player.js` (walk + carry + drive), `stations.js`, `cars.js`
 (entity, spawner, lane queue, exit), `lifts.js` (capture, deliver, work, payout), `owners.js` (customers on
-foot), `staff.js` (mechanics, valet), `cash.js`, `pads.js`, `guide.js` (tutorial arrow: car -> lift -> station
+foot), `staff.js` (mechanics, valet), `cash.js`, `pads.js`, `guide.js` (the guide, TOWN.md 6a.8: car -> lift -> station
 -> work zone -> cash -> pad, hidden after a few unlocks), plus the generic `tween.js`, `walker.js`,
 `collision.js`, `util.js`, `stack.js`. Section 1 is the behaviour spec; `config.js` holds every number.
 Obstacles (circle vs AABB push-out): stations, lift posts, cars waiting in the lane, cars on lifts, scrap bin,

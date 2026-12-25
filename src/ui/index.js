@@ -1,8 +1,8 @@
 // UI entry: HUD, labels, panels, title screen, audio. See CONTRACTS.md "UI API".
 import { events } from '../core/events.js';
 import { state } from '../core/state.js';
-import { label, floatText, seeThrough } from './labels.js';
-import { pointer, hint, banner, chip } from './guidance.js';
+import { label, floatText, seeThrough, labelBoxes } from './labels.js';
+import { pointer, hint, banner, chip, stackBoxes } from './guidance.js';
 import { toast } from './toast.js';
 import { payDock } from './paydock.js';
 import { sfx, unlockAudio } from './audio.js';
@@ -22,6 +22,8 @@ export const ui = {
   floatText,
   /** Bubbles over cars / stations fade while they cover this Object3D (the player's character); null = off. */
   seeThrough,
+  /** The labels near (x, y) and the chips below the card, as boxes in pixels: what the guide's pin must not cover. */
+  labelBoxes: (x, y, reach, out) => stackBoxes(out, labelBoxes(x, y, reach, out)),
   pointer,
   hint,
   banner,

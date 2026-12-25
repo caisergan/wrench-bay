@@ -100,39 +100,36 @@ button:disabled { cursor: default; }
 
 /* ---------- edge pointers ---------- */
 #ui .layer.pointers { z-index: 1; }
-.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-paper); }
+.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
-.pt[data-k='rescue'] { --c1: var(--k-hot-hi); }
-.pt[data-k='vehicle'] { --c1: #4bc4b4; }
-.pt[data-k='sale'] { --c1: var(--k-gold-pale); }
-.pt[data-k='cash'] { --c1: #7fdc86; }
-.pt[data-k='alert'] { --c1: #ef4b3b; }
-.pt[data-k='goal'] { --c1: var(--k-shell); }
-.pt-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: rotate(var(--a, 0deg)); }
-.pt-arrow i {
-  position: absolute; left: 10px; top: -10px; width: 20px; height: 20px; background: var(--c1); border-top: 3px solid var(--k-paper); border-right: 3px solid var(--k-paper);
-  border-radius: 0 6px 0 0; transform: rotate(45deg); animation: ptNudge 1.3s ease-in-out infinite;
-}
-@keyframes ptNudge { 50% { translate: 3px 0; } }
-.pt-chip {
-  position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--c1);
-  border: 3px solid var(--k-paper); box-shadow: var(--k-mid); --ico: var(--k-ink);
-}
+/* the ring says what it is about, in calm tones; only a customer who is about to lose patience is loud */
+.pt[data-k='rescue'] { --c1: #bf6353; }
+.pt[data-k='vehicle'] { --c1: #2c7f77; }
+.pt[data-k='sale'] { --c1: #b88a3c; }
+.pt[data-k='cash'] { --c1: #4b8f5b; }
+.pt[data-k='alert'] { --c1: #e03c2b; }
+/* the drop turns with the way; the wall below it, face and picture stay upright */
+.pt::before { content: ''; position: absolute; left: -16px; top: -13px; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 1px 8px 1px rgba(31,51,64,.34); }
+.pt-drop { position: absolute; left: -20px; top: -20px; width: 50px; height: 40px; transform-origin: 20px 20px; transform: rotate(var(--a, 0deg)); overflow: visible; }
+.pt-drop path { stroke-width: 2.4; stroke-linejoin: round; fill: var(--c1); stroke: var(--k-paper); }
+.pt-wall { transform: translateY(1.9px) rotate(var(--a, 0deg)); }
+.pt-wall path { fill: var(--k-paper-edge); stroke: var(--k-paper-edge); }
+.pt-chip { position: absolute; left: -14.35px; top: -14.35px; width: 28.7px; height: 28.7px; border-radius: 50%; display: grid; place-items: center; background: var(--k-paper-hi); --ico: var(--k-go); }
 .pt-chip s { display: contents; }
 #ui .pt-chip svg.ico { width: 25px; height: 25px; }
+.pt[data-k='alert'] .pt-chip { background: #ffd9d0; }
 .pt.on[data-k='alert'] .pt-chip { animation: ptAlert 1s ease-in-out infinite; }
-@keyframes ptAlert { 50% { transform: scale(1.1); } }
+@keyframes ptAlert { 50% { transform: scale(1.12); } }
 .pt-text {
   position: absolute; display: none; max-width: 124px; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--k-shell); color: var(--k-shell-ink);
   font-size: 13.5px; font-weight: 700; line-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--k-low);
 }
 .pt[data-k='alert'] .pt-text { background: var(--k-hot-d); }
-.pt[data-e='l'] .pt-text { display: block; left: 27px; top: -12px; }
-.pt[data-e='r'] .pt-text { display: block; right: 27px; top: -12px; }
-.pt[data-e='t'] .pt-text { display: block; top: 28px; left: 0; translate: -50% 0; }
-.pt[data-e='b'] .pt-text { display: block; bottom: 28px; left: 0; translate: -50% 0; }
+.pt[data-e='l'] .pt-text { display: block; left: 24px; top: -12px; }
+.pt[data-e='r'] .pt-text { display: block; right: 24px; top: -12px; }
+.pt[data-e='t'] .pt-text { display: block; top: 25px; left: 0; translate: -50% 0; }
+.pt[data-e='b'] .pt-text { display: block; bottom: 25px; left: 0; translate: -50% 0; }
 .pt-text[hidden] { display: none !important; }
 
-@media (prefers-reduced-motion: reduce) {
-  .pt-arrow i { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .pt[data-k='alert'] .pt-chip { background: #ffd9d0; }
+.pt.on[data-k='alert'] .pt-chip { animation: none; } }

@@ -68,10 +68,12 @@
 /* ---------- below the goal: streak, status chips, one line of guidance */
 .stack { position: absolute; left: calc(var(--safe-l) + 80px); right: calc(var(--safe-r) + 80px); top: calc(var(--safe-t) + 124px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .town-open .stack { top: calc(var(--safe-t) + 134px); }
-.streak { flex: none; display: none; align-items: center; gap: 5px; height: 38px; padding: 0 14px 0 30px; border-radius: 19px; background: var(--k-hot); font-size: 20px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* it hangs from the corner of the card, small: the row below belongs to the world (shelf labels) and to the hint */
+.streak { position: absolute; right: -14px; top: -20px; z-index: 1; flex: none; display: none; align-items: center; gap: 5px; height: 29px; padding: 0 10px 0 24px; border-width: 2.5px; border-radius: 15px; background: var(--k-hot); font-size: 15.5px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .streak.on { display: inline-flex; }
-.streak .hud-ic { position: absolute; left: -9px; bottom: -1px; width: 40px; height: 40px; }
-.streak small { font-size: 12.5px; font-weight: 600; }
+.streak .hud-ic { position: absolute; left: -8px; bottom: -1px; width: 31px; height: 31px; }
+.streak small { font-size: 12px; font-weight: 600; }
+.streak.calm small { display: none; }
 .streak small:empty { display: none; }
 .streak.hot { background: #d8432f; }
 .streak.hot .hud-ic { animation: flicker .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }

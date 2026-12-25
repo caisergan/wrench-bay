@@ -118,7 +118,7 @@ export function buildHud(root, api) {
 
   // ---- streak chip: hidden at 0, bumps up, visibly breaks on reset ----
   const chip = $('.streak'), chipB = chip.querySelector('b'), chipS = chip.querySelector('small');
-  let lastStreak = 0, lastMult = 1, breakAnim = null;
+  let lastStreak = 0, lastMult = 1, breakAnim = null, calmT = 0;
   const multTxt = (m) => 'x' + +m.toFixed(2);
   function onStreak(e) {
     const n = e.streak | 0, mult = e.mult || 1;
@@ -146,6 +146,7 @@ export function buildHud(root, api) {
     chipB.textContent = multTxt(mult);
     chipS.textContent = n >= 2 ? n + ' in a row' : '';
     chip.classList.add('on');
+    chip.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => chip.classList.add('calm'), 3500);      // the words only while it is news
     chip.classList.toggle('hot', n >= 5);
     if (n > lastStreak) {
       chip.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(-4deg)' }, { transform: 'scale(.96)' }, { transform: 'scale(1)' }],

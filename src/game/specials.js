@@ -214,9 +214,10 @@ function createSpecials(ctx) {
     car.job.arrive?.();
     if (K.hintAt === 'arrive') hint(cur.id, K.hint);
     ptr = ctx.pointers.add({ kind: 'goal', icon: K.icon, worldPos: new THREE.Vector3(SPOT.x, 1, SPOT.z) });
+    ctx.guide?.show('special', { pos: SPOT, icon: K.icon, up: 0.9, zone: { w: SPOT.w, d: SPOT.d, r: 0.3 } });
     events.emit('special:offer', { id: cur.id });
   }
-  const dropPointer = () => { ptr?.remove(); ptr = null; };
+  const dropPointer = () => { ptr?.remove(); ptr = null; ctx.guide?.hide('special', true); };
 
   /** Nobody came: a friendly shrug, the driver gets in and drives off by the exit lane. Nothing is lost. */
   function leave() {

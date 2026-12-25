@@ -73,27 +73,3 @@ export class Emote {
   }
   remove() { if (this.tag) { this.tag.remove(); this.tag = null; } }
 }
-
-// Chunky down-pointing arrow (billboard it with obj.quaternion.copy(camera.quaternion)). Geometry is shared.
-const arrowGeo = new THREE.BoxGeometry(1, 1, 1);
-const arrowMats = new Map();
-function arrowMat(c) {
-  let m = arrowMats.get(c);
-  if (!m) { m = new THREE.MeshBasicMaterial({ color: c, depthTest: false }); arrowMats.set(c, m); }
-  return m;
-}
-export function makeArrow(color = 0xf6c453, outlineColor = 0x2f4858, size = 1.25) {
-  const arrow = new THREE.Group();
-  const fill = arrowMat(color), line = arrowMat(outlineColor);
-  const part = (w, h, x, y, rz) => {
-    const o = new THREE.Mesh(arrowGeo, line); o.scale.set(w + 0.14, h + 0.14, 0.05); o.position.set(x, y, -0.03); o.rotation.z = rz; o.renderOrder = 9; arrow.add(o);
-    const f = new THREE.Mesh(arrowGeo, fill); f.scale.set(w, h, 0.06); f.position.set(x, y, 0); f.rotation.z = rz; f.renderOrder = 10; arrow.add(f);
-  };
-  part(0.34, 0.7, 0, 0.75, 0);
-  part(0.8, 0.3, -0.24, 0.32, -Math.PI / 4);
-  part(0.8, 0.3, 0.24, 0.32, Math.PI / 4);
-  arrow.scale.setScalar(size);
-  const g = new THREE.Group();
-  g.add(arrow);
-  return g;
-}

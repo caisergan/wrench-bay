@@ -13,6 +13,7 @@ import { createPolishBars } from '../models/special/yard.js';
 import { projectCarClass, cruiseStep } from './project-car.js';
 import { ease } from './tween.js';
 import { Tag, clamp, fmt } from './util.js';
+import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
 const LOT = PROJECT.lot, KERB = PROJECT.kerb, PO = PROJECT.polish;
@@ -257,17 +258,17 @@ export class ProjectSteps {
     const { sys, ctx } = this, r = sys.rec, { v, car } = sys, pl = ctx.player;
     if (car) {                                              // in a booth
       const bay = car.lift;
-      if (this.ready) return { text: 'Hop in!', x: car.pos.x, z: car.pos.z };
+      if (this.ready) return { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body, yaw: car.yaw };
       if (!bay || bay.phase === 'snap') return { text: 'Into the booth' };
       if (bay.phase === 'cure' || r.paint) return { text: 'Let it dry' };
       const need = car.jobs.filter((j) => j.state === 'need').length, left = car.jobs.filter((j) => j.state !== 'done').length;
-      if (car.jobs[0].type === ANY) return pl.stack?.items.some((it) => String(it.userData.partType).startsWith('spray:')) ? { text: 'Load it into the rack', x: bay.feedPos.x, z: bay.feedPos.z } : { text: 'Pick any colour you like', x: PAINT.stations[Object.keys(PAINT.stations)[0]].x, z: -8.6, quiet: true };
+      if (car.jobs[0].type === ANY) return pl.stack?.items.some((it) => String(it.userData.partType).startsWith('spray:')) ? { text: 'Load it into the rack', x: bay.feedPos.x, z: bay.feedPos.z, icon: 'spray', zone: ZONES.feed } : { text: 'Pick any colour you like', x: PAINT.stations[Object.keys(PAINT.stations)[0]].x, z: -8.6, quiet: true };
       if (need) return { text: need === 1 ? 'One more can' : `${need} more cans`, x: bay.feedPos.x, z: bay.feedPos.z, quiet: true };
-      return { text: left ? 'Spray it' : 'Let it dry', x: bay.workPos.x, z: bay.workPos.z, quiet: bay.playerHere };
+      return { text: left ? 'Spray it' : 'Let it dry', x: bay.workPos.x, z: bay.workPos.z, icon: 'sprayGun', zone: ZONES.work, quiet: bay.playerHere };
     }
     if (!v) return null;
     if (this.moment) return { text: nameOf(r.id) };
-    const drives = v.driver === 'player', walk = (text) => ({ text, x: v.pos.x, z: v.pos.z, up: 0.9, quiet: v.mode !== 'parked' });
+    const drives = v.driver === 'player', walk = (text) => ({ text, ...entryOf(v), icon: 'steer', quiet: v.mode !== 'parked' });
     if (this.needsColour()) {
       if (!drives) return walk('Drive it to the Spray Bay');
       let best = null, bd = 1e9;
@@ -275,14 +276,14 @@ export class ProjectSteps {
       return best ? { text: 'Into a free spray booth', x: best.x, z: best.z, quiet: true } : { text: 'Wait for a free booth', x: PAINT.bays[0].x, z: 1.5, quiet: true };
     }
     if (this.needsPolish()) {
-      if (this.polishing()) return { text: 'Polish all four sides', x: v.pos.x, z: v.pos.z, up: 0.9, quiet: this.side >= 0 };
+      if (this.polishing()) return { text: 'Polish all four sides', x: v.pos.x, z: v.pos.z, up: 0.9, icon: 'sparkle', zone: ZONES.body, yaw: v.yaw, quiet: this.side >= 0 };
       const b = this.polishBays()[0], tt = b !== LOT_BAY;
       if (!drives) return walk(tt ? 'Drive it to Bay Classics' : 'Bring it to its place');
-      return { text: tt ? 'Onto a turntable' : 'Park it on its place', x: b.x, z: b.z };
+      return { text: tt ? 'Onto a turntable' : 'Park it on its place', x: b.x, z: b.z, icon: tt ? 'showroom' : 'flag', zone: tt ? ZONES.deck : ZONES.spot };
     }
     const free = this.show?.freeBays()[0];
     if (!drives) return walk(free ? 'Show it or sell it' : 'Sell it, or just drive');
-    return free ? { text: 'Onto a turntable, or sell', x: free.x, z: free.z } : { text: 'Sell it at the yard', x: KERB.x, z: KERB.z };
+    return free ? { text: 'Onto a turntable, or sell', x: free.x, z: free.z, icon: 'showroom', zone: ZONES.deck } : { text: 'Sell it at the yard', x: KERB.x, z: KERB.z, icon: 'cash' };
   }
 
   update(dt) {

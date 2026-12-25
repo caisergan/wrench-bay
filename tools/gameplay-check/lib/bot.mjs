@@ -89,16 +89,38 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
   bot.serveBay = (bay) => serve(bay);
   /** The test drive: along the streets, through the next gate, home. drv: 'smooth' eases off before corners, 'rough' brakes hard now and then. */
   let route = null, rf = -1, brake = 0, ride = 0, wait = 0;
+  /** Eyes: the free direction nearest to the wanted one (cars, walls), or null when there is none. `dodge` = the last one, kept while it is good. */
+  let dodge = 0, nearest = 1e9, lost = 0;
+  const TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 2.8, -2.8];
+  function clearOf(x, z, own) {
+    const R = C.CAR.radius;
+    for (const c of ctx().capsules) { if (c.owner === own) continue; const sx = c.bx - c.ax, sz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / (sx * sx + sz * sz || 1e-6))); if (Math.hypot(x - c.ax - sx * k, z - c.az - sz * k) < R + c.r) return false; }
+    for (const b of ctx().carObstacles) if (Math.hypot(x - Math.max(b.minX, Math.min(b.maxX, x)), z - Math.max(b.minZ, Math.min(b.maxZ, z))) < R) return false;
+    return true;
+  }
+  function look(p, dx, dz, far, own) {
+    const a0 = Math.atan2(dx, dz); let best = null, bc = 1e9;
+    for (const t of TURNS) {
+      const x = Math.sin(a0 + t), z = Math.cos(a0 + t), here = clearOf(p.x, p.z, own); let free = true;
+      for (let d = here ? 0.4 : 0.8; d <= far && free; d += 0.4) free = clearOf(p.x + x * d, p.z + z * d, own) && !(z < -0.05 && p.z + z * d < -0.2 && p.z > -9 && Math.abs(p.x) < 9.4);      // (never in behind the lifts)
+      const c = Math.abs(t) + (dodge && Math.sign(t) !== Math.sign(dodge) ? 0.9 : 0);
+      if (free && c < bc) { bc = c; best = t; }
+    }
+    if (best === null) return null;
+    dodge = best; return { x: Math.sin(a0 + best), z: Math.cos(a0 + best) };
+  }
   function testDrive(dt, car) {
     const j = car.job.state(), p = car.pos, style = bot.opts.drv || 'smooth', g = j.next;
     if (style === 'park' || (style === 'stop' && j.gate >= 2)) { halt(); return; }
-    if (!route || rf !== j.gate) {
-      rf = j.gate; const f = g && { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }, sp = L.bossSpot;
+    if (!route || rf !== j.gate || lost > 4) {                       // (lost: it dodged into a corner, so the way starts again from here)
+      rf = j.gate; lost = 0; nearest = 1e9; const f = g && { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }, sp = L.bossSpot;
       route = G.findWay(ctx(), p, g ? { x: g.x - f.x * 2.4, z: g.z - f.z * 2.4 } : { x: sp.x, z: sp.z + 3.8 }) || [];
       if (g) route.push({ x: g.x + f.x * 1.6, z: g.z + f.z * 1.6 }); else route.push({ x: sp.x, z: sp.z });
     }
-    while (route.length > 1 && Math.hypot(route[0].x - p.x, route[0].z - p.z) < (style === 'smooth' ? 0.9 : 1.5)) route.shift();
-    const w = route[0], d = Math.hypot(w.x - p.x, w.z - p.z) || 1, dx = (w.x - p.x) / d, dz = (w.z - p.z) / d;
+    while (route.length > 1 && Math.hypot(route[0].x - p.x, route[0].z - p.z) < (style === 'smooth' ? 0.9 : 1.5)) { route.shift(); nearest = 1e9; }
+    const w = route[0], d = Math.hypot(w.x - p.x, w.z - p.z) || 1;
+    if (d < nearest - 0.3) { nearest = d; lost = 0; } else if (style !== 'smooth') lost += dt;
+    const dx = (w.x - p.x) / d, dz = (w.z - p.z) / d;
     let mag = 1;
     if (style === 'smooth') { const n = route[1], turn = n ? 1 - ((n.x - w.x) * dx + (n.z - w.z) * dz) / (Math.hypot(n.x - w.x, n.z - w.z) || 1) : g ? 0 : 1; mag = Math.min(1, 0.36 + d * 0.13 + (turn < 0.12 ? 1 : turn < 0.4 ? 0.25 : 0));
       // eyes on the road: another car close ahead
@@ -106,6 +128,7 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
       if (mag === 0) { stuck = Math.max(0, stuck - dt * 0.7); wait += dt; if (wait > 4) mag = 0.35; if (wait > 6) wait = 0; } else if (wait < 4) wait = 0;
     }
     else { ride += dt; if (brake > 0) { brake -= dt; halt(); return; } if (ride > 3.2) { ride = 0; brake = 0.8; } }
+    if (style !== 'smooth') { const v = look(p, dx, dz, Math.min(d, 2.4), car) || look(p, dx, dz, 0.8, car); if (v && dodge) { stick.x = v.x; stick.z = v.z; stick.mag = 0.8; return; } }
     if (stuck > 0.6) { stick.x = dx * 0.2 - dz * side; stick.z = dz * 0.2 + dx * side; stick.mag = 0.7; if (stuck > 1.5) { stuck = 0; side = -side; } return; }
     stick.x = dx; stick.z = dz; stick.mag = mag;
   }

@@ -77,6 +77,8 @@ export const SETS = {
   // Main Street: depot, academy (its table is lab/main.js)
   main: { kind: 'model', modules: { BM: M_ + 'buildings-main.js' }, ids: (M) => (M.BM ? Object.keys(MAIN) : []), create: makeMain, budget: mainBudget, view: { dist: 26, half: 7, look: 2, el: 45, az: 10 } },
   ground: { kind: 'model', modules: { ENV: M_ + 'environment.js' }, ids: (M) => (M.ENV ? STRIPS : []), create: makeStrip, view: { dist: 40, half: 14, look: 0, el: 55, az: 10 } },
+  // the guide: pin, zone, trail (needs a browser: the pictures are icons)
+  guide: { kind: 'model', modules: { GB: M_ + 'world/guide-board.js' }, ids: (M) => (M.GB ? Object.keys(M.GB.GUIDE_BOARDS) : []), create: (M, id) => M.GB.GUIDE_BOARDS[id](), budget: {}, view: { dist: 13, half: 3, look: 1, el: 59, az: 0 } },
   vehicles: { kind: 'vehicle', ids: (M) => ['tow-1', 'tow-2', ...Object.keys(M.cfg.TRAFFIC_TYPES), 'ferry'], create: makeVehicle },
 };
 /** Modules every set may use; an entry's own `modules` come on top. */

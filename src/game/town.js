@@ -9,7 +9,7 @@
 //   plot(id)                 plot rect of a property / service
 //   padPos(id)               world position of a property's (upgrade) pad
 //   districtOpen(id)
-//   setGuide(target|null)    guide arrow target ({x,z} or null) - also set from the map (ui:mapTarget)
+//   setGuide(target|null)    a place for the guide ({x,z} or null) - also set from the map (ui:mapTarget)
 //   checkOpen()              opens the town when valet + mechanic0 are hired (called on unlocks / load)
 import * as THREE from 'three';
 import * as M from '../models/index.js';
@@ -28,6 +28,7 @@ import { tween, ease, popIn } from './tween.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { Tag, detach } from './util.js';
 import { propertySystems, facilityDefs } from './registry.js';
+import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
 
@@ -227,7 +228,7 @@ export function createTown(ctx) {
   let townMode = false;
   let barriers = [];
   let gate = null;          // Main Street gate while locked: { noGo, panels[], booms[], pad, label }
-  let guideTarget = null, guideId = null;
+  let guideTarget = null, guideId = null;          // a place chosen on the map (or by setGuide)
   let salePtr = null, guidePtr = null, ptrT = 0;
   let labelT = 0;
 
@@ -283,10 +284,10 @@ export function createTown(ctx) {
       bought(rec);
       return true;
     },
-    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z } : null; guideId = id; },
+    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z, yaw: target.yaw || 0 } : null; guideId = id; },
     get guideTarget() { return guideTarget; },
     /** A place the player picked on the map (not the default guide): { x, z, id } or null, so a job can put it back. */
-    get picked() { return guideTarget && guideId && guideId !== '_auto' ? { ...guideTarget, id: guideId } : null; },
+    get picked() { return guideTarget && guideId ? { x: guideTarget.x, z: guideTarget.z, id: guideId } : null; },
     build, update, dispose,
   };
 
@@ -346,7 +347,7 @@ export function createTown(ctx) {
       ui.toast('The town is open!');
       ctx.fx.confetti(ctx.player.pos);
     }
-    updateGuideDefault();
+    updateGuide();
   }
 
   // ------------------------------------------------------------------ properties
@@ -699,24 +700,30 @@ export function createTown(ctx) {
   }
 
   // ------------------------------------------------------------------ guide target + pointers (TOWN.md 4.16)
-  /** Default guide after the town opens: tow pad until the truck is bought, then the truck until first used. */
-  function updateGuideDefault() {
-    if (guideId && guideId !== '_auto') return;      // a map target wins
-    let t = null;
+  /** The guide after the town opens: the tow pad until the truck is bought, then the truck until it was driven once. The first
+   *  rescue is led by rescue.js; a place chosen on the map comes after all of these (RANK in guide.js) but keeps its own pointer. */
+  function updateGuide() {
+    const g = ctx.guide; if (!g) return;
+    let pad = null, v = null;
     if (townOpen()) {
-      if (propLevel('tow') === 0) t = PROPERTIES.tow.pad;
-      else if (!state.town.hints.truckUsed) {
-        const v = ctx.vehicles?.get?.('tow');
-        if (v && v.mode === 'parked') t = v.pos;
-      }
-      // then the first rescue call's car, then the drop ring (rescue.js), then off
-      if (!t && propLevel('tow') > 0) t = ctx.rescue?.guideTarget?.() || null;
+      if (propLevel('tow') === 0) pad = PROPERTIES.tow.pad;
+      else if (!state.town.hints.truckUsed) { v = ctx.vehicles?.get?.('tow'); if (v?.mode !== 'parked') v = null; }
     }
-    if (t) { guideTarget = { x: t.x, z: t.z }; guideId = '_auto'; } else if (guideId === '_auto') { guideTarget = null; guideId = null; }
+    if (pad) g.show('town', { pos: pad, icon: 'tow', zone: ZONES.pad, kind: 'towpad', key: 'pad' });
+    else if (v) { const e = entryOf(v); g.show('town', { pos: e, icon: 'steer', zone: e.zone, ring: e.ring, kind: 'truck', key: 'truck' }); }
+    else g.hide('town', true);
+    // the next gate of a test drive (special-drive.js) comes before everything else, a place from the map after everything else
+    const drive = guideId === 'drive';
+    if (guideTarget && drive) g.show('gate', { pos: guideTarget, icon: 'flag', zone: ZONES.gate, yaw: guideTarget.yaw, rank: g.RANK.bay }); else g.hide('gate', true);
+    if (guideTarget && !drive) g.show('map', { pos: guideTarget, icon: 'flag', zone: guideZone(guideId), key: guideId }); else g.hide('map', true);
+  }
+  function guideZone(id) {
+    const bay = TOWN.parking.find((p) => p.id === id && !town.padPos(id));
+    return bay ? { w: 2.0, d: 3.6, r: 0.3, yaw: bay.yaw } : recs[id]?.pad ? ZONES.pad : ZONES.spot;
   }
   function mapTarget(e) {
     const id = e && e.id;
-    if (!id) { guideTarget = null; guideId = null; updateGuideDefault(); return; }
+    if (!id) { guideTarget = null; guideId = null; return; }
     const pos = town.padPos(id) || (TOWN.parking.find((p) => p.id === id));
     const plot = town.plot(id);
     const t = pos || (plot && centre(plot));
@@ -743,7 +750,7 @@ export function createTown(ctx) {
     // guide target
     if (guideTarget) {
       _v.set(guideTarget.x, 0, guideTarget.z);
-      if (Math.hypot(pl.pos.x - guideTarget.x, pl.pos.z - guideTarget.z) < 1.4 && guideId && guideId !== '_auto') { guideTarget = null; guideId = null; }
+      if (Math.hypot(pl.pos.x - guideTarget.x, pl.pos.z - guideTarget.z) < 1.4) { guideTarget = null; guideId = null; }
       guidePtr ||= ctx.pointers.add({ kind: 'goal', worldPos: _v });
       guidePtr.setPos(_v).setVisible(!!guideTarget);
     } else guidePtr?.setVisible(false);
@@ -771,12 +778,12 @@ export function createTown(ctx) {
     refreshProps(true);
     refreshServices(true);
   });
-  on('property:changed', () => updateGuideDefault());
+  on('property:changed', () => updateGuide());
   on('vehicle:enter', () => {
     if (!state.town.hints.truckUsed) { state.town.hints.truckUsed = true; save(); }
-    updateGuideDefault();
+    updateGuide();
   });
-  on('vehicle:exit', () => updateGuideDefault());
+  on('vehicle:exit', () => updateGuide());
 
   // ------------------------------------------------------------------ lifecycle
   function build() {
@@ -817,7 +824,7 @@ export function createTown(ctx) {
     }
     for (const id in recs) if (recs[id].sign && ctx.near(recs[id].sign.group.position, 3)) recs[id].sign.update?.(dt);
     ptrT -= dt;
-    if (ptrT <= 0) { ptrT = 0.25; updateGuideDefault(); updatePointers(); }
+    if (ptrT <= 0) { ptrT = 0.25; updateGuide(); updatePointers(); }
   }
 
   function dispose() {
