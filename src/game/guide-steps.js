@@ -22,7 +22,7 @@ export const ZONES = {
 export function bayZone(bay) {
   if (bay.zone) return bay.zone;
   const garage = bay.fac.id === 'garage', half = bay.L.bayPostOffsetX;
-  return (bay.zone = garage ? { w: 3.1, d: 4.67, r: 0.32, dz: -0.615, tone: 1 } : { w: Math.max(2.2, half * 2 - 0.5), d: 3.6, r: 0.3, dz: 0, tone: 1 });
+  return (bay.zone = garage ? { w: 3.2, d: 4.77, r: 0.37, dz: -0.615, tone: 1 } : { w: Math.max(2.2, half * 2 - 0.5), d: 3.6, r: 0.3, dz: 0, tone: 1 });
 }
 
 export function createSteps(ctx) {

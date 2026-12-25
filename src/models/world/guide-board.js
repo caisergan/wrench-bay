@@ -1,6 +1,6 @@
 // Lab board of the guide (set `guide`, not used by the game): pin, zone and trail in the garage at the real camera, and the
 // shapes and patterns that were compared (docs/asset-remake/img/guide-variants.jpg).
-//   /src/models/lab.html?set=guide&id=drop&cam=game     shapes: drop, cone, sign     patterns: chevrons, darts, pills
+//   /src/models/lab.html?set=guide&id=A&cam=game     looks A B C D, A-large ..., floor-teal ...: colours of the trail
 import * as THREE from 'three';
 import { LAYOUT as L } from '../../config.js';
 import { buildGarage } from './garage.js';
@@ -13,20 +13,8 @@ import { createCar } from '../cars.js';
 import { createGuidePins, PIN_TIP } from './guide-pin.js';
 import { createGuideFloor, GAP } from './guide-floor.js';
 
-const SHAPES = {
-  drop: undefined,
-  cone: `const float TIP = ${PIN_TIP.toFixed(2)};
-    float shape(vec2 p, out float lr) { const float r2 = 0.1; float h = TIP - r2, b = (1.0 - r2) / h, a = sqrt(1.0 - b * b); p.x = abs(p.x); float k = dot(p, vec2(-b, a)); lr = mix(1.0, r2, clamp(p.y / h, 0.0, 1.0));
-      return k < 0.0 ? length(p) - 1.0 : k > a * h ? length(p - vec2(0.0, h)) - r2 : dot(p, vec2(a, b)) - 1.0; }`,
-  sign: `const float TIP = ${PIN_TIP.toFixed(2)};
-    float shape(vec2 p, out float lr) { lr = 0.55; vec2 q = abs(p) - vec2(1.0) + 0.42; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.42;
-      p.x = abs(p.x); float t = max(dot(p - vec2(0.0, TIP - 0.12), normalize(vec2(0.82, 0.62))) - 0.1, 0.4 - p.y); float h = clamp(0.5 + 0.5 * (t - d) / 0.18, 0.0, 1.0); return mix(t, d, h) - 0.18 * h * (1.0 - h); }`,
-};
-const PATTERNS = {
-  chevrons: undefined,
-  darts: 'float chevron(vec2 p) { p.x = abs(p.x); return max(dot(p - vec2(0.0, 0.17), normalize(vec2(0.74, 0.62))), -0.11 - p.y + 0.35 * p.x * 0.0) - 0.05; }',
-  pills: 'float chevron(vec2 p) { p.y -= clamp(p.y, -0.09, 0.09); return length(p) - 0.085; }',
-};
+/** Trail, line, glow of the zone: what was compared for the light floor of the hall. */
+const INKS = { teal: { trail: 0x2a9d8f, line: 0xfffdf8, glow: 0x2a9d8f }, white: { trail: 0xfffdf8, line: 0xfffdf8, glow: 0xf6c453 }, mustard: { trail: 0xf0b63c, line: 0xf6c453, glow: 0xf6c453 }, navy: { trail: 0x3d5b6d, line: 0xfffdf8, glow: 0x3d5b6d } };
 
 /** A way through points with round corners, as game/guide-way.js makes them. */
 export function wayThrough(pts, r = 0.9) {
@@ -44,7 +32,7 @@ export function wayThrough(pts, r = 0.9) {
   return { n, x, z, s, yaw, length: s[n - 1] };
 }
 
-function scene(shape, pattern) {
+function scene(look, ink) {
   const group = new THREE.Group(), garage = buildGarage();
   group.add(garage.group);
   L.lifts.forEach((q) => { const l = createLift(); l.group.position.set(q.x, 0, q.z); group.add(l.group); });
@@ -57,22 +45,22 @@ function scene(shape, pattern) {
   const man = createCharacter(playerLook()); man.group.position.set(-0.4, 0, 2.6); man.group.rotation.y = Math.PI; group.add(man.group);
   const car = createCar({ type: 'sedan', color: 0x5aa9e6 }); car.group.position.set(L.queueSlots[1].x, 0, L.queueLaneZ); car.group.rotation.y = Math.PI / 2; group.add(car.group);
 
-  const pins = createGuidePins({ shape: SHAPES[shape] }), floor = createGuideFloor({ chevron: PATTERNS[pattern] });
+  const pins = createGuidePins({ look }), floor = createGuideFloor({ inks: INKS[ink] });
   group.add(pins.mesh, floor.mesh);
   floor.trail(0, wayThrough([[-0.4, 2.6], [0, 0.4], [0, -5.6], [3.2, -5.7]]));
   floor.trails[0].end = 1e3;
   floor.trail(1, wayThrough([[-0.4, 2.6], [-0.6, 4], [0.2, 6]]));
   floor.zone(0, { x: cash.x, z: cash.z, w: 1.75, d: 1.35, r: 0.4 });
   floor.zone(1, { x: L.stations.oil.x, y: 0.055, z: L.stations.oil.z + L.stationPickupOffsetZ, w: 1.36, d: 1.01, r: 0.2 });
-  L.lifts.forEach((q, i) => { if (i !== 1) floor.bay(i, { x: q.x, z: q.z - 0.615, w: 3.1, d: 4.67, r: 0.32 }); });
+  L.lifts.forEach((q, i) => { if (i !== 1) floor.bay(i, { x: q.x, z: q.z - 0.615, w: 3.2, d: 4.77, r: 0.37 }); });
   // needs the camera of the page: placed when the floor is drawn
   const size = new THREE.Vector2(); let t = 0;
   floor.mesh.onBeforeRender = (renderer, _s, cam) => {
     renderer.getSize(size);
-    const w = size.x, h = size.y, hop = Math.max(0, Math.sin((t % 2.5) * 4.6)) * (t % 2.5 < 0.68 ? 1 : 0);
-    const put = (p, icon, x, z, up, tilt = 0) => { p.r = 19; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = x; p.y = up; p.z = z; p.ox = -Math.cos(p.dir) * PIN_TIP * p.r; p.oy = -Math.sin(p.dir) * PIN_TIP * p.r; };
-    put(pins.list[0], 'cash', cash.x, cash.z, 0.55 + 0.1 * Math.sin(t * 3.9) + hop * 0.35);
-    put(pins.list[1], 'oil', L.stations.oil.x, L.stations.oil.z + L.stationPickupOffsetZ, 0.5);
+    const w = size.x, h = size.y;
+    const put = (p, icon, x, z, up, tilt = 0) => { p.r = 1; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = x; p.y = up; p.z = z; p.ox = -Math.cos(p.dir) * PIN_TIP; p.oy = -Math.sin(p.dir) * PIN_TIP; };
+    put(pins.list[0], 'cash', cash.x, cash.z, 0.5);
+    put(pins.list[1], 'oil', L.stations.oil.x, L.stations.oil.z + L.stationPickupOffsetZ - 0.42, 0.25);
     pins.sync(w, h);
   };
   pins.mesh.visible = true;
@@ -86,8 +74,15 @@ function scene(shape, pattern) {
     floor.sync(t * 1.15);
   } };
 }
+/** The pins large, on the colour of the hall floor: scale 3.2 of the real size. */
+function large(look) {
+  const group = new THREE.Group(), names = ['cash', 'oil', 'tire', 'steer', 'wrench', 'arrowUp', 'battery', 'tow', 'flag'], pins = createGuidePins({ look, count: names.length }), size = new THREE.Vector2();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ color: 0xb9bdba, toneMapped: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; group.add(floor, pins.mesh); pins.mesh.visible = true;
+  floor.onBeforeRender = (r) => { r.getSize(size); names.forEach((n, i) => Object.assign(pins.list[i], { edge: 1, ex: 75 + (i % 3) * 140, ey: 200 + Math.floor(i / 3) * 210, r: 3.2, icon: n, alpha: 1 })); pins.sync(size.x, size.y); };
+  return { group, update() {} };
+}
 export const GUIDE_BOARDS = typeof Image === 'undefined' ? {} : {
-  ...Object.fromEntries(Object.keys(SHAPES).map((s) => [s, () => scene(s, 'chevrons')])),
-  darts: () => scene('drop', 'darts'), pills: () => scene('drop', 'pills'),
+  ...Object.fromEntries(['A', 'B', 'C', 'D'].flatMap((l) => [[l, () => scene(l, 'teal')], [l + '-large', () => large(l)]])),
+  ...Object.fromEntries(Object.keys(INKS).map((i) => ['floor-' + i, () => scene('A', i)])),
 };
 export { GAP };

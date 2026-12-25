@@ -97,7 +97,7 @@ export function createGuideShow(ctx) {
 
   // ---- a place that covers nothing: the pin leans round its spot, the tip stays on it
   const PXM = () => viewSize.h / (2 * Math.tan((camera.fov * Math.PI) / 360) * 33.8);           // pixels a metre has where the player is
-  const radius = () => clamp(0.6 * PXM(), 18.4, 30);
+  const HEAD = 17.6, scale = () => clamp(PXM() / 31.7, 0.96, 1.6);                     // the pin is drawn in pixels of the 430 x 932 phone
   function cover(x, y, r, n) {
     let sum = 0;
     for (let i = 0; i < n; i++) {
@@ -107,7 +107,7 @@ export function createGuideShow(ctx) {
     return sum / (4 * r * r);
   }
   function choose(a, fresh) {
-    const R = radius(), s = px(a.pos.x, a.up + 0.05, a.pos.z), sx = s.x, sy = s.y, far = (PIN_TIP + 0.5) * R;
+    const k = scale(), R = HEAD * k, s = px(a.pos.x, a.up + 0.05, a.pos.z), sx = s.x, sy = s.y, far = (PIN_TIP + 9) * k;
     let n = ui.labelBoxes?.(sx, sy, far + R * 2, boxes);
     if (typeof n !== 'number') n = 0;
     if (ctx.player.group.visible !== false && n < 24) {      // the player's head and shoulders
@@ -128,7 +128,7 @@ export function createGuideShow(ctx) {
     const p = pins.list[a.i];
     if (a.phase === 'off') { p.alpha = 0; return; }
     a.age += dt;
-    const R = radius(), m = PXM(), on = a.phase === 'in' || a.phase === 'on';
+    const R = scale(), m = PXM(), on = a.phase === 'in' || a.phase === 'on';
     if (a === now && tgt) { a.pos.x = tgt.pos.x; a.pos.y = tgt.pos.y; a.pos.z = tgt.pos.z; a.up = tgt.up; a.icon = tgt.icon; a.zone = tgt.zone; a.ring = tgt.ring; }
     place(a);
     // over the target or at the edge of the screen
@@ -142,9 +142,9 @@ export function createGuideShow(ctx) {
       else if (here) a.here = true;
     }
 
-    let k = 1, gap = 0.36 * m, sx = 1, sy = 1, alpha = 1, turn = 0;
+    let k = 1, gap = 0.36 * m, sx = 1, sy = 1, alpha = 1;
     if (a.phase === 'in') {
-      k = Math.min(1, a.age / T_IN); const b = back(k); gap *= smooth(k); alpha = Math.min(1, k * 4); sy = b * (1 + 0.16 * Math.sin(k * Math.PI)); sx = b * (1 - 0.1 * Math.sin(k * Math.PI)); turn = -0.75 * (1 - smooth(k));
+      k = Math.min(1, a.age / T_IN); const b = back(k); gap *= smooth(k); alpha = Math.min(1, k * 4); sy = b * (1 + 0.16 * Math.sin(k * Math.PI)); sx = b * (1 - 0.1 * Math.sin(k * Math.PI));
       if (k >= 1) { a.phase = 'on'; a.age = 0; a.hop = 0; }
     } else if (a.phase === 'on') {
       const w = (1 - Math.cos((a.age / 1.6) * Math.PI * 2)) / 2;
@@ -155,7 +155,7 @@ export function createGuideShow(ctx) {
         if (h > 0) {                                     // crouch, jump, land
           const u = h / HOP;
           if (u < 0.2) { const c = Math.sin((u / 0.2) * Math.PI * 0.5); sy = 1 - 0.13 * c; sx = 1 + 0.09 * c; gap -= 0.1 * m * c; }
-          else if (u < 0.8) { const c = (u - 0.2) / 0.6, j = 4 * c * (1 - c); gap += 0.42 * m * j - 0.1 * m * (1 - c); sy = 1 + 0.09 * j; sx = 1 - 0.05 * j; turn = 0.3 * Math.sin(c * Math.PI * 2); }
+          else if (u < 0.8) { const c = (u - 0.2) / 0.6, j = 4 * c * (1 - c); gap += 0.42 * m * j - 0.1 * m * (1 - c); sy = 1 + 0.09 * j; sx = 1 - 0.05 * j; }
           else { const c = Math.sin(((u - 0.8) / 0.2) * Math.PI); sy = 1 - 0.15 * c; sx = 1 + 0.1 * c; if (a.ripple < 0) a.ripple = 0; }
           if (u >= 1) a.hop = 0;
         }
@@ -181,7 +181,7 @@ export function createGuideShow(ctx) {
     if (a === now && ghost && (ghost.shown || a.edge > 0)) { a.ex = ghost.x; a.ey = ghost.y; a.dir = Math.atan2(ghost.sy - ghost.y, ghost.sx - ghost.x); }
     if (a.edge > 0) { p.ex = a.ex || 0; p.ey = a.ey || 0; const nod = a.phase === 'on' && !calm() ? 0.5 - 0.5 * Math.cos((a.age / 1.1) * Math.PI * 2) : 0; p.ex += Math.cos(a.dir) * nod * 4; p.ey += Math.sin(a.dir) * nod * 4; }
     p.dir = a.edge > 0 ? over + angleDiff(over, a.dir || DOWN) * smooth(a.edge) : over;
-    p.r = R; p.sx = Math.max(0.01, sx); p.sy = Math.max(0.01, sy); p.turn = turn; p.alpha = alpha; p.icon = a.icon;
+    p.r = R; p.sx = Math.max(0.01, sx); p.sy = Math.max(0.01, sy); p.out = 0; p.alpha = alpha; p.icon = a.icon;
 
     // its shadow, the outline, the ripple
     const flat = 1 - a.edge, low = 1 - clamp(gap / (0.9 * m), 0, 0.75);

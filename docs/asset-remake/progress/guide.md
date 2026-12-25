@@ -10,7 +10,16 @@ Port 5225. Brief: `../briefs/guide.md`.
 - The seat at the screen edge comes from `ui/guidance.js`, so the pin and the other pointers share one layout and the cap of three.
 
 ## Done
+- Way search `guide-way.js` (200 starts x 8 targets on the lot, x 32 in the town: always a way, never through a solid, median 0.1 ms, slices about 0.6 ms).
+- First steps, choice of target, motion, seat at the edge (`guide.js`, `guide-steps.js`, `guide-show.js`, `ui/guidance.js`), quiet full shelves (`labels.js/css`). Boots and runs in Node; **not yet looked at in the game**.
+- First pin (gold drop) rejected by the user. Four new directions in `guide-pin.js` (`LOOKS` A to D), sheet `../img/guide-pins.jpg`. Floor redone: teal trail, thin cream line with a teal glow, a free bay's own painted line turns green.
 
 ## Next
-1. pin, floor, board; sheet of variants
-2. behaviour, 3. edge pointers, 4. lifts and project, 5. the two labels, 6. check job `guide`, TOWN.md, film
+1. The lead / user picks a look: delete the other three from `LOOKS`, give the DOM pointers (`.pt` in `ui.css`, still the old gold-drop outline) the same shape.
+2. Look at the behaviour in the game, then lifts (`marker`, `freeRing`), project arrow, town and rescue via `ctx.guide.show`, `makeArrow` out.
+3. Streak chip on the phone, check job `guide`, TOWN.md, film, pictures, report.
+
+## Traps
+- Port 5317 (picture receiver) belongs to `gameplay-5b`: mine is 5325 (`node tools/gameplay-check/browser/shots.mjs /tmp/wb-assets/guide 5325`).
+- `mcp__search__javascript_tool` returns null when the page takes long, the work is done anyway: look at the files.
+- A pin's `r` is a scale now (1 = 430 x 932), `PIN_TIP` is in pixels.
