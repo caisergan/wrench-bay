@@ -6,7 +6,8 @@ function deep(a, b) {
   let m = 1e9; for (let i = 0; i <= 6; i++) { const x = a.ax + ((a.bx - a.ax) * i) / 6, z = a.az + ((a.bz - a.az) * i) / 6, sx = b.bx - b.ax, sz = b.bz - b.az, t = Math.max(0, Math.min(1, ((x - b.ax) * sx + (z - b.az) * sz) / (sx * sx + sz * sz || 1e-6))); m = Math.min(m, Math.hypot(x - b.ax - sx * t, z - b.az - sz * t)); }
   return Math.max(0, a.r + b.r - m);
 }
-async function boot() { const s = await presetSave('late'); s.town.props.gas = 1; s.town.props.quickfit = 1; const G = await bootGame(s, { env: true }); G.C.GAS.live = G.C.QUICKFIT.live = -1; G.hits = (await src('game/collision.js')).circleHitsBoxes; await 0; return G; }
+async function boot() { const s = await presetSave('late'); s.town.props.gas = 1; s.town.props.quickfit = 1; const G = await bootGame(s, { env: true }); G.C.GAS.live = G.C.QUICKFIT.live = -1; G.C.TRAFFIC.max = 0;      // (only the visitors these checks send; the ordinary traffic has its own: town-life.mjs)
+  G.hits = (await src('game/collision.js')).circleHitsBoxes; await 0; return G; }
 
 /** Cars visit a place for a while; act(dt) moves the player. Returns what went wrong. */
 function watch(G, id, seconds, { every = 9, wait = 5, act = null, spot } = {}) {

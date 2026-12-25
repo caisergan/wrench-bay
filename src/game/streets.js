@@ -73,6 +73,7 @@ registerSystem('streets', (ctx) => {
   const alive = (c) => !c.gone;
   function tidy(n) {
     for (const c of list) {
+      if (!c.gone && Math.abs(c.pos.x) > 64 + c.half && c.blockT > 6) { c.leave(); continue; }      // (somebody stands in the tunnel's mouth)
       if (c.gone || seen(c.pos, 3 + c.half)) continue; const d = far(c.pos);
       if (d > T.activeRadius + 6 || (list.length > n && !c.keep) || c.blockT > 14 || c.stay > 45) c.leave();
     }

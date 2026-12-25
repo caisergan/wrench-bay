@@ -6,7 +6,8 @@ export function watchPeople(G, { hits = true, patience = 14, only = null } = {})
   return {
     through, stuck, walls,
     look(dt) {
-      const C = G.ctx.crowd; if (!C || ++n % 6) return; const l = only ? C.list.filter(only) : [...C.list]; if (!C.me.off) l.push(C.me); most = Math.max(most, l.length); if (only) for (const a of at.keys()) if (!l.includes(a)) at.delete(a);
+      const C = G.ctx.crowd; if (!C || ++n % 6) return; const l = C.list.filter((o) => (only ? only(o) : !o.slide || G.ctx.near(o.pos, 0.5)));      // (people of the town whom nobody sees only slide along)
+      if (!C.me.off) l.push(C.me); most = Math.max(most, l.length); for (const a of at.keys()) if (!l.includes(a)) at.delete(a);
       for (let i = 0; i < l.length; i++) {
         const a = l[i];
         for (let j = i + 1; j < l.length; j++) { const b = l[j], d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z), k = a.id0 + ':' + b.id0; if (d < 0.36) { a.id0 ??= Math.random(); b.id0 ??= Math.random(); const key = a.id0 + ':' + b.id0, t = (over.get(key) || 0) + 1; over.set(key, t); if (t > 1) through.push(`${name(a)} + ${name(b)} ${d.toFixed(2)} at ${a.pos.x.toFixed(1)},${a.pos.z.toFixed(1)}`); } else if (a.id0 && b.id0) over.delete(k); }

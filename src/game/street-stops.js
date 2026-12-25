@@ -52,7 +52,7 @@ registerSystem('stops', (ctx) => {
   }
   const place = (i) => ({ x: S.van.queue.x - i * S.van.queue.gap, z: S.van.queue.z });
   function vanStep(p, dt) {
-    const c = p.c; p.t += dt; const Q = p.queue; if (p.step === 0 || p.step === 9) return; if (p.step === 1) { p.step = 2; p.left = 4; }
+    const c = p.c; p.t += dt; const Q = p.queue; if (p.step === 0 || p.step === 9) return; if (p.step === 1) { p.step = 2; const V = S.van.queue; for (let i = 0; i < 3; i++) { const w = wk.nearest(c.pos, 42, (o) => !o.cone && !o.called && o.state !== 'cross' && o.state !== 'kerb'); if (w) { w.called = true; w.goTo({ x: V.x - 2.6 - i * 0.7, z: 11.3, yaw: Math.PI / 2 }); } } for (const o of wk.list) o.called = false; }      // (word gets round: three more come over)
     const over = mine() || p.t > S.van.stay || p.served >= 5; if (p.step === 2 && over) { p.step = 3; for (const w of Q) { act(w, null); w.free(); } Q.length = 0; p.t = 0; }
     if (p.step === 3) { if (p.t > 1.1 && !wk.list.some((w) => Math.abs(w.pos.x - c.pos.x) < 2.6 && Math.abs(w.pos.z - c.pos.z) < 0.9)) { p.step = 9; c.go(); } return; }
     // up to three stand in line; the first gets a cone and walks on with it

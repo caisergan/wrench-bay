@@ -184,7 +184,7 @@ export const PEDESTRIANS = {
 export const STOPS = {
   every: { bus: [38, 60], icecream: [120, 200], garbage: [110, 180], taxi: [100, 170] },
   // the ice-cream van in the lay-by at the park: its way in and out, where the queue stands (first one at the hatch, the others to the west), seconds it stays
-  van: { stay: 62, inn: [{ x: 13.4, z: 12.8 }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: 12.8 }], queue: { x: 19.75, z: 11.15, gap: 0.72 } },
+  van: { stay: 62, inn: [{ x: 13.4, z: 12.8 }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: 12.8 }], queue: { x: 19.3, z: 11.12, gap: 0.72 } },
   skip: { x: -8.3, stay: 8 },
   taxi: { x: 7.4, stay: 26, way: [{ x: 7.4, z: 11.3 }, { x: 10.6, z: 10.6 }, { x: 10.6, z: 4.4 }, { x: 10.6, z: 2.6 }, { x: 13.6, z: 1.9 }, { x: 13.9, z: 0.6 }] },
 };
