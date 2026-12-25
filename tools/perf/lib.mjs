@@ -15,7 +15,7 @@ export const VIEWS = [
   ['yard', -36.5, -30.5], ['showroom', 34, -30.5], ['club', 36, 0.5], ['harbour', 2, 18], ['corner', -22, -20],
 ];
 
-export async function open(url, { save = 'max', log = () => {}, query = '' } = {}) {
+export async function open(url, { save = 'max', log = () => {}, setup = null, query = '', trace = false } = {}) {
   const free = statfsSync('/System/Volumes/Data'); if (free.bavail * free.bsize < 1.5e9) throw new Error('less than 1.5 GB free on the disk');
   const dir = mkdtempSync(tmpdir() + '/wb-perf-');
   const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=0', '--no-first-run', '--window-size=430,932', '--enable-precise-memory-info', '--disable-gpu-vsync', '--disk-cache-size=1', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -24,16 +24,23 @@ export async function open(url, { save = 'max', log = () => {}, query = '' } = {
   const port = await new Promise((ok, no) => { let s = ''; chrome.stderr.on('data', (d) => { s += d; const m = /127\.0\.0\.1:(\d+)/.exec(s); if (m) ok(m[1]); }); setTimeout(() => no(new Error('no chrome: ' + s)), 15000); });
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok) => { ws.onopen = ok; });
   let n = 0; const calls = new Map(), errors = [];
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { calls.get(d.id)(d.result ?? { error: d.error }); calls.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown' && errors.length < 6) errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 200) || d.params.exceptionDetails.text); };
+  // three names every object with four Math.random() calls: one material more would shift the whole run. Its names get numbers of their own.
+  const patch = async ({ requestId, request }) => {
+    const t = await (await fetch(request.url)).text(), i = t.indexOf('function generateUUID');
+    const q = i < 0 ? t : t.slice(0, i) + t.slice(i, i + 700).replaceAll('Math.random()', '__perf.uuid()') + t.slice(i + 700);
+    await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'text/javascript' }], body: Buffer.from(q).toString('base64') });
+  };
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'Fetch.requestPaused') { patch(d.params); return; } if (d.id) { calls.get(d.id)(d.result ?? { error: d.error }); calls.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown' && errors.length < 6) errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 200) || d.params.exceptionDetails.text); };
   const send = (method, params = {}) => new Promise((ok) => { calls.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
+  setTimeout(() => { console.log('gave up after 150 s'); chrome.kill(); process.exit(2); }, 150000).unref();
   const run = async (code) => { const r = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result?.value; };
-  await send('Runtime.enable'); await send('Page.enable');
+  await send('Runtime.enable'); await send('Page.enable'); await send('Fetch.enable', { patterns: [{ urlPattern: '*/deps/three*' }] });
   await send('Emulation.setDeviceMetricsOverride', { width: 430, height: 932, deviceScaleFactor: 3, mobile: true });
   const { presetSave } = await import('../gameplay-check/lib/world.mjs'), s = await presetSave(save); s.lastSeen = Date.UTC(2026, 11, 20, 10); s.tutorialDone = true;
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('wrench-bay-sound','off');localStorage.setItem('wrench-bay-save-v1:perf', ${JSON.stringify(JSON.stringify(s))});` + readFileSync(here('./prelude.js'), 'utf8') });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__perfTrace = ${trace};localStorage.setItem('wrench-bay-sound','off');localStorage.setItem('wrench-bay-save-v1:perf', ${JSON.stringify(JSON.stringify(s))});` + readFileSync(here('./prelude.js'), 'utf8') });
   await send('Page.navigate', { url: `${url}/?autoplay&save=perf&view=mobile${query}` });
   for (let i = 0; ; i++) { await wait(100); if (await run("document.readyState === 'complete' && !!window.__game && document.fonts.status === 'loaded'").catch(() => false)) break; if (i > 400) { await close(); throw new Error('the game did not start: ' + errors.join('; ')); } }
-  await run('document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))'); await run(readFileSync(here('./probe.js'), 'utf8')); log('ready');
+  await run('document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))'); await run(readFileSync(here('./probe.js'), 'utf8')); if (setup) await run(setup); log('ready');
   return { run, send, close, errors };
 }
 /** Bring the open game to a view of the list (they are meant to be visited in order). */

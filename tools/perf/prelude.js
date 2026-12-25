@@ -6,6 +6,7 @@
   let a = 12345;
   P.seed = (s) => { a = s; };
   Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let u = 1; P.uuid = () => { u = (u * 48271) % 2147483647; return u / 2147483647; };
   const DAY = Date.UTC(2026, 11, 20, 10);
   performance.now = () => P.t;
   Date.now = () => DAY + Math.round(P.t);
@@ -14,6 +15,10 @@
   window.cancelAnimationFrame = (n) => { P.queue = P.queue.filter((q) => q[0] !== n); };
   /** One frame of 1/60 s: runs what waits for it. Returns the real time it took (ms). */
   P.pump = () => { P.t += 1000 / 60; const q = P.queue; P.queue = []; const t0 = real.now(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
+
+  // ---- who made a mesh (views.mjs --census): three sets isMesh in the constructor, that is the moment to note the way there
+  if (window.__perfTrace) for (const k of ['isMesh', 'isPoints', 'isSprite']) Object.defineProperty(Object.prototype, k, { configurable: true, get() { return undefined; }, set(v) { Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true }); const lim = Error.stackTraceLimit; Error.stackTraceLimit = 14; this.__by = new Error(); Error.stackTraceLimit = lim; } });
+  P.by = (o) => { const out = []; for (const l of String(o.__by?.stack ?? '').split('\n')) { const m = /at (?:new )?(?:Object\.)?([\w$.<>]*) ?\(?.*\/src\/([\w/.-]+\.js)/.exec(l); if (m) { const f = m[2].replace(/^models\//, ''); if (out.at(-1)?.f !== f) out.push({ f, n: m[1] }); } } return out.slice(0, 4).map((q) => q.f + ':' + (q.n || '?')).join(' < '); };
 
   // ---- what lies on the graphics card
   const G = WebGL2RenderingContext.prototype, C = WebGL2RenderingContext, wrap = (n, f) => { const o = G[n]; G[n] = function (...r) { f(this, r); return o.apply(this, r); }; };

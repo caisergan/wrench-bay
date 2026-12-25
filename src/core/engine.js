@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../config.js';
 import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
+import { reachOf } from './shadow-reach.js';
 
 export const root = document.getElementById('game-root');   // phone-shaped container (fills the window in the browser view)
 export const scene = new THREE.Scene();
@@ -38,6 +39,9 @@ scene.add(sun, sun.target);
 // camera target; the browser view sees far more ground, so fitShadow() sizes the box to what is on screen.
 const SUN_OFFSET = new THREE.Vector3(-8, 18, 10);
 const SUN_DIR = SUN_OFFSET.clone().normalize();
+/** Leaves casters out of the shadow pass whose shadow lands outside the picture. */
+export const sunReach = reachOf(sun, camera, SUN_DIR);
+scene.onBeforeRender = (r, s, cam) => { sunReach.camera = cam; };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).

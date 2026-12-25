@@ -3,6 +3,7 @@
 //   ... --only new | old      one game            --views wash,diner   some views (the run still passes through all of them)
 //   ... --shots dir           a PNG of every view at a frozen moment     --against dir   compares with such PNGs pixel by pixel
 //   ... --overdraw dir        layers drawn per pixel, as pictures        --census        what draws, per view (the 14 biggest rows)
+//   ... --setup "js"         runs this in the page first (a switch, for A against B)
 //   ... --fast                counts only, no times                      --json file     everything as JSON
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { NEW, OLD, VIEWS, arg, open, visit } from './lib.mjs';
@@ -12,7 +13,7 @@ const keep = (path, url) => { mkdirSync(path.slice(0, path.lastIndexOf('/')), { 
 const pad = (v, n) => String(v).padStart(n), k = (n) => (n / 1000).toFixed(1);
 for (const [name, url] of [['old', OLD], ['new', NEW]]) {
   if (only && only !== name) continue;
-  const p = await open(url), rows = (out[name] = {});
+  const p = await open(url, { trace: !!census, setup: arg('setup') || null }), rows = (out[name] = {});
   try {
     for (const v of VIEWS) {
       const at = await visit(p, v); if (want && !want.includes(v[0])) continue;

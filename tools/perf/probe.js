@@ -59,7 +59,7 @@
         const gm = o.geometry; let inside = true;
         if (o.frustumCulled) { const s = o.boundingSphere ?? (gm.boundingSphere || (gm.computeBoundingSphere(), gm.boundingSphere)); c.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis(); inside = planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r); }
         const n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
-        if (inside && cut > 0) { const m = Array.isArray(o.material) ? o.material[0] : o.material, key = `${p.slice(1, 1 + depth).join('/') || '(root)'} | ${m.name || m.type}${m.transparent ? ' T' : ''}`; const r = rows.get(key) ?? { calls: 0, tris: 0 }; r.calls += Array.isArray(o.material) ? gm.groups.length : 1; r.tris += cut; rows.set(key, r); }
+        if (inside && cut > 0) { const m = Array.isArray(o.material) ? o.material[0] : o.material, key = `${P.by(o) || p.slice(1, 1 + depth).join('/') || '(root)'} | ${m.name || m.type}${m.transparent ? ' T' : ''}`; const r = rows.get(key) ?? { calls: 0, tris: 0 }; r.calls += Array.isArray(o.material) ? gm.groups.length : 1; r.tris += cut; rows.set(key, r); }
       }
       for (const q of o.children) walk(q, p);
     };
