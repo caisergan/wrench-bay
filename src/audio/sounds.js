@@ -178,8 +178,8 @@ export const MADE = {
   // ---- fishing. The bite is the one sound here nobody may miss: always in front, twice quickly
   'rod-cast': () => ({ parts: [{ id: 'rod_cast' }] }),
   'float-plop': () => ({ parts: [{ id: 'plop' }] }),
-  'float-dip': () => ({ bus: 'player', prio: 8, duck: [-3, 0.3], parts: [{ id: 'dip' }, { id: 'dip', at: 0.135, rate: 1.12, db: 1 }] }),
-  'rod-strike': () => ({ prio: 7, parts: [{ id: 'strike' }] }),
+  'float-dip': () => ({ bus: 'player', prio: 8, duck: [-3, 0.3], parts: [{ id: 'dip', db: 1 }, { id: 'dip', at: 0.135, rate: 1.12, db: 2 }] }),
+  'rod-strike': () => ({ bus: 'player', prio: 7, duck: [-4, 0.4], parts: [{ id: 'strike', db: 3 }] }),
   reel: () => null,
   'fish-out': () => ({ parts: [{ id: 'splash' }] }),
   'fish-away': () => ({ parts: [{ id: 'plop', db: 2, rate: 0.86 }, ...tune('kalimba', -1, [[4, 0.24], [2, 0.42, -2]])] }),

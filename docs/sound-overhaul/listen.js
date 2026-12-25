@@ -1,6 +1,7 @@
 // The listening page (listen.html). Uses the game's own player and files; ignores the game's sound setting on purpose.
 import { createPlayer } from '/src/audio/player.js';
 import { kindOf } from '/src/audio/sounds.js';
+import { createLive } from '/src/audio/live.js';
 import { playOld } from './old.js';
 
 const TEST = new URLSearchParams(location.search).has('soundtest'), log = [], OLD_UP = 8;      // dB: the old sounds were made much quieter
@@ -10,7 +11,26 @@ const $ = (s, el = document) => el.querySelector(s), say = (t) => { $('#state').
 const row = (n, step, name, x = () => ({})) => Array.from({ length: n }, (_, i) => [i * step, name, x(i)]);
 let streak = 0;
 const GROUPS = [
-  ['Yeni eklenenler (S3)', [
+  ['Yeni eklenenler (S4)', [
+    ['Lokanta: tabak hazır', 'Tezgâhtaki zil, hep aynı zil', () => row(3, 1.1, 'plate-up'), true],
+    ['Dört tabak, dört misafir', 'Tepsiye alırken bir basamak yukarı, masaya koyarken yine. Her misafirden iki küçük bozukluk', () => [...row(4, 0.24, 'plate-take', (i) => ({ row: i + 1 })), ...row(4, 0.62, 'plate-down', (i) => ({ row: i + 1 })).map(([t, n, x]) => [t + 1.8, n, x]), ...row(4, 0.62, 'tip', (i) => ({ run: i })).map(([t, n, x]) => [t + 2.15, n, x])], true],
+    ['Teras alkışlıyor', 'Dört tabak, hatasız', () => [[0, 'terrace-clap']], true], ['Teras dolu', 'Hafif sohbet, çatal ve tabak', () => [[0, '~terrace', { sec: 9 }]], true],
+    ['Ekibe öğle yemeği', 'Üç kutu masaya, kapak açılır, sonunda doyan biri', () => [...row(3, 0.3, 'lunch-table', (i) => ({ run: i })), [1.7, 'lunch-open'], [3.1, 'lunch-done'], [4.6, 'lunch-done']], true],
+    ['Benzin: tam rakamda bırakmak', 'Tabanca, depo doldukça incelen ses, “tak” ve iki nota', () => tank(4.4, 0.92, [[5.5, 'pump-perfect', { row: 1 }], [6.6, 'pump-nozzle']]), true],
+    ['Benzin: tabanca kendisi attı', 'Yalnızca “tak”', () => tank(5, 1, [[6.1, 'pump-stop'], [7.2, 'pump-nozzle']]), true],
+    ['Arka arkaya tam rakam', 'Sekize kadar bir basamak çıkar', () => row(8, 0.9, 'pump-perfect', (i) => ({ row: i + 1 })), true], ['Çatıdaki küre yanıyor', 'Neon tıkırdar, sonra ışık gelir', () => [[0, 'globe-on']], true],
+    ['Pit stop başlıyor', 'İki yumuşak bip, sonra parlak bir bip', () => [[0, 'pit-ready'], [1.8, 'pit-go']], true],
+    ['Bir tekerlek değişiyor', 'Tabanca, çıkar, yere at, yenisini tak, tabanca', () => [[0, 'pit-gun'], [0.85, 'wheel-off'], [1.5, 'wheel-drop'], [2.7, 'wheel-on'], [3.1, 'pit-gun']], true],
+    ['Bronz, gümüş, altın', 'Aynı akor, her seferinde daha geniş', () => row(3, 2.6, 'pit-done', (i) => ({ band: i + 1 })), true], ['Altın ve yeni rekor', '', () => [[0, 'pit-done', { band: 3 }], [0, 'pit-record']], true],
+    ['Otobüs', 'Durur, kapı açılır; kapı kapanır, kalkar', () => [[0, 'bus-stop'], [2.6, 'bus-go']], true], ['Sokaktan geçen arabalar', 'Yalnızca lastikler: küçük, orta, büyük', () => ['small', 'mid', 'big'].map((k, i) => [i * 3, '=pass', { sec: 2.8, id: 'car_by_' + k }]), true],
+    ['Vapur yanaşıyor', 'Uzakta düdük, halat ve lastik', () => [[0, 'ferry-in']], true],
+    ['Balık tuttun', 'Atış, bekleyiş, iki kısa dalış, çekiş, makara, balık', () => fish([['fish-out'], ['catch-new', 1.1]], (u) => 0.45 + 0.35 * Math.sin(u * 12)), true], ['Balık kaçtı', 'Makara gitgide zorlanır', () => fish([['fish-away']], (u) => u), true],
+    ['Şamandıra daldı', 'Gözün kapalıyken de fark ediyor musun?', () => row(3, 0.9, 'float-dip'), true], ['Altın balık', '', () => [[0, 'fish-out'], [1.1, 'catch-gold']], true], ['Eski bir çizme', '', () => [[0, 'fish-out'], [1.1, 'catch-odd']], true],
+    ['Zamana karşı: başla', 'Üç kısa, bir uzun', () => [...row(3, 1, 'trial-light'), [3, 'trial-go']], true], ['Hayalet araba geçiyor', 'Motoru yok', () => [[0, 'ghost-by']], true], ['Bitiş çizgisi ve madalyalar', 'Bronz, gümüş, altın', () => row(3, 3, 'trial-lap').flatMap(([t, n], i) => [[t, n], [t + 0.5, 'trial-medal', { band: i + 1 }]]), true], ['Yeni en iyi süre', '', () => [[0, 'trial-lap'], [0.5, 'trial-medal', { band: 3 }], [0.5, 'trial-record']], true],
+    ['Garaj kedisi: miyavlama', 'Altı değişik miyav', () => row(6, 1.4, 'cat-meow'), true], ['Seni selamlıyor', '', () => row(3, 1, 'cat-chirp'), true], ['Mırlıyor', 'Telefonun hoparlöründen de duyuluyor mu?', () => [[0, '=cat-purr', { sec: 8 }]], true],
+    ['Mama yiyor', '', () => row(9, 0.42, 'cat-eat'), true], ['Zıplayıp iniyor', '', () => [[0, 'cat-jump'], [0.5, 'cat-land'], [1.8, 'cat-jump'], [2.3, 'cat-land']], true], ['Sana bozukluk getirdi', '', () => [[0, 'cat-coin']], true], ['Esniyor', '', () => row(2, 1.8, 'cat-yawn'), true],
+  ]],
+  ['Önceki eklenenler (S3)', [
     ['Tam zamanında bırakma', 'En sık duyacağın ses. Arka arkaya tutturdukça bir basamak çıkar', () => row(9, 0.8, 'perfect-turn', (i) => ({ row: i + 1 })), true],
     ['Tek bir tam zamanında', '', () => [[0, 'perfect-turn', { row: 1 }]], true],
     ['Deneme sürüşü başlıyor', 'Kahve tavana konur', () => [[0, 'drive-go']], true],
@@ -117,6 +137,10 @@ const GROUPS = [
     ['Sabırsız müşteri', 'Cık cık', () => row(3, 0.9, 'voice', () => ({ mood: 'tsk', who: 0 })), true],
   ]],
 ];
+/** A tank fills: nozzle, fuel that climbs fast and then slowly, and what comes after. */
+function tank(sec, top, after) { return [[0, 'pump-nozzle'], [1.1, '=pump-flow', { sec, say: (u) => ({ fill: top * (1 - (1 - u) ** 1.7) }) }], ...after]; }
+/** One cast of the rod: the float goes under twice, you pull, you reel in; end = [name, seconds later]. */
+function fish(end, load) { return [[0, 'rod-cast'], [0.75, 'float-plop'], [3, 'float-dip'], [3.9, 'float-dip'], [4.3, 'rod-strike'], [4.7, '=reel', { sec: 3.4, say: (u) => ({ load: load(u) }) }], ...end.map(([n, d = 0]) => [8.15 + d, n])]; }
 /** The knock of an engine: two hits close together, then a pause (models/special/fx.js). */
 function knock(at, n) { return Array.from({ length: n }, (_, i) => [[at + i * 1.15, 'fault-knock'], [at + i * 1.15 + 0.42, 'fault-knock']]).flat(); }
 /** The first start of a wreck, with the times of the game (game/project.js BEATS). */
@@ -151,16 +175,23 @@ function begin(btn, sec, extra = {}) {
 }
 async function playList(btn, side, list) {
   if (now?.btn === btn) return stop();
-  await wake(); say(''); const real = list.filter(([, n]) => (side === 'old' ? n[0] !== '~' && n !== 'clickUp' : n !== 'wrench' && n !== 'spray')), len = Math.max(...real.map(([t, , x]) => t + (x?.sec || 0))), run = begin(btn, len + 1.3);
+  await wake(); say(''); const real = list.filter(([, n]) => (side === 'old' ? !/^[~=]/.test(n) && n !== 'clickUp' : n !== 'wrench' && n !== 'spray')), len = Math.max(...real.map(([t, , x]) => t + (x?.sec || 0))), run = begin(btn, len + 1.3);
   if (side === 'old') { const bus = ctx.createGain(); bus.connect(oldOut); run.stops.push(() => bus.disconnect()); for (const [t, n] of real) run.timers.push(setTimeout(() => { playOld(ctx, bus, n); if (TEST) log.push({ t: ctx.currentTime, k: 'old', name: n }); }, t * 1000)); return; }
   for (const [t, n, x] of real) run.timers.push(setTimeout(() => {
     if (n === '~engine') return motor(x, run);
+    if (n[0] === '=') return turned(n.slice(1), x, run);
     if (n[0] !== '~') return player.play(n, { x: { run: 0, ...x } });
     const h = n === '~hall' ? [player.loop('hall', { bus: 'ambience', pan: -0.7, fade: 0.6 }), player.loop('hall', { bus: 'ambience', pan: 0.7, rate: 0.93, from: 0.45, fade: 0.6 })] : [player.loop(n.slice(1), { bus: BUS[n.slice(1)] || 'player', fade: BUS[n.slice(1)] ? 0.4 : undefined })];
     const end = () => h.forEach((l) => l?.stop(0.05)); run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
   }, t * 1000));
 }
-const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', 'club-room': 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
+/** A loop the game turns itself (src/audio/live.js), or tyres that go by from left to right. */
+function turned(name, x, run) {
+  const by = name === 'pass', h = by ? player.loop(x.id, { bus: 'world', vol: 0.02, pan: -0.6, fade: 0.3 }) : createLive(player, name, { bus: 'player', vol: 1 }), t0 = performance.now(); let was = t0;
+  const end = () => { clearInterval(id); h?.stop(by ? 0.3 : undefined); }, id = setInterval(() => { const t = performance.now(), u = Math.min(1, (t - t0) / 1000 / x.sec), dt = (t - was) / 1000; was = t; h?.set(by ? { vol: Math.max(0.03, Math.sin(Math.PI * u) ** 1.6), pan: 1.2 * u - 0.6, rate: 1.08 } : { ...x.say?.(u), vol: 1, pan: 0 }, by ? undefined : dt); }, 30);
+  run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
+}
+const BUS = { terrace: 'ambience', wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', 'club-room': 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
 const engineOf = (type, o) => { const k = kindOf(type); return player.engine(k.kind, { bus: 'player', tune: k.tune, tone: k.tone, valves: k.valves, ...o }); };
 /** An engine by itself for a while: idle, two pushes on the pedal, idle. x.revs: blips of 0.8 s at these seconds instead (as the game does for a fire car). */
 function motor(x, run) {
