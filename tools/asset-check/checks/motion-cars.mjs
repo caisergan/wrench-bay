@@ -8,6 +8,10 @@ import { PROBLEMS, lenient } from '../../../src/models/lab/registry.js';
 const DEG = 180 / Math.PI, cm = (m) => `${(m * 100).toFixed(1)} cm`;
 const BODY = 1.5, SLACK = 0.004;      // m/s a body part may move against the car while driving
 const MAX_STEER = (32 * Math.PI) / 180;
+/** Two wheels, one behind the other (measured, not declared): it must lean into a bend, where everything else rolls outwards. */
+const isBike = (wheels) => wheels.length === 2 && wheels.every((w) => w.side === 'C') && wheels[0].front !== wheels[1].front;
+/** The lean that balances a two-wheeler in the tightest bend of route(), in radians. */
+const BALANCE = Math.atan((2.6 * 0.8) / 9.8);
 
 /** 20 s of driving: speed (m/s) and turn rate (rad/s, left positive) at time t. */
 export function route(t) {
@@ -76,7 +80,9 @@ function drive(ctx, fps, name, prepare, limit) {
   if (steer > 0.05) {   // a car with the new motion must also lean the right way
     if (pitch.brake < -0.003) ctx.fail('the nose rises on braking, it should dip');
     if (pitch.pull > 0.003) ctx.fail('the nose dips on pulling away, it should rise');
-    if (roll < -0.003) ctx.fail('the body leans into the bend, a car rolls outwards');
+    if (!isBike(wheels)) { if (roll < -0.003) ctx.fail('the body leans into the bend, a car rolls outwards'); }
+    else if (roll > -BALANCE * 0.3) ctx.fail(`leans ${deg(-roll)} deg into the bend: a two-wheeler needs about ${deg(BALANCE)}, or it falls over`);
+    else if (roll < -BALANCE * 1.5) ctx.fail(`leans ${deg(-roll)} deg into the bend, about ${deg(BALANCE)} would balance it`);
   }
 }
 const deg = (r) => (r * DEG).toFixed(1), extreme = (a, b) => (Math.abs(b) > Math.abs(a) ? b : a);
@@ -152,7 +158,9 @@ function hitch(ctx) {
     if (brokenNode(g)) { ctx.fail('broken numbers (NaN) with dt = 0.25'); return; }
     d = Math.max(d, moved(rest, corners(a, body)).d);
   }
-  if (d > 0.12) ctx.fail(`with dt = 0.25 the body swings ${cm(d)} from its rest pose, limit 12 cm`);
+  // a two-wheeler's top also moves sideways by the lean it needs
+  const top = Math.max(...[...rest.values()].flatMap((c) => c.filter((_, i) => i % 3 === 1))), limit = 0.12 + (isBike(wheels) ? top * Math.sin(BALANCE) : 0);
+  if (d > limit) ctx.fail(`with dt = 0.25 the body swings ${cm(d)} from its rest pose, limit ${cm(limit)}`);
 }
 
 function ferry(ctx) {

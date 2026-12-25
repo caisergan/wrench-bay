@@ -46,11 +46,14 @@ export function makeFixtures(THREE) {
     chassis.add(mesh(g));
     if (bug === 'heavy') { const s = new THREE.SphereGeometry(0.2, 80, 60); s.setAttribute('color', new THREE.BufferAttribute(new Float32Array(s.attributes.position.count * 3).fill(0.5), 3)); const m = mesh(s); m.position.y = 0.95; chassis.add(m); }
     if (bug === 'manyCalls') for (let i = 0; i < 4; i++) { const m = mesh(box(0.05, 0.05, 0.05, 0x222222)); m.position.set(0, 1.2, i * 0.1); chassis.add(m); }
-    const wheels = [];
-    for (const [sx, z] of [[-1, 0.86], [1, 0.86], [-1, -0.86], [1, -0.86]]) {
+    // 'bike...': two wheels in line that lean with everything on them; 'leanIn': a car that leans like one
+    const wheels = [], bike = bug?.startsWith('bike'), LEAN = { leanIn: 1, bike: 1, bikeOut: -1, bikeOver: 2.2 }[bug] ?? 0, tilt = new THREE.Group();
+    let lean = 0;
+    group.add(tilt); tilt.add(chassis);
+    for (const [sx, z] of bike ? [[0, 0.86], [0, -0.86]] : [[-1, 0.86], [1, 0.86], [-1, -0.86], [1, -0.86]]) {
       const pivot = new THREE.Group(), spin = mesh(wheelGeo);
       pivot.position.set(sx * 0.6 + (bug === 'wheelMoved' && z > 0 ? 0.04 * sx : 0), 0.27, z);   // 4 cm outwards
-      pivot.add(spin); group.add(pivot); wheels.push({ pivot, spin, front: z > 0 });
+      pivot.add(spin); (bike ? tilt : group).add(pivot); wheels.push({ pivot, spin, front: z > 0 });
     }
     let steer = 0, yaw = null, t = 0, towed = false, door = null, doorK = 0, doorTo = 0;
     function update(dt, speed = 0) {
@@ -59,6 +62,7 @@ export function makeFixtures(THREE) {
       if (yaw === null || dt <= 0) { if (yaw === null) yaw = group.rotation.y; } else {
         const rate = (group.rotation.y - yaw) / dt; yaw = group.rotation.y;
         const want = !towed && Math.abs(speed) > 0.3 && Math.abs(rate) < 3 ? Math.atan((1.72 * rate) / speed) : 0;
+        lean += (LEAN * Math.atan((speed * Math.max(-3, Math.min(3, rate))) / 9.8) * (towed ? 0 : 1) - lean) * Math.min(1, dt * 6); tilt.rotation.z = -lean;
         steer += (Math.max(-0.55, Math.min(0.55, want)) - steer) * Math.min(1, dt * 6);
       }
       for (const w of wheels) if (w.front) w.pivot.rotation.y = bug === 'steerWrong' ? -steer : steer;

@@ -197,7 +197,8 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   black puff from the exhaust); while driving an occasional zap from the hood seam. engine -> animated smoke puffs
   from the hood; paint -> primer-grey patches and scratches on the body. Empty list = pristine. `setShine(true)` =
   just repaired: clean glints / sparkles for a few seconds.
-  New cars (`src/models/cars/types/*`, see `docs/asset-remake/DESIGN.md` section 4) also have `setDoor('L' | 'R', open)`,
+  New cars (`src/models/cars/types/*`, see `docs/asset-remake/DESIGN.md` section 4) also have `setDoor('L' | 'R', open)`
+  (`open`: `true`, `false` or a share 0..1 of the full angle; `doorShare(car.dims.door, block)` in `cars/kit-door.js` says how far it can go beside something),
   `doorSpot(side, out)` (world position to stand at), `seatSpot(out)` and `setDriver(colorHex | null)`; steering, pitch, roll and
   lamps come from `update(dt, speed)` and the yaw by themselves. Left is the car's own left, local +x. Legacy types lack these
   methods until they are remade: call them with `?.`.

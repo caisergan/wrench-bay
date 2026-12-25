@@ -41,7 +41,7 @@ const CASES = [
   ['car', 'coplanar', 'coplanar', 'mm apart'],
   ['car', 'nan', 'mesh', 'NaN'], ['car', 'zeroArea', 'mesh', 'no area'], ['car', 'noColour', 'mesh', 'vertex colours'], ['car', 'insideOut', 'mesh', 'inside out', 'warn'],
   ['car', 'inTyre', 'tyres', 'enters the front L tyre'], ['car', 'inSteeredTyre', 'tyres', 'steered'],
-  ['car', 'jump', 'motion', 'jumps'], ['car', 'nanLate', 'motion', 'NaN'], ['car', 'steerWrong', 'motion', 'wrong way'], ['car', 'skid', 'motion', 'do not roll'], ['car', 'jitter', 'motion', 'standing still'], ['car', 'paused', 'motion', 'update(0)'],
+  ['car', 'jump', 'motion', 'jumps'], ['car', 'nanLate', 'motion', 'NaN'], ['car', 'steerWrong', 'motion', 'wrong way'], ['car', 'skid', 'motion', 'do not roll'], ['car', 'leanIn', 'motion', 'a car rolls outwards'], ['car', 'bikeOut', 'motion', 'or it falls over'], ['car', 'bikeStiff', 'motion', 'or it falls over'], ['car', 'bikeOver', 'motion', 'would balance it'], ['car', 'jitter', 'motion', 'standing still'], ['car', 'paused', 'motion', 'update(0)'],
   ['person', 'slide', 'motion', 'planted foot slides'], ['person', 'inFloor', 'motion', 'below the floor'], ['person', 'toolAway', 'motion', 'away from its tool'], ['person', 'nanLate', 'motion', 'NaN'], ['person', 'jump', 'motion', 'jumps'], ['person', 'paused', 'motion', 'update(0)'],
 ];
 for (const [kind, bug, check, words, level = 'fail'] of CASES) {
@@ -52,6 +52,10 @@ for (const [kind, bug, check, words, level = 'fail'] of CASES) {
 for (const bug of ['coplanarFar', 'coplanarSame', 'coplanarHidden']) {
   const { findings } = await run('car', bug, CHECKS.filter((c) => c.id === 'coplanar'));
   say(!findings.length, `coplanar stays quiet about "${bug}"`, findings.map((f) => f.msg).join());
+}
+{ // a two-wheeler that leans into the bend as far as it must is right
+  const { findings } = await run('car', 'bike', CHECKS.filter((c) => c.id === 'motion')), f = findings.filter((x) => x.level === 'fail');
+  say(!f.length, 'motion lets a two-wheeler lean into the bend', f.map((x) => x.msg).join(' | '));
 }
 for (const [kind, bug, words] of [['car', null], ['person', null], ['car', 'pileUp', 'geometries pile up'], ['car', 'perFrame', 'creates geometries'], ['person', 'perFrame', 'creates materials']]) {
   const f = (await leakTest(M, 'fixture', [{ kind, id: 'fixture' }], () => F[kind](bug), { n: 40 })).filter((x) => x.level === 'fail');

@@ -19,7 +19,7 @@ Exit code 1 = at least one FAIL, 2 = wrong arguments. `warn` never fails. `--job
 | `coplanar` | two colours overlap by more than 1 cm2 less than 3 mm apart, facing the same way, and somebody can see it from the game camera, above or a side: that flickers. Cars in every state, people in every pose. `polygonOffset` counts as separated |
 | `mesh` | NaN, triangles without area, missing colours or normals. Warns about faces that look inside out |
 | `tyres` | anything of the body enters a tyre's real, measured shape by more than 5 mm (5 mm is the measuring step: a warning), in every tyre state and at both steering limits |
-| `motion` | jumps, NaN, a pose that changes at `update(0)`, trouble with dt 0.25; cars: rolling, steering side and limit, leaning the wrong way, twitching while standing, lifted, towed or teleported; people: planted foot slides over 25 cm/s (warn over 12), feet in the floor, hand over 3 cm from its tool, head beyond a human neck |
+| `motion` | jumps, NaN, a pose that changes at `update(0)`, trouble with dt 0.25; cars: rolling, steering side and limit, leaning the wrong way (cars outwards; anything on two wheels in line, as measured, into the bend and about as far as balances it), twitching while standing, lifted, towed or teleported; people: planted foot slides over 25 cm/s (warn over 12), feet in the floor, hand over 3 cm from its tool, head beyond a human neck |
 | `leaks` | geometries or materials still pile up after 200 assets, three times over; the update loop creates geometries, materials or objects. Not run with `--type` |
 
 `motion` runs on 13 typical people; `--all` or `--type` runs it on anybody. Smoke, sparkles and other small parts that blink or
