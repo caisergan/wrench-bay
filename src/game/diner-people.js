@@ -33,11 +33,13 @@ export class Guest extends Walker {
     const key = kind ? kind + have : ''; if (key === this.wish) return; this.wish = key;
     this.tag.setVisible(!!kind); if (kind) this.tag.setJobs([{ type: kind, state: have ? 'ready' : 'need' }]);
   }
-  /** From the street to this seat, with somebody else for the other one of the table. They wait on the pavement until it has been cleared. */
-  come(seat, from, mate) {
-    this.seat = seat; seat.guest = this; this.mate = mate; this.state = 'in'; this.pos.set(from.x + (seat.k ? 0.7 : 0) * Math.sign(from.x || 1), 0, from.z); this.yaw = this.targetYaw = Math.atan2(-from.x, 0); this.ctx.root.add(this.group);
-    this.setPath([{ x: this.pos.x, z: STREET }, { x: DOOR.x - 0.35 - (seat.i % 6) * 0.56, z: STREET }]);
+  /** From the street, two together, to their place on the pavement before the door: `slot` counts the couples there, k = which of the two. */
+  come(from, mate, slot, k) {
+    this.mate = mate; this.slot = slot; this.k = k; this.state = 'in'; this.pos.set(from.x + (k ? 0.7 : 0) * Math.sign(from.x || 1), 0, from.z); this.yaw = this.targetYaw = Math.atan2(-from.x, 0); this.ctx.root.add(this.group);
+    this.setPath([{ x: this.pos.x, z: STREET }, { x: DOOR.x - 0.35 - (slot * 2 + k) * 0.56, z: STREET }]);
   }
+  /** A table is free and clean. */
+  sitAt(seat) { this.seat = seat; seat.guest = this; act(this, null); this.idleYaw = null; this.setPath(seatPath(seat)); this.state = 'toSeat'; }
   /** Somebody who already sits there when the player comes into view. phase: 'think' | 'eat' */
   seated(seat, phase, mate, t = 1) {
     this.mate = mate; this.seat = seat; seat.guest = this; this.pos.set(seat.x, 0, seat.z); this.yaw = this.targetYaw = seat.yaw; this.group.rotation.y = seat.yaw; this.ctx.root.add(this.group);
@@ -60,7 +62,7 @@ export class Guest extends Walker {
     const there = this.step(dt);
     this.t -= dt;
     switch (this.state) {
-      case 'in': if (there) { if (s.table.seats.every((q) => q.ready)) { this.setPath(seatPath(s)); this.state = 'toSeat'; } else { this.idleYaw = Math.PI; act(this, 'wait'); } } else act(this, null); break;
+      case 'in': if (!there) { act(this, null); break; } this.idleYaw = Math.PI; act(this, 'wait'); if (!this.k) { const t = D.freeTable(this); if (t) { this.sitAt(t.seats[0]); this.mate.sitAt(t.seats[1]); } } break;
       case 'toSeat':
         act(this, null); if (!there) break;
         this.idleYaw = s.yaw;
@@ -80,11 +82,11 @@ export class Guest extends Walker {
       case 'up': if (this.t <= 0) {
         this.idleYaw = null; s.guest = null; s.ready = false; s.dirty = !!s.dish;
         const w = seatPath(s).reverse(); w.shift(); this.end = this.mate?.state === 'out' && this.mate.end || D.offscreen();
-        this.setPath([...w, { ...DOOR }, { x: this.end.x, z: STREET }]); this.state = 'out'; if (s.table.seats.every((q) => !q.guest)) D.next(s.table);
+        this.setPath([...w, { ...DOOR }, { x: this.end.x, z: STREET }]); this.state = 'out';
       } break;
       case 'out': if (there || (Math.abs(this.pos.x - DOOR.x) > 9 && !this.ctx.near(this.pos, 1.5))) D.gone(this); break;
     }
-    if (this.wish) this.tag.place(this.pos.x + (s.k ? 0.26 : -0.26), 0, this.pos.z);
+    if (this.wish && s) this.tag.place(this.pos.x + (s.k ? 0.26 : -0.26), 0, this.pos.z);
   }
   landed() { if (this.by === 'player') this.thanks(); this.eat(); }
   dispose() { this.tag.remove(); detach(this.group); }

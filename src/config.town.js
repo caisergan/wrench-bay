@@ -582,7 +582,7 @@ export const DINER = {
   tables: [2, 3, 4, 5, 5], roof: [0, 0, 0, 0, 5],          // roof: guests on the roof terrace, only to look at
   waitresses: [1, 1, 2, 2, 3],
   cook: [0.7, 1.4], think: [0.6, 1.2], eat: [5, 7.5],    // seconds
-  leave: 9,                                                // seconds a plate is left to the player while they are there; else the waitress comes at once
+  leave: 12,                                               // seconds a plate is left to the player while they are there; else the waitress comes at once
   reach: 1.45, every: 0.16,                                // m from the player to the dish's place; seconds between two dishes
   tip: 0.55, run: 4, runTip: 1.6,                           // average garage cars per dish / dishes in one go / extra for such a run
 };

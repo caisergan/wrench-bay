@@ -53,6 +53,15 @@ function judge(t, name, { bad }, most) {
 export async function dinerStaff(t) {
   for (const l of [1, 5]) { const G = await boot(l); G.ctx.player.teleport(4.4, -24.4); const w = watch(G, 240, still(G)), c = G.d().counts; judge(t, `staff alone, level ${l}`, w, 60); t.ok(`... they serve always, slowly (level ${l})`, c.meals > (l > 1 ? 24 : 12) && !c.served && c.tips === 0, JSON.stringify(c)); }
 }
+/** What each level brings: money, guests at once, meals the staff serve. */
+export async function dinerLevels(t) {
+  let was = { rate: 0, seats: 0, meals: 0 };
+  for (let l = 1; l <= 5; l++) {
+    const G = await boot(l); G.ctx.player.teleport(4.4, -24.4); G.step(30, 1 / 30, still(G)); const c = G.d().counts.meals; G.step(150, 1 / 30, still(G));
+    const q = { rate: Math.round(G.S.tillRate('diner') * 60), seats: G.d().seats.length, meals: (G.d().counts.meals - c) / 2.5 };
+    t.row('PROPERTIES.diner.' + l, G.C.PROPERTIES.diner.levels[l - 1].label, `$${q.rate} a minute, ${q.seats} seats, ${q.meals.toFixed(1)} meals a minute by ${G.d().staff.length} waitress${G.d().staff.length > 1 ? 'es' : ''}`, q.rate > was.rate && (q.seats > was.seats || q.meals > was.meals)); was = q;
+  }
+}
 /** Ten minutes by hand, well and clumsily. */
 export async function dinerHand(t) {
   let G = await boot(1), bot = await createDinerBot(G); G.ctx.player.teleport(HATCH.x, HATCH.z); const cash = G.state.cash; judge(t, 'by hand', watch(G, 300, (dt) => bot.step(dt)), 45); let c = G.d().counts;

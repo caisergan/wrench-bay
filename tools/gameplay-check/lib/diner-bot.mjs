@@ -20,7 +20,7 @@ export async function createWalker(G) {
   return w;
 }
 export async function createDinerBot(G, opts = {}) {
-  const w = await createWalker(G), D = G.C.DINER, bot = { opts: { load: 8, patience: 5, clumsy: false, ...opts }, mode: '', trips: 0 }; let wait = 0, wrong = 0, idle = 0;
+  const w = await createWalker(G), D = G.C.DINER, bot = { opts: { load: 8, patience: 8, clumsy: false, ...opts }, mode: '', trips: 0 }; let wait = 0, wrong = 0, idle = 0;
   bot.step = (dt) => {
     const pl = G.ctx.player, d = G.ctx.diner, s = pl.stack; if (!d || !pl.onFoot) return;
     const n = s.items.filter((o) => String(o.userData.partType).startsWith('dish:')).length, room = Math.min(8, pl.capacity(), bot.opts.clumsy ? 1 : bot.opts.load) - s.count;

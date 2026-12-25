@@ -29,6 +29,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | clubBar, clubCrew, clubMore, clubManager | what each piece of its chain, the place itself and its manager change |
 | clubHour1, 2, 3 | an hour of a busy club: nobody stuck, no car in another, nobody walks through a car or is in two places |
 | till | the diner's till: the same money with and without the player, the cap, offline, walking past; a place that opens soon earns nothing |
+| dinerLevels | what each of the five levels brings: money, seats, meals |
 | dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
 | dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
 | townHour1, 2 | ten minutes of a busy town each: diner, gas station, Quick-Fit, garage in turn; nobody stuck, no car in another, nobody in two places |

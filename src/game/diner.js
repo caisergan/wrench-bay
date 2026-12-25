@@ -26,7 +26,7 @@ registerPropertySystem('diner', (ctx, prop) => {
   const till = createTill(ctx, 'diner'), root = ctx.root, pl = ctx.player;
   const seats = [], tables = [], guests = [], free = [], staff = [], roof = [];
   const plates = DINER.plates.map((x) => ({ x, dish: null, kind: null, age: 0, claim: null }));      // the hatch
-  let kitchen = [], live = false, level = prop.level, last = null, dropT = 0, run = null, wrongT = 0, wake = 0;
+  let kitchen = [], live = false, level = prop.level, last = null, dropT = 0, run = null, wrongT = 0, wake = 0, comeT = 0;
   const counts = { served: 0, tips: 0, runs: 0, staff: 0, meals: 0 };
   const tray = M.createServingTray();
   const mat = M.createFloorMat(DINER.hatch.w, DINER.hatch.d, { icon: 'burger', kind: 'station' });
@@ -36,7 +36,7 @@ registerPropertySystem('diner', (ctx, prop) => {
   function furnish(animate) {
     const list = M.tablesOf(level);
     for (let i = tables.length; i < list.length; i++) {
-      const q = list[i], t = M.createDinerTable(q.c); t.position.set(q.x, 0, q.z); root.add(t); if (animate) popIn(t, 1, 0.45, 0.35 + i * 0.05); t.x = q.x; t.z = q.z; t.seats = []; tables.push(t); t.empty = live;
+      const q = list[i], t = M.createDinerTable(q.c); t.position.set(q.x, 0, q.z); root.add(t); if (animate) popIn(t, 1, 0.45, 0.35 + i * 0.05); t.x = q.x; t.z = q.z; t.seats = []; tables.push(t);
       for (const n of [1, 0]) {                                   // (the model's seat 0 is the east one)
         const s = t.seatAt(n), d = t.dishAt(n), k = s.x > 0 ? 1 : 0;
         const seat = { i: seats.length, k, table: t, x: q.x + s.x, z: q.z + s.z, yaw: s.yaw, spot: new THREE.Vector3(q.x + d.x, d.y, q.z + d.z), dish: null, dirty: false, ready: true, guest: null, claim: null }; seats.push(seat); t.seats.push(seat);
@@ -58,7 +58,7 @@ registerPropertySystem('diner', (ctx, prop) => {
     waiting(kind, open) { let b = null; for (const g of guests) if (g.wants === kind && !(open && g.claim) && (!b || g.t < b.t)) b = g; return b; },
     wantedLater: (kind) => guests.some((g) => g.wants === kind),
     /** A place to clear; from: the one just done (first the other side of that table). */
-    dirtySeat: (from = null) => from?.table.seats.find((s) => s.dirty && !s.claim) || seats.find((s) => s.dirty && !s.claim && s.table.seats.every((q) => !q.claim && (!q.guest || q.guest.state === 'in'))) || null,      // (one of them at a table, and nobody wipes under a guest's nose)
+    dirtySeat: (from = null) => from?.table.seats.find((s) => s.dirty && !s.claim) || seats.find((s) => s.dirty && !s.claim && s.table.seats.every((q) => !q.claim && !q.guest)) || null,      // (one of them at a table, and nobody wipes under a guest's nose)
     /** From the hatch onto somebody's tray. */
     lift(p, slot) { const d = p.dish; p.dish = p.claim = null; p.kind = null; toSlot(root, d, slot); return d; },
     onTray(d, slot) { toSlot(root, d, slot, 0.4); },
@@ -74,13 +74,16 @@ registerPropertySystem('diner', (ctx, prop) => {
     paid(g) { till.pay(_a.set(g.pos.x, 1.1, g.pos.z).clone()); },
     /** Nobody has a use for this plate any more: it goes back unserved. */
     refuse(d) { D.clear(d); },
-    /** A table becomes free: the next two are on the way already, walking takes a while. */
-    next(t) {
-      while (free.length < 2 && guests.length < seats.length + 6) free.push(make());
-      if (free.length < 2) { t.empty = true; return; }
-      const from = D.offscreen(), a = free.pop(), b = free.pop(); t.empty = false; a.come(t.seats[0], from, b); b.come(t.seats[1], from, a);
+    freeTable: (g) => (guests.some((q) => q.state === 'in' && q.slot < g.slot && !q.k && !q.path.length) ? null : tables.find((t) => t.seats.every((s) => s.ready && !s.guest)) || null),      // (first come, first served)
+    /** Two couples on their way or waiting before the door while somebody is there to see it: a table that has been cleared fills at once. */
+    comeAlong() {
+      const used = guests.filter((g) => g.state === 'in' && !g.k).map((g) => g.slot), open = tables.filter((t) => t.seats.every((s) => !s.guest)).length;
+      if (used.length >= Math.max(D.here ? 2 : 1, Math.min(2, open))) return;
+      while (free.length < 2 && guests.length < seats.length + 8) free.push(make());
+      if (free.length < 2) return;
+      const from = D.offscreen(), a = free.pop(), b = free.pop(), slot = used.includes(0) ? 1 : 0; a.come(from, b, slot, 0); b.come(from, a, slot, 1);
     },
-    gone(g) { g.off(); free.push(g); const t = tables.find((q) => q.empty); if (t) D.next(t); },
+    gone(g) { g.off(); free.push(g); },
     /** A place on the pavement that is not in the picture. */
     offscreen() { const side = Math.random() < 0.5 ? 1 : -1; for (const d of [12, 15, 18, 22]) for (const s of [side, -side]) if (!ctx.near(_a.set(s * d, 0, STREET), 1.5)) return { x: s * d, z: STREET }; return { x: side * 24, z: STREET }; },
   };
@@ -165,7 +168,7 @@ registerPropertySystem('diner', (ctx, prop) => {
   function settleIn() {
     const t = tables[wake++]; if (!t || t.seats.some((s) => s.guest)) return;
     while (free.length < 2) free.push(make());
-    const a = free.pop(), b = free.pop(), eat = wake % 2 === 0, w = eat ? rand(2, 7) : rand(0.4, 2.5); a.seated(t.seats[0], eat ? 'eat' : 'think', b, w); b.seated(t.seats[1], eat ? 'eat' : 'think', a, w + rand(0, 1)); t.empty = false;
+    const a = free.pop(), b = free.pop(), eat = wake % 2 === 0, w = eat ? rand(2, 7) : rand(0.4, 2.5); a.seated(t.seats[0], eat ? 'eat' : 'think', b, w); b.seated(t.seats[1], eat ? 'eat' : 'think', a, w + rand(0, 1));
   }
   function stop() {
     live = false; till.flush(); giveBack(); carryTray(false); kitchen = [];
@@ -184,7 +187,7 @@ registerPropertySystem('diner', (ctx, prop) => {
       const at = (pl.vehicle || pl.car || pl).pos, d = Math.hypot(at.x - MID.x, at.z - MID.z);
       if (!live && d < DINER.live) start(); else if (live && d > DINER.live + 3 && !ctx.near(MID, 9)) stop();
       if (live) {
-        if (wake < tables.length) settleIn(); else { const t = tables.find((q) => q.empty && free.length > 1); if (t) D.next(t); }
+        if (wake < tables.length) settleIn(); else if ((comeT -= dt) <= 0) { comeT = 0.5; D.comeAlong(); }
         cook(dt); tally(dt);
         for (const g of guests) g.update(dt);
         for (const w of staff) w.update(dt);
