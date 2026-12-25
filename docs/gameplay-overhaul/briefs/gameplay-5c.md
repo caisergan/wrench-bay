@@ -6,6 +6,11 @@ Port 5217. Read `docs/asset-remake/briefs/common.md`, `../ONLY-YOU.md` (rules fo
 
 **You own**: `src/game/*`, `src/core/*`, `src/config*.js`, TOWN.md, CONTRACTS.md, `tools/gameplay-check/*`; small additions in `src/ui/*`. Models: only what stands in the way of playing.
 
+## Small ones first (from `docs/asset-remake/reports/perf.md`)
+- `yard.js` `refill()` builds three wrecks in one frame (336 ms at an iPhone's pace) when the yard opens and at the start: one stand a frame, or each when its tarp comes off.
+- `town.js`: a building is made in the frame its building site ends (60 to 170 ms): call its factory once while the site stands, so the opening does not stutter.
+- Whatever stands around several times joins with `crowd(mesh)`; never `frustumCulled = false`, use `rowSeen`.
+
 ## 1. The garage cat (first, it is with the player all the time)
 - **Arrives** one quiet day after the second mechanic: sits at the edge of the lot and looks. Next visit a bit nearer. An empty bowl stands by the wall; fill it (a tin from the lunch hatch or the vending machine, or for a few coins at the bowl) and it is yours. No text except one line, once.
 - **Lives**: sleeps on a **warm** bonnet (a car that just came off a lift or parked), on the crew table, in the sun by the door; stretches, washes, looks up when you come, follows you for a while, sits down when you work long, rubs your leg when you stand still for 4 s. Standing beside it strokes it: purr, eyes shut. Three coats: which one comes is chance and stays in the save. Name: one of ten by tapping the bowl's tag, no typing.
