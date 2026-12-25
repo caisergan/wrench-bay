@@ -44,7 +44,7 @@ call stays recognisable; nothing announces what businesses earned while away; th
 - **Baked, not live.** Sounds are written as code (layers, struck-object modes, noise shaping, a short room) and rendered to files once by a Node tool, like the pictures of the interface. So they can be rich
   without costing the phone anything while playing. All of our own making: no downloaded sounds, no licences.
 - Loops that must react (engine, tyres, spray, water) are baked in layers and mixed live by speed and load.
-- Budget: at most 4.2 MB in the app, at most 24 MB decoded (raised for S3; S2 ended at 3.35 and 19.6), at most 16 sounds at once, no dropped frame when the sounds load, first sound within 50 ms of its cause.
+- Budget: at most 4.9 MB in the app, at most 27 MB decoded (raised for S3 to 4.2 and 24, for S4 to this; S2 ended at 3.35 and 19.6), at most 16 sounds at once, no dropped frame when the sounds load, first sound within 50 ms of its cause.
 
 ## Who judges
 Agents cannot hear. They check what can be measured (loudness, clicks, key, what is left on a phone speaker, repeat rate) and look at spectrograms. **Only the user's ears decide**, on a listening page
@@ -56,5 +56,5 @@ with old and new next to each other. First a pilot of the most heard sounds, the
 | checkpoint | the user listens at http://127.0.0.1:5210/docs/sound-overhaul/listen.html: style, engines, music yes or no | asked 2026-12-24; S2 does not wait for it |
 | S2 | everything else in town: wash, spray booth, tow truck, patio, ferry, harbour, night, owners' voices, sounds for the new gameplay (G2 to G5) | **done**, integrated. Report `reports/sound-2.md`. 3.35 of 3.5 MB and 19.6 of 20 MB decoded are used: more sounds (G3, G4, G5b, G5c) need a higher limit or shorter files |
 | S3 | test drive, star customer, perfect turn, Flame Rod, Platinum Club | **done**, integrated (2026-12-25). Report `reports/sound-3.md`. 3.68 of 4.2 MB and 21.5 of 24 MB decoded are used |
-| S4 | diner, pumps, pit stop, street, fishing, time trial, cat (limit 4.9 MB, 27 MB decoded) | **running** (2026-12-25), brief `briefs/sound-4.md` |
+| S4 | diner, pumps, pit stop, street, fishing, time trial, cat (limit 4.9 MB, 27 MB decoded) | **done**, integrated (78fe97d, 2026-12-25). Report `reports/sound-4.md`. 4.73 MB and 26.9 MB decoded: full, no more new sounds without taking something out |
 | S5 | mix on a real iPhone together with `finish` | last |

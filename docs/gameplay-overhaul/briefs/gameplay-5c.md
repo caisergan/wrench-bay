@@ -22,7 +22,7 @@ Port 5217. Read `docs/asset-remake/briefs/common.md`, `../ONLY-YOU.md` (rules fo
 
 ## Its own rules
 - Everything works while the garage is at its busiest: away calls stay as quiet as decided, a special job is not offered during a cast, a lap or while the cat sleeps on your arm.
-- Sounds: names in `docs/sound-overhaul/briefs/sound-4.md`, call exactly those.
+- Sounds: names in `docs/sound-overhaul/briefs/sound-4.md` (all made; loops are called every frame, see `docs/sound-overhaul/reports/sound-4.md`), call exactly those.
 - Two sessions: cat; then fishing and time trial. Hand off between them.
 ## Check
 New jobs: a day with the cat beside a busy garage (never in a car, a wall, a person, never moved by a lift), fishing by a good, a slow and an absent player, a lap well, badly, broken off, saved and loaded in every phase. All old jobs green. Browser: each by hand at 430x932, is it fun a tenth time? Films `/tmp/wb-assets/g5c-cat.mp4`, `/tmp/wb-assets/g5c.mp4`, silent. Report `reports/gameplay-5c.md`.

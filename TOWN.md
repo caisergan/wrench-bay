@@ -702,6 +702,8 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   `horn`, `bell`, `gull`, `coins`, `perfect`, `ferry`.
   Test drive and star customer: `perfect-turn`, `drive-go`, `gate-pass`, `cone`, `tyre-squeal`, `coffee-spill`, `coffee-drip`, `drive-done`, `drive-perfect`, `star-arrives`, `step-done`, `photo`, `star-done`.
   Flame Rod: `flame-rev`, `flame-pop` (told by `model.onFlame`). Club: `club-arrive`, `club-flash`, `star-fill`, `star-crack`, `polish-wipe`, `polish-sweep`, `club-goodbye`, the loop `club-room`.
+  Diner: `plate-up`, `plate-take`, `plate-down`, `tip`, `terrace-clap`, `lunch-open`, `lunch-table`, `lunch-done`. Pumps and pit stop, street, fishing, time trial, cat: table with the events in `docs/sound-overhaul/briefs/sound-4.md`.
+  The loops `pump-flow` `{ fill }`, `reel` `{ load }`, `cat-purr` are called every frame while they run and end 0.2 s after the last call; `car-by`, engines of visitors' cars and the terrace's voices run by themselves.
 
 ## 10. Performance and quality bar
 - 60 fps on a phone anywhere in town. Budget on screen: ~14 cars, ~25 characters. Off-screen entities keep their

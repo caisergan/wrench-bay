@@ -19,7 +19,7 @@ Port 5217. Read `docs/asset-remake/briefs/common.md`, TOWN.md 4.10, 4.12, 4.15, 
 - **Cheap**: only within `activeRadius` or in the picture; nothing allocated per frame; one shared mesh per type where the models allow it. The draw calls of the six town views stay under the old game's plus 15 % (numbers in `world-main.md`), a frame on this Mac at most 1 ms more. Measure before and after, A/B in one page.
 - Nothing pops up or vanishes inside the picture. The first car is on the road when the town opens, so the opening shows it.
 - Calm: at most two things a minute that ask for a look. No bubbles, no HUD.
-- Sounds: names in `docs/sound-overhaul/briefs/sound-4.md` (`bus-stop`, `bus-go`, `car-by`, `ferry-in`).
+- Sounds: names in `docs/sound-overhaul/briefs/sound-4.md` (all made; loops are called every frame, see `docs/sound-overhaul/reports/sound-4.md`) (`bus-stop`, `bus-go`, `car-by`, `ferry-in`).
 
 ## Check
 New jobs: an hour of full traffic in the busiest town (nobody inside anybody, nothing stuck longer than 20 s, no customer kept from the garage: cars per minute with and without traffic within 2 %), a player who stands in the road, who parks badly, who drives against the arrows; rescue tow, test drive, club arrivals and visitors in full traffic; save and load. All old jobs green.

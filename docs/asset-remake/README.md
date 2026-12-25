@@ -28,9 +28,10 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world-club`: models of the Platinum Club | Opus 5.6, xhigh | **done**, integrated (a3aae0b). Report `reports/world-club.md`, pictures `img/club-hall-*.jpg` |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
-| `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 and S3 **integrated**; the user has not listened yet |
+| `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2, S3 and S4 (all that was missing) **integrated**; the user has not listened yet |
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: customers get in on the kerb side; rescued car without a driver (in G5b) |
 | `play-props`: small things for G4 and G5c (dishes, hose, pit stop, cat, fishing, time trial) | Opus 5.6, xhigh | first half (diner, pumps, pit stop) **done**, integrated (be4dddd), pictures `img/play-*.jpg`; second half (cat, fishing, time trial) **done**, integrated (92cb147). Brief `briefs/play-props.md`, report `reports/play-props.md` |
+| `perf`: every view cheaper than in the old game, loading, old code out | Opus 5.6, xhigh | running since 2026-12-25, brief `briefs/perf.md` |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
 At most 2 agents at once since 2026-12-25 (memory is tight and the disk is nearly full; see `progress/lead.md`).
