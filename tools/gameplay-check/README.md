@@ -69,6 +69,7 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 `node tools/gameplay-check/income.mjs [runs] [stage | player ...]` compares what four kinds of players earn and how fast they complete the garage.
 
 `SEED=1` before the command: other random numbers (what is green with one set only is luck).
+The money of the whole game, from an empty save to the ferry, is measured in `tools/balance` (`curve.mjs`, `hands.mjs`, `places.mjs`).
 
 On a busy Mac: `WORKERS=2`, and `--part 1/2`, then `--part 2/2` (together everything; the last part says whether all that is sold was measured).
 

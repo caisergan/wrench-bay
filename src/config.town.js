@@ -132,7 +132,7 @@ export const FAME = {
   base: 20, exp: 1.4,
   pricePerLevel: 0.03,          // every level: +3% on every payout (repairs, resprays, VIP, wash, tills)
   gemsPerLevel: 2,
-  xp: { repair: 1, speedy: 2, vip: 10, vipPerfect: 16, rescue: 8, respray: 4, washT3: 1, loungeT3: 1, restore: 30, wrench: 5 },
+  xp: { repair: 1, speedy: 2, vip: 8, vipPerfect: 16, rescue: 8, respray: 3, washT3: 1, loungeT3: 1, restore: 30, wrench: 5 },
 };
 
 // New customer car classes. They join the normal arrivals once the fame level is reached.
@@ -223,8 +223,8 @@ export const PROPERTIES = {
     plot: { minX: 15.0, maxX: 23.6, minZ: 1.8, maxZ: 5.6 }, pad: { x: 16.4, z: 7.3 },
     levels: [
       { price: 3500, fame: 0, label: 'Car wash open!' },
-      { price: 9000, fame: 4, label: 'Wax & polish! Wash pays double' },
-      { price: 30000, fame: 9, label: 'Turbo dry! Sparkling cars, more fame' },
+      { price: 15000, fame: 4, label: 'Wax & polish! Wash pays double' },
+      { price: 60000, fame: 9, label: 'Turbo dry! Sparkling cars, more fame' },
     ],
   },
   lounge: {
@@ -240,7 +240,7 @@ export const PROPERTIES = {
     name: 'Spray Bay', kind: 'facility', district: 'harbor', icon: 'paintShop',
     blurb: 'Paint shop: respray cars in the colour they ask for',
     plot: { minX: -43.5, maxX: -17.5, minZ: -12.5, maxZ: 11.0 }, pad: { x: -30.5, z: 5.0 },
-    levels: [{ price: 12000, fame: 3, label: 'Spray Bay paint shop open!' }],
+    levels: [{ price: 18000, fame: 3, label: 'Spray Bay paint shop open!' }],
   },
   vip: {
     name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown',
@@ -259,9 +259,9 @@ export const PROPERTIES = {
     blurb: 'Diner: earns by itself. Bring lunch to your crew',
     plot: { minX: -7.5, maxX: 6.5, minZ: -37.5, maxZ: -25.1 }, pad: { x: 3.4, z: -26.4 }, upgradePad: { x: -8.5, z: -26.4 },   // (out of the way of whoever carries plates)
     levels: [
-      { price: 15000, fame: 7, label: 'The Greasy Spoon is yours!' },
-      { price: 20000, fame: 8, label: 'Terrace open! More guests at once' }, { price: 27000, fame: 10, label: 'Second waitress! The big sign brings more guests' },
-      { price: 38000, fame: 13, label: 'Milkshake car! Another table on the terrace' }, { price: 50000, fame: 16, label: 'Roof terrace and a third waitress! The busiest place in town' },
+      { price: 20000, fame: 7, label: 'The Greasy Spoon is yours!' },
+      { price: 35000, fame: 8, label: 'Terrace open! More guests at once' }, { price: 55000, fame: 10, label: 'Second waitress! The big sign brings more guests' },
+      { price: 80000, fame: 12, label: 'Milkshake car! Another table on the terrace' }, { price: 110000, fame: 18, label: 'Roof terrace and a third waitress! The busiest place in town' },
     ],
   },
   showroom: {
@@ -275,9 +275,9 @@ export const PROPERTIES = {
     blurb: 'Gas station: earns by itself, sends you customers',
     plot: { minX: -61, maxX: -51.1, minZ: -7.0, maxZ: 11.0 }, pad: { x: -52.6, z: 9.4 },
     levels: [
-      { price: 43000, fame: 12, label: 'Pump & Go is yours!' },
-      { price: 31000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 40000, fame: 15, label: 'Third pump! The attendants fill faster' },
-      { price: 47000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 55000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
+      { price: 60000, fame: 12, label: 'Pump & Go is yours!' },
+      { price: 70000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 95000, fame: 14, label: 'Third pump! The attendants fill faster' },
+      { price: 130000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 165000, fame: 19, label: 'Harbor market! The garage gets a fifth more customers' },
     ],
   },
   quickfit: {
@@ -285,9 +285,9 @@ export const PROPERTIES = {
     blurb: 'Your second workshop, run by its own crew',
     plot: { minX: 51.1, maxX: 61, minZ: -7.0, maxZ: 11.0 }, pad: { x: 52.6, z: 9.4 },
     levels: [
-      { price: 68000, fame: 15, label: 'Quick-Fit Express open!' },
-      { price: 50000, fame: 16, label: 'Second bay! Two cars at once, two more mechanics' }, { price: 67000, fame: 18, label: 'Tyre tower! The crew works faster' },
-      { price: 78000, fame: 20, label: 'Glass roof! Faster lifts, faster crew' }, { price: 90000, fame: 22, label: 'Crew floor! The quickest pit crew in town' },
+      { price: 100000, fame: 15, label: 'Quick-Fit Express open!' },
+      { price: 120000, fame: 16, label: 'Second bay! Two cars at once, two more mechanics' }, { price: 160000, fame: 17, label: 'Tyre tower! The crew works faster' },
+      { price: 210000, fame: 18, label: 'Glass roof! Faster lifts, faster crew' }, { price: 270000, fame: 20, label: 'Crew floor! The quickest pit crew in town' },
     ],
   },
   ferry: {
@@ -295,7 +295,7 @@ export const PROPERTIES = {
     blurb: 'Sail to the next town: everything there is worth 3x',
     plot: { minX: 50.5, maxX: 61, minZ: 15.5, maxZ: 23.5 }, pad: { x: 56.0, z: 20.0 },
     requiresAll: true,          // every other property at level >= 1 and the garage complete
-    levels: [{ price: 2000000, fame: 20, label: 'All aboard!' }],
+    levels: [{ price: 4000000, fame: 21, label: 'All aboard!' }],
   },
 };
 // NPC-run places on Main Street (open with the district, nothing to buy; they sell upgrades).
@@ -525,14 +525,14 @@ export const PAINT = {
 // Unlock chain inside the paint shop (pay pads, the next VISIBLE_PADS shown; same grammar as UNLOCKS).
 // type: 'tank' (key = colour) | 'bay' (index) | 'painter' (index) | 'preptech' | 'irlamps' | 'stripes'
 export const PAINT_UNLOCKS = [
-  { id: 'paint_lime',    type: 'tank', key: 'lime',    price: 1500,  label: 'Lime paint in stock!' },
-  { id: 'painter0',      type: 'painter', index: 0,    price: 4000,  label: 'Painter hired!', pad: { x: -39.8, z: -4.8 } },
-  { id: 'paint_teal',    type: 'tank', key: 'teal',    price: 5000,  label: 'Sea teal paint in stock!' },
-  { id: 'paint_bay1',    type: 'bay', index: 1,        price: 8000,  label: 'Second spray booth!' },
-  { id: 'paint_black',   type: 'tank', key: 'black',   price: 7000,  label: 'Midnight paint in stock!' },
-  { id: 'preptech',      type: 'preptech',             price: 12000, label: 'Prep tech hired! Cars roll into the booths', pad: { x: -25.0, z: 6.2 } },
-  { id: 'irlamps',       type: 'irlamps',              price: 16000, label: 'Infra-red lamps! Paint cures twice as fast', pad: { x: -31.0, z: -0.4 } },
-  { id: 'painter1',      type: 'painter', index: 1,    price: 24000, label: 'Second painter hired!', pad: { x: -39.8, z: -4.8 } },
+  { id: 'paint_lime',    type: 'tank', key: 'lime',    price: 2500,  label: 'Lime paint in stock!' },
+  { id: 'painter0',      type: 'painter', index: 0,    price: 7000,  label: 'Painter hired!', pad: { x: -39.8, z: -4.8 } },
+  { id: 'paint_teal',    type: 'tank', key: 'teal',    price: 8000,  label: 'Sea teal paint in stock!' },
+  { id: 'paint_bay1',    type: 'bay', index: 1,        price: 13000, label: 'Second spray booth!' },
+  { id: 'paint_black',   type: 'tank', key: 'black',   price: 11000, label: 'Midnight paint in stock!' },
+  { id: 'preptech',      type: 'preptech',             price: 18000, label: 'Prep tech hired! Cars roll into the booths', pad: { x: -25.0, z: 6.2 } },
+  { id: 'irlamps',       type: 'irlamps',              price: 10000, label: 'Infra-red lamps! Paint cures twice as fast', pad: { x: -31.0, z: -0.4 } },
+  { id: 'painter1',      type: 'painter', index: 1,    price: 15000, label: 'Second painter hired!', pad: { x: -39.8, z: -4.8 } },
   { id: 'paint_gold',    type: 'tank', key: 'gold',    price: 36000, label: 'Metallic gold! Premium resprays' },
   { id: 'paint_purple',  type: 'tank', key: 'purple',  price: 48000, label: 'Candy purple! Premium resprays' },
   { id: 'stripes',       type: 'stripes',              price: 65000, label: 'Stripe kit! Two-tone jobs pay more', pad: { x: -31.0, z: -0.4 } },
@@ -582,33 +582,33 @@ export const VIP = {
   spawnInterval: 45, paparazziMult: 0.5,
   patience: 30, barPatienceMult: 1.5,   // the sand of the fast star, from the moment somebody takes the car: two or three faults in one go, four with the bar or good upgrades
   jobs: [2, 4],                 // jobs per VIP car, any garage problem type (shown with gold icons)
-  mult: 2.5,                    // club cars pay x2.5 (replaces ECONOMY.vipMult); with three stars that doubles
+  mult: 2.2,                    // club cars pay x2.2 (replaces ECONOMY.vipMult); with three stars twice what the staff's two bring
   kitRestock: 3.2, kitMax: 4, work: 2.6,
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
-  starBonus: [0, 0.2, 0.4, 1],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
+  starBonus: [0, 0.35, 0.6, 2.2],     // none, one, two, all three stars: the last one, always by the player's hand, is most of it
   shineBonus: 0.1,              // a polished side pays this much also when the third star is not reached
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
   polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
   polishReach: 1.6, polishSpeed: 3.2,   // how close to the paint (m), and nobody runs with a cloth in the hand (m/s)
-  gems: 1, gemsPerfect: 2,
+  gems: 0, gemsPerfect: 1,
 };
 // type: 'bar' | 'tech' | 'host' | 'bay' (index) | 'detailer' | 'paparazzi'
 export const VIP_UNLOCKS = [
   { id: 'vip_bar',      type: 'bar',          price: 20000,  label: 'Sparkling bar! VIPs wait longer', pad: { x: 42.4, z: -3.4 } },
   { id: 'vip_tech',     type: 'tech',         price: 35000,  label: 'Master tech hired!', pad: { x: 30.0, z: -7.2 } },
   { id: 'vip_host',     type: 'host',         price: 45000,  label: 'Host hired! VIP cars are parked with care', pad: { x: 41.6, z: 9.7 } },
-  { id: 'vip_paparazzi', type: 'paparazzi',   price: 70000,  label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
-  { id: 'vip_bay1',     type: 'bay', index: 1, price: 90000, label: 'Second gold lift!' },                  // (more guests first, then somewhere to put them)
-  { id: 'vip_detailer', type: 'detailer',     price: 100000, label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
+  { id: 'vip_paparazzi', type: 'paparazzi',   price: 60000,  label: 'Paparazzi wall! More VIPs arrive', pad: { x: 43.0, z: 2.1 } },
+  { id: 'vip_bay1',     type: 'bay', index: 1, price: 70000, label: 'Second gold lift!' },                  // (more guests first, then somewhere to put them)
+  { id: 'vip_detailer', type: 'detailer',     price: 60000, label: 'Detailer hired! Cars get polished for you', pad: { x: 30.6, z: 2.2 } },
 ];
 
 // ---------------------------------------------------------------- side businesses (earn by themselves)
 // income = $ per minute at level 1..5 (x shopMult x fame), with or without the player. Measured against the town (tools/gameplay-check/place-income.mjs): the first level
-// adds 15 to 25 % when it can be bought, all three at level 5 bring what garage, Spray Bay and club bring by staff in the late game ($36K), 1 : 1.5 : 2.2; pay-back 11 to 33 minutes. The till holds at most capMinutes of it (game/business.js).
+// adds 10 to 20 % when it can be bought and pays back in 15 minutes, the later ones in 28 to 50 (docs/gameplay-overhaul/reports/balance.md). The till holds at most capMinutes of it (game/business.js).
 export const BUSINESS = {
-  diner:    { income: [1100, 2100, 3100, 4150, 5200], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
-  gas:      { income: [2900, 4200, 5500, 6700, 7800], capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
-  quickfit: { income: [4100, 6100, 8000, 9750, 11400], capMinutes: 10, till: { x: 53.0, z: 0.6 } },
+  diner:    { income: [1100, 2100, 3400, 4900, 6700], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
+  gas:      { income: [2900, 4200, 5900, 7900, 10100], capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
+  quickfit: { income: [4100, 6200, 8800, 11800, 15200], capMinutes: 10, till: { x: 53.0, z: 0.6 } },
 };
 // The Greasy Spoon (game/diner.js). Guests exist only while somebody can see them (`live` m from the hatch); the money is the same without them.
 export const DINER = {
@@ -623,7 +623,7 @@ export const DINER = {
   cook: [0.7, 1.4], think: [0.6, 1.2], eat: [5, 7.5],    // seconds
   leave: 12,                                               // seconds a plate is left to the player while they are there; else the waitress comes at once
   reach: 1.45, every: 0.16,                                // m from the player to the dish's place; seconds between two dishes
-  tip: 0.5, run: 4, runTip: 1.5,                           // average garage cars per dish / dishes in one go / extra for such a run
+  tip: 1, run: 4, runTip: 1.5,                           // average garage cars per dish / dishes in one go / extra for such a run
 };
 // Lunch run (game/lunch.js): carry lunch boxes from the diner to the crew table in the garage. One box = one of the crew (mechanics, valet) works and walks x buff for
 // `duration` s. mat: where the player takes them; table: the crew table; wait: s after which somebody eats although a car waits.
@@ -644,7 +644,7 @@ export const GAS = {
   speed: 0.325, fast: 1.75, slow: 1.25, arc: 0.1, narrow: 0.072, least: 0.2, from: 0.7, end: 0.94, grace: 0.05,
   round: [20, 30, 40, 50],                                 // $ on the counter
   row: 3, globe: 60,                                       // round numbers in a row that light the globe on the roof; seconds it stays lit without another one
-  tip: 1.7, tipRow: 2.2,                                   // average garage cars per round number / while the globe is lit
+  tip: 3, tipRow: 3.8,                                   // average garage cars per round number / while the globe is lit
   toGarage: 4,                                             // every so many cars drives on to the garage as a customer (instead of the next one that would come)
 };
 
@@ -662,7 +662,7 @@ export const QUICKFIT = {
   mat: { x: 53.5, z: 5.8, size: 1.35 }, offer: 9, rack: { x: 52.1, z: 4.9, reach: 1.55 }, reach: 0.78,
   hand: { off: 0.42, swap: 0.3, on: 0.42, gun: 0.55 },     // seconds: no grip takes longer
   bands: { gold: 12, silver: 16, bronze: 23 },             // seconds; slower than bronze is fine as well
-  tip: { gold: 9, silver: 7.5, bronze: 6, none: 4 },     // average garage cars
+  tip: { gold: 21, silver: 17, bronze: 14, none: 8 },     // average garage cars
 };
 
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
@@ -674,15 +674,14 @@ export const VISITS = {
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)
 // price = wreck at the junkyard, value = sale price when restored (x shopMult x fame; x showroomMult if you own
 // the showroom; +polishBonus if it was polished on the VIP turntable).
-// Values measured 2026-12-24 (tools/gameplay-check/project-income.mjs): working on the car that fits the stage brings 1.3 to 2.5 times what
-// an active player earns without it. The old ones (9K .. 950K) paid the first car worse than normal work and the last one 10 times better.
+// Values measured 2026-12-25 (tools/balance/hands.mjs): working on one car after the other brings 1.3 to 1.7 times what the town earns alone.
 export const CLASSICS = [
   { id: 'bubble',  name: 'Bubble 58',     price: 2000,   value: 20000 },
   { id: 'woody',   name: 'Woody Wagon',   price: 6000,   value: 34000 },
-  { id: 'surfvan', name: 'Surf Bus',      price: 15000,  value: 62000 },
-  { id: 'hotrod',  name: 'Flame Rod',     price: 40000,  value: 85000 },
-  { id: 'finback', name: 'Finback Eight', price: 100000, value: 145000 },
-  { id: 'gt',      name: 'Gran Corsa',    price: 250000, value: 215000 },
+  { id: 'surfvan', name: 'Surf Bus',      price: 15000,  value: 52000 },
+  { id: 'hotrod',  name: 'Flame Rod',     price: 40000,  value: 75000 },
+  { id: 'finback', name: 'Finback Eight', price: 100000, value: 110000 },
+  { id: 'gt',      name: 'Gran Corsa',    price: 250000, value: 185000 },
 ];
 export const PROJECT = {
   stands: [{ x: -41.0, z: -33.0 }, { x: -36.0, z: -33.0 }, { x: -31.0, z: -33.0 }],   // wrecks on offer (yaw PI: nose north)
@@ -691,9 +690,9 @@ export const PROJECT = {
   reach: [0.35, 4],             // offers fit the purse: a price between these two times what the player has (cash) or earned lately
   mechJobs: ['tire', 'tire', 'oil', 'battery', 'engine', 'engine'],   // stage 1 on any garage lift (needs all 5 stations)
   paintCans: 3,                 // stage 2 in a spray booth: first colour you deliver decides the colour
-  showroomMult: 1.6, polishBonus: 0.25,
+  showroomMult: 1.3, polishBonus: 0.25,
   noPaint: 0.75,                // sale price of a car that never got a colour (no Spray Bay)
-  minSale: 1.15,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
+  minSale: 1.05,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
   collectionBonus: 0.02,        // each different classic restored once: +2% on every payout, forever
   collectionGems: 50,           // all six
   sellTime: [30, 90],           // seconds on a showroom turntable until a buyer takes it
@@ -721,11 +720,11 @@ export const PROJECT = {
 // ---------------------------------------------------------------- services: Pro Gear (depot) + Academy
 // Second upgrade sheet, same rules as UPGRADES (cost = base * growth^level * shopMult).
 export const PRO_UPGRADES = {
-  stock:  { label: 'Deep shelves',   base: 4000,  growth: 2.0, max: 6, per: 1 },     // +1 part / canister / kit per station
-  crew:   { label: 'Crew training',  base: 6000,  growth: 2.0, max: 6, per: 0.1 },   // +10% staff work + walk speed
-  tips:   { label: 'Service charm',  base: 5000,  growth: 2.1, max: 6, per: 0.03 },  // +3% tips on every payout
-  truck:  { label: 'Truck tuning',   base: 8000,  growth: 2.0, max: 5, per: 0.06 },  // +6% vehicle speed
-  renown: { label: 'Word of mouth',  base: 7000,  growth: 2.2, max: 5, per: 0.15 },  // +15% fame XP
+  stock:  { label: 'Deep shelves',   base: 6000,  growth: 2.15, max: 6, per: 1 },     // +1 part / canister / kit per station
+  crew:   { label: 'Crew training',  base: 9000,  growth: 2.15, max: 6, per: 0.1 },   // +10% staff work + walk speed
+  tips:   { label: 'Service charm',  base: 7500,  growth: 2.25, max: 6, per: 0.03 },  // +3% tips on every payout
+  truck:  { label: 'Truck tuning',   base: 12000, growth: 2.15, max: 5, per: 0.06 },  // +6% vehicle speed
+  renown: { label: 'Word of mouth',  base: 10500, growth: 2.35, max: 5, per: 0.15 },  // +15% fame XP
 };
 // Floor managers carry the cash from every bay of their facility to one safe (game/manager.js). The Spray Bay also earns in
 // full while you are away once it has one (half without); the garage always does. property = the place a manager needs.

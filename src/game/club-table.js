@@ -163,7 +163,7 @@ export function createTable(fac) {
     const p = due(), perfect = car.count === 3, face = car.pos;
     car.bill = p; phase = 'bye'; t = 0;
     const gems = onGoodbye(fac, car, p);
-    ui.floatText({ x: car.pos.x, y: 2.5, z: car.pos.z }, '+' + gems, 'gem');
+    if (gems) ui.floatText({ x: car.pos.x, y: 2.5, z: car.pos.z }, '+' + gems, 'gem');
     car.tag.setVisible(false);
     o.emote(perfect ? 'star' : 'happy', 2.2); o.ch.setMood('happy');
     if (perfect) { fac.flash(); ctx.sfxAt('club-goodbye', car.pos, bossNear()); if (ctx.near(car.pos)) ctx.fx.sparkle({ x: car.pos.x, y: 1.3, z: car.pos.z }); }

@@ -74,19 +74,19 @@ their gameplay exists (4.3). Their rows below are the plan. Until then the way t
 | $3.5K | Car wash | Every leaving car pays a wash fee. Dirty cars leave clean. |
 | $6K, fame 2 | Harbor Lounge | Customers sit indoors, wait longer, tip. A reason to walk through it. |
 | garage unlocks 8-13 run in parallel ($1.2K .. $5.5K) | | "Garage complete" is now a celebration, not a reset. |
-| $12K, fame 3 | Spray Bay paint shop | Second customer stream, colour matching, 11-step unlock chain ($1.5K .. $65K). |
+| $18K, fame 3 | Spray Bay paint shop | Second customer stream, colour matching, 11-step unlock chain ($2.5K .. $65K). |
 | (with the town) | Main Street | Opens together with Harbor St since 2026-11-13 (no gate): ring traffic, depot (Pro Gear), academy (managers), diner, salvage yard plots, Main Street rescue spots. |
 | $18K, fame 6 | Salvage yard | Project cars: buy a wreck, restore it across your facilities, sell it. |
 | $25K, fame 7 | Grand Lounge | Espresso bar, aquarium, bigger tips. |
-| $30K, fame 7 | The Greasy Spoon | First side business; lunch run for a crew buff. |
-| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $100K). |
-| $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.6x; collection wall. |
-| $150K, fame 12 / $400K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each. |
-| $2M, fame 20, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
+| $20K, fame 7 | The Greasy Spoon | First side business; lunch run for a crew buff. |
+| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $70K). |
+| $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.3x; collection wall. |
+| $60K, fame 12 / $100K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each ($70K .. $270K). |
+| $4M, fame 21, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
 
-Balance targets (the balance pass verifies and tunes the config): town opens ~15-20 min into a new save; paint
-shop ~25-35 min after that; Platinum Club at ~1.5-2 h; ferry at ~5-6 h of play. Income by source late game should
-be roughly: garage 25%, paint 20%, VIP 20%, side businesses 20%, wash/tips/rescues/projects 15%.
+Balance (measured 2026-12-25 with `tools/balance`, report `docs/gameplay-overhaul/reports/balance.md`): town opens after ~19 min, garage complete
+~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). Money and fame for the ferry arrive
+within ten minutes of each other. `node tools/balance/curve.mjs` shows the whole curve in a minute: run it after every change of a price or an income.
 
 ## 3. The map
 See the ASCII map at the top of `src/config.town.js`. Facts every area must respect:
@@ -363,7 +363,7 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
    The money goes from their hand into the player's, or onto the tray at the carpet when the player is not near. Never on the floor.
 - **The stars over the car are the only sign.** Open = outline, the sand star empties, the third has a ring of four quarters (one a side), earned = big and
   solid, cracked = grey. No fail, no red, no countdown: a star just stays empty.
-- **Pay**: `vipPayout(kinds, { tier, stars, speedy, sides })` = faults x tier x `mult` (2.5) x `1 + starBonus[n]` (0, 20, 40, 100 %); without the third star every
+- **Pay**: `vipPayout(kinds, { tier, stars, speedy, sides })` = faults x tier x `mult` (2.2) x `1 + starBonus[n]` (0, 35, 60, 220 %); without the third star every
   polished side adds `shineBonus` (10 %). Gems 1, with three stars 2; fame `vip` / `vipPerfect`. A slow club car does not end the garage's streak.
 - **Staff bring two stars, the third is the player's**: the detailer polishes three sides and leaves the last one to the boss when the car has its other two
   stars (`finishWait` seconds, short when the next car needs the turntable). Without one of those two she does all four, so it is two again. Spotless is
@@ -481,7 +481,7 @@ Once Main Street is open, every `TOWN_EVENTS.every` s one event the player quali
 timer chip. Rush hour (garage arrivals x2), VIP convoy, storm (three rescue calls in a row, rain), depot sale.
 
 ### 4.15 Ferry
-Terminal on the east quay with a docked ferry. Needs every property owned, the garage complete, fame 20 and the
+Terminal on the east quay with a docked ferry. Needs every property owned, the garage complete, fame 21 and the
 price. Paying: confirm modal (what you keep: gems, collection bonus; what resets), then the player drives or
 walks aboard, the ferry sails, fade, `nextShop()`: new town name, everything x3, town state reset.
 
