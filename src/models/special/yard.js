@@ -1,6 +1,8 @@
 // Props of the salvage yard and the project car: the star and the name board of a stand, the painted place on the lot, the bars of
 // the polish and the sale sign. The tarp over a wreck is in tarp.js.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { crowd } from '../crowd.js';
 import { TONE, css } from '../world/color.js';
 import { drawSign, INK } from './draw.js';
 
@@ -12,13 +14,20 @@ function canvas(w, h) {
 }
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
 
+const AT = new THREE.Vector3(0, 0.66, 0), LEAN = -0.45, faceGeo = new THREE.PlaneGeometry(2.1, 0.84).translate(0, 0, 0.03);
+let frameGeo = null, wood = null;
+/** Everything wooden of a stand's board in one shape, without the front: the name is a face of its own there. */
+function boardFrame() {
+  const box = new THREE.BoxGeometry(2.1, 0.84, 0.06), ix = [...box.index.array]; ix.splice(24, 6); box.setIndex(ix); box.clearGroups();
+  const parts = [box.rotateX(LEAN).translate(AT.x, AT.y, AT.z), ...[-1, 1].map((s) => { const p = new THREE.BoxGeometry(0.08, 0.6, 0.08).translate(s * 0.6, 0.3, -0.1); p.clearGroups(); return p; })];
+  return mergeGeometries(parts);
+}
 /** Board at a stand: "?" and a gold star while the car is under its tarp, then its name. setName(text | null), setStar(bool). */
 export function createStandBoard() {
-  const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: TONE.woodDark });
-  const { g, tex, w, h } = canvas(400, 160);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.84, 0.06), [wood, wood, wood, wood, new THREE.MeshLambertMaterial({ map: tex }), wood]);
-  board.position.set(0, 0.66, 0); board.rotation.x = -0.45; board.castShadow = true; group.add(board);
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), wood); p.position.set(s * 0.6, 0.3, -0.1); p.castShadow = true; group.add(p); }
+  const group = new THREE.Group(), { g, tex, w, h } = canvas(400, 160);
+  const frame = crowd(new THREE.Mesh(frameGeo ??= boardFrame(), wood ??= new THREE.MeshLambertMaterial({ color: TONE.woodDark }))); frame.castShadow = true;
+  const face = new THREE.Mesh(faceGeo, new THREE.MeshLambertMaterial({ map: tex })); face.position.copy(AT); face.rotation.x = LEAN;
+  group.add(frame, face);
   let name, star;
   function draw() {
     g.fillStyle = css(TONE.navy); g.fillRect(0, 0, w, h);
@@ -33,7 +42,7 @@ export function createStandBoard() {
   return {
     group,
     set(n, s) { if (n === name && s === star) return; name = n; star = s; draw(); },
-    dispose() { group.removeFromParent(); tex.dispose(); wood.dispose(); },
+    dispose() { group.removeFromParent(); tex.dispose(); face.material.dispose(); },
   };
 }
 

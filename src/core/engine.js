@@ -3,7 +3,12 @@ import * as THREE from 'three';
 import { LAYOUT } from '../config.js';
 import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
+import { now } from './cull.js';
+import { reachOf, rowDepth, shadowMap } from './shadow-reach.js';
+import { gather, scatter } from '../models/crowd.js';
+import { beginFrame, endFrame } from '../models/sleep.js';
 
+export { perf };   // (__game.engine.perf: the live switches; importing perf.js again from the console may give a copy)
 export const root = document.getElementById('game-root');   // phone-shaped container (fills the window in the browser view)
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd8cb);
@@ -38,6 +43,13 @@ scene.add(sun, sun.target);
 // camera target; the browser view sees far more ground, so fitShadow() sizes the box to what is on screen.
 const SUN_OFFSET = new THREE.Vector3(-8, 18, 10);
 const SUN_DIR = SUN_OFFSET.clone().normalize();
+/** Leaves casters out of the shadow pass whose shadow lands outside the picture. */
+export const sunReach = reachOf(sun, camera, SUN_DIR);
+const inPicture = (ball) => sunReach.inPicture(ball), throwsIn = (ball) => sun.castShadow && sunReach.reaches(ball);
+const inSight = (ball) => sunReach.inPicture(ball) || throwsIn(ball);
+/** Runs once per picture, when every matrix is fresh: whose picture it is, and equal things into one draw call (models/crowd.js). */
+scene.onAfterRender = () => { now.game = false; };
+scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = sunReach.on = perf.savings; sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); else scatter(); };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).
@@ -172,9 +184,8 @@ function fitShadow(k) {
   sc.updateProjectionMatrix();
 }
 function setShadowSize(size) {
-  if (sun.shadow.mapSize.x === size) return;
-  sun.shadow.mapSize.set(size, size);
-  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  if (sun.shadow.mapSize.x === size && sun.shadow.map) return;
+  sun.shadow.mapSize.set(size, size); shadowMap(sun.shadow);
 }
 /** Phone frame: the original fixed shadow box. Browser view: fitted to the screen, on a bigger map. */
 function applyViewShadow() {
@@ -257,6 +268,12 @@ function targetFps() {
   if (perfStats.idle) fps = 30;
   return fps === Infinity ? 0 : fps;
 }
+/** The picture as it stands now (also for the tools that measure it). */
+export function drawScene() {
+  sunReach.camera = camera; camera.updateMatrixWorld(); sunReach.look();
+  beginFrame(perf.savings ? inSight : null);
+  try { renderer.render(scene, camera); } finally { endFrame(); }
+}
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   const fps = targetFps();
@@ -276,8 +293,8 @@ function frame(now = performance.now()) {
     if (++shadowTick >= perf.shadowEvery) { shadowTick = 0; renderer.shadowMap.needsUpdate = true; }
   } else renderer.shadowMap.autoUpdate = true;
   if (sun.castShadow && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)) perfStats.shadowDraws++;
-  renderer.render(scene, camera);
-  perfStats.cpuMs += (performance.now() - t0 - perfStats.cpuMs) * 0.1;
+  drawScene();
+  perfStats.ms = performance.now() - t0; perfStats.cpuMs += (perfStats.ms - perfStats.cpuMs) * 0.1;
   perfStats.drawn++;
   perfStats.maxGap = Math.max(perfStats.maxGap, gap);
   if (perf.idle30) trackStill(dt);

@@ -49,7 +49,5 @@ function patch(m) {
 
 /** Everything on a new car: body, glass, chrome, wheels, damage. */
 export const carMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
-/** The same, see-through: windshields of open cars, dust and water films. */
-export const carFilmMat = (opacity) => patch(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false }));
 /** Lamps that are switched on, flashes: unlit, from the vertex colour. */
 export const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });

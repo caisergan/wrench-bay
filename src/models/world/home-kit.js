@@ -1,5 +1,6 @@
 // Shared by the home-block buildings (wash, spray bay, lounge, tow shed): caching, glass, sprays, lamps.
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
 import { memo } from '../voxel.js';
 import { linear, darker, TONE } from './color.js';
 import { rectPts } from './outline.js';
@@ -12,12 +13,12 @@ export function stamp(key, build) {
   return memo(stamps, key, () => { const g = new THREE.Group(); build(g); return g; }).clone();
 }
 const geos = new Map();
-/** Cached geometry of a moving part, drawn by draw(k). */
-export const part = (key, draw, shades = [undersides()]) => memo(geos, key, () => { const k = new Sculpt({ shades }); draw(k); return k.geometry(); });
+/** Cached geometry of a moving part, drawn by draw(k). A key ending in `cast`: a hidden shape that only throws the shadow (core/cull.js). */
+export const part = (key, draw, shades = [undersides()]) => memo(geos, key, () => { const k = new Sculpt({ shades }); draw(k); const g = k.geometry(); if (key.endsWith('cast')) g.userData.shade = true; return g; });
 export function piece(geo, mat = softMat, { cast = false, receive = false, order = 0 } = {}) {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = cast; m.receiveShadow = receive; m.renderOrder = order;
-  return m;
+  return mat.transparent ? m : crowd(m);
 }
 
 /** Clear roof and wall glass. Built with a Sculpt too: its vertex colours are ignored. */

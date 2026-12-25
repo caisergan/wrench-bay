@@ -2,6 +2,7 @@
 // of battery, engine and paint are in stations-more.js. Footprint
 // 2.2 x 1.2, back to the wall at z = -0.6, the pick-up counter in front. Moving bits are meshes of their own, as before.
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
 import { Sculpt } from './sculpt.js';
 import { undersides, ground, under } from './shade.js';
 import { rectPts } from './outline.js';
@@ -83,7 +84,7 @@ function body(type) {
 const barGeo = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0), barMat = new THREE.MeshBasicMaterial({ color: 0xffd34d });
 
 export function kitStation(type) {
-  const group = new THREE.Group(), partAnchor = new THREE.Object3D(), bar = new THREE.Mesh(barGeo, barMat);
+  const group = new THREE.Group(), partAnchor = new THREE.Object3D(), bar = crowd(new THREE.Mesh(barGeo, barMat));
   partAnchor.position.set(0, 0.72, 0.32);
   bar.position.set(-0.4, 0.41, 0.582); bar.scale.set(0.001, 0.085, 0.02); bar.visible = false;
   group.add(solid(body(type), { cast: false }), solid(shape('st-cast-' + type, CAST[type]), { receive: false }), partAnchor, bar);

@@ -1,5 +1,6 @@
 // createCharacter: one skinned mesh on the rig, the layers of its animation, tools, paint suit, face.
 import * as THREE from 'three';
+import { figure } from '../sleep.js';
 import { DEFAULT_LOOK, buildOf, fullLook, hatGeometry, personGeometry, vinylMat } from './geometry.js';
 import { createBones } from './skeleton.js';
 import { CH, NCH, REST, Reach, Rig } from './rig.js';
@@ -59,7 +60,7 @@ function spring(s, target, k, c, dt) {
 /** opts.outfits: this character changes clothes (setSuit); its mesh gets the clipping material up front. */
 export function createCharacter(look = {}, opts = {}) {
   const l = fullLook(look), p = buildOf(l);
-  const group = new THREE.Group();
+  const group = figure(new THREE.Group(), 5);          // (a tall pile in the arms)
   const { root, bones, skeleton } = createBones(p);
   const rig = new Rig(p, bones), P = new Float32Array(NCH);
   const bareGeo = personGeometry(l, p);

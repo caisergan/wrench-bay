@@ -45,6 +45,8 @@ game: the change happens above it while you watch. The chevron makes it taller.
     iOS every 2 s (`ios/App/App/DevThermal.swift`; a browser shows "only in the iOS app"). A log with a clock records
     every thermal change and every settings change. To compare presets: let the phone cool to nominal, unplug the
     charger, pick a preset, tap "Restart the clock", play, and note when it turns fair / serious.
+  - **This view**: "Measure 8 s" writes what the place on screen costs as one line (draw calls and triangles of picture + shadow pass, JavaScript
+    per frame, frames, shader programs, textures); "Savings off / on" does it twice, with `perf.savings` off and on; "Copy" takes the lines along.
   - **Presets**: Game default; Battery saver (60 fps cap, 30 fps when still, 5 fps under menus, 1.5x pixels, 1024
     shadow map); Lowest (30 fps, 1x pixels, no antialiasing, no shadows), the floor for how far heat can drop.
   - **Frame rate**: cap (screen rate / 60 / 30), 30 fps while neither the camera nor the player moves, 5 fps while a
@@ -78,7 +80,7 @@ Destructive buttons (the ferry, presets, loading a snapshot, import, reset) need
   Structural ones (taking unlocks or buildings away, setting a fame level) edit the save and call
   `__game.rebuild()`, the same world rebuild the ferry uses, debounced so several taps cost one rebuild.
 - `view.js`: the clean-screen classes on `#game-root`, camera zoom, the perf meter and the snapshot.
-- `perf.js`, `thermal.js`, `tabs-perf.js`: the Perf tab. The switches themselves live in `src/core/perf.js` (tiny,
+- `perf.js`, `thermal.js`, `measure.js`, `tabs-perf.js`: the Perf tab. The switches themselves live in `src/core/perf.js` (tiny,
   always loaded, reads `wrench-bay-dev:perf` only when the tool is on) and `src/core/engine.js` applies them.
 - `panel.js`, `kit.js`, `tabs-*.js`, `dev.css`: the UI, built from the game's own tokens.
 

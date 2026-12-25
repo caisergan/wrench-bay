@@ -13,14 +13,16 @@ import * as THREE from 'three';
 
 // ---------------------------------------------------------------- colour roles
 const roles = [];
-const roleKeys = new Map();
+const roleKeys = new Map(), plains = new Map();       // plains: just a colour, asked for again and again
 class Role { constructor(base, mul, mix, to) { this.base = base; this.mul = mul; this.mix = mix; this.to = to; this.id = roles.length; } }
 /** A colour: base = hex number or a palette name ('paint', 'roof' ...), mixed `mix` towards `to`, then times `mul`. */
 export function role(base, mul = 1, mix = 0, to = 0xffffff) {
   if (base instanceof Role) return base;
+  const plain = mul === 1 && mix === 0 && to === 0xffffff; if (plain && plains.has(base)) return plains.get(base);
   const key = `${base}|${mul}|${mix}|${to}`;
   let r = roleKeys.get(key);
   if (!r) { r = new Role(base, mul, mix, to); roles.push(r); roleKeys.set(key, r); }
+  if (plain) plains.set(base, r);
   return r;
 }
 const _c = new THREE.Color(), _c2 = new THREE.Color();
@@ -239,56 +241,66 @@ export function rrect(w, h, r, seg = 2) {
 export const ngon = (r, n, ry = r, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * ry]; });
 
 const Q = 5e4;   // positions closer than 0.02 mm are one point
-const pkey = (p) => `${Math.round(p[0] * Q)},${Math.round(p[1] * Q)},${Math.round(p[2] * Q)}`;
-
-const flatTri = (P, a, b, c) => { const p = (v) => P.slice(v * 3, v * 3 + 3); return a === b || b === c || a === c || Math.hypot(...cross(sub(p(b), p(a)), sub(p(c), p(a)))) < 4e-9; };
+/** Is triangle a b c of the list P without area (closer than 0.06 mm)? */
+function flatTri(P, a, b, c) {
+  if (a === b || b === c || a === c) return true;
+  a *= 3; b *= 3; c *= 3;
+  const x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2];
+  return Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) < 4e-9;
+}
+/** Numbers things that are told apart by three whole numbers (a hash table in one block: a car type asks it 50,000 times). */
+class Numbers {
+  constructor(most) { let n = 64; while (n < most * 2) n *= 2; this.mask = n - 1; this.slot = new Int32Array(n).fill(-1); this.key = new Int32Array(most * 3); this.count = 0; }
+  /** The number of (x, y, z); a new one gets the next number, and `fresh` says so. */
+  of(x, y, z) {
+    const { key, slot, mask } = this; x |= 0; y |= 0; z |= 0;
+    let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)); h = (h ^ (h >>> 15)) & mask;
+    for (let i = slot[h]; i >= 0; i = slot[h = (h + 1) & mask]) if (key[i * 3] === x && key[i * 3 + 1] === y && key[i * 3 + 2] === z) { this.fresh = false; return i; }
+    const n = this.count++; slot[h] = n; key[n * 3] = x; key[n * 3 + 1] = y; key[n * 3 + 2] = z; this.fresh = true;
+    return n;
+  }
+}
 
 export class Skin {
   constructor(tris, cosCrease) {
     this.tris = tris;
     this.shadow = null;
-    const at = new Map();
-    for (const t of tris) {
-      if (t.n) continue;
-      for (let i = 0; i < 3; i++) {
-        const k = `${pkey(t.p[i])}|${t.sg}`;
-        let l = at.get(k);
-        if (!l) at.set(k, l = []);
-        l.push(t);
-      }
+    const N = tris.length, points = new Numbers(N * 3), at = new Int32Array(N * 3), meet = [];       // at: the point under each corner; meet: the faces at a point
+    for (let j = 0; j < N; j++) for (let i = 0; i < 3; i++) {
+      const p = tris[j].p[i], k = at[j * 3 + i] = points.of(Math.round(p[0] * Q), Math.round(p[1] * Q), Math.round(p[2] * Q));
+      if (points.fresh) meet.push([]);
+      if (!tris[j].n) meet[k].push(tris[j]);
     }
     // normals: every face meeting at the point below the crease angle, weighted by area. Big faces keep their direction
     // and the narrow bevels take the bend, so a two-triangle edge cut already looks round.
-    for (const t of tris) {
+    for (let j = 0; j < N; j++) {
+      const t = tris[j], n = [null, null, null], [fx, fy, fz] = t.fn;
       if (t.n) continue;
-      t.n = t.p.map((p) => {
-        let x = 0, y = 0, z = 0;
-        for (const o of at.get(`${pkey(p)}|${t.sg}`)) {
-          const d = o.fn[0] * t.fn[0] + o.fn[1] * t.fn[1] + o.fn[2] * t.fn[2];
-          if (d < cosCrease) continue;
-          x += o.fn[0] * o.area; y += o.fn[1] * o.area; z += o.fn[2] * o.area;
+      for (let i = 0; i < 3; i++) {
+        const l = meet[at[j * 3 + i]]; let x = 0, y = 0, z = 0;
+        for (let q = 0; q < l.length; q++) {
+          const o = l[q], f = o.fn;
+          if (o.sg !== t.sg || f[0] * fx + f[1] * fy + f[2] * fz < cosCrease) continue;
+          x += f[0] * o.area; y += f[1] * o.area; z += f[2] * o.area;
         }
-        const l = Math.hypot(x, y, z) || 1;
-        return [x / l, y / l, z / l];
-      });
+        const d = Math.hypot(x, y, z) || 1;
+        n[i] = [x / d, y / d, z / d];
+      }
+      t.n = n;
     }
-    const seen = new Map(), pos = [], nor = [], rol = [], srf = [];
+    const seen = new Numbers(N * 3), pos = [], nor = [], rol = [], srf = [], whole = (v) => (Math.round(v * 100) + 512) & 1023;
     this.index = new Map();     // part -> [vertex, ...]
-    for (const t of tris) {
+    for (let j = 0; j < N; j++) {
+      const t = tris[j];
       let ix = this.index.get(t.part);
       if (!ix) this.index.set(t.part, ix = []);
-      const s = SURF[t.surf], sk = surfNames.indexOf(t.surf);
+      const s = SURF[t.surf], sk = surfNames.indexOf(t.surf), v = [0, 0, 0];
       for (let i = 0; i < 3; i++) {
-        const n = t.n[i], w = paintByte(roles[t.r[i]], t.part), k = `${pkey(t.p[i])}|${Math.round(n[0] * 100)},${Math.round(n[1] * 100)},${Math.round(n[2] * 100)}|${t.r[i]}|${sk}|${w}`;
-        let v = seen.get(k);
-        if (v === undefined) {
-          v = pos.length / 3; seen.set(k, v);
-          pos.push(...t.p[i]); nor.push(...n); rol.push(t.r[i]); srf.push(s[0], s[1], s[2], w);
-        }
-        ix.push(v);
+        const n = t.n[i], p = t.p[i], r = t.r[i], w = paintByte(roles[r], t.part);
+        v[i] = seen.of(at[j * 3 + i], (whole(n[0]) << 20) | (whole(n[1]) << 10) | whole(n[2]), r * 8192 + (sk + 1) * 256 + w);
+        if (seen.fresh) { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); rol.push(r); srf.push(s[0], s[1], s[2], w); }
       }
-      const [a, b, c] = ix.slice(-3);
-      if (flatTri(pos, a, b, c)) ix.length -= 3;      // a sliver of a decal: its corners fell onto one point or line
+      if (!flatTri(pos, v[0], v[1], v[2])) ix.push(v[0], v[1], v[2]);      // else a sliver of a decal: its corners fell onto one point or line
     }
     this.pos = pos; this.nor = nor; this.rol = rol; this.srf = srf;
     this.attrs = null; this.colors = new Map(); this.lists = new Map(); this.geos = new Map();

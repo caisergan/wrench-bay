@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { townTime } from './town-kit.js';
 import { WATER_Y } from './terrain.js';
 
-const X0 = -64, Z0 = 16.5, W = 128, D = 16, PPM = 8, FAR = 4;
+const X0 = -64, Z0 = 16.5, W = 128, D = 16, PPM = 8, FAR = 4, STEEP = 4;       // STEEP: no distance function changes faster than this many metres per metre
 let noise = null;
 /** Soft tiling hills, 96 x 96. */
 function noiseTex() {
@@ -15,9 +15,17 @@ function noiseTex() {
   return noise;
 }
 /** shores: functions (x, z) => distance in metres to something that stands in the water. */
+let shore = null;
+/** The picture of distances (tools/perf/shapes.mjs compares it). */
+export const shoreData = () => shore;
 function shoreTex(shores) {
-  const w = W * PPM, h = D * PPM, d = new Uint8Array(w * h * 4);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = X0 + (i + 0.5) / PPM, z = Z0 + (j + 0.5) / PPM; let m = FAR; for (const s of shores) m = Math.min(m, s(x, z)); d.fill(Math.max(0, Math.round((m / FAR) * 255)), (j * w + i) * 4, (j * w + i) * 4 + 4); }
+  const w = W * PPM, h = D * PPM, d = new Uint8Array(w * h * 4).fill(255), B = 8, REACH = FAR + (B / PPM) * 0.71 * STEEP;
+  // squares of 1 m: only what can be nearer than FAR somewhere in the square is asked for its pixels (most of the sea is open)
+  for (let bj = 0; bj < h; bj += B) for (let bi = 0; bi < w; bi += B) {
+    const cx = X0 + (bi + B / 2) / PPM, cz = Z0 + (bj + B / 2) / PPM, near = shores.filter((s) => s(cx, cz) < REACH); if (!near.length) continue;
+    for (let j = bj; j < bj + B; j++) for (let i = bi; i < bi + B; i++) { const x = X0 + (i + 0.5) / PPM, z = Z0 + (j + 0.5) / PPM; let m = FAR; for (const s of near) m = Math.min(m, s(x, z)); if (m < FAR) d.fill(Math.max(0, Math.round((m / FAR) * 255)), (j * w + i) * 4, (j * w + i) * 4 + 4); }
+  }
+  shore = d;
   const t = new THREE.DataTexture(d, w, h); Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return t;
 }

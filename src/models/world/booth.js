@@ -109,7 +109,7 @@ export function createSprayBooth(index = 0) {
   const ir = new THREE.Group(), irMat = new THREE.MeshBasicMaterial({ color: 0x8a4a30 }), poolMat = new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xff8a45, transparent: true, opacity: 0, depthWrite: false });
   const pool = new THREE.Mesh(poolGeo, poolMat); pool.visible = false; ir.add(piece(irGeo()), new THREE.Mesh(tubeGeo(), irMat), pool); ir.visible = false; group.add(ir);
   // overspray: three soft layers low in the booth (a fog has no surface, so never a box)
-  const hazeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: hazeTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), haze = new THREE.Group();
+  const hazeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: hazeTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), haze = new THREE.Group();
   for (const y of [0.35, 0.8, 1.25]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * (hw - 0.15), LEN - 0.3), hazeMat); m.rotation.x = -R90; m.position.set(0, y, ZC); m.renderOrder = 2; haze.add(m); }
   haze.visible = false; group.add(haze);
 

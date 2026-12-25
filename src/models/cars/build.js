@@ -5,6 +5,8 @@
 // At rest a car is 5 draw calls: the body with hood and doors inside it, and the wheels. A panel that opens leaves the
 // body's index list and becomes its own mesh for as long as it is open.
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
+import { figure } from '../sleep.js';
 import { Kit, shadowMesh } from './kit-mesh.js';
 import { Shape } from './kit-body.js';
 import { Sampler } from './kit-skin.js';
@@ -22,7 +24,7 @@ import { beaconLit } from './kit-parts.js';
 import { Fire } from './kit-fire.js';
 import { leakDrop } from '../leak.js';
 
-/** Tyre-contact height of a towed car's front wheels at setTowed(1) (the same number as in legacy.js). */
+/** Tyre-contact height of a towed car's front wheels at setTowed(1). */
 const TOW_LIFT = 0.42;
 const OUTER = new Set(['body', 'hood', 'doorL', 'doorR']);
 const LEAN_GIVE = 0.005;       // a corner may settle this much lower than its own flat wheel
@@ -76,7 +78,7 @@ export function createCar(spec, look) {
   const withStage = (list) => list.flatMap((n) => [n, ...(T.staged[n] ?? []).filter((p) => p[1].includes(stage)).map((p) => p[0])]);
   const rf = s.rf ?? s.r, wrf = s.wrf ?? s.wr;
 
-  const group = new THREE.Group(), tow = new THREE.Group(), chassis = new THREE.Group();
+  const group = figure(new THREE.Group(), 7), tow = new THREE.Group(), chassis = new THREE.Group();
   group.add(tow); tow.add(chassis);
   const add = (parent, geo, mat = carMat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; parent.add(m); return m; };
   const town = new Town(s);
@@ -154,7 +156,7 @@ export function createCar(spec, look) {
     const pivot = new THREE.Group(), hold = new THREE.Group();
     pivot.position.set(sx * (front ? s.wxf ?? s.wx : s.wx), r, front ? s.ax : s.axR);
     pivot.add(hold); tow.add(pivot);
-    wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
+    wheels.push({ pivot, hold, spin: crowd(addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel)), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
       def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, off: false, stub: null, h: 0 });
   }
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down

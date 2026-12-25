@@ -14,6 +14,7 @@ export const PERF_DEFAULTS = Object.freeze({
   antialias: true,    // a WebGL context setting: needs a reload
   shadows: true,
   shadowSize: 0,      // 0 = auto (2048 phone view, 4096 browser view), else this many texels square
+  savings: true,      // off: draw the way it was before the savings of 2026-12 (sleeping figures, rows, boxes, shadows that fall outside)
   shadowEvery: 1,     // redraw the shadow map every Nth frame (moving things' shadows lag in between)
 });
 
@@ -38,6 +39,7 @@ export const perfStats = {
   drawn: 0,         // frames actually drawn (a capped loop skips some animation frames)
   maxGap: 0,        // longest time between two drawn frames since the meter last reset it (ms)
   cpuMs: 0,         // game updates + render submission per drawn frame, smoothed (ms)
+  ms: 0,            // the same of the last drawn frame alone
   shadowDraws: 0,   // shadow map redraws (count)
   pixelRatio: 1,
   dynScale: 0,      // dynamic resolution's current pixel ratio (0 = off)
