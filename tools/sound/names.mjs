@@ -33,7 +33,7 @@ function render(name, x = {}, take = 0) {
   }
   return out.subarray(0, Math.min(end, out.length));
 }
-const has = (f) => process.argv.includes(f), BIG = new Set(['unlock', 'fame', 'perfect', 'special-won', 'classic-done', 'honour', 'homecoming', 'done', 'upgrade', 'classic-sold', 'classic-bang', 'call']), SHOW = { voice: { mood: 'yay', who: 1 }, step: { ground: 'concrete' }, done: { streak: 5 } };
+const has = (f) => process.argv.includes(f), BIG = new Set(['unlock', 'fame', 'perfect', 'special-won', 'classic-done', 'honour', 'homecoming', 'done', 'upgrade', 'classic-sold', 'classic-bang', 'call', 'drive-perfect', 'star-done', 'club-goodbye']), SHOW = { voice: { mood: 'yay', who: 1 }, step: { ground: 'concrete' }, done: { streak: 5 }, 'perfect-turn': { row: 8 }, 'gate-pass': { gate: 6, of: 7 }, 'step-done': { step: 3 }, 'star-fill': { n: 3 } };
 const rows = []; let mute = [];
 for (const name in MADE) {
   const x = render(name, SHOW[name]); if (!x) { mute.push(name); continue; }
@@ -47,6 +47,7 @@ const src = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isD
 for (const f of ['game', 'ui'].flatMap((d) => src(root + 'src/' + d))) for (const m of readFileSync(f, 'utf8').matchAll(/sfx(?:At)?\(([^;]{0,130})/g)) { const first = m[1].split(/, (?:this|ctx|car|v\.|s,|c\.|b,|at|pl|T\.|o\.|t\.|g\.|_v|centre|\{)/)[0]; for (const q of first.matchAll(/'([a-zA-Z-]+)'/g)) called.add(q[1]); }
 for (const n of ['tick', 'knock', 'click', 'wobble', 'sag', 'blueSmoke', 'blackSmoke', 'flicker', 'drips', 'fine']) called.add('fault-' + n); called.delete('fault-'); for (const n of ['fine', 'south', 'opaque']) called.delete(n);
 for (const n of called) if (!MADE[n]) bad.push(`the game calls "${n}", nothing plays`);
+const OWN = new Set(['clickUp', 'step', 'voice', 'gull', 'farHorn', 'espresso']), idle = Object.keys(MADE).filter((n) => !called.has(n) && !OWN.has(n));      // OWN: the soundscape and the key itself
 for (const n in MIN_GAP) if (!MADE[n]) bad.push(`MIN_GAP knows "${n}", nothing plays`);
 
 // ---- the clues on a phone speaker: where the middle of the energy lies, how long it lasts, how far apart that is
@@ -60,4 +61,5 @@ const gap = oct('tick', 'knock'); if (gap < 1.5) bad.push(`tick and knock are on
 const types = [...readFileSync(root + 'src/audio/sounds.js', 'utf8').matchAll(/(\w+): K\(/g)].map((m) => m[1]), seen = new Set(); for (const t of types) { const k = kindOf(t), key = JSON.stringify(k); if (seen.has(key)) bad.push(`${t} sounds exactly like another car`); seen.add(key); for (const id of [`engine_${k.kind}_idle`, `engine_${k.kind}_low`, `engine_${k.kind}_high`, 'start_' + k.kind, 'honk_' + k.horn]) if (!bank[id]) bad.push(`${t}: ${id} is not baked`); }
 bad.forEach((b) => console.log('PROBLEM ' + b));
 console.log(`${rows.length} names measured, silent on purpose: ${mute.join(', ')}; ${called.size} names called by the game; ${types.length} cars; tick and knock ${gap.toFixed(1)} octaves apart on a phone. ${bad.length} problems`);
+if (idle.length) console.log('never called by the game (yet): ' + idle.join(', '));
 process.exit(bad.length ? 1 : 0);
