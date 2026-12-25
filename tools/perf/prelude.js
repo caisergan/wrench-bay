@@ -31,7 +31,7 @@
 
   // ---- what lies on the graphics card
   const G = WebGL2RenderingContext.prototype, C = WebGL2RenderingContext, wrap = (n, f) => { const o = G[n]; G[n] = function (...r) { f(this, r); return o.apply(this, r); }; };
-  const bytes = (f) => ({ [C.RGBA8]: 4, [C.SRGB8_ALPHA8]: 4, [C.RGBA16F]: 8, [C.RGBA32F]: 16, [C.RG16F]: 4, [C.R16F]: 2, [C.R32F]: 4, [C.RG32F]: 8, [C.R8]: 1, [C.RG8]: 2, [C.DEPTH_COMPONENT24]: 4, [C.DEPTH_COMPONENT32F]: 4, [C.DEPTH24_STENCIL8]: 4, [C.DEPTH_COMPONENT16]: 2, [C.R11F_G11F_B10F]: 4 }[f] ?? 4);
+  const bytes = (f) => ({ [C.RGBA8]: 4, [C.SRGB8_ALPHA8]: 4, [C.RGBA16F]: 8, [C.RGBA32F]: 16, [C.RG16F]: 4, [C.R16F]: 2, [C.R32F]: 4, [C.RG32F]: 8, [C.R8]: 1, [C.RG8]: 2, [C.DEPTH_COMPONENT24]: 4, [C.DEPTH_COMPONENT32F]: 4, [C.DEPTH24_STENCIL8]: 4, [C.DEPTH_COMPONENT16]: 2, [C.RED]: 1, [C.R11F_G11F_B10F]: 4 }[f] ?? 4);
   const at = {}, buf = {};
   let unit = 0, rb = null;
   wrap('activeTexture', (_, [u]) => { unit = u; });

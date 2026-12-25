@@ -4,7 +4,7 @@ import { LAYOUT } from '../config.js';
 import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
 import { now } from './cull.js';
-import { reachOf, rowDepth } from './shadow-reach.js';
+import { reachOf, rowDepth, shadowMap } from './shadow-reach.js';
 import { gather } from '../models/crowd.js';
 import { beginFrame, endFrame } from '../models/sleep.js';
 
@@ -184,9 +184,8 @@ function fitShadow(k) {
   sc.updateProjectionMatrix();
 }
 function setShadowSize(size) {
-  if (sun.shadow.mapSize.x === size) return;
-  sun.shadow.mapSize.set(size, size);
-  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  if (sun.shadow.mapSize.x === size && sun.shadow.map) return;
+  sun.shadow.mapSize.set(size, size); shadowMap(sun.shadow);
 }
 /** Phone frame: the original fixed shadow box. Browser view: fitted to the screen, on a bigger map. */
 function applyViewShadow() {

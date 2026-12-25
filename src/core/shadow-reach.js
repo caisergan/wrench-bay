@@ -39,6 +39,18 @@ class Reach extends THREE.Frustum {
   }
 }
 /**
+ * The sun's shadow map, made here instead of by three: three puts a 32 bit colour picture beside the depth that nobody ever reads, and depth in
+ * 32 bits. At 2048 x 2048 that is 32 MB written every frame; one byte of colour and 16 bits of depth (1 mm steps over 60 m) make it 12.
+ */
+export function shadowMap(shadow) {
+  const { x: w, y: h } = shadow.mapSize;
+  if (shadow.map) { if (shadow.map.width === w && shadow.map.height === h) return; shadow.map.depthTexture?.dispose(); shadow.map.dispose(); }
+  const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType);
+  d.name = 'sun.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  shadow.map = t;
+}
+/**
  * Make this light's shadow pass skip what throws nothing into the picture. Returns the Reach (`on` switches it, for comparisons).
  * scene.onBeforeRender must tell it whose picture comes next: reach.camera = camera.
  */
