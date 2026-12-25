@@ -60,8 +60,9 @@ void main() {
 		vec3 far = d * 0.62 + vec3(out1 * (0.03 + 0.20 * odd), 0.46 - 0.30 * uWind, 0.36 - 0.64 * row - 0.58 * uWind);
 		vec3 look = normalize(uEye - m);
 		// seen from its end a flame would be a dot: then it leans further out from the car
-		far.x += out1 * 0.62 * smoothstep(0.72, 0.97, abs(dot(normalize(far), look)));
-		vec3 c1 = d * len * 0.42, c2 = far * len, side = normalize(cross(far, look));
+		float dot1 = smoothstep(0.66, 0.95, abs(dot(normalize(far), look)));
+		far.x += out1 * 0.62 * dot1;
+		vec3 c2 = far * len, c1 = mix(d * len * 0.42, c2 * 0.4, dot1), side = normalize(cross(far, look));
 		float u = -0.05 + 1.33 * s, q = min(u, 1.0), wide = 0.10 + 0.16 * L;
 		p = m + 2.0 * (1.0 - q) * q * c1 + q * q * c2 + (u - q) * 2.0 * (c2 - c1) + side * a * wide;
 		p *= step(0.02, L);
@@ -121,10 +122,10 @@ void main() {
 		for (int j = 0; j < 2; j++) {
 			// a tongue that peels off one side, climbs, tears off and dies as a drop
 			float g = T * 0.125 + float(j) * 0.5 + seed * 0.37, f = fract(g), way = float(j) * 2.0 - 1.0;
-			float at = mix(0.16, 0.92, f * (0.55 + 0.45 * f)), l = mix(0.50, 0.30, f) * (1.0 - 0.62 * smoothstep(0.7, 1.0, f)), t = (u - at) / l, tc = clamp(t, 0.0, 1.0);
+			float at = mix(0.16, 0.92, f * (0.55 + 0.45 * f)), l = mix(0.50, 0.30, f) * (1.0 - 0.85 * smoothstep(0.66, 1.0, f)), t = (u - at) / l, tc = clamp(t, 0.0, 1.0);
 			float mid = way * R * (0.42 + 0.50 * f + (1.15 - 0.6 * f) * tc * tc * (1.7 - tc));
 			float w = R * 0.72 * smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.78, 1.0, f)) * 2.6 * sqrt(tc) * (1.0 - tc);
-			k = both(k, w - abs(v - mid) - max(max(-t, t - 1.0), 0.0) * l * len, 0.016);
+			k = both(k, w - 0.005 * smoothstep(0.5, 0.8, f) - abs(v - mid) - max(max(-t, t - 1.0), 0.0) * l * len, 0.016);
 		}
 		k -= 0.003;                          // no hair at the tips
 		float soft = max(fwidth(k), 1e-5), rim = max(0.0155, 1.35 * px);
