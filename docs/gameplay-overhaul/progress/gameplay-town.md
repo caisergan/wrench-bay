@@ -5,7 +5,9 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 ## Merge points
 - **`3131cf7` can be merged** (2026-12-25): the whole check in both parts, 595 + 773 ok, 0 failed. `projectHotrod` was a gap in the test player (nobody steered the customer's car it had got into by accident; three of four lifts were free),
   not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
-- **Passing the tow truck: @@MERGE@@**
+- **Passing the tow truck: `844cd4a` can be merged** (2026-12-25): the whole check in both parts on a frozen copy, 653 + 813 = 1466 ok, 0 failed (26 minutes, one process a part). Later commits only add the film's script, two pictures and documents: merge the tip of the branch.
+  `asset-remake` with balance (c8cfe70) is in it.
+- **Paused here** (the user's wish: all agents stop after their current task). Nothing of the ferry, the gulls or the wrenches was begun: "Next, in this order" below is untouched.
 
 ## Third session: what was red and why (all seven fixed)
 - `clubSeats`: the check put two guests in the same place at the tunnel; `spawn()` refuses the second since the truck work (rightly). Now one behind the other.
@@ -49,7 +51,6 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 5. **Golden wrenches**: nothing in the game hands them out yet (`ui/panels-town.js` has the row, `state.town.wrenches`, `M.createGoldenWrench`, `playerLook({ goldCap: true })`). Build TOWN.md 4.10: 16, toast, gems and fame, cap.
 6. Film `/tmp/wb-assets/g4b.mp4`, pictures `pictures/g4b-*.jpg`, 90 seconds at each of five corners, final report, all jobs green.
 
-7. Two jobs are red with the check's own random numbers: `dinerHand` (luck, claps) and `projectHotrod` (the bot sits in a customer's car, all lifts full, no crew: look whether a player can get stuck like that). See the report.
 
 ## Traps
 - **Politeness jams**: whoever is let out must not wait for the one who lets them out (`coming`, `meets`, `free` in traffic.js). Two such jams were found only by the old pit stop check; run `streetsKerb pitHand` after every change there.
