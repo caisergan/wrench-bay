@@ -125,7 +125,7 @@ registerSystem('turn', (ctx) => {
         g.x += (pl.pos.x - g.x) * k; g.y = 0.85; g.z += (pl.pos.z - g.z) * k;
         cur.bay.car.turnUp += (TURN.bubble - cur.bay.car.turnUp) * damp(16, dt);     // the bubble makes room, so the player shows inside the ring
       }
-      for (const c of ctx.cars.list) if (c.turnUp > 0 && c !== cur?.bay.car) c.turnUp = c.turnUp < 0.02 ? 0 : c.turnUp * (1 - damp(12, dt));
+      for (const c of ctx.allCars) if (c.turnUp > 0 && c !== cur?.bay.car) c.turnUp = c.turnUp < 0.02 ? 0 : c.turnUp * (1 - damp(12, dt));
       if (hops) { hops.t += dt / 0.36; hops.car.tagHop = hops.t < 1 ? 0.55 * Math.sin(hops.t * Math.PI) : 0; if (hops.t >= 1) hops = null; }
       ring.update(dt, viewSize.w, viewSize.h);
     },

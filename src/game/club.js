@@ -84,7 +84,7 @@ export class ClubCar extends Car {
     if (this.stars.careful === null) { this.stars.careful = false; events.emit('vip:bump', { car: this }); }
   }
   showStars() {
-    const s = this.stars, sand = s.fast ?? (this.patienceGone ? null : this.patienceOn ? Math.max(0.04, this.patience / this.patienceMax) : 1);
+    const s = this.stars, sand = s.fast ?? (this.patienceGone ? null : this.patienceOn ? Math.max(0.04, this.patience / this.patienceMax) : null);
     this.tag.call('setStars', [s.careful, sand, s.spotless ?? (this.shine > 0 ? this.shine : null)]);
   }
   update(dt) {

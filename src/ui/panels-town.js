@@ -477,7 +477,7 @@ export function buildTownPanels(hud) {
     moment('perfect', el, 2300, 'perfect');
   }
   events.on('fame:levelup', (e) => e && levelUp(e.level, e.unlocks || []));
-  events.on('vip:done', (e) => { if (e && e.stars >= 3) perfect(e.total); });
+  events.on('vip:done', (e) => { if (e && e.stars >= 3 && !(e.perfect > 1)) perfect(e.total); });      // only the first one ever: afterwards the club itself shows it
 
   return {
     openFame() { sfx('click'); fame.open(); },
