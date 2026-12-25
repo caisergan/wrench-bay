@@ -46,7 +46,7 @@ function createCatSystem(ctx) {
   function dropTag() { tapped?.remove(); tapped = null; tag?.remove(); tag = null; }
   function rename(e) {
     e?.stopPropagation?.(); if (S.stage < 4) return;
-    S.name = (S.name + 1) % C.names.length; save(); ui.sfx('tap'); ctx.sfxAt('cat-meow', cat.group.position); acts?.called();
+    S.name = (S.name + 1) % C.names.length; save(); ui.sfx('click'); ctx.sfxAt('cat-meow', cat.group.position); acts?.called();
   }
   /** Standing at the empty bowl for a moment fills it: with a lunch box from the hatch, else with a tin for a few coins. */
   function feed(dt) {

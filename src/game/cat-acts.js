@@ -202,7 +202,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     coin.t += dt; const m = coin.mesh; if (coin.t < 0.5 || !pl.onFoot || Math.hypot(pl.pos.x - m.position.x, pl.pos.z - m.position.z) > 0.8) return;
     const { gem } = coin, at = { x: m.position.x, y: 0.9, z: m.position.z }; coin = null; S.gift = day();
     hop(m, m.position.clone(), (out) => out.set(pl.pos.x, 1.1, pl.pos.z), { duration: 0.4, height: 0.7, onComplete: () => popOut(m, 0.12, () => detach(m)) });
-    if (gem) { addGems(1); ui.floatText(at, '+1', 'gem'); ui.sfx('gems'); } else { const n = Math.max(C.gift.least, Math.round(townIncome() * C.gift.minutes)); addCash(n, at, { gift: true }); ui.floatText(at, '+$' + fmt(n), 'cash'); ctx.sfxAt('coins', at, true); }
+    if (gem) { addGems(1); ui.floatText(at, '+1', 'gem'); ui.sfx('perfect'); } else { const n = Math.max(C.gift.least, Math.round(townIncome() * C.gift.minutes)); addCash(n, at, { gift: true }); ui.floatText(at, '+$' + fmt(n), 'cash'); ctx.sfxAt('coins', at, true); }
     save();
   }
 
