@@ -16,7 +16,7 @@ import * as M from '../models/index.js';
 import { DRIVE, TOWN, TRAFFIC, TRAFFIC_TYPES, VISITS } from '../config.js';
 import { registerSystem } from './registry.js';
 import { shirtOf } from './getin.js';
-import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, laneFree, middle, passLine, roadAt, roundable } from './passing.js';
+import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, passLine, roadAt, roundable } from './passing.js';
 import { angleDiff, clamp, damp, detach } from './util.js';
 
 const STEP = 0.25, R = 2.9, ACC = 2.6, BRAKE = 4.2, GAP = 0.75, CORNER = 3.4, SIGNAL = 9, ROOM = 5.3, LINE = 1.05, LET = 7;      // ROOM: m kept to something one can drive round; LINE: m before a crossing; LET: seconds the player's truck is let out of a drive m; m/s2; m between two bumpers; m/s in a bend; m before a turn the indicator starts
@@ -94,7 +94,7 @@ class TrafficCar {
   /** Metres of free line ahead of the bumper (at most `far`), and who ends it (`by`). */
   free(far) {
     const r = this.rail, ctx = this.ctx, w = this.width / 2, nose = this.s + this.half, sys = this.sys, reach = far + this.half + 2, X = this.pos.x, Z = this.pos.z; this.by = null; this.cross = false; sys.clear();
-    for (const c of ctx.capsules) { if (c.owner === this || Math.abs((c.ax + c.bx) / 2 - X) > reach || Math.abs((c.az + c.bz) / 2 - Z) > reach) continue; sys.put(c.ax, c.az, c.bx, c.bz, c.r, c.owner);
+    for (const c of shapes(ctx)) { if (c.owner === this || (c === ctx.keepOff && Math.min(c.ax, c.bx) - 1.6 < X && Math.max(c.ax, c.bx) + 1.6 > X && Math.min(c.az, c.bz) - 1.6 < Z && Math.max(c.az, c.bz) + 1.6 > Z) || Math.abs((c.ax + c.bx) / 2 - X) > reach || Math.abs((c.az + c.bz) / 2 - Z) > reach) continue; sys.put(c.ax, c.az, c.bx, c.bz, c.r, c.owner);
       // (a truck that comes across: seen where it will be in a moment, with what hangs on it)
       const o = c.owner; if (o?.driver !== undefined && this.blockT < 3) { const vx = c.vx ?? o.vx ?? 0, vz = c.vz ?? o.vz ?? 0, v = Math.hypot(vx, vz), side = v > 1 ? Math.abs(vx * Math.cos(this.yaw) - vz * Math.sin(this.yaw)) / v : 0; if (side > 0.2 && c !== o.capsule) sys.near[sys.n - 1].r += SWING; if (side > 0.2) sys.put(c.ax + vx * 0.65, c.az + vz * 0.65, c.bx + vx * 0.65, c.bz + vz * 0.65, c.r, o, true); } }
     for (const m of ctx.movers) { if (m.owner === this || m.hidden || m.owner?.capsule || Math.abs(m.pos.x - X) > reach || Math.abs(m.pos.z - Z) > reach) continue; sys.put(m.pos.x, m.pos.z, m.pos.x, m.pos.z, Math.min(m.ped && !m.tow ? 1 : 0.85, m.radius ?? 1), m.owner || m); }      // (whoever has a body of their own is in the first list)

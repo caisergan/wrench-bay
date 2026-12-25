@@ -172,7 +172,7 @@ export class Car {
     if (this.throughT > 0) { this.throughT -= dt; this.bodyT = 0; return vt; }
     const B = bodyAhead(this.ctx, this, this.wayFn, CAR.length / 2, CAP_R, 4.5 + this.speed * (this.speed / 7 + 0.5), this.bodyT > 12 ? 0.22 : 0);
     if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
-    const round = st && !this.keeper.out && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
+    const round = st && !(this.keeper.out && this.keeper.passes) && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
     if (v > 0.4 || this.speed > 0.4) { this.bodyT = 0; return v; }
     this.bodyT += dt; const w = B.who;
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back

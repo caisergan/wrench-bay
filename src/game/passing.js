@@ -14,6 +14,8 @@ export const roadAt = (x, z) => { for (const r of ROADS) { const a = r.axis === 
 export const middle = (r) => (r.axis === 'x' ? r.z : r.x);
 export const passLine = (r, side, width) => middle(r) + side * Math.min(1.06, r.halfWidth - width / 2 - (width > 1.7 ? 0.02 : 0.09));      // (a bus takes the gutter as well)
 
+/** ctx.capsules, and what cars keep off though nothing stands there (ctx.keepOff: the stretch a tow truck needs to back up to a wreck, dispatcher.js). Only cars look at it. */
+const _all = []; export function shapes(ctx) { const k = ctx.keepOff; if (!k) return ctx.capsules; _all.length = 0; for (const c of ctx.capsules) _all.push(c); _all.push(k); return _all; }
 /** Metres per second along the street. */
 function along(o, r) {
   if (!o) return 0; const x = r.axis === 'x';
@@ -26,10 +28,11 @@ export function roundable(o) { return !!o && (o.driver !== undefined || !!o.spot
 const _g = { hit: false, from: 0, to: 0, lo: 0, hi: 0, v: 0, round: false, first: null };
 /** out: hit, from .. to along u, lo .. hi across, v = the speed of the fastest of them, round = the first one may be passed, first = its owner. */
 export function ahead(ctx, r, self, u, lat, hw, back, reach, room, out = _g) {
-  out.hit = false; out.first = null; const x = r.axis === 'x', dir = r.dir, caps = ctx.capsules, n = caps.length; let best = 1e9;
+  out.hit = false; out.first = null; const x = r.axis === 'x', dir = r.dir, caps = shapes(ctx), n = caps.length; let best = 1e9;
   for (let i = 0; i < n; i++) {
     const c = caps[i], o = c.owner; if (o === self) continue; const a = (x ? c.ax : c.az) * dir, b = (x ? c.bx : c.bz) * dir, p = x ? c.az : c.ax, q = x ? c.bz : c.bx;
     const lo = Math.min(p, q) - c.r, hi = Math.max(p, q) + c.r; if (lo > lat + hw || hi < lat - hw) continue; const from = Math.min(a, b) - c.r, to = Math.max(a, b) + c.r;
+    if (c === ctx.keepOff && from < u + 1.4) continue;      // (already on the stretch that is kept free: on, out of it)
     if (to < u - back || from > u + reach || from > best || (o?.driver !== undefined && o.mode === 'parked')) continue; best = from; out.hit = true; out.from = from; out.to = to; out.lo = lo; out.hi = hi; out.v = along(o, r); out.first = o; out.round = roundable(o);
   }
   // what stands or creeps right before it belongs to it
@@ -49,7 +52,7 @@ export function ahead(ctx, r, self, u, lat, hw, back, reach, room, out = _g) {
  */
 export function laneFree(ctx, r, self, u, lat, half, hw, to, speed, ignore = null) {
   const x = r.axis === 'x', dir = r.dir, m = hw > 0.85 ? 0 : 0.06;
-  for (const c of ctx.capsules) {
+  for (const c of shapes(ctx)) {
     const o = c.owner; if (o === self || (ignore && ignore(o)) || (o?.driver !== undefined && o.mode === 'parked')) continue; const a = (x ? c.ax : c.az) * dir, b = (x ? c.bx : c.bz) * dir, p = x ? c.az : c.ax, q = x ? c.bz : c.bx;
     if (Math.min(p, q) - c.r > lat + hw + m || Math.max(p, q) + c.r < lat - hw - m) continue; const from = Math.min(a, b) - c.r, end = Math.max(a, b) + c.r, v = along(o, r);
     if (end < u - half) { if (u - half - end < 1.4 + Math.max(0, v - speed) * 2.8) return false; } else if (from < u + half + 1.6) return false; else if (from < to + 1 && v < 4) return false; else if (v < -0.5 && from < to + 10) return false;
@@ -85,7 +88,7 @@ const ROOM = 4.6, NEAR = 2.5;      // m: sees it from there; pulls out at the la
 export function atCorner(r, g) { if (g.v < 0.6) return false; let end = 1e9; for (const q of ROADS) if (q.axis !== r.axis) { const e = middle(q) * r.dir; if (e > g.to - 3) end = Math.min(end, e); } return end - g.to < 11; }
 /** One customer's car on a straight stretch of a street. */
 export class LaneKeeper {
-  constructor(car, half, width) { this.car = car; this.half = half; this.hw = width / 2; this.width = width; this.r = null; this.lane = 0; this.a = this.b = 0; this.run = this.len = 1; this.side = 0; this.signT = 0; this.out = false; this.waitT = 0; this.back = 0; this.backT = 0; this.lamps = null; this.blink = 0; this.g = { ..._g }; this.slow = 0; }
+  constructor(car, half, width) { this.car = car; this.half = half; this.hw = width / 2; this.width = width; this.r = null; this.lane = 0; this.a = this.b = 0; this.run = this.len = 1; this.side = 0; this.signT = 0; this.out = this.passes = false; this.waitT = 0; this.back = 0; this.backT = 0; this.lamps = null; this.blink = 0; this.g = { ..._g }; this.slow = 0; }
   /** The stretch: its street, the lane of the next place on the way; false = this is not a straight stretch of a street. */
   on(pos, wp) {
     const r = roadAt(pos.x, pos.z); if (!r) return this.off(); const x = r.axis === 'x', w = x ? wp.z : wp.x, rest = ((x ? wp.x : wp.z) - (x ? pos.x : pos.z)) * r.dir;
@@ -113,12 +116,12 @@ export class LaneKeeper {
     this.sees = true;
     // a small step inside our own lane is enough: something at the kerb that sticks out a little
     const edge = own > 0 ? g.lo : g.hi, need = edge - own * (this.hw + 0.18), step = (this.lane - need) * own; if (step <= 0) return;
-    if (step < DODGE) { if (gap < 7) { this.to(need, clamp(gap - 0.4, 2.2, 6)); this.out = true; this.side = 0; } return; }
+    if (step < DODGE) { if (gap < 7) { this.to(need, clamp(gap - 0.4, 2.2, 6)); this.out = true; this.passes = false; this.side = 0; } return; }
     const line = passLine(r, -own, this.width), way = ((g.to - u + half + SPARE) / Math.max(1, top - g.v)) * top; if (!turn && g.v > 1 && way > 60) return; if (turn && g.v > 1 && way > this.rest + 12) return;
     // it has to look before it goes: indicator first, then out, 6 to 10 m before it
     const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || gap < 2.4 + speed * 0.3) return;
     const end = Math.min(g.to + half, u + left); if (!laneFree(ctx, r, me, u, line, half, this.hw, end, speed) || this.people(u, end)) return;
-    this.to(line, clamp(gap - 0.9, 1.6, 8)); this.out = true; this.signT = 0.9;
+    this.to(line, clamp(gap - 0.9, 1.6, 8)); this.out = this.passes = true; this.signT = 0.9;
   }
   /** Somebody on a crossing in that stretch? */
   people(from, to) { const tr = this.car.ctx.traffic, x = this.r.axis === 'x', dir = this.r.dir; if (!tr?.zebras) return false; for (let i = 0; i < tr.zebras.length; i++) { const z = DRIVE.zebras[i]; if (tr.zebras[i] <= 0 || (x ? z.minZ < this.lane && z.maxZ > this.lane : z.minX < this.lane && z.maxX > this.lane) === false) continue; const a = (x ? z.minX : z.minZ) * dir, b = (x ? z.maxX : z.maxZ) * dir; if (Math.max(a, b) > from && Math.min(a, b) < to) return true; } return false; }
@@ -141,14 +144,14 @@ export const solid = (o) => !!o && !!o.capsule && !o.rail && !o.fac;
  */
 const _p = { x: 0, z: 0 }, _q = { x: 0, z: 0 }, _r = { d: 99, v: 0, who: null };
 export function bodyAhead(ctx, self, point, half, hw, far, squeeze = 0) {
-  _r.d = 99; _r.v = 0; _r.who = null; const pos = self.pos; let near = false;
-  for (const c of ctx.capsules) { const o = c.owner; if (o === self || !solid(o) || (o.driver !== undefined && o.mode === 'parked')) continue; if (Math.min(Math.hypot(c.ax - pos.x, c.az - pos.z), Math.hypot(c.bx - pos.x, c.bz - pos.z)) < far + half + 6) { near = true; break; } }
+  _r.d = 99; _r.v = 0; _r.who = null; const pos = self.pos; let near = false; const all = shapes(ctx);
+  for (const c of all) { const o = c.owner; if (o === self || !solid(o) || (o.driver !== undefined && o.mode === 'parked')) continue; if (Math.min(Math.hypot(c.ax - pos.x, c.az - pos.z), Math.hypot(c.bx - pos.x, c.bz - pos.z)) < far + half + 6) { near = true; break; } }
   if (!near) return _r; const w = hw + 0.1 - squeeze;
-  point(0, _q);
+  point(0, _q); const inside = ctx.keepOff && dist(_q, ctx.keepOff.ax, ctx.keepOff.az, ctx.keepOff.bx, ctx.keepOff.bz) < ctx.keepOff.r + hw + 0.3;
   for (let d = half - hw; d <= far + half; d += 0.4) {
     point(d, _p);
-    for (const c of ctx.capsules) {
-      const o = c.owner; if (o === self || !solid(o) || (o.driver !== undefined && o.mode === 'parked')) continue; const wide = c !== o.capsule && o.vx !== undefined && Math.abs(Math.sin((o.yaw || 0) - self.yaw)) > 0.25 && Math.hypot(o.vx, o.vz) > 1 && d > half ? SWING : 0; const m = c.r + (dist(_q, c.ax, c.az, c.bx, c.bz) < c.r + hw + 0.4 ? hw - 0.06 : w + wide);      // (already alongside, it leans on us: only what is really in front counts)
+    for (const c of all) {
+      const o = c.owner; if (o === self || !solid(o) || (inside && c === ctx.keepOff) || (o.driver !== undefined && o.mode === 'parked')) continue; const wide = c !== o.capsule && o.vx !== undefined && Math.abs(Math.sin((o.yaw || 0) - self.yaw)) > 0.25 && Math.hypot(o.vx, o.vz) > 1 && d > half ? SWING : 0; const m = c.r + (dist(_q, c.ax, c.az, c.bx, c.bz) < c.r + hw + 0.4 ? hw - 0.06 : w + wide);      // (already alongside, it leans on us: only what is really in front counts)
       if (dist(_p, c.ax, c.az, c.bx, c.bz) < m) { if (behind(c, _p)) continue; done(o, d); return _r; }
       // it crosses our way: seen where it will be in a moment
       const vx = c.vx ?? o.vx ?? 0, vz = c.vz ?? o.vz ?? 0, v2 = vx * vx + vz * vz; if (v2 > 1) { const ux = _p.x - _q.x, uz = _p.z - _q.z, l = Math.hypot(ux, uz) || 1, side = Math.abs(ux * vz - uz * vx) / (l * Math.sqrt(v2)); if (side > 0.35 && d > half + 0.3 && dist(_p, c.ax + vx * 0.7, c.az + vz * 0.7, c.bx + vx * 0.7, c.bz + vz * 0.7) < c.r + w) { done(o, d); return _r; } }

@@ -18,7 +18,7 @@
 // .plan(spotId), .watch(on), .auto(on); ?nodispatch = it takes no calls (route tests).
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { RESCUE, PROPERTIES } from '../config.js';
+import { RESCUE, PROPERTIES, TOWN } from '../config.js';
 import { state, save, crewMult } from '../core/state.js';
 import { follow } from '../core/engine.js';
 import { ui } from '../ui/index.js';
@@ -35,7 +35,7 @@ const DSP = RESCUE.dispatcher;
 const AXLE = 0.92;                 // truck centre ahead of its rear axle (the axle is the point that follows the road)
 const TRUCK_HALF = RESCUE.truck.width / 2, TRUCK_LEN = RESCUE.truck.length;
 const CAR_HALF_W = 0.75;           // stranded cars (CAR.width / 2)
-const PASS_GAP = 0.5;              // side gap when passing the stranded car in the lane
+const PASS_GAP = 0.15;             // side gap when passing the stranded car in the lane
 const STOP_GAP = 0.8;              // standstill gap to whatever blocks the corridor
 const SHED_LEAD = 5.2;             // straight out of the shed before steering (the tail clears the door posts)
 const SHED_MERGE_R = 7;            // then a long, gentle S onto the apron lane (the nose stays clear of the alley pallets)
@@ -401,6 +401,7 @@ class Dispatcher {
       if (this.log.length > 60) this.log.shift();
     }
     this.driver?.update(dt, this.truck);
+    this.keepOff();
     switch (this.phase) {
       case 'idle': this.updateIdle(dt); break;
       case 'walk': this.updateWalk(); break;
@@ -412,6 +413,16 @@ class Dispatcher {
         else if ((this.retryT -= dt) <= 0) this.hookUp();
         break;
     }
+  }
+
+  /** On the last metres to a wreck and while he backs up to it: the lane beside it and before it is his, cars stay behind it or pass in the other lane. */
+  keepOff() {
+    const c = this.call?.spot, t = this.truck; let k = null;
+    if (c && t.mode === 'auto' && (this.phase === 'out' || this.phase === 'kerb' || this.phase === 'hookWait') && (this.phase === 'kerb' || Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 17)) {
+      const r = Object.values(TOWN.roads).find((q) => Math.abs(q.axis === 'x' ? c.z - q.z : c.x - q.x) < 3.2), x = r?.axis === 'x';
+      if (r) { k = this.zone ||= { ax: 0, az: 0, bx: 0, bz: 0, r: 0.8, owner: { driver: 'crew', mode: 'auto', speed: 0, vx: 0, vz: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, capsule: null } }; k.owner.capsule = k; const l = r.lanes[1], u = (x ? c.x : c.z) - r.dir * 0.3, back = ((x ? t.pos.x - c.x : t.pos.z - c.z) * r.dir) - TRUCK_LEN / 2 - 1.2, e = u + r.dir * (this.phase === 'kerb' && back < 28 ? Math.max(1, back) : 8.6); if (x) { k.ax = u; k.bx = e; k.az = k.bz = l; } else { k.az = u; k.bz = e; k.ax = k.bx = l; } k.owner.pos.x = (k.ax + k.bx) / 2; k.owner.pos.z = (k.az + k.bz) / 2; k.owner.yaw = Math.atan2(x ? r.dir : 0, x ? 0 : r.dir); }
+    }
+    if (k || this.ctx.keepOff === this.zone) this.ctx.keepOff = k;
   }
 
   updateIdle(dt) {
