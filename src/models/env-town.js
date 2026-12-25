@@ -7,7 +7,7 @@ import {
   PI, CREAM, NAVY, CORAL, Y, mix, pick, building, WALLS, ROOFS, tree, pine, bush, hedge, FLOWERS,
   mailbox, trashCan, acUnit, meterBox,
 } from './env-kit.js';
-import { terrainH, CLIFF_X } from './env-terrain.js';
+import { landH as terrainH, CLIFF_X } from './world/terrain.js';
 import { createFiller, FILLERS } from './world/fillers.js';
 
 /** The two corner blocks on Main Street, for the row of nooks below. */

@@ -87,16 +87,27 @@ export function refreshTown() {
   tex.needsUpdate = true;
 }
 
-/** The one material of the static town. */
-export const townMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-townMat.onBeforeCompile = (sh) => {
+/** Seconds, for whatever moves on the graphics card (boats, flags). environment.js counts it. */
+export const townTime = { value: 0 };
+const SWAY = `#include <begin_vertex>
+  { vec3 d = transformed - vec3( sway.x, -0.4, sway.y );
+    if ( sway.w > 0.0 ) { float r = sin( townT * 0.8 + sway.z * 1.7 ) * sway.w * 0.55; transformed += vec3( - d.y * r, sin( townT * 1.1 + sway.z ) * sway.w + d.x * r, 0.0 ); }
+    else if ( sway.w < 0.0 ) { float a = - sin( townT * 1.3 + sway.z ) * sway.w, c = cos( a ), s = sin( a ); transformed.xz = sway.xy + vec2( d.x * c + d.z * s, d.z * c - d.x * s ); } }`;
+function townMaterial(sway) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (sh) => { compile(sh); if (sway) { sh.uniforms.townT = townTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 sway;\nuniform float townT;').replace('#include <begin_vertex>', SWAY); } };
+  m.customProgramCacheKey = () => (sway ? 'town-sway' : 'town');
+  return m;
+}
+const compile = (sh) => {
   sh.uniforms.townMap = townMap;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 tex;\nvarying vec2 vTown;\nflat varying float vLayer;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvTown = tex.xy; vLayer = tex.z;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray townMap;\nvarying vec2 vTown;\nflat varying float vLayer;')
     .replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( townMap, vec3( vTown, vLayer ) ).rgb;')
     .replace('#include <opaque_fragment>', 'if ( vLayer < 0.5 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>');
 };
-townMat.customProgramCacheKey = () => 'town';
+/** The one material of the static town, and the same for what bobs on the water or turns in the wind (SwaySculpt). */
+export const townMat = townMaterial(false), swayMat = townMaterial(true);
 
 // ------------------------------------------------------------------ the builder
 export class TownSculpt extends Sculpt {
@@ -198,6 +209,13 @@ export class TownSculpt extends Sculpt {
     this.quad(at(0, 1), at(1, 1), at(1, 0), at(0, 0)); this.uv = null;
     return this;
   }
+}
+/** Things that bob (amp > 0, metres) or turn about an upright axis (amp < 0, radians) round a point: set `move` = [x, z, phase, amp, share(x, z)] before drawing. */
+export class SwaySculpt extends TownSculpt {
+  constructor(o) { super(o); this.move = [0, 0, 0, 0]; }
+  vert(...a) { const i = super.vert(...a), b = this.b, [x, z, p, amp, share] = this.move; (b.w ??= []).push(x, z, p, share ? amp * share(b.p[i * 3], b.p[i * 3 + 2]) : amp); return i; }
+  copy(w, ...a) { const s = this.b.w, k = (w / 3) * 4; s.push(s[k], s[k + 1], s[k + 2], s[k + 3]); return super.copy(w, ...a); }
+  geometries() { const ws = [...this.buckets.values()].filter((b) => b.i.length).map((b) => b.w), gs = super.geometries(); gs.forEach((g, i) => { g.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(ws[i]), 4)); g.boundingSphere.radius += 0.3; }); return gs; }
 }
 /** [width, stroke, stroke ...], a stroke = [[x, y (down), corner radius]...], one unit tall. */
 const GLYPHS = {
