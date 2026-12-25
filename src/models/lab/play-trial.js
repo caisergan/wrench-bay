@@ -8,7 +8,7 @@ export function trialScene(M, S) {
   mine.group.position.x = ghost.group.position.x = -1.45; ghost.giveWay(mine.group); let t = 0, step = -1; const once = (n, f) => { if (step !== n) { step = n; f(); } };
   S.every((dt) => {
     t += dt; if (t > 8) t = 0; if (t < 2.4) { once(0, () => { arch.setLights(0); board.setBest(41.2); board.setMedal('silver'); ghost.setFade(1); }); arch.setLights(Math.min(3, Math.floor(t / 0.6)), 'red'); board.setNow(null); } else { once(1, () => { arch.setLights(3, 'green'); man.cheer(); }); board.setNow(t < 6.4 ? (t - 2.4) * 9.1 : 36.4); } if (t > 6.4) once(2, () => { board.setBest(36.4); board.setMedal('gold'); board.flash(); });
-    const go = Math.max(0, t - 2.4), a = 0.5 * 4.2 * go * go, b = 0.5 * 5.9 * go * go, v = t > 2.4 ? 4.2 * go : 0; mine.group.position.x = -1.45 + a; ghost.group.position.x = -1.45 + b; ghost.setFade(t < 2.4 ? 1 : 1 - Math.max(0, (b - 14) / 5)); ghost.giveWay(mine.group); mine.update(dt, v); lorry.group.position.x = -9 + ((t * 2.2) % 18); lorry.update(dt, 2.2);
+    const go = Math.max(0, t - 2.4), a = 0.5 * 1.8 * go * go, b = 0.5 * 4.4 * go * go, v = t > 2.4 ? 1.8 * go : 0; mine.group.position.x = -1.45 + a; ghost.group.position.x = -1.45 + b; ghost.setFade(t < 2.4 ? 1 : 1 - Math.max(0, (b - 18) / 6)); ghost.giveWay(mine.group); mine.update(dt, v); lorry.group.position.x = -9 + ((t * 2.2) % 18); lorry.update(dt, 2.2);
     man.update(dt, 0); boss.update(dt, 0); board.update(dt);
   });
 }
