@@ -411,6 +411,8 @@ export function createCars(ctx, fac) {
       sys.relane();
       return car;
     },
+    /** The next arrival comes from somewhere else in town (a car that has just been filled at Pump & Go): instead of one of the spawner's. */
+    arrive(opts) { const c = sys.paused || !fac.h('canSpawn') ? null : sys.spawn(opts); if (c) spawnT = 0; return c; },
     /** Register a car created elsewhere with this facility (it joins ctx.allCars). */
     add(car) { list.push(car); ctx.allCars.push(car); return car; },
 

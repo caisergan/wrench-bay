@@ -16,11 +16,13 @@ void main() {
 }`;
 /** Sizes in pixels at 430 x 932. */
 const FRAG = /* glsl */`
-uniform float uRun, uHot, uShow, uLost, uStars; uniform vec2 uZone;
+uniform float uRun, uHot, uShow, uLost, uStars, uWide; uniform vec2 uZone; uniform vec3 uGold;
 varying vec2 vP; varying float vR;
-const vec3 INK = vec3(0.122, 0.2, 0.251), NAVY = vec3(0.184, 0.282, 0.345), CREAM = vec3(1.0, 0.992, 0.973), GOLD = vec3(1.0, 0.745, 0.13),
+#define GOLD uGold
+#define W uWide
+const vec3 INK = vec3(0.122, 0.2, 0.251), NAVY = vec3(0.184, 0.282, 0.345), CREAM = vec3(1.0, 0.992, 0.973), 
   GLOW = vec3(1.0, 0.95, 0.68), GREY = vec3(0.6, 0.655, 0.69);
-const float TAU = 6.2831853, W = 2.7, LINE = 1.15;             // half the band, the hairline
+const float TAU = 6.2831853, LINE = 1.15;             // half the band, the hairline
 float px;
 float on(float d) { return 1.0 - smoothstep(-0.6 * px, 0.6 * px, d); }
 void lay(inout vec4 c, vec3 col, float a) { float k = a + c.a * (1.0 - a); c.rgb = k > 0.0 ? (col * a + c.rgb * c.a * (1.0 - a)) / k : col; c.a = k; }
@@ -51,15 +53,16 @@ void main() {
   lay(c, NAVY, on(h - r - LINE)); lay(c, CREAM, on(h - r));
   for (int i = 0; i < 3; i++) if (float(i) < uStars) {
     float s = star(p - vec2((float(i) - (uStars - 1.0) * 0.5) * 13.5, -vR - 14.0), 5.6);
-    lay(c, NAVY, on(s - LINE - 0.5)); lay(c, GOLD, on(s - 0.5));
+    lay(c, NAVY, on(s - LINE - 0.5)); lay(c, vec3(1.0, 0.745, 0.13), on(s - 0.5));
   }
   c.a *= uShow;
   if (c.a < 0.004) discard;
   gl_FragColor = c;                                            // the interface's own colours, no tone mapping
 }`;
 
-export function createTurnRing() {
-  const u = { uView: { value: new THREE.Vector2(430, 932) }, uSize: { value: 1 }, uRun: { value: 0 }, uHot: { value: 0 }, uShow: { value: 0 }, uLost: { value: 0 }, uStars: { value: 0 }, uZone: { value: new THREE.Vector2(0.6, 0.74) } };
+/** The same ring for something else (the pump's counter, gas.js): size = radius in metres at 1, tone = colour of the stretch, wide = half the band in pixels. */
+export function createTurnRing({ size = 1, tone = 0xffbe21, wide = 2.7 } = {}) {
+  const u = { uWide: { value: wide }, uGold: { value: new THREE.Vector3((tone >> 16) / 255, ((tone >> 8) & 255) / 255, (tone & 255) / 255) }, uView: { value: new THREE.Vector2(430, 932) }, uSize: { value: 1 }, uRun: { value: 0 }, uHot: { value: 0 }, uShow: { value: 0 }, uLost: { value: 0 }, uStars: { value: 0 }, uZone: { value: new THREE.Vector2(0.6, 0.74) } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const group = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
   group.visible = false; group.frustumCulled = false; group.renderOrder = 60; group.name = 'turn-ring';
@@ -86,7 +89,7 @@ export function createTurnRing() {
       if (!group.visible) return;
       hot += ((isHot && want ? 1 : 0) - hot) * Math.min(1, dt * 24);
       u.uHot.value = burst >= 0 ? 1 : hot * (0.8 + 0.2 * Math.sin(t * 30));
-      u.uSize.value = (0.86 + 0.14 * (burst >= 0 ? 1 : show)) * (1 + 0.5 * (1 - (1 - b) ** 3));
+      u.uSize.value = size * (0.86 + 0.14 * (burst >= 0 ? 1 : show)) * (1 + 0.5 * (1 - (1 - b) ** 3));
       u.uShow.value = vis; u.uView.value.set(w, h);
     },
     dispose() { group.geometry.dispose(); mat.dispose(); group.removeFromParent(); },

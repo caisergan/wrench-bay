@@ -12,6 +12,8 @@ import './yard.js';
 import './showroom.js';
 import './traffic.js';
 import './diner.js';
+import './gas.js';
+import './quickfit.js';
 import './manager.js';
 import './missions.js';
 import './away.js';

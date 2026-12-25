@@ -64,7 +64,7 @@ town (the old 3x reset, now earned).
 ## 2. Progression
 Fame levels (section 4.2) and cash gate things together. Prices are base prices (x `shopMult()` like the rest).
 
-**Opening soon (2026-12-24)**: `diner`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
+**No place opens soon any more (2026-12-25)**: diner, Pump & Go and Quick-Fit are for sale. The flag stays for places to come. As it was: `diner`, `gas` and `quickfit` carried `soon: true` in `PROPERTIES`: they are not sold until
 their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, Platinum Club, salvage yard, Bay Classics, garage complete, fame 20.
 
 | When | New goal | What changes for the player |
@@ -415,8 +415,8 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
 - **Ferry**: the project and the showroom's cars come along and wait until the next town has a yard / a showroom.
 
 ### 4.12 Side businesses and the lunch run
-Each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player**. Built: the common part and the diner
-(G4, first session). Pump & Go and Quick-Fit are still `soon`; design of both in `docs/gameplay-overhaul/briefs/gameplay-4.md`.
+Each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player**. All three are built
+(G4). Nothing at them can fail: a toy done badly pays as if the staff had done it.
 - **Till** (`game/business.js`, `createTill(ctx, id)`): `BUSINESS[id].income` a minute x shopMult x fame (`tillRate`), at most `capMinutes` of it, saved in
   `state.town.tills`. The rate never depends on who is watching: while guests are simulated it is held back and hops onto the heap when one pays (`till.pay(from)`), else it
   simply grows. The heap is a cash pile (walking past takes it) as high as the till is full; amount and bar show within 6 m, never as an alarm. Closed or in the background: `fillTills` in
@@ -436,7 +436,20 @@ Each place has three layers: it **earns alone**, it **looks busy because it is b
   join a street, signal, stop for people, and come and go where nobody looks. `visit(id)` = to a place's post and away again (`VISITS`, `away` = legs of the way out, `back` = reversing);
   `drive({ legs })` = any other way (ordinary traffic, 4.10, comes on the same rails). Somebody is always at the wheel. Customers' cars see them as people (`ped`): they wait, they do not honk.
 - **Solids** of all three places come from the model's file and change with the level; whoever stands where something new is put up is moved aside in a small step first (`addSolidsFor` in `town.js`).
-- Gas station also raises the garage's customer rate (`spawnBonusPerLevel`); not built yet.
+- **Nobody walks through anybody** (`game/crowd.js`): guests, staff and shoppers of these places are `Passer`s (a `Walker` with `enter()` / `exit()`). They bend round each other, rather on their right, never
+  closer than 0.42 m; whoever stands idle in the way steps aside and comes back; face to face in a narrow aisle one goes back and lets the other through; the player is never held up, only shoved past gently. Couples who wait for a table
+  stand at the kerb (`LINE`), further east while a stranded car stands there. What the player carries rides on the truck's deck (`stack.rideOn(model.deck)`) while they drive it.
+- **Pump & Go** (`game/gas.js`, `GAS`): cars from West Avenue stop under the canopy, one place at level 1, two from level 2, an attendant each: nozzle from the pump, a real hose to the flap, back again, then the car goes. Every fourth
+  filled car (`toGarage`) becomes the garage's next customer on Harbor Street, instead of one the spawner would send (`cars.arrive`, a lane slot is held for it). `spawnBonusPerLevel` = 4 % more customers a level.
+  **The exact fill**: standing still between pump and car takes the nozzle; counter and ring over the car and the dial on the giant pump climb, quick at first, slower towards the end. Walking off in the green part = "clack", a round
+  number ($20 .. $50), a tip. Too early: the attendant tops it up. Too late: it clicks off by itself. Three in a row light the globe on the roof for a minute and pay more. Rules of the ring: `game/exact.js`, shared with the perfect turn.
+  The attendants leave the nozzle to a player who is filling (`leave` s), not to one who only watches. No visitors while a stranded car stands at the way in (rescue spots h6, h7, h4).
+- **Quick-Fit Express** (`game/quickfit.js`, `QUICKFIT`): one bay, two from level 2, two mechanics each. They take the wheels off one after the other, carry them to the tyres, bring new ones, tighten the nuts: about 25 s a car. A car backs
+  off the lift and leaves forwards; only one car moves on the forecourt at a time.
+  **The pit stop**: a car has come up in bay 0 and the player is there: the chequered mat lights up for `offer` s. Step on it: the crew does the front (faster than usual), the player the back: walk up to the wheel, to the tyres, back,
+  other side. Within `reach` the hands do the rest (`player.hold`), no grip takes longer than 0.55 s. The board on the wall counts up, bands and own record (`state.town.pit.best`) on it. Gold: caps fly, the car leaves with spinning
+  wheels. Walking off, or 12 s of nothing: the crew finishes. Both places: `game/place-guide.js` shows each step once.
+- **Money** (`tools/gameplay-check/place-income.mjs`): the first level adds 15 to 25 % when it can be bought, pay-back 11 to 33 minutes, all three at level 5 bring what garage, Spray Bay and club bring by staff in the late game.
 
 ### 4.13 Depot and academy
 - **Harbor Parts Co.**: teal pad in front opens the **Pro Gear** sheet (`PRO_UPGRADES`), same sheet UI as the

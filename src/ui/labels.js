@@ -61,6 +61,8 @@ function build(kind) {
     case 'timer':
       return html('<div class="wl wl-timer"><div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="tr-bg" cx="20" cy="20" r="16"/>' +
         '<circle class="tr-fg" cx="20" cy="20" r="16" pathLength="100"/></svg><s class="tr-i"></s><b></b><s class="tr-m" hidden></s></div></div>');
+    case 'fill':                                       // the counter of the pump, the time of a pit stop: a bare number
+      return html('<div class="wl wl-fill"><b></b></div>');
     case 'stars':
       return html('<div class="wl wl-stars"><div class="bubble"><i></i><i></i><i></i></div></div>');
     case 'call':
@@ -380,7 +382,8 @@ export function labelBoxes(x, y, reach, out) {
 }
 
 // ---- floating texts ----
-const floatPool = [];
+const floatPool = [], floats = [];      // floats: what has just come up { x, y, w, t }
+const FT = { h: 34, stay: 750 };        // px a line needs; ms after which it has risen out of the way
 export function floatText(worldPos, text, kind = 'cash') {
   ensureLayers();
   if (!worldPos) return;
@@ -394,7 +397,12 @@ export function floatText(worldPos, text, kind = 'cash') {
   const span = el.firstChild;
   span.className = 'ft-' + kind;
   span.textContent = text;
-  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) translate(-50%,-50%)`;
+  // several in one moment (a tip, "All served!", the till): one below the other, never on top of each other
+  const now = performance.now(), w = text.length * 14 + 12; let y = s.y;
+  for (let i = floats.length - 1; i >= 0; i--) if (now - floats[i].t > FT.stay || floats.length > 12) floats.splice(i, 1);
+  floats.sort((a, b) => a.y - b.y); for (const f of floats) if (Math.abs(f.x - s.x) < (f.w + w) / 2 && Math.abs(f.y - y) < FT.h) y = f.y + FT.h;      // (from top to bottom, once)
+  floats.push({ x: s.x, y, w, t: now });
+  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
   floatLayer.appendChild(el);
   el.classList.remove('go');
   void el.offsetWidth;   // restart animation (rare, once per spawn)

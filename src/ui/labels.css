@@ -94,6 +94,7 @@
 .wl-station.low .pill b { color: var(--k-gold); }
 .wl-station.full .pill { opacity: .62; transform: scale(.8); font-weight: 600; box-shadow: none; }
 .wl-info b { height: 26px; padding: 0 11px 1px; font-size: 14px; font-weight: 600; }
+.wl-fill b { font-size: 23px; font-weight: 700; color: #fffaf0; -webkit-text-stroke: 5px var(--k-shell-d); paint-order: stroke fill; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wl-max { padding-bottom: 3px; }
 .wl-max b { display: block; height: 27px; padding: 0 9px; border: 2.5px solid var(--k-paper); border-radius: 9px; background: var(--k-hot); color: #fffaf0; font-size: 16px; line-height: 21.5px; letter-spacing: .06em; box-shadow: var(--k-low); transform: rotate(-4deg); }
 

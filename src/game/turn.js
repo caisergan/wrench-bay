@@ -14,6 +14,7 @@ import { viewSize } from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { createTurnRing } from '../models/special/turn.js';
 import { registerSystem } from './registry.js';
+import { judge, passed, stretch } from './exact.js';
 import { damp, fmt } from './util.js';
 
 registerSystem('turn', (ctx) => {
@@ -53,8 +54,7 @@ registerSystem('turn', (ctx) => {
     if (!allowed(bay) || time < TURN.shortest || done(zone) > 0.5 - TURN.lead / time) return null;
     counts.arcs++; if (jobs.length > 1) counts.bundles++;
     const hard = row >= TURN.row, size = Math.max(hard ? TURN.narrow : TURN.arc, TURN.least / time);
-    const from = 0.5 + Math.random() * Math.max(0, TURN.end - 0.5 - size);
-    return Object.assign(zone, { from, to: from + size, late: TURN.grace / time, hard, lost: false });
+    return Object.assign(zone, stretch(size, { end: TURN.end, late: TURN.grace / time }, hard));
   }
   function lose(zone) { zone.lost = true; row = 0; counts.misses++; }
   function drop() { if (cur) { cur = null; ring.close(); } }
@@ -90,9 +90,10 @@ registerSystem('turn', (ctx) => {
       if (!works) {
         if (!cur || cur.bay !== bay) return null;
         const { zone } = cur, k = zone ? done(zone) : 0, moved = pl.onFoot && pl.speed >= PLAYER.stillSpeed, mine = zone && !zone.lost && zone.jobs.includes(job);
-        if (mine && moved && k >= zone.from - zone.late * 0.4 && k <= zone.to + zone.late) return perfect();
         // too early is a try as well; whoever leaves in the first half just had something else to do
-        if (mine && moved && k > 0.5) lose(zone);
+        const how = mine && moved ? judge(zone, k) : null;
+        if (how === 'hit') return perfect();
+        if (how === 'early') lose(zone);
         drop();
         return null;
       }
@@ -112,7 +113,7 @@ registerSystem('turn', (ctx) => {
       const { zone } = cur;
       if (!zone) return null;
       const k = done(zone);
-      if (!zone.lost && k > zone.to + zone.late) lose(zone);
+      if (passed(zone, k)) lose(zone);
       ring.set(k, zone);
       return null;
     },

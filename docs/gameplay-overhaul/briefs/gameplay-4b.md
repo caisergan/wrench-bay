@@ -6,6 +6,13 @@ Port 5217. Read `docs/asset-remake/briefs/common.md`, TOWN.md 4.10, 4.12, 4.15, 
 
 **You own**: `src/game/*` (without `soundscape.js` while a sound role runs), `src/core/*`, `src/config*.js`, TOWN.md, CONTRACTS.md, `tools/gameplay-check/*`.
 
+## Small ones from the lead's look at G4 (first)
+- **Oil drops**: a leaking car leaves an even string of 25 and more black dots across the whole street; it looks like beads and dirt. Fewer (one every 1.5 to 2.5 m, uneven, smaller), and each fades after 8 to 10 s on the street. The puddle where such a car stands stays. (`src/models/leak.js`, the caller in `src/game`.)
+- **While a toy runs** (exact fill, pit stop, perfect turn, serving, polishing) the guide's trail and pin step back, whatever they point at; the chips and edge pointers stay. They come back 2 s after it is over.
+- **A filled car becomes the garage's customer**: watch it once in the browser on its whole way.
+- Pump & Go at level 5: two or three shoppers at the fruit stand, and now and then a driver who strolls to the kiosk and comes back with a bag. The wash bay of level 3 takes a visitor's car now and then (there is a brush, let it turn).
+- `project-income.mjs` printed one "stuck: Hook up your wreck": find out whether a player can get stuck there.
+
 ## What
 1. **Street traffic** on the rails of `traffic.js`: `TRAFFIC_TYPES` by weight, at most `TRAFFIC.max` (`maxBeforeMain` while Main Street is closed). Lanes, one-way arrows, stop lines and zebras as painted. They keep distance, brake for the player on foot and at a wheel, for people on zebras, for customers and tow trucks turning, and let the player out of a driveway. Somebody sits in each.
    Real-world logic: indicators before a turn, brake lights, nobody stops in the middle of a crossing, no queue that blocks a customer's way into the garage. **A traffic car never costs the player anything**: no patience, no star, no gate of a test drive; before a time trial, a test drive or a rescue the street thins out early enough.
