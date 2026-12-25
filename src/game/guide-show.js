@@ -32,7 +32,7 @@ export function createGuideShow(ctx) {
   const calm = () => !!still && still.matches === true;
 
   // ---- the pins: `now` is the one that shows the target, the other one goes
-  const actors = [0, 1].map((i) => ({ i, phase: 'off', age: 0, hop: 0, ripple: -1, tilt: 0, vel: 0, want: 0, edge: 0, kind: '', icon: 'flag', seen: 0, here: false,
+  const actors = [0, 1].map((i) => ({ i, phase: 'off', age: 0, hop: 0, ripple: -1, tilt: 0, vel: 0, want: 0, lift: 0, liftTo: 0, edge: 0, kind: '', icon: 'flag', seen: 0, here: false,
     pos: { x: 0, y: 0, z: 0 }, zone: null, ring: null, glow: 0, sparkled: false }));
   let now = null, next = null, tgt = null, waitIn = 0;
   const seat = ui.pointer?.({ kind: 'guide' });           // the pin's place at the edge: laid out with the other pointers, drawn here
@@ -48,7 +48,7 @@ export function createGuideShow(ctx) {
     pins, floor, ways, run, actors, get now() { return now; },
     /** A new target (or null). done: the old step has been done. */
     target(t, done) {
-      if (now) { if (now.phase === 'in' || now.phase === 'on') leave(now, done || now.here); else if (now.phase === 'away') off(now); now = null; }
+      if (now) { if (now.phase === 'in' || now.phase === 'on') leave(now, done || now.here); else if (now.phase === 'dip') now.phase = 'pop'; else off(now); now = null; }
       if (done && tgt && run.first) learnt(tgt.kind);
       tgt = t; next = t; waitIn = t ? 0.06 : 0;
       ghost?.setVisible(false);
@@ -114,13 +114,18 @@ export function createGuideShow(ctx) {
       const p = ctx.player.pos, h = px(p.x, 1.62, p.z), hx = h.x, hy = h.y, f = px(p.x, 0.75, p.z);
       boxes[n * 4] = hx - 15; boxes[n * 4 + 1] = hy - 3; boxes[n * 4 + 2] = hx + 15; boxes[n * 4 + 3] = f.y; n++;
     }
+    // straight above whatever lies over the spot (a job bubble hides the ring at its car): the tip then stands on its upper edge
+    let top = sy - 8 * k;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) if (boxes[i * 4] < sx + R && boxes[i * 4 + 2] > sx - R && boxes[i * 4 + 3] > top - far - R && boxes[i * 4 + 1] < top) top = boxes[i * 4 + 1] - 3;
+    const lift = clamp(sy - 8 * k - top, 0, 150);
     let best = a.want, bc = 1e9;
     for (const t of TILTS) {
-      const x = sx + Math.sin(t) * far, y = sy - Math.cos(t) * far;
-      let c = cover(x, y, R * 1.2, n) * 9 + Math.abs(t) * 0.75 + (!fresh && t === a.want ? -0.7 : 0);
+      const up = t === 0 ? lift : 0, x = sx + Math.sin(t) * far, y = sy - Math.cos(t) * far - up;
+      let c = up * 0.02 + cover(x, y, R * 1.2, n) * 9 + Math.abs(t) * 0.75 + (!fresh && t === a.want ? -0.7 : 0);
       if (x < R * 1.4 || x > viewSize.w - R * 1.4) c += 6;
       if (c < bc) { bc = c; best = t; }
     }
+    a.liftTo = best === 0 ? lift : 0; if (fresh) a.lift = a.liftTo;
     return best;
   }
 
@@ -175,7 +180,8 @@ export function createGuideShow(ctx) {
     // lean
     if (a === now && boxT <= 0) a.want = choose(a, false);
     const f = -150 * angleDiff(a.want, a.tilt) - 21 * a.vel; a.vel += f * Math.min(dt, 0.03); a.tilt += a.vel * Math.min(dt, 0.03);
-    const over = DOWN + a.tilt, len = gap + PIN_TIP * R * sy;
+    a.lift += (a.liftTo - a.lift) * damp(9, dt);
+    const over = DOWN + a.tilt, len = gap + a.lift + PIN_TIP * R * sy;
     p.x = a.pos.x; p.y = a.up + 0.05; p.z = a.pos.z; p.edge = a.edge;
     p.ox = -Math.cos(over) * len; p.oy = -Math.sin(over) * len;
     if (a === now && ghost && (ghost.shown || a.edge > 0)) { a.ex = ghost.x; a.ey = ghost.y; a.dir = Math.atan2(ghost.sy - ghost.y, ghost.sx - ghost.x); }

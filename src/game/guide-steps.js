@@ -52,17 +52,18 @@ export function createSteps(ctx) {
     first() {
       used = 0; list.length = 0;
       const pl = ctx.player;
-      if (state.stats.unlocks >= FIRST_STEPS || !pl.onFoot) return list;
+      const board = ctx.facilities.garage?.board;
+      if (state.stats.unlocks >= FIRST_STEPS || !pl.onFoot || board?.isOpen) return list;      // (the open board speaks for itself)
       for (let i = 0; i < ctx.piles.length; i++) { const p = ctx.piles[i]; if (p.amount > 0) put('cash' + i, 'cash', 'cash', p.trigger, ZONES.cash, 0); }
       for (const pad of ctx.pads.list) if (pad.remaining > 0 && state.cash >= pad.remaining) put('pad' + pad.pos.x, 'pad', 'arrowUp', pad.pos, ZONES.pad, -2);
-      const board = ctx.facilities.garage?.board;
-      if (board && !board.isOpen && board.buildable > 0) put('board', 'board', 'arrowUp', board.pos, ZONES.board, -2);
+      if (board && board.buildable > 0) put('board', 'board', 'arrowUp', board.pos, ZONES.board, -2);
       const room = pl.stack.count < pl.capacity();
       let needs = false;
       for (const l of ctx.lifts.list) {
         const car = l?.car;
         if (!car || (l.phase !== 'raise' && l.phase !== 'up') || car.finished) continue;
         let carry = false;
+        for (const j of car.jobs) if (j.incoming) { carry = true; break; }                 // on its way from the hands to the car
         for (const it of pl.stack.items) if (car.findNeed(it.userData.partType, null, true)) { carry = true; break; }
         if (carry || car.firstReady()) { put('work' + l.index, 'work', 'wrench', l.workPos, ZONES.work, carry ? -4 : -3); continue; }
         for (const j of car.jobs) {

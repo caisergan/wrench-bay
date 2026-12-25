@@ -49,7 +49,7 @@ export function createGuide(ctx) {
   /** Bays the thing the player drives (or pushes) can go to; empty = it is not on its way to one. */
   function drives() {
     const pl = ctx.player; wanted.length = 0;
-    const own = pl.mode === 'driving' && pl.car && !pl.car.pushStart ? pl.car.fac : null;
+    const own = pl.mode === 'driving' && pl.car?.mode === 'driven' && !pl.car.pushStart ? pl.car.fac : null;       // (a bay that takes the car changes its mode)
     if (!own && !ctx.project?.wantsBay) return null;
     for (const f of ctx.facilityList) for (const b of f.bays.list) if (b?.canCapture && (own ? f === own : ctx.project.wantsBay(b))) wanted.push(b);
     if (!wanted.length) return null;

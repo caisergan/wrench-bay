@@ -66,7 +66,7 @@ void main() {
 }`;
 
 const rgb = (hex) => new THREE.Vector3((hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
-export const FLOOR_INKS = { trail: 0xfffdf8, line: 0xfffdf8, glow: 0x2a9d8f, bay: 0x3fbf86 };
+export const FLOOR_INKS = { trail: 0x2a9d8f, line: 0xfffdf8, glow: 0x2a9d8f, bay: 0x3fbf86 };
 
 export function createGuideFloor({ inks } = {}) {
   const k = { ...FLOOR_INKS, ...inks };
