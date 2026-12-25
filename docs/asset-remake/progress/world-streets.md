@@ -46,5 +46,14 @@ Save B = `jump('late', {tow:2,wash:2,lounge:2,paint:1,vip:1,junkyard:1,showroom:
 
 Finding: about 30 calls of every view are the static world (8 textured ground kinds, 15 flat paint / terrain / glow chunks, 7 casting chunks).
 
-## Plan
-One material for the whole town: `world/town-kit.js` (`TownSculpt`: vertex colour x a texture array of ground kinds, letters and glow). Two meshes per chunk: casting, not casting.
+## State (second session, 2026-12-25): all parts done, see `../reports/world-streets.md`
+Order of files: `world/town-kit.js` (material, builder), `streets.js`, `keep.js`, `street-props.js`, `street-life.js`, `terrain.js`, `boats.js`, `water.js`, `harbour.js`, `backdrop.js`, `lots.js`; checks in `lab/ground.js`.
+
+Possible next steps: triangles at quay and pier (1.63x and 1.68x of the old game), costs with every place bought (save B), a look at the wide browser view, fillers into the shared layers.
+
+Traps
+- A shape lands in the square of its ORIGIN. Long things given in world coordinates (kerbs, lines, walls) must be cut or moved to their middle, or one mesh spans the town and is never culled.
+- Hidden casters in S must lie 4 mm inside and may not bridge gaps: they show up as black blocks.
+- Any source edit reloads the running game: do not edit while a script drives.
+- `snap.js`: `look(tag, views)` = pictures and costs, `cost(keys)`, `calls(view)`, `census(view)`. The bridge gives up after 30 s: start long drives in the background and poll a log.
+- The tow truck only hooks when it comes from behind and stops ahead of the car with its heading (yaw 1.57 on the quay).

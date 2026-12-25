@@ -200,7 +200,7 @@ registerSystem('soundscape', (ctx) => {
     for (const o of ctx.facilities.garage?.owners.list || []) { if (o.sitting) seated++; else if (o.state === 'lounge' && Math.hypot(o.pos.x - C.x, o.pos.z - C.z) < 5) cart++; }
     const W = LOUNGE.walls, room = heard((W.minX + W.maxX) / 2, (W.minZ + W.maxZ) / 2);
     if (seated > 1) add('lounge', 'murmur', (W.minX + W.maxX) / 2, room * Math.min(1, 0.35 + 0.11 * seated), 0.9, 'ambience', 0.8);
-    // the harbour begins at the quay; the fountain stands in the park beside the wash (models/env-life.js)
+    // the harbour begins at the quay; the fountain stands in the park beside the wash (models/world/street-life.js)
     const sea = TOWN.water[0], quay = heard(clamp(me.x, sea.minX, sea.maxX), sea.minZ);
     add('quay', 'quay', clamp(me.x, sea.minX, sea.maxX), quay, 0.8, 'ambience', 1.2);
     add('fountain', 'fountain', 19.9, heard(19.9, 7.15), 0.6, 'ambience', 0.6);

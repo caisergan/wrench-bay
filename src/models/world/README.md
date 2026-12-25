@@ -48,6 +48,11 @@ Build each building around its own origin. `garage.js` and `garage-hall.js` are 
 | `quickfit.js` | five levels: workshop with an open tool room and a winged tyre on the roof, flat lifts (`LIFT_DECK` + `liftHeight(i)` = where a car stands), sparks, tyre tower, glass roof (`glassRoof` in `home-kit.js`); `quickfitSolids(level)` |
 | `ferry-terminal.js` | ticket house with a lighthouse and a real clock, glass waiting roof, barrier (`setOpen`) |
 | `fillers.js` | houses between the places: six shops with their trade as a giant thing on the roof, four family houses; two meshes a block |
+| `town-kit.js` | the static town in one material: `TownSculpt` (a Sculpt that also carries textures: `kind`, `area`, `glow`, `line`, `frame`, `letters`, `face`), `sheet.cell` for signs, `townLayers` / `buildLayers`, `SwaySculpt` for what bobs or turns |
+| `streets.js` `keep.js` | roads, kerbs, pavements, markings, ground of the plots, heights `Y`, tones `INK`; what must stay free, solid boxes |
+| `street-props.js` `street-life.js` | lamps, benches, bins, trees in grates, drums, pallets, bicycles ... (light versions, `crate` and `oilDrum` too); where they stand |
+| `terrain.js` `harbour.js` `boats.js` `water.js` | hills, cliffs, tunnels, quay; piers, hut, islands; tug, fishing, sailing and rowing boat; the sea (one mesh, foam from a picture of distances) |
+| `lots.js` `backdrop.js` | empty plots, each with its own idea; garden wall, Rope Walk, back row, cottages |
 | `showroom.js` | Bay Classics: a giant car's face as the sign, collection wall (one canvas, redrawn by `setCollection`), painted floor with carpet and sunbursts, desk made of a car's front |
 | `junkyard.js` | salvage yard: gantry crane that moves one car body between two stacks, `hulk` (old car body), `bale` (pressed car), fence of car doors, caravan office; the stands are paint |
 | `signs.js` | `SignSheet`, `lettering`, `drawTyre drawDrop drawWrench` |
@@ -73,6 +78,7 @@ node tools/asset-check/run.mjs props              # flicker, broken faces, budge
 # tools/shots.mjs + snap.js: same-view pictures and cost of the running game; lift-view.js: any car on a lift
 node tools/asset-check/run.mjs home               # the home block: budgets are the old costs x 1.5 (table in lab/home.js)
 node tools/asset-check/run.mjs main               # Main Street (table in lab/main.js)
+node tools/asset-check/run.mjs ground             # the static town in strips of 20 m: flicker between its layers (lab/ground.js)
 node src/models/world/tools/cost.mjs [name]       # triangles, draw calls, shadow of the home block, old against new
 node src/models/world/tools/wash-roller.mjs       # top roller against every car type: never inside, touching on the way
 node src/models/world/tools/compare-old.mjs       # solids, prop sizes and API against the old game: must say "all identical"

@@ -609,20 +609,23 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 `mist(scene, pos, hex)`, `foam(scene, pos)`, `sparkle(scene, pos)`, `dust(scene, pos)`, `splash(scene, pos)`,
 `rain(on)` (storm event; cheap, camera-attached).
 
-## 8. Environment contract — owner: `env` agent (`environment.js`, `env-*.js`)
-- `buildEnvironment(scene)` builds the whole static town once: both streets, both avenues, sidewalks, kerbs,
-  lane markings, zebra crossings (incl. the one at `LOUNGE.crossing`), tunnel mouths at `TOWN.edge.tunnelX`,
-  alleys, back lane, tow apron, garden, quay along the whole of Harbor St, ferry plaza, more harbor (boats,
-  buoys, a lighthouse or cranes in the distance), filler buildings on `TOWN.fillers` and beyond the bounds so no
-  edge of the world is ever visible from inside `TOWN.camClamp`, street furniture, trees.
-- Every `plot` gets a neutral **empty-lot** base (gravel / grass / old paving) that still looks right under the
-  finished building: the dynamic building brings its own floor. The plots themselves stay empty.
-- Painted parking bays at `TOWN.parking` and kerb-side bays at `RESCUE.spots` may be painted flat.
-- Legacy scenery that now sits on a plot, the tow apron, an alley or a new path moves away (west forecourt
-  hedge, cones, tire display, trees east and west of the hall, the planter and bin by the east pillar...).
-- Split into per-area merged meshes (chunks of ~30 units) so the frustum culls what is off screen.
-- `townSolids() -> [{ minX, maxX, minZ, maxZ }]`: boxes for solid scenery inside walkable areas (dumpsters,
-  kiosks, big planters, fountain). Thin things (lamp posts, trees on sidewalks) are not solid.
+## 8. Environment contract — files in `src/models/world/` (put together by `environment.js`)
+- `buildEnvironment(scene)` builds the whole static town once and returns `{ update(dt, t), group }`. Parts: `streets.js` (roads, kerbs, pavements,
+  crossings, markings, the ground of every plot), `terrain.js` (hills, cliffs, tunnel portals at `TOWN.edge.tunnelX`, quay wall), `harbour.js` +
+  `boats.js` + `water.js`, `street-life.js` + `street-props.js` (furniture, lanes, park), `backdrop.js` (garden wall, Rope Walk, back row, cottages),
+  `fillers.js` (`TOWN.fillers`), `garage.js`, `lots.js` (empty plots). No edge of the world may be seen from inside `TOWN.camClamp`.
+- **One material** (`town-kit.js`): everything draws into two layers, S casts shadows (one mesh per 30 m square), N does not (20 m). Textures and
+  drawn signs are layers of one texture array. Boats, buoys, flag and vane (`SwaySculpt`) and the sea move on the graphics card, driven by `townTime`.
+- Heights of flat things: `Y` in `streets.js`; colours that lie on each other at least 4 mm apart. Check: `node tools/asset-check/run.mjs ground`.
+- Every `plot` has a neutral ground that still looks right under the finished building (which brings its own floor). What stands on an empty plot is one
+  group: `setPlotCleared(id, true)` hides it, `plotSolids(id)` = its boxes while vacant. Low things only: the for-sale sign and the pad read first.
+- `townSolids() -> [{ minX, maxX, minZ, maxZ }]`: boxes for solid scenery inside walkable areas (bins, crates, fountain ...), registered with
+  `addSolid` / `solidAt` in `keep.js`. Thin things (lamps, young trees, litter bins, benches) are not solid.
+- **Keep clear**: `baseKeep()` / `streetKeep()` in `keep.js` hold every place somebody walks, drives, stops or buys (rescue kerbs, bays, pads, wrenches,
+  driveways, crossings, bus stops); new things go through `put()`. The quay has its own list, `QUAY_KEEP` in `harbour.js`. Lines of `DRIVE.courses` stay 2.6 m free.
+- Markings mean something: stop line on the side the cars come from, give-way teeth where an avenue meets a street, lane arrows after a junction and
+  the allowed turns before one, a broken box with BUS where the bus stops. Stone setts = vehicles cross the pavement here; knobbly slabs = crossing.
+- The pier at x = 0 has a free end (z 24.5 to 26.4) for somebody who fishes; the water rectangle in `TOWN.water` still closes it for walking.
 - Before the town opens the player never sees past the lot, but the town is simply there.
 
 ## 9. UI contract — owner: `ui` agent (`src/ui/*`)

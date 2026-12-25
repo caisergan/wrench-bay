@@ -303,7 +303,7 @@ export const DRIVE = {
       gates: [{ x: 47.2, z: 2.0, yaw: Math.PI }, { x: 47.2, z: -9.0, yaw: Math.PI }, { x: 34.0, z: -21.3, yaw: -Math.PI / 2 },
         { x: 18.0, z: -22.3, yaw: -Math.PI / 2 }, { x: 6.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -6.0, z: -22.3, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
   ],
-  // zebra crossings as painted by env-streets.js: { minX, maxX, minZ, maxZ }
+  // zebra crossings as painted by models/world/streets.js: { minX, maxX, minZ, maxZ }
   zebras: [
     { minX: -31.5, maxX: -28.9, minZ: 11.7, maxZ: 15.5 }, { minX: 2.2, maxX: 4.8, minZ: 11.7, maxZ: 15.5 }, { minX: 34.0, maxX: 36.6, minZ: 11.7, maxZ: 15.5 },
     { minX: -16.3, maxX: -13.7, minZ: -23.9, maxZ: -20.1 }, { minX: 24.4, maxX: 27.0, minZ: -23.9, maxZ: -20.1 },

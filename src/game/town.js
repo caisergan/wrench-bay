@@ -238,7 +238,7 @@ export function createTown(ctx) {
     };
   }
 
-  // Vacant-plot dressing (environment, env-plots.js): shown while a plot is unbuilt; its solids block walking in town
+  // Vacant-plot dressing (models/world/lots.js): shown while a plot is unbuilt; its solids block walking in town
   // mode. The environment outlives this world (shop:changed), so every plot starts vacant here and the refreshes
   // below clear the owned ones.
   const dressSolids = {};
