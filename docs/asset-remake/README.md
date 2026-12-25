@@ -21,8 +21,9 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
 | `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
-| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | **running** (2026-12-25); the map layout stays as it is today. Before: `img/streets-before.jpg` |
-| `cars-rest`: door part open at the lift, two-wheelers in the bench, all menu pictures baked again | Opus 5.6, high | **running** (2026-12-25) |
+| `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | brief written, **next** |
+| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | started, paused for memory (baseline and plan done); the map layout stays as it is today. Before: `img/streets-before.jpg` |
+| `cars-rest`: door part open at the lift, two-wheelers in the bench (menu pictures: later, once) | Opus 5.6, high | **running** (2026-12-25) |
 | `world-club`: models of the Platinum Club | Opus 5.6, xhigh | brief written, starts after `cars-rest` |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
@@ -30,7 +31,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: `setDoor` with a partly open door (door tip cuts the lift's post), customers get in on the kerb side, rescued car without a driver |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
-At most 4 agents at once (the machine is shared, memory is tight and the disk is nearly full).
+At most 2 agents at once since 2026-12-25 (memory is tight and the disk is nearly full; see `progress/lead.md`).
 
 **Context rule (user, 2026-12-24)**: no session, the lead's included, goes over 60-65 % of its context window. Agents hand off at
 55 % (`STATUS: HANDOFF`, see `briefs/common.md`); the lead then starts a fresh agent in the same worktree. Every new task gets a
