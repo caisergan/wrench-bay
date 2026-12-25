@@ -187,6 +187,7 @@ export async function specialJobs(t) {
   G.step(0.1); t.ok('the crew stops and claps', fac.staff.mechanics.every((m) => m.clapT > 0 || m.stack.count > 0));
   const w = G.ctx.player.ch.sockets.handR.children.find((o) => o.name === 'gold-wrench'); G.step(3); t.ok('the golden wrench is in the hand', !!w?.visible);
   // ---- it is the player's hand that counts: a real car, repaired by the bot
-  await load(G, 'garage'); const bot = createBot(G, { work: true }); let hands = 0; const off = G.events.on('car:repaired', (e) => { if (e.car.handJobs) hands++; });
-  G.step(90, 1 / 30, bot.step); off(); t.ok('real work by the player is counted', hands > 0 && G.state.byHand.count > 0, `${hands} cars, count ${G.state.byHand.count}`);
+  await load(G, 'garage'); G.state.byHand = { count: 0, best: 0 }; const bot = createBot(G, { work: true }); let hands = 0; const off = G.events.on('car:repaired', (e) => { if (e.car.handJobs) hands++; });
+  // 3 cars in 90 s on average, but none at all in 1 of 40 games: long enough that chance cannot spoil it
+  G.step(300, 1 / 30, bot.step); off(); t.ok('real work by the player is counted', hands > 2 && G.state.byHand.best > 0, `${hands} cars, best count ${G.state.byHand.best}`);
 }

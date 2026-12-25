@@ -29,7 +29,9 @@ async function read(root) {
 const a = await read(A), b = await read(B);
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'same  ' : 'DIFF  ') + s); };
-say(same(a.town, b.town), `townSolids: ${a.town.length} boxes against ${b.town.length}`);
-say(same(a.plots, b.plots), `plotSolids: ${Object.values(a.plots).flat().filter(Boolean).length} boxes on ${Object.keys(a.plots).length} plots`); say(same(a.numbers, b.numbers), 'PART_H CASH_H LIFT_RISE ' + a.numbers);
+// boxes as text, to the centimetre, in any order
+const boxes = (l) => (l ?? []).map((q) => [q.minX, q.maxX, q.minZ, q.maxZ].map((n) => n.toFixed(2)).join(' ')).sort(), GONE = 6;   // GONE: drums, bins and a skip of the back lane, taken out on purpose (world-streets, 2026-12-25)
+{ const x = boxes(a.town), y = boxes(b.town), gone = y.filter((q) => !x.includes(q)); say(x.every((q) => y.includes(q)) && gone.length === GONE, `townSolids: ${x.length} boxes, all of them old ones; ${gone.length} of ${y.length} are gone, ${GONE} on purpose`); }
+say(Object.keys(b.plots).every((k) => same(boxes(a.plots[k]), boxes(b.plots[k]))), `plotSolids: ${Object.values(a.plots).flat().filter(Boolean).length} boxes on ${Object.keys(a.plots).length} plots`); say(same(a.numbers, b.numbers), 'PART_H CASH_H LIFT_RISE ' + a.numbers);
 for (const n of Object.keys(b.props)) { const x = a.props[n], y = b.props[n]; say(same(x.solids, y.solids) && y.api.every((k) => x.api.includes(k)) && same(x.anchor, y.anchor) && same(x.platform, y.platform) && same(x.all, y.all), n + ' api, solids, anchors' + (x.api.length > y.api.length ? `, new: ${x.api.filter((k) => !y.api.includes(k))}` : '')); const d = Math.max(...x.size.map((v, i) => Math.abs(v - y.size[i]))); if (d > 0.001) console.log(`        size moved by up to ${(d * 100).toFixed(1)} cm: ${x.size} (was ${y.size})`); }
 console.log(bad ? `${bad} differences` : 'all identical'); process.exit(bad ? 1 : 0);
