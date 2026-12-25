@@ -33,13 +33,17 @@ function createCatSystem(ctx) {
   const empty = () => !S.bowl && feedT <= 0 && (S.stage < 4 || S.fed < C.meal * 0.6);
   function showTag() {
     const near = pl.onFoot && Math.hypot(pl.pos.x - B.x, pl.pos.z - B.z) < 2.6, kind = !near ? null : empty() ? 'price' : S.stage >= 4 ? 'info' : null;
-    if (tag && tag.kind !== kind) { tag.remove(); tag = null; tapped = null; }
+    if (tag && tag.kind !== kind) dropTag();
     if (kind && !tag) {
       tag = new Tag({ text: '', kind }, 0.75); tag.kind = kind; tag.place(B.x, 0, B.z);
-      const el = tag.label.el; if (kind === 'info' && el?.addEventListener) { el.style.pointerEvents = 'auto'; el.dataset.ui = ''; tapped = el; el.addEventListener('pointerdown', rename); }
+      const el = tag.label.el; if (kind === 'info' && el?.append) {       // it can be tapped, a finger's width round it
+        const hit = document.createElement('i'); hit.style.cssText = 'position:absolute;inset:-10px -8px;pointer-events:auto'; hit.dataset.ui = ''; hit.addEventListener('pointerdown', rename); el.append(hit); tapped = hit;
+      }
     }
     if (tag) { const text = kind === 'price' ? price() : C.names[S.name % C.names.length]; if (tag.shown !== text) { tag.shown = text; tag.setText(text); } }
   }
+  /** (Labels are used again by others: nothing of ours stays on it.) */
+  function dropTag() { tapped?.remove(); tapped = null; tag?.remove(); tag = null; }
   function rename(e) {
     e?.stopPropagation?.(); if (S.stage < 4) return;
     S.name = (S.name + 1) % C.names.length; save(); ui.sfx('tap'); ctx.sfxAt('cat-meow', cat.group.position); acts?.called();
@@ -137,7 +141,7 @@ function createCatSystem(ctx) {
       if (ctx.near(cat.group.position, 1) || cat.busy || cat.playing) cat.update(dt);
       emo.update(dt, cat.group);
     },
-    dispose() { acts?.dispose(); emo.remove(); tag?.remove(); tapped?.removeEventListener('pointerdown', rename); cat?.dispose(); },
+    dispose() { acts?.dispose(); emo.remove(); dropTag(); cat?.dispose(); },
   };
   return sys;
 }
