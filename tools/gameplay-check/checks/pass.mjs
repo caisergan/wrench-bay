@@ -116,10 +116,14 @@ export async function garageRate(plan, seconds = 780) {
   void was; return { n: (n / seconds) * 60, held: Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k}: ${v.toFixed(0)} s`).join(', ') };
 }
 export const PLANS = { full: () => 1, half: () => 0.45, stops };
+/** The lead's decision (2026-12-25): a truck that goes round the block all the time may cost the garage up to 5 %, on the mean of six sets of random numbers (one set alone swings by 4 % either way). */
 export async function passRate(t) {
-  const off = await garageRate(null), on = await garageRate(PLANS.half);
-  t.ok('customers are not kept from the garage by the truck on tour', on.n > off.n * 0.97, `${off.n.toFixed(2)} cars a minute without, ${on.n.toFixed(2)} with it (${((on.n / off.n - 1) * 100).toFixed(1)} %)`);
+  const first = +process.env.SEED || 0, n = { off: [], on: [] }, own = Math.random;
+  for (let k = 0; k < 6; k++) for (const [id, plan] of [['off', null], ['on', PLANS.half]]) { Math.random = seeded(20261224 + first + k); n[id].push((await garageRate(plan, 520)).n); } Math.random = own;
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, off = mean(n.off), on = mean(n.on);
+  t.ok('customers are not kept from the garage by the truck on tour', off > 5 && on > off * 0.95, `${off.toFixed(2)} cars a minute without, ${on.toFixed(2)} with it (${((on / off - 1) * 100).toFixed(1)} %); ${n.on.map((v, i) => `${((v / n.off[i] - 1) * 100).toFixed(0)} %`).join(', ')}`);
 }
+const seeded = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** The hired driver answers call after call at the places that once closed the street (h5, h6, h1, h7), the player far away: nobody stands longer than 45 s, the garage goes on. */
 export async function passJams(t) {
   for (const [name, x, z, calls] of [['at Pump & Go', -52.6, 6.6, ['h5', 'h6', 'h1', 'h5']], ['at Quick-Fit', 52.6, 7.4, ['h7', 'h5', 'h2', 'h4']]]) {

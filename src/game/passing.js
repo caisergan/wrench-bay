@@ -112,6 +112,8 @@ export class LaneKeeper {
   think(dt, speed, top, turn) {
     const ctx = this.car.ctx, r = this.r, c = middle(r), me = this.car, own = this.lane < c ? -1 : 1, left = this.rest + (turn ? 0.5 : 60), u = this.u, half = this.half; this.run += speed * dt; this.blink += dt; this.sees = false;
     const g = ahead(ctx, r, me, u, this.lane, this.hw + 0.12, this.out ? half + SPARE : -half + 0.2, half + SEE, half * 2 + SPARE, this.g);
+    // (a small step round something at the kerb, and that has pulled out before us meanwhile: decide again, now it takes the other lane)
+    if (this.out && !this.passes && g.hit && g.round && g.v > 0.5 && g.from > u + half + 0.8 && (this.lane - ((own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18))) * own >= DODGE) { this.out = false; this.waitT = 0; }
     if (this.out) {
       // back again when they are a car's length behind us; whoever turns off across this lane anyway stays
       this.signal(this.signT > 0 ? this.side : 0, dt); this.signT -= dt; const block = g.hit && (g.round || g.v < 1.5) && g.to > u - half - SPARE && g.from < u + left;
@@ -135,10 +137,10 @@ export class LaneKeeper {
   signal(side, dt) { const c = this.car; if (!side && !this.lamps) return; this.lamps ||= indicators(c.group, this.width, this.half); if (side !== this.shown) { this.shown = side; this.blink = 0; } void dt; const on = side !== 0 && this.blink % 0.72 < 0.4; this.lamps[0].visible = on && side > 0; this.lamps[1].visible = on && side < 0; }
 }
 
-/** m/s beside a truck that stands or creeps with a car on its hook (it may move off any moment, and its tail goes wide); 99 = there is none beside or just ahead. */
+/** m/s beside a truck that stands or creeps with a car on its hook (it may move off any moment, and its tail goes wide), a little faster than it when it drives straight on; 99 = there is none beside or just ahead. */
 export function besideTow(ctx, self, half) {
   const p = self.pos, s = Math.sin(self.yaw), k = Math.cos(self.yaw);
-  for (const c of ctx.capsules) { if (c.vx === undefined || Math.abs(c.owner.speed || 0) > 4) continue; for (const q of [c, c.owner.capsule]) { const x = (q.ax + q.bx) / 2 - p.x, z = (q.az + q.bz) / 2 - p.z, on = x * s + z * k, lat = Math.abs(x * k - z * s); if (lat > 1 && lat < 3 && on > -half - 1 && on < half + 7) return 4.2; } }
+  for (const c of ctx.capsules) { if (c.vx === undefined || Math.abs(c.owner.speed || 0) > 4) continue; for (const q of [c, c.owner.capsule]) { const x = (q.ax + q.bx) / 2 - p.x, z = (q.az + q.bz) / 2 - p.z, on = x * s + z * k, lat = Math.abs(x * k - z * s); if (lat > 1 && lat < 3 && on > -half - 1 && on < half + 7) { const v = Math.abs(c.owner.speed || 0); return v > 1.5 && [c, c.owner.capsule].every((o) => Math.abs((o.bx - o.ax) * k - (o.bz - o.az) * s) < 0.14 * Math.hypot(o.bx - o.ax, o.bz - o.az)) ? Math.max(4.2, v + 3) : 4.2; } } }
   return 99;
 }
 
