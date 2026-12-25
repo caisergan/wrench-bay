@@ -1,0 +1,71 @@
+// The measuring part, evaluated in the running page after prelude.js. Everything hangs on window.__perf (P).
+(() => {
+  const P = window.__perf, g = window.__game, E = g.engine, R = E.renderer, gl = R.getContext(), V3 = E.camera.position.constructor, M4 = E.camera.matrixWorld.constructor;
+  const draw = R.render, idle = () => {};
+  /** n frames; without a picture unless `show` (the game runs on, nothing is drawn). */
+  P.run = (n, show = false) => { R.render = show ? draw : idle; for (let i = 0; i < n; i++) P.pump(); R.render = draw; };
+  /** Put the player at (x, z), let the camera arrive and the place wake up. */
+  P.go = (x, z, sec = 2.5) => { const p = g.player; if (p.mode === 'foot') p.teleport(x, z); P.run(Math.round(sec * 60)); return { cam: [+E.camTarget.x.toFixed(2), +E.camTarget.z.toFixed(2)], pos: [+p.pos.x.toFixed(2), +p.pos.z.toFixed(2)], mode: p.mode }; };
+  /** The scene as it stands, once: calls and triangles of the picture and of the shadow pass, programs. */
+  P.count = () => {
+    const i = R.info, a = i.autoReset, au = R.shadowMap.autoUpdate; i.autoReset = false;
+    R.shadowMap.autoUpdate = true; i.reset(); draw.call(R, E.scene, E.camera); const all = [i.render.calls, i.render.triangles];
+    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; i.reset(); draw.call(R, E.scene, E.camera); const pic = [i.render.calls, i.render.triangles];
+    R.shadowMap.autoUpdate = au; i.autoReset = a;
+    return { calls: pic[0], tris: pic[1], sCalls: all[0] - pic[0], sTris: all[1] - pic[1], programs: i.programs.length };
+  };
+  P.memory = () => { const sum = (m, f = (v) => v) => { let n = 0; for (const v of m.values()) n += f(v); return +(n / 1048576).toFixed(1); }; return { textures: P.gl.tex.size, texMB: sum(P.gl.tex, (v) => v.n), geometries: R.info.memory.geometries, geoMB: sum(P.gl.buf), rbMB: sum(P.gl.rb), heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0 }; };
+  P.biggest = (n = 15) => [...P.gl.tex.values()].sort((a, b) => b.n - a.n).slice(0, n).map((t) => `${t.w}x${t.h}x${t.d} ${(t.n / 1048576).toFixed(1)}`);
+  const mid = (a, q = 0.5) => { const s = [...a].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(2); };
+  /** JavaScript per frame over n drawn frames, game and drawing apart (ms: median, 99 %, worst). */
+  P.time = (n = 300) => { const up = [], dr = []; let d = 0; R.render = (s, c) => { const t = P.real.now(); draw.call(R, s, c); d = P.real.now() - t; }; for (let i = 0; i < n; i++) { d = 0; const all = P.pump(); up.push(all - d); dr.push(d); } R.render = draw; const sum = up.map((u, i) => u + dr[i]); return { js: mid(sum), worst: +Math.max(...sum).toFixed(1), game: mid(up), draw: mid(dr) }; };
+  /** Graphics time of one frame by timer query, median of n (null where the browser has none). */
+  P.gpu = async (n = 12) => {
+    const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return null; const out = [];
+    for (let i = 0; i < n; i++) { const q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); draw.call(R, E.scene, E.camera); gl.endQuery(x.TIME_ELAPSED_EXT); gl.flush(); for (let k = 0; k < 100; k++) { await new Promise((ok) => setTimeout(ok, 4)); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(x.GPU_DISJOINT_EXT)) out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); break; } } gl.deleteQuery(q); }
+    return out.length ? mid(out) : null;
+  };
+  /** The picture as a PNG data URL (drawn now, so the buffer is still there). */
+  P.png = () => { draw.call(R, E.scene, E.camera); return R.domElement.toDataURL('image/png'); };
+  /** Pixels that differ from an earlier PNG: how many, by how much at most, and where (box); `mark` = a picture of them. */
+  P.diff = async (url, tol = 2) => {
+    draw.call(R, E.scene, E.camera); const c = R.domElement, w = c.width, h = c.height, take = (s) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); return [k, x, x.getImageData(0, 0, w, h)]; };
+    const [, , now] = take(c), im = new Image(); im.src = url; await im.decode(); if (im.width !== w || im.height !== h) return { error: `size ${im.width}x${im.height} against ${w}x${h}` };
+    const [k, x, was] = take(im); let n = 0, max = 0, big = 0, box = [w, h, 0, 0]; const a = now.data, b = was.data;
+    for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > tol) { n++; if (d > 24) big++; max = Math.max(max, d); const px = (i / 4) % w, py = Math.floor(i / 4 / w); box = [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)]; b[i] = 255; b[i + 1] = 0; b[i + 2] = 255; } else { b[i] = a[i] >> 1; b[i + 1] = a[i + 1] >> 1; b[i + 2] = a[i + 2] >> 1; } }
+    x.putImageData(was, 0, 0); return { changed: n, big, max, box: n ? box : null, mark: n ? k.toDataURL('image/jpeg', 0.8) : null };
+  };
+  /** Layers drawn per pixel: the scene again with every material replaced by a faint additive one. { layers, clear, png } */
+  P.overdraw = () => {
+    const THREE_ADD = 2, kept = [], bg = E.scene.background, fog = E.scene.fog, tm = R.toneMapping, cs = R.outputColorSpace, made = new Map(); let Basic = null;
+    E.scene.traverse((o) => { if (!Basic && o.material && !Array.isArray(o.material) && o.material.isMeshBasicMaterial) Basic = o.material.constructor; });
+    const swap = (m) => { if (!made.has(m)) { const q = new Basic({ color: 0x080808, blending: THREE_ADD, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, fog: false, toneMapped: false }); if (m.map && m.transparent && 0) q.map = m.map; made.set(m, q); } return made.get(m); };
+    E.scene.traverse((o) => { if (o.isMesh && o.material) { kept.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); } });
+    E.scene.background = null; E.scene.fog = null; R.toneMapping = 0; R.outputColorSpace = 'srgb-linear'; const cc = R.getClearColor(new (E.scene.background?.constructor ?? E.sun.color.constructor)()), ca = R.getClearAlpha(); R.setClearColor(0x000000, 1);
+    R.shadowMap.autoUpdate = false; draw.call(R, E.scene, E.camera);
+    const c = R.domElement, k = document.createElement('canvas'); k.width = c.width >> 1; k.height = c.height >> 1; const x = k.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, k.width, k.height);
+    const im = x.getImageData(0, 0, k.width, k.height), d = im.data; let sum = 0, top = 0; const ramp = [[0, 0, 40], [0, 90, 200], [0, 190, 120], [230, 220, 0], [255, 120, 0], [230, 0, 40], [255, 0, 255], [255, 255, 255]];
+    for (let i = 0; i < d.length; i += 4) { const n = Math.round(d[i] / 8); sum += n; top = Math.max(top, n); const q = ramp[Math.min(7, n)]; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; }
+    x.putImageData(im, 0, 0); const jpg = k.toDataURL('image/jpeg', 0.85);
+    for (const [o, m] of kept) o.material = m; for (const m of made.values()) m.dispose(); E.scene.background = bg; E.scene.fog = fog; R.toneMapping = tm; R.outputColorSpace = cs; R.setClearColor(cc, ca); R.shadowMap.autoUpdate = true;
+    return { layers: +(sum / (d.length / 4)).toFixed(2), top, jpg };
+  };
+  /** Who draws: every mesh the camera (or the sun) sees, by material and nearest name. [{ calls, tris, what }] */
+  P.census = (shadow = false, depth = 1) => {
+    const cam = shadow ? E.sun.shadow.camera : E.camera, pm = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), e = pm.elements, rows = new Map(), c = new V3(), planes = [[3, 0, 1], [3, 0, -1], [3, 1, 1], [3, 1, -1], [3, 2, 1], [3, 2, -1]].map(([w, r, s]) => { const q = [0, 1, 2, 3].map((i) => e[i * 4 + w] + s * e[i * 4 + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map((v) => v / l); });
+    const walk = (o, path) => {
+      if (!o.visible) return; const p = o.name ? [...path, o.name] : path;
+      if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && (!shadow || o.castShadow) && o.layers.test(E.camera.layers)) {
+        const gm = o.geometry; let inside = true;
+        if (o.frustumCulled) { const s = o.boundingSphere ?? (gm.boundingSphere || (gm.computeBoundingSphere(), gm.boundingSphere)); c.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis(); inside = planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r); }
+        const n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+        if (inside && cut > 0) { const m = Array.isArray(o.material) ? o.material[0] : o.material, key = `${p.slice(1, 1 + depth).join('/') || '(root)'} | ${m.name || m.type}${m.transparent ? ' T' : ''}`; const r = rows.get(key) ?? { calls: 0, tris: 0 }; r.calls += Array.isArray(o.material) ? gm.groups.length : 1; r.tris += cut; rows.set(key, r); }
+      }
+      for (const q of o.children) walk(q, p);
+    };
+    walk(E.scene, []);
+    return [...rows].map(([what, r]) => ({ what, calls: r.calls, tris: Math.round(r.tris) })).sort((x, y) => y.calls - x.calls);
+  };
+  P.cast = () => { const c = E.camTarget, near = (p) => p && Math.abs(p.x - c.x) < 11 && p.z > c.z - 20 && p.z < c.z + 11; let cars = 0, people = 0; const q = new V3(); for (const k of g.world.allCars) if (k.mode !== 'gone' && near(k.pos)) cars++; E.scene.traverseVisible((o) => { if (o.isSkinnedMesh || /^(char|person|customer)/.test(o.name)) { o.getWorldPosition(q); if (near(q)) people++; } }); return { cars, people }; };
+  return 'ready';
+})()

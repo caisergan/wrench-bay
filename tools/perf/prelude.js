@@ -1,0 +1,39 @@
+// Runs in the page before the game (views.mjs puts it there). Makes a run repeatable: a seeded Math.random, a clock that only moves when
+// the script pumps frames, and a ledger of what the game puts on the graphics card. window.__perf = the handle probe.js works with.
+(() => {
+  const real = { now: performance.now.bind(performance), raf: window.requestAnimationFrame.bind(window), date: Date.now.bind(Date) };
+  const P = (window.__perf = { real, t: 1000, queue: [], errors: [], gl: { tex: new Map(), buf: new Map(), rb: new Map(), programs: 0 } });
+  let a = 12345;
+  P.seed = (s) => { a = s; };
+  Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const DAY = Date.UTC(2026, 11, 20, 10);
+  performance.now = () => P.t;
+  Date.now = () => DAY + Math.round(P.t);
+  let id = 0;
+  window.requestAnimationFrame = (fn) => { P.queue.push([++id, fn]); return id; };
+  window.cancelAnimationFrame = (n) => { P.queue = P.queue.filter((q) => q[0] !== n); };
+  /** One frame of 1/60 s: runs what waits for it. Returns the real time it took (ms). */
+  P.pump = () => { P.t += 1000 / 60; const q = P.queue; P.queue = []; const t0 = real.now(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
+
+  // ---- what lies on the graphics card
+  const G = WebGL2RenderingContext.prototype, C = WebGL2RenderingContext, wrap = (n, f) => { const o = G[n]; G[n] = function (...r) { f(this, r); return o.apply(this, r); }; };
+  const bytes = (f) => ({ [C.RGBA8]: 4, [C.SRGB8_ALPHA8]: 4, [C.RGBA16F]: 8, [C.RGBA32F]: 16, [C.RG16F]: 4, [C.R16F]: 2, [C.R32F]: 4, [C.RG32F]: 8, [C.R8]: 1, [C.RG8]: 2, [C.DEPTH_COMPONENT24]: 4, [C.DEPTH_COMPONENT32F]: 4, [C.DEPTH24_STENCIL8]: 4, [C.DEPTH_COMPONENT16]: 2, [C.R11F_G11F_B10F]: 4 }[f] ?? 4);
+  const at = {}, buf = {};
+  let unit = 0, rb = null;
+  wrap('activeTexture', (_, [u]) => { unit = u; });
+  wrap('bindTexture', (_, [t, x]) => { at[unit + ':' + t] = x; });
+  const tkey = (t) => unit + ':' + (t >= C.TEXTURE_CUBE_MAP_POSITIVE_X && t <= C.TEXTURE_CUBE_MAP_NEGATIVE_Z ? C.TEXTURE_CUBE_MAP : t);
+  const put = (t, w, h, d, levels, f) => { const x = at[tkey(t)]; if (x) P.gl.tex.set(x, { w, h, d, n: Math.round(w * h * d * bytes(f) * (levels > 1 ? 4 / 3 : 1)) }); };
+  wrap('texStorage2D', (_, [t, l, f, w, h]) => put(t, w, h, t === C.TEXTURE_CUBE_MAP ? 6 : 1, l, f));
+  wrap('texStorage3D', (_, [t, l, f, w, h, d]) => put(t, w, h, d, l, f));
+  wrap('texImage2D', (_, r) => { if (r[1] !== 0) return; const s = r.length > 6 ? null : r[5]; put(r[0], s ? s.width : r[3], s ? s.height : r[4], 1, 1, r[2]); });
+  wrap('generateMipmap', (_, [t]) => { const x = P.gl.tex.get(at[tkey(t)]); if (x && !x.mip) { x.mip = 1; } });
+  wrap('deleteTexture', (_, [x]) => P.gl.tex.delete(x));
+  wrap('bindBuffer', (_, [t, b]) => { buf[t] = b; });
+  wrap('bufferData', (_, [t, d]) => { if (buf[t]) P.gl.buf.set(buf[t], typeof d === 'number' ? d : d?.byteLength ?? 0); });
+  wrap('deleteBuffer', (_, [b]) => P.gl.buf.delete(b));
+  wrap('bindRenderbuffer', (_, [, b]) => { rb = b; });
+  wrap('renderbufferStorageMultisample', (_, [, s, f, w, h]) => { if (rb) P.gl.rb.set(rb, w * h * bytes(f) * Math.max(1, s)); });
+  wrap('renderbufferStorage', (_, [, f, w, h]) => { if (rb) P.gl.rb.set(rb, w * h * bytes(f)); });
+  wrap('deleteRenderbuffer', (_, [b]) => P.gl.rb.delete(b));
+})();
