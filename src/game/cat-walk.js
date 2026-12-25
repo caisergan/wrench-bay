@@ -30,10 +30,11 @@ export function createCatWalk(ctx, cat) {
     return solid;
   }
   let map = null;
-  /** ... and with the cars that stand on it right now. */
+  /** ... and with the cars and people that stand on it right now. */
   function withCars() {
     map = new Uint8Array(grid());
     for (const c of cars) { if (c.moves) continue; for (let j = Math.floor((c.z - 2 - LOT.minZ) / S); j < (c.z + 2 - LOT.minZ) / S; j++) for (let i = Math.floor((c.x - 2 - LOT.minX) / S); i < (c.x + 2 - LOT.minX) / S; i++) if (i >= 0 && j >= 0 && i < W && j < H && gap(c, LOT.minX + (i + 0.5) * S, LOT.minZ + (j + 0.5) * S, -1) < BODY + 0.06) map[j * W + i] = 1; }
+    for (const o of people) if (!o.moves) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.hypot(i, j) * S < 0.5) { const k = at(o.x + i * S, o.z + j * S); if (Math.hypot(px(k) - o.x, pz(k) - o.z) < 0.5) map[k] = 1; }
     return map;
   }
   const at = (x, z) => clamp(Math.floor((z - LOT.minZ) / S), 0, H - 1) * W + clamp(Math.floor((x - LOT.minX) / S), 0, W - 1);

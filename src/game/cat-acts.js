@@ -152,7 +152,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       const cars = garage.cars, k = C.bonnet, car = cars.lane[0]; if (!car || !fits(car)) return null;
       const spot = M.createCatSpot(car); if (!spot || spot.height > 1.12) { wait.bonnet = 8; return null; }
       const from = (s) => { const q = spot.from(s, new THREE.Vector3()); return walk.free(q.x, q.z) && walk.calm(q.x, q.z) ? q : null; }, side = () => ['R', 'front', 'L'].find(from);
-      const s0 = side(); if (!s0 || dist(from(s0)) > 20) { wait.bonnet = 3; return null; }
+      const s0 = side(); if (!s0 || dist(from(s0)) > 16) { wait.bonnet = 3; return null; }
       car.claim = 'cat'; const sand = car.patienceOn; car.patienceOn = false; wait.bonnet = rand(...k.every);
       const wanted = () => cars.lane[0] !== car || cars.gap !== null || !!car.path.length || cars.clearWay || pl.driving
         || (pl.onFoot && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - (car.pos.z - 1.5)) < 1.3) || (!garage.staff.valet && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - car.pos.z) < 5);
@@ -164,9 +164,9 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       return me;
     },
   };
-  /** Could it lie on this car: an ordinary customer who has just pulled up. */
+  /** Could it lie on this car: an ordinary customer who has just pulled up. (A dead battery: the bonnet stands open. A sick engine smokes out of it.) */
   function fits(car) {
-    const cars = garage.cars; return cars.isWaiting(car) && !car.vip && !car.special && !car.rescue && car.queuedT < C.bonnet.warm && cars.gap === null && !cars.clearWay && !pl.driving && !ctx.specials?.current && !ctx.project?.pushing?.()
+    const cars = garage.cars; return cars.isWaiting(car) && !car.vip && !car.special && !car.rescue && !car.types.includes('battery') && !car.types.includes('engine') && car.queuedT < C.bonnet.warm && cars.gap === null && !cars.clearWay && !pl.driving && !ctx.specials?.current && !ctx.project?.pushing?.()
       && car.owner?.state !== 'inCar' && !(pl.onFoot && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - car.pos.z) < 4);
   }
   /** Up onto something, a stretch, a sleep, and down again. q: { lie, floor() -> where it leaps from, up() -> the place, tilt(), yaw, down(), edge(), off() -> it has to go, lies?() } */
@@ -175,7 +175,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     const me = { name, busy: true, up: false, update(dt) {
       t += dt;
       if (phase === 'go') {
-        if (q.off() || t > 12) return true; const f = q.floor(), v = q.up(), yaw = Math.atan2(v.x - f.x, v.z - f.z);
+        if (q.off() || t > 14) return true; const f = q.floor(), v = q.up(), yaw = Math.atan2(v.x - f.x, v.z - f.z);
         if (!go(f.x, f.z, dt, { speed: 3.2, yaw })) return false;
         const u = q.up(), n = q.tilt(); phase = 'leap'; t = 0; landed = false; me.up = true; cat.lookAt(null); me.secs = cat.jump(u.clone(), { up: n?.clone() ?? null, yaw: q.yaw }); return false;
       }
