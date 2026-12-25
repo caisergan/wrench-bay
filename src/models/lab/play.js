@@ -17,6 +17,10 @@ export const PLAY = {
   'tray-held': [(M) => scene(M, (S) => [1, 2, 3, 4, 5, 6, 7, 8].forEach((n, i) => {
     const c = S.person((H) => H.playerLook(), (i % 4 - 1.5) * 2, i < 4 ? -1.2 : 1.2, i * 0.8, (p) => p.setCarrying(true, { grip: 'tray' })), t = loaded(M, n, i); c.carryAnchor.add(t.group);
   }))],
+  // the garage cat: its three coats, every state side by side, walking on the spot at four speeds
+  ...Object.fromEntries(['ginger', 'tuxedo', 'calico'].map((c) => ['cat-' + c, [(M) => scene(M, (S) => { S.cat(c, 0, 0, 0); }), 1400, 2]])),
+  'cat-states': [(M) => scene(M, (S) => M.PL.CAT_STATES.forEach((n, i) => { const c = S.cat(i % 3, (i % 4 - 1.5) * 1.15, i < 4 ? -0.65 : 0.75, 0.35); c.setState(n, { now: true }); if (n === 'eat') { const b = M.PL.createCatBowl(); b.position.set(c.group.position.x + Math.sin(0.35) * M.PL.CAT.bowl, 0, c.group.position.z + Math.cos(0.35) * M.PL.CAT.bowl); S.group.add(b); } }))],
+  'cat-gaits': [(M) => scene(M, (S) => [0.5, 1.1, 2.2, 4.6].forEach((v, i) => { const c = M.PL.createCat(M.PL.CAT_COATS[i % 3]); c.group.position.set((i - 1.5) * 0.9, 0, 0); c.group.rotation.y = 1.1; S.group.add(c.group); S.every((dt) => c.update(dt, v)); }))],
   // the people of the three places
   crew: [(M) => scene(M, (S) => [(H) => H.cookLook(), (H) => H.waitressLook(0), (H) => H.waitressLook(1), (H) => H.attendantLook(), (H) => H.pitCrewLook(0), (H) => H.pitCrewLook(1), (H) => H.playerLook()].forEach((l, i) => S.person(l, (i - 3) * 0.95, 0, 0.12 * (3 - i))))],
   // Pump & Go: a car at the live pump, the player fills it, the attendant is on the way with the second hose, the needle in the zone, the globe lit
@@ -90,7 +94,7 @@ export function person(M, g, look, x, z, ry, on) {
 }
 /** Everything in a scene that wants its update(dt). */
 export function scene(M, build) {
-  const group = new M.THREE.Group(), list = [], S = { group, add: (o, x, y, z, ry) => { put(group, o.group ?? o, x, y, z, ry); if (o.update) list.push(o); return o; }, every: (f) => { list.push({ update: f }); }, person: (look, x, z, ry, on) => { const c = person(M, group, look, x, z, ry, on); list.push({ update: (dt) => c.update(dt, 0) }); return c; } };
+  const group = new M.THREE.Group(), list = [], S = { group, add: (o, x, y, z, ry) => { put(group, o.group ?? o, x, y, z, ry); if (o.update) list.push(o); return o; }, every: (f) => { list.push({ update: f }); }, cat: (coat, x, z, ry) => { const c = M.PL.createCat(coat); put(group, c.group, x, 0, z, ry); list.push({ update: (dt) => c.update(dt) }); return c; }, person: (look, x, z, ry, on) => { const c = person(M, group, look, x, z, ry, on); list.push({ update: (dt) => c.update(dt, 0) }); return c; } };
   let t = 0; build(S);
   return { group, update(dt) { t += dt; for (const o of list) o.update(dt, t); } };
 }
