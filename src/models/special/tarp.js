@@ -67,7 +67,8 @@ export function createTarp(model, color = TONE.teal) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true;
+  mesh.intersectsFrustum = (f) => api.moving || THREE.Mesh.prototype.intersectsFrustum.call(mesh, f);      // in the hands the cloth is anywhere
   const group = new THREE.Group(); group.position.copy(keep[0]); group.rotation.y = keep[1]; group.add(mesh);
 
   // ---- the cloth

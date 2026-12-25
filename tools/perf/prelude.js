@@ -13,8 +13,17 @@
   let id = 0;
   window.requestAnimationFrame = (fn) => { P.queue.push([++id, fn]); return id; };
   window.cancelAnimationFrame = (n) => { P.queue = P.queue.filter((q) => q[0] !== n); };
+  // timers: the browser's own while the game loads, then on the pumped clock as well (P.timers = [] switches them over)
+  const st = window.setTimeout.bind(window), si = window.setInterval.bind(window), ct = window.clearTimeout.bind(window), every = [];
+  P.wait = (ms) => new Promise((ok) => st(ok, ms));
+  let tid = 1e9; const later = (fn, ms, rep, a) => { P.timers.push({ id: ++tid, at: P.t + Math.max(1, ms || 0), rep, fn, a }); return tid; };
+  window.setTimeout = (fn, ms, ...a) => (P.timers ? later(fn, ms, 0, a) : st(fn, ms, ...a));
+  window.setInterval = (fn, ms, ...a) => { if (P.timers) return later(fn, ms, ms, a); const n = si(fn, ms, ...a); every.push({ n, fn, ms, a }); return n; };
+  window.clearTimeout = window.clearInterval = (n) => { if (n > 1e9) P.timers = P.timers.filter((q) => q.id !== n); else { ct(n); const i = every.findIndex((q) => q.n === n); if (i >= 0) every.splice(i, 1); } };
+  P.takeTimers = () => { P.timers = []; for (const q of every.splice(0)) { ct(q.n); later(q.fn, q.ms, q.ms, q.a); } };
+  const due = () => { if (!P.timers) return; for (const q of P.timers.filter((x) => x.at <= P.t).sort((x, y) => x.at - y.at)) { if (q.rep) q.at += q.rep; else P.timers = P.timers.filter((x) => x !== q); if (typeof q.fn === 'function') q.fn(...q.a); } };
   /** One frame of 1/60 s: runs what waits for it. Returns the real time it took (ms). */
-  P.pump = () => { P.t += 1000 / 60; const q = P.queue; P.queue = []; const t0 = real.now(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
+  P.pump = () => { P.t += 1000 / 60; const q = P.queue; P.queue = []; const t0 = real.now(); due(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
 
   // ---- who made a mesh (views.mjs --census): three sets isMesh in the constructor, that is the moment to note the way there
   if (window.__perfTrace) for (const k of ['isMesh', 'isPoints', 'isSprite']) Object.defineProperty(Object.prototype, k, { configurable: true, get() { return undefined; }, set(v) { Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true }); const lim = Error.stackTraceLimit; Error.stackTraceLimit = 14; this.__by = new Error(); Error.stackTraceLimit = lim; } });

@@ -2,6 +2,7 @@
 // the TV, reception desk, snack machine, coffee corner. Level 2 "Grand Lounge": espresso bar, aquarium, arcade, bigger TV, golden trims.
 // Seats: the cushion's top is at 0.44, its front 0.38 before the seat point, the back rest starts 0.07 behind it.
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 import { LOUNGE, PROPERTIES } from '../../config.js';
 import { glowMat } from '../voxel.js';
 import { TONE, css, darker, lighter } from './color.js';
@@ -185,7 +186,7 @@ export function createLoungeAnnex(tier = 1) {
   screen.rotation.y = TV_YAW; screen.position.set(W.minX + 0.36 + Math.sin(TV_YAW) * 0.006, 1.05 + 0.06 + tw * 0.28, TV.z + Math.cos(TV_YAW) * 0.006); group.add(screen);
   let fish = null, arcMat = null; const m4 = new THREE.Matrix4(), rot = [new THREE.Matrix4(), new THREE.Matrix4().makeRotationY(Math.PI)];
   if (tier >= 2) {
-    fish = new THREE.InstancedMesh(fishGeo(), fishMat, 7); for (let i = 0; i < 7; i++) fish.setColorAt(i, FISH[i % 3]); fish.frustumCulled = false; group.add(fish);
+    fish = new THREE.InstancedMesh(fishGeo(), fishMat, 7); for (let i = 0; i < 7; i++) fish.setColorAt(i, FISH[i % 3]); rowSeen(fish); group.add(fish);
     const water = new THREE.Mesh(waterGeo, waterMat); water.position.set(AQ.x, 1.2, AQ.z); water.renderOrder = 2; group.add(water);
     arcMat = new THREE.MeshBasicMaterial({ map: arcadeTex(), toneMapped: false }); const as = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.48), arcMat); as.position.set(AR.x + 0.108, 1.36, AR.z); as.rotation.set(0, R90, 0); as.rotateX(-0.1); group.add(as);
   }

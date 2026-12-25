@@ -6,6 +6,7 @@
 // (gameplay's car system does it; the model preview calls it from its own loop). No engine import on purpose: the
 // models stay usable without the game (preview, icon renderer).
 import * as THREE from 'three';
+import { rowSeen } from './crowd.js';
 import { litMat } from './voxel.js';
 import { blobGeo, dropGeo } from './world/puddle.js';
 
@@ -39,7 +40,7 @@ function instanced(geo, n) {
   const m = new THREE.InstancedMesh(geo, litMat, n);
   m.castShadow = false;
   m.receiveShadow = true;
-  m.frustumCulled = false;
+  rowSeen(m);
   m.count = 0;
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.name = 'oil-leak';
@@ -155,7 +156,7 @@ function wEnsure(p) {
     wSpotMesh = new THREE.InstancedMesh(wSpotGeo, damp, W_MAX_SPOTS);
     wDropMesh = new THREE.InstancedMesh(wDropGeo, waterMat, W_MAX_DROPS);
     for (const m of [wSpotMesh, wDropMesh]) {
-      m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.count = 0;
+      m.castShadow = false; m.receiveShadow = false; rowSeen(m); m.count = 0;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.name = 'water-drips';
     }

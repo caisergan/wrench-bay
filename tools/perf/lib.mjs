@@ -40,7 +40,7 @@ export async function open(url, { save = 'max', log = () => {}, setup = null, qu
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__perfTrace = ${trace};localStorage.setItem('wrench-bay-sound','off');localStorage.setItem('wrench-bay-save-v1:perf', ${JSON.stringify(JSON.stringify(s))});` + readFileSync(here('./prelude.js'), 'utf8') });
   await send('Page.navigate', { url: `${url}/?autoplay&save=perf&view=mobile${query}` });
   for (let i = 0; ; i++) { await wait(100); if (await run("document.readyState === 'complete' && !!window.__game && document.fonts.status === 'loaded'").catch(() => false)) break; if (i > 400) { await close(); throw new Error('the game did not start: ' + errors.join('; ')); } }
-  await run('document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))'); await run(readFileSync(here('./probe.js'), 'utf8')); if (setup) await run(setup); log('ready');
+  await run('document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))'); await run(readFileSync(here('./probe.js'), 'utf8')); await run('__perf.takeTimers()'); if (setup) await run(setup); log('ready');
   return { run, send, close, errors };
 }
 /** Bring the open game to a view of the list (they are meant to be visited in order). */

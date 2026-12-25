@@ -22,7 +22,7 @@
   /** Graphics time of one frame by timer query, median of n (null where the browser has none). */
   P.gpu = async (n = 12) => {
     const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return null; const out = [];
-    for (let i = 0; i < n; i++) { const q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); draw.call(R, E.scene, E.camera); gl.endQuery(x.TIME_ELAPSED_EXT); gl.flush(); for (let k = 0; k < 100; k++) { await new Promise((ok) => setTimeout(ok, 4)); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(x.GPU_DISJOINT_EXT)) out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); break; } } gl.deleteQuery(q); }
+    for (let i = 0; i < n; i++) { const q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); draw.call(R, E.scene, E.camera); gl.endQuery(x.TIME_ELAPSED_EXT); gl.flush(); for (let k = 0; k < 100; k++) { await P.wait(4); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(x.GPU_DISJOINT_EXT)) out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); break; } } gl.deleteQuery(q); }
     return out.length ? mid(out) : null;
   };
   /** The picture as a PNG data URL (drawn now, so the buffer is still there). */
@@ -52,13 +52,13 @@
   };
   /** Every mesh the camera (or the sun, whose shadow reaches the picture) sees: [mesh, triangles]. */
   P.seen = (shadow = false) => {
-    const cam = shadow ? E.sun.shadow.camera : E.camera, f = shadow && E.sunReach ? E.sun.shadow.getFrustum() : null, out = [], c = new V3(), e = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+    const cam = shadow ? E.sun.shadow.camera : E.camera, fr = shadow ? (E.sunReach ? E.sun.shadow.getFrustum() : null) : E.sunReach ? new E.sun.shadow._frustum.constructor().setFromProjectionMatrix(new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)) : null, out = [], c = new V3(), e = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
     const planes = [[3, 0, 1], [3, 0, -1], [3, 1, 1], [3, 1, -1], [3, 2, 1], [3, 2, -1]].map(([w, r, s]) => { const q = [0, 1, 2, 3].map((i) => e[i * 4 + w] + s * e[i * 4 + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map((v) => v / l); });
     const walk = (o) => {
       if (!o.visible) return;
       if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && (!shadow || o.castShadow) && o.layers.test(E.camera.layers)) {
         const gm = o.geometry, s = o.boundingSphere ?? (gm.boundingSphere || (gm.computeBoundingSphere(), gm.boundingSphere)); c.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
-        const inside = !o.frustumCulled || (o.intersectsFrustum && !Object.hasOwn(o, 'intersectsFrustum') && f ? f.intersectsObject(o) : planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r)), n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+        const inside = !o.frustumCulled || (fr && o.intersectsFrustum ? o.intersectsFrustum(fr) : planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r)), n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
         if (inside && cut > 0) out.push([o, cut]);
       }
       for (const q of o.children) walk(q);

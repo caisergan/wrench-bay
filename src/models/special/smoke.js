@@ -2,12 +2,13 @@
 // a bang leaves a cloud that hangs there for a moment. One draw call, only while there is smoke.
 //   const s = createSmoke(); parent.add(s.group); s.puff({ x, y, z }, { x, z }, { n, color, size, life, speed }); s.update(dt); s.dispose()
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 
 const MAX = 48, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function createSmoke() {
   const geo = new THREE.SphereGeometry(1, 12, 9), mat = new THREE.MeshLambertMaterial({ emissive: 0x3a3c3f });
-  const mesh = new THREE.InstancedMesh(geo, mat, MAX); mesh.count = 0; mesh.castShadow = true; mesh.frustumCulled = false; mesh.visible = false;
+  const mesh = new THREE.InstancedMesh(geo, mat, MAX); mesh.count = 0; mesh.castShadow = true; rowSeen(mesh); mesh.visible = false;
   const list = [];
   return {
     group: mesh,

@@ -12,19 +12,21 @@ const skinDepth = new THREE.MeshDepthMaterial();
 export const rowDepth = new THREE.MeshDepthMaterial();
 
 class Reach extends THREE.Frustum {
-  constructor() { super(); this.fall = new THREE.Vector3(0, -1, 0); this.sides = []; this.on = true; }
+  constructor() { super(); this.fall = new THREE.Vector3(0, -1, 0); this.sides = []; this.on = this.isReach = true; }
   /** camera: whose picture; fall: the way sunlight travels (unit vector, y < 0). Call when both have moved. */
   aim(camera, fall) {
     this.fall.copy(fall);
     _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     this.sides = _f.planes.slice(0, 4).map((p) => ({ x: p.normal.x, y: p.normal.y, z: p.normal.z, w: p.constant, run: p.normal.dot(fall) }));
   }
+  /** How far light runs on from this height until nothing more is seen. */
+  fallFrom(y) { return Math.max(0, (y - LOWEST) / -this.fall.y); }
   /** Is this ball in the picture itself? (after aim) */
   inPicture(ball) { for (const p of _f.planes) if (p.distanceToPoint(ball.center) < -ball.radius) return false; return true; }
   /** Does the shadow of this ball (world space) reach the picture? */
   reaches(ball) {
     if (!this.on) return true;
-    const c = ball.center, r = ball.radius + MARGIN, far = Math.max(0, (c.y - LOWEST) / -this.fall.y);
+    const c = ball.center, r = ball.radius + MARGIN, far = this.fallFrom(c.y);
     for (const p of this.sides) { const d = p.x * c.x + p.y * c.y + p.z * c.z + p.w; if (d < -r && d + p.run * far < -r) return false; }
     return true;
   }

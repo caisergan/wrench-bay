@@ -3,6 +3,7 @@
 //   const sy = createSymptoms(model); sy.show('tick' | ... | null, spot); sy.update(dt)      names and spots: SPECIALS.mystery
 //   sy.beat = fn(name)      called on every tick, knock, click ... so the game can play its sound in time
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 import { TONE } from '../world/color.js';
 import { leakDrop } from '../leak.js';
 
@@ -16,7 +17,7 @@ class Puffs {
   constructor(n, color) {
     const geo = once('puff', () => new THREE.IcosahedronGeometry(1, 1)), mat = once('puffMat', () => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.88 }));
     const m = this.mesh = new THREE.InstancedMesh(geo, mat, n);
-    m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    rowSeen(m); m.castShadow = m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const c = new THREE.Color(color); for (let i = 0; i < n; i++) m.setColorAt(i, c);
     this.p = Array.from({ length: n }, () => ({ age: 9, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0 }));
     this.next = 0; this.hide();
