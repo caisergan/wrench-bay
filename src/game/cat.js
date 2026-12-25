@@ -48,7 +48,7 @@ function createCatSystem(ctx) {
   function feed(dt) {
     if (feedT > 0) {
       feedT -= dt; pl.face = { x: B.x, z: B.z };
-      if (feedT <= 0) { pl.ch.setActivity(null); S.bowl = true; save(); if (S.stage < 3 && !visit) S.t = Math.min(S.t ?? 3, 3); acts?.called(); }
+      if (feedT <= 0) { pl.ch.setActivity(null); S.bowl = true; save(); if (S.stage < 3 && !visit) S.t = 3; acts?.called(); }
       return;
     }
     const on = pl.onFoot && empty() && !pl.workLift && Math.hypot(pl.pos.x - B.x, pl.pos.z - B.z) < B.reach && pl.speed < 0.4;
@@ -127,7 +127,7 @@ function createCatSystem(ctx) {
       if (bowl) { showTag(); feed(dt); const f = S.bowl ? 1 - (acts?.meal ?? 0) : 0; if (f !== foodShown) { foodShown = f; bowl.setFood(f); } }
       if (S.stage < 3 && !visit) {
         if (mechanicCount() < C.crew) return;
-        S.t ??= C.visits[0]; if (quiet()) S.t = Math.max(0, S.t - dt);
+        if (quiet()) S.t = Math.max(0, S.t - dt);
         if (S.t <= 0) beginVisit();
         return;
       }

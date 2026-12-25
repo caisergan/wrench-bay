@@ -3,7 +3,7 @@ import { events } from './events.js';
 import { persist } from './platform.js';
 import {
   ECONOMY, UNLOCKS, UPGRADES, SHOP_NAMES, PROBLEMS, PART_TYPES, BOOSTS, CAR_TYPES,
-  TOWN_CAR_TYPES, VIP_CAR_TYPES, FAME, PROPERTIES, DISTRICTS, PAINT, VIP, WASH, BUSINESS, PRO_UPGRADES, CLASSICS, PROJECT, MANAGERS,
+  TOWN_CAR_TYPES, VIP_CAR_TYPES, FAME, PROPERTIES, DISTRICTS, PAINT, VIP, WASH, BUSINESS, PRO_UPGRADES, CLASSICS, PROJECT, MANAGERS, CAT_LIFE,
 } from '../config.js';
 
 // `?save=name` keeps a separate save slot for this tab (dev / agents testing in parallel; never mirrored natively).
@@ -49,7 +49,7 @@ function fresh() {
     specials: { turn: 0, hints: {}, learnt: [], won: 0, photos: [] },   // special jobs: which kind is next, hint lines shown, symptoms on the board, signed photos (ids of STARS)
     // the garage cat (game/cat.js): stage 0..2 = visits so far, 3 = sits by the bowl, 4 = yours; t = seconds until it comes; fed = seconds until it is
     // hungry; bowl = food is in it; gift = the day it last brought something. It comes along on the ferry.
-    cat: { stage: 0, t: null, coat: null, name: 0, fed: 0, bowl: false, gift: '' },
+    cat: { stage: 0, t: CAT_LIFE.visits[0], coat: '', name: 0, fed: 0, bowl: false, gift: '' },
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)

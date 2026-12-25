@@ -4,7 +4,7 @@ import { bootGame, src } from '../lib/world.mjs';
 import { createBot } from '../lib/bot.mjs';
 import { stageSave } from './specials.mjs';
 
-const DT = 1 / 30, mine = (o = {}) => ({ stage: 4, t: null, coat: 'ginger', name: 1, met: 1, told: 1, fed: 400, bowl: false, gift: '', ...o });
+const DT = 1 / 30, mine = (o = {}) => ({ stage: 4, t: 0, coat: 'ginger', name: 1, met: 1, told: 1, fed: 400, bowl: false, gift: '', ...o });
 async function load(G, save) { for (const k in G.state) delete G.state[k]; localStorage.setItem('wrench-bay-save-v1', JSON.stringify(save)); G.S.load(); G.stick.mag = 0; G.game.rebuild(); G.step(0.2); }
 /** Watches it every frame: what drives, stands or walks where it is. */
 function watch(G) {
