@@ -62,7 +62,7 @@ registerSystem('soundscape', (ctx) => {
       return {};
     },
     fix() { if (clock === hit) return { quiet: true }; const c = at && carAt(at); return { job: c?.jobs ? c.jobs.filter((j) => j.state === 'done').length - 1 : 0 }; },
-    done() { const c = at && carAt(at); return { streak: c && c.patience > 0 ? Math.min(10, state.streak + 1) : 0 }; },
+    done() { const c = at && carAt(at); return { streak: c && c.patience > 0 ? Math.min(10, state.streak + 1) : 0, wait: clock === hit ? 0.17 : 0 }; },
     lift() { return { down: at?.phase === 'lower' }; },
     honk() { const c = (at && carAt(at)) || ctx.allCars.find((o) => o.honked && o.blockT > 0.3 && o.blockT < 0.5); return c ? { kind: soundOf(c).horn } : {}; },
     offer() { const c = at && carAt(at); return c ? { kind: soundOf(c).horn } : {}; },
