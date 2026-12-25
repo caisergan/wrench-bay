@@ -120,7 +120,7 @@ registerPropertySystem('gas', (ctx, prop) => {
       pl.face = { x: pl.pos.x + Math.sin(v.yaw), z: pl.pos.z + Math.cos(v.yaw) }; if (off > 0.03) { const q = Math.min(0.45, off * 5) / off; pl.drift = { x: (v.spot.x - pl.pos.x) * q, z: (v.spot.z - pl.pos.z) * q }; }
       if (s.at === 'hand' && off < 0.12) act(pl, 'fuel', { height: v.flap.height });
       if (v.t < 0.34) return;
-      v.k = Math.min(1, v.k + dt * GAS.speed * (GAS.fast - GAS.slow * v.k)); G.setDial(v.k); ring.set(v.k, v.zone); show(v);
+      v.k = Math.min(1, v.k + dt * GAS.speed * (GAS.fast - GAS.slow * v.k)); G.setDial(v.k); ring.set(v.k, v.zone); show(v); ctx.sfxAt('pump-flow', v.spot, true, { fill: v.k });
       if (passed(v.zone, v.k) && !v.zone.lost) v.zone.lost = true;
       if (v.k >= 1) end('late');
       return;
@@ -144,7 +144,7 @@ registerPropertySystem('gas', (ctx, prop) => {
       case 'toPump': if (!v) { a.home(a.rest); break; } if (there) { takeNozzle(a.stand, a.ch); act(a, 'nozzle'); a.state = 'grab'; a.t = 0.4; } break;
       case 'grab': if (a.t <= 0) { a.state = 'toCar'; a.goCar(v); } break;
       case 'toCar': if (there && Math.abs(angleDiff(a.yaw, v.yaw)) < 0.2) { act(a, null); act(a, 'fuel', { height: v.flap.height }); if (a.stand.at === 'flap') { const z = a.stand.hose.nozzle; a.stand.at = 'hand'; a.ch.sockets.handR.add(z); z.position.set(0, 0, 0); } a.state = 'fuel'; v.state = 'fill'; } break;
-      case 'fuel': v.k = Math.min(1, v.k + dt / GAS.fill[level - 1]); if (v.k >= 1) { act(a, null); ctx.sfxAt('pump-stop', a.pos); full(v); a.state = 'done'; a.t = 0.7; a.ch.play('nod'); } break;
+      case 'fuel': v.k = Math.min(1, v.k + dt / GAS.fill[level - 1]); ctx.sfxAt('pump-flow', a.pos, false, { fill: v.k }); if (v.k >= 1) { act(a, null); ctx.sfxAt('pump-stop', a.pos); full(v); a.state = 'done'; a.t = 0.7; a.ch.play('nod'); } break;
       case 'done': if (a.t <= 0) { a.home(a.rest); a.t = 0.5; } break;
     }
   }
