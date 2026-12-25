@@ -56,7 +56,7 @@ them); wall $120K -> $70K, lift $70K -> $90K, detailer $90K -> $100K.
 ## Checks
 - Full gameplay check: `--part 1/2` 364 ok, `--part 2/2` 628 ok, 0 failed, 70 and 79 s with two processes, no job over 15 s. Everything for sale is measured.
   `clubWish` was added after that run: 4 ok, run on its own.
-- New: 14 club jobs and `clubHour1-3` (an hour of a busy club in 15 s: nobody stuck, no car in another, nobody in two places). Four more hours with other random
+- New: 12 club jobs (six of them from the first session) and `clubHour1-3` (an hour of a busy club in 15 s: nobody stuck, no car in another, nobody in two places). Four more hours with other random
   numbers: clean.
 - `vite build` fine. Sound names: 0 problems. Garage complete to ferry still 3 h 01 to 3 h 14 (worked out, without the club in the sum).
 - `bootGame()` twice in one process used to run two worlds side by side and mixed up their money; now it is one world. The club checks got four times faster.
