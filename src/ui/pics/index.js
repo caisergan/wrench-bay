@@ -8,6 +8,14 @@ export const picUrl = (id) => URLS[id] || '';
 export const pic = (id, cls = '') => (URLS[id] ? `<img class="pic ${cls}" src="${URLS[id]}" alt="" draggable="false" decoding="async">` : '');
 
 // Things the game names by an icon that several share: the picture goes by the name on the card.
-const BY_NAME = { 'Prep tech': 'preptech', Host: 'host', Detailer: 'detailer', 'Master tech': 'tech' };
+const BY_NAME = {
+  'Prep tech': 'preptech', Host: 'host', Detailer: 'detailer', 'Master tech': 'tech',
+  'Gold lift 1': 'goldlift', 'Gold lift 2': 'goldlift', 'Sparkling bar': 'vipbar', 'Paparazzi wall': 'photowall', 'Wreck under a tarp': 'wreck',
+};
+// A place for sale goes by the icon of its pin (config.town.js) and shows the building.
+const PLACE = {
+  tow: 'b-tow', wash: 'b-wash', lounge: 'b-lounge', paintShop: 'b-paint', crown: 'b-vip', junk: 'b-junkyard', diner: 'b-diner',
+  showroom: 'b-showroom', pump: 'b-gas', quickfit: 'b-quickfit', ferry: 'b-ferry',
+};
 /** Picture of something for sale, from what the game says about it ({ icon, name }), or ''. */
-export const picOf = (info) => pic(BY_NAME[info.name] || info.icon);
+export const picOf = (info) => pic(BY_NAME[info.name] || PLACE[info.icon] || info.icon);

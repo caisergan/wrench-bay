@@ -12,6 +12,9 @@
 //
 // Rules of the family: the same light, the same long lens and the same 24 degree view for everything that stands on the
 // ground, so a car, a lift and a person can stand next to each other in one list. A thing never moves in its card.
+import { Group } from 'three';
+import { PAINT, PROJECT, VIP, WASH } from '../../config.js';
+
 const car = (type, color, extra) => (M) => M.createCar({ type, color, ...extra }).group;
 /** A portrait: who, and what they do. Runs the movement for a moment, so the pose is the real one. */
 const person = (id, look, act, extra) => ({ id, size: [84, 84], yaw: 24, pitch: 12, fov: 20, above: 0.52, shadow: false, ...extra, build: (M) => {
@@ -23,7 +26,11 @@ const person = (id, look, act, extra) => ({ id, size: [84, 84], yaw: 24, pitch: 
 } });
 const station = (type, extra) => ({ id: type, size: [84, 84], yaw: 26, pitch: 26, build: (M) => { const s = M.createPartStation(type); s.setFill?.(1); s.setStock?.(1); return s.group; }, ...extra });
 const whole = (o) => o.group || o;
-const CAR = [132, 96];
+const CAR = [132, 96], S84 = [84, 84];
+/** Several things in one picture: a factory's result, or [it, x, z, turn]. */
+const together = (...list) => { const g = new Group(); for (const e of list) { const [o, x, z, yaw = 0] = Array.isArray(e) ? e : [e], m = whole(o); if (x !== undefined) { m.position.set(x, 0, z); m.rotation.y = yaw; } g.add(m); } return g; };
+/** Every place is seen from the same side and a little higher than a thing: the player knows them from above. */
+const PLACE = { size: S84, yaw: 28, pitch: 30, pad: 0.03, soft: 0.55 };
 
 export const SHOTS = [
   { id: 'sedan', size: CAR, build: car('sedan', 0xf26b5b) },
@@ -67,19 +74,39 @@ export const SHOTS = [
   station('battery'), station('engine'), station('paint'),
   { id: 'coffee', size: [84, 84], build: (M) => whole(M.createCoffeeCart()) },
   { id: 'billboard', size: [84, 84], build: (M) => whole(M.createBillboard()) },
-  { id: 'booth', size: [84, 84], build: (M) => M.createSprayBooth(0).group, wait: 'world-home' },
-
-  // the places on the map (Harbor Town, the card of a place): b-<place>
-  { id: 'b-tow', size: [84, 84], build: (M) => M.createTowShed(1).group, wait: 'world-home' },
-  { id: 'b-wash', size: [84, 84], build: (M) => M.createWashArches(1).group, wait: 'world-home' },
-  { id: 'b-lounge', size: [84, 84], build: (M) => M.createLoungeAnnex(1).group, wait: 'world-home' },
-  { id: 'b-paint', size: [84, 84], build: (M) => M.createPaintHall().group, wait: 'world-home' },
-  { id: 'b-junkyard', size: [84, 84], build: (M) => M.createJunkyard().group, wait: 'world-main' },
-  { id: 'b-depot', size: [84, 84], build: (M) => whole(M.createDepot()), wait: 'world-main' },
-  { id: 'b-diner', size: [84, 84], build: (M) => M.createDiner(1).group, wait: 'world-main' },
-  { id: 'b-academy', size: [84, 84], build: (M) => M.createAcademy().group, wait: 'world-main' },
-  { id: 'b-showroom', size: [84, 84], build: (M) => M.createShowroom().group, wait: 'world-main' },
-  { id: 'b-gas', size: [84, 84], build: (M) => M.createGasStation(1).group, wait: 'world-main' },
-  { id: 'b-quickfit', size: [84, 84], build: (M) => M.createQuickFit(1).group, wait: 'world-main' },
-  { id: 'b-ferry', size: [84, 84], build: (M) => M.createFerry().group, wait: 'vehicles' },
+  // freshly painted, on its way out
+  { id: 'booth', size: S84, yaw: 30, pitch: 28, build: (M) => together(M.createSprayBooth(0), [M.createCar({ type: 'sedan', color: 0xf26b5b }), 0, 1.7]) },
+  // the Platinum Club's own pieces (its Upgrades board)
+  { id: 'goldlift', size: S84, yaw: 24, build: (M) => { const l = M.createGoldLift(); l.setHeight(0.75); l.platform.add(M.createCar({ type: 'limo', color: 0x1f3340 }).group); return l.group; } },
+  { id: 'vipbar', size: S84, build: (M) => whole(M.createVipBar()) },
+  { id: 'photowall', size: S84, build: (M) => whole(M.createPaparazziWall()) },
+  // a stand in the salvage yard
+  { id: 'wreck', size: S84, yaw: 58, pitch: 17, build: (M) => together(M.createTarp(M.createCar({ type: 'finback', color: 0xf26b5b }))) },
+  // the places on the map (Harbor Town, the card of a place): b-<place>. The models stand in world metres; `cut` takes the part that
+  // carries the big idea, and what the place is for stands in it, close to its sign (a car, a lift, the truck): a pose for the
+  // photograph, in the game it may stand some metres away.
+  { id: 'b-garage', ...PLACE, cut: [-3.3, 3.3, -12, -4.6], build: (M) => {
+    const l = M.createLift(); l.setHeight(0.75); l.platform.add(M.createCar({ type: 'sedan', color: 0xf26b5b }).group);
+    return together(M.buildGarage(), [l, 0, -6.9]);
+  } },
+  { id: 'b-tow', ...PLACE, build: (M) => together(M.createTowShed(1), [M.createTowTruck(1), -11.7, 0.6]) },
+  { id: 'b-wash', ...PLACE, cut: [17, 23.4, 1.5, 5.7], build: (M) => { const c = M.createCar({ type: 'sedan', color: 0xf26b5b }); return together(M.createWashArches(1), [c, 20.4, WASH.laneZ, Math.PI / 2]); } },
+  { id: 'b-lounge', ...PLACE, yaw: 20, pitch: 36, build: (M) => M.createLoungeAnnex(1).group },
+  { id: 'b-paint', ...PLACE, cut: [-33.2, -28, -12.5, -5.4], build: (M) => {
+    const c = PAINT.stations;
+    return together(M.createPaintHall(), [M.createCar({ type: 'sedan', color: 0xf26b5b }), -30.6, -7.1, 0.7], ...['lime', 'teal'].map((k) => [M.createPaintTank(k), c[k].x, c[k].z]));
+  } },
+  { id: 'b-vip', ...PLACE, cut: [31.9, 40.3, -12.5, -4.6], build: (M) => {
+    const l = M.createGoldLift(), c = VIP.stations.premium;
+    l.setHeight(0.75); l.platform.add(M.createCar({ type: 'supercar', color: 0xf0b429 }).group);
+    return together(M.createVipHall(), [l, 36.2, -6.9], [M.createPremiumCabinet(), c.x, c.z]);
+  } },
+  { id: 'b-junkyard', ...PLACE, cut: [-43, -33.1, -38, -34.3], build: (M) => M.createJunkyard().group },
+  { id: 'b-depot', ...PLACE, build: (M) => whole(M.createDepot()) },
+  { id: 'b-diner', ...PLACE, cut: [-7.5, 1.95, -38, -25], build: (M) => M.createDiner(1).group },
+  { id: 'b-academy', ...PLACE, build: (M) => M.createAcademy().group },
+  { id: 'b-showroom', ...PLACE, cut: [29.8, 38.2, -38, -29.9], build: (M) => { const t = PROJECT.showroom.turntables[1]; return together(M.createShowroom(), [M.createCar({ type: 'gt', color: 0xe63946 }), t.x, t.z, 0.6]); } },
+  { id: 'b-gas', ...PLACE, cut: [-61.5, -52.6, -5.5, 11], build: (M) => M.createGasStation(1).group },
+  { id: 'b-quickfit', ...PLACE, cut: [51, 60.1, -7.5, 11], build: (M) => { const q = M.createQuickFit(1), b = q.bays[0]; return together(q, [M.createCar({ type: 'hatch', color: 0x5aa9e6 }), b.x, b.z]); } },
+  { id: 'b-ferry', ...PLACE, build: (M) => M.createFerry().group },
 ];
