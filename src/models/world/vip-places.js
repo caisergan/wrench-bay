@@ -50,7 +50,7 @@ export function pieceSolids() {
   return {
     bar: [{ id: 'bar', minX: 42.6, maxX: 43.08, minZ: P.bar.z - 1.42, maxZ: P.bar.z + 1.42 }, { id: 'bar end', minX: 42.6, maxX: W.maxX, minZ: P.bar.z - 1.42, maxZ: P.bar.z - 1.0 }],
     cabinet: [about('cabinet', P.cabinet, 1.1, 1.1, 0.6, 0.6)],
-    hostStand: [about('host stand', P.hostStand, 0.32, 0.32, 0.25, 0.25)],
+    hostStand: [about('host stand', P.hostStand, 0.32, 0.58, 0.25, 0.25)],
     photoWall: [about('photo wall', w, 1.5, 1.5, 0.12, 0.16), ...CAMERAS.map((c) => about('camera', { x: w.x + c.x, z: w.z + c.z }, 0.2, 0.2, 0.2, 0.2))],
     polishKit: [about('polish kit', P.polishKit, 0.24, 0.24, 0.38, 0.38)],
   };

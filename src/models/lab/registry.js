@@ -5,6 +5,7 @@
 
 import { STRIPS, makeStrip } from './ground.js';
 import { HOME, homeBudget, makeHome } from './home.js';
+import { CLUB_SET, makeClub, clubBudget } from './club.js';
 import { MAIN, mainBudget, makeMain } from './main.js';
 
 const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
@@ -71,6 +72,8 @@ export const SETS = {
     budget: (id) => (id === 'garage' ? { tris: 36000, calls: 9, shadow: 9000 } : {}), view: { dist: 13, half: 3, look: 1, el: 35, az: 20 } },
   // the home block: car wash, spray bay, lounge, tow shed, turntable (its table is lab/home.js)
   home: { kind: 'model', modules: { BH: M_ + 'buildings-home.js' }, ids: (M) => (M.BH ? Object.keys(HOME) : []), create: makeHome, budget: homeBudget, view: { dist: 14, half: 3, look: 1, el: 40, az: 15 } },
+  // the Platinum Club: hall and equipment (lab/club.js)
+  club: { kind: 'model', modules: { BH: M_ + 'buildings-home.js' }, ids: (M) => (M.BH ? Object.keys(CLUB_SET) : []), create: makeClub, budget: clubBudget, view: { dist: 8, half: 2, look: 0.7, el: 38, az: 18 } },
   // Main Street: depot, academy (its table is lab/main.js)
   main: { kind: 'model', modules: { BM: M_ + 'buildings-main.js' }, ids: (M) => (M.BM ? Object.keys(MAIN) : []), create: makeMain, budget: mainBudget, view: { dist: 26, half: 7, look: 2, el: 45, az: 10 } },
   ground: { kind: 'model', modules: { ENV: M_ + 'environment.js' }, ids: (M) => (M.ENV ? STRIPS : []), create: makeStrip, view: { dist: 40, half: 14, look: 0, el: 55, az: 10 } },

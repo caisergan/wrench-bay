@@ -81,6 +81,7 @@ const VERT_FOAM = /* glsl */`
 const FRAG_HEAD = /* glsl */`
 #include <common>
 uniform float uKind, uDirt, uMask, uWear, uSweep, uStriped, uDeep;
+uniform vec4 uTurn;      // the car's own x and z axes in the world: (x.x, x.z, z.x, z.z)
 uniform vec2 uWater;
 uniform vec3 uPaint, uStripe;
 uniform vec4 uDims, uBody, uLines, uGloss, uFoam;
@@ -271,8 +272,13 @@ const FRAG_ENV = /* glsl */`
 		float gain = S.x * (0.038 + 0.42 * f) + shine * S.x * (0.13 + 0.50 * f);
 		vec3 coat = sky * gain;
 		if (uDeep > 1.5) {      // club lacquer: no veil over dark paint, but crisp light boxes and a bright line where the horizon runs along the body
+			// A flat hood or roof has one normal, so a light box far away would lie on all of it and bleach it. There the boxes hang low over the car (1.3 m): a soft
+			// band that glides across as the turntable turns, weaker and in the colour of the paint.
+			float level = smoothstep(0.80, 0.97, inverseTransformDirection(normal, viewMatrix).y) * min(1.0, shine * 2.5);
+			vec3 at = vec3(vCar.x * uTurn.x + vCar.z * uTurn.z, 0.0, vCar.x * uTurn.y + vCar.z * uTurn.w), deep = carSky(normalize(R + at * (level / 1.3)));
+			vec3 tint = mix(vec3(1.0), diffuseColor.rgb / max(0.05, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), 0.55 * level);
 			float line = smoothstep(-0.03, 0.02, R.y) * (1.0 - smoothstep(0.05, 0.20, R.y));
-			coat = sky * S.x * (0.038 + 0.42 * f + shine * (0.022 + 0.38 * f)) + shine * S.x * (0.35 * max(sky - vec3(1.0), vec3(0.0)) + vec3(0.20, 0.19, 0.17) * line);
+			coat = min(deep, vec3(3.6 - 2.0 * level)) * S.x * (0.038 + 0.42 * f + shine * (0.022 + 0.38 * f)) + shine * S.x * (0.35 * (1.0 - 0.6 * level) * max(deep - vec3(1.0), vec3(0.0)) * tint + vec3(0.20, 0.19, 0.17) * line);
 		}
 		outgoingLight = outgoingLight * (1.0 - 0.10 * S.x) + coat;
 		outgoingLight = mix(outgoingLight, min(sky, vec3(1.7)) * (diffuseColor.rgb * 0.85 + 0.12), min(1.0, S.y * (1.0 + 0.2 * shine)));
@@ -281,7 +287,7 @@ const FRAG_ENV = /* glsl */`
 `;
 
 const lambert = THREE.ShaderLib.lambert;
-const U = { uKind: 0, uDirt: 0, uMask: 0, uWear: 0, uSweep: NOWHERE, uStriped: 0, uDeep: 0, uWater: null, uPaint: null, uStripe: null, uDims: null, uBody: null, uLines: null, uGloss: null, uFoam: null };
+const U = { uKind: 0, uDirt: 0, uMask: 0, uWear: 0, uSweep: NOWHERE, uStriped: 0, uDeep: 0, uWater: null, uPaint: null, uStripe: null, uDims: null, uBody: null, uLines: null, uGloss: null, uFoam: null, uTurn: new THREE.Vector4(1, 0, 0, 1) };
 export const townMat = new THREE.ShaderMaterial({
   name: 'car-town',
   uniforms: { ...THREE.UniformsUtils.clone(lambert.uniforms), ...Object.fromEntries(Object.entries(U).map(([k, value]) => [k, { value }])), uNoise: { value: noiseMap() } },
@@ -300,6 +306,7 @@ function feed(renderer, scene, camera, geometry, m) {
   const u = m.uniforms, { town: t, kind } = this.userData;
   u.uKind.value = kind;
   u.uDirt.value = t.dirt; u.uMask.value = t.mask; u.uWear.value = t.wear; u.uSweep.value = t.sweep; u.uStriped.value = t.striped; u.uDeep.value = t.deep;
+  const e = this.matrixWorld.elements; u.uTurn.value.set(e[0], e[2], e[8], e[10]);
   u.uWater.value = t.water; u.uPaint.value = t.paint; u.uStripe.value = t.stripe;
   u.uDims.value = t.dims; u.uBody.value = t.body; u.uLines.value = t.lines; u.uGloss.value = t.gloss; u.uFoam.value = t.foam;
   m.uniformsNeedUpdate = true;

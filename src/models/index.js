@@ -21,7 +21,7 @@ export {
 export {
   createTowShed, createWashArches, createWashKiosk, createLoungeAnnex, createPaintHall, createSprayBooth, createPaintTank, createPaintFeed,
   createVipHall, createVipBar, createGoldLift, createPremiumCabinet, createTurntable, createRedCarpet, createPaparazziWall,
-  createHostStand,
+  createHostStand, createPolishKit,
 } from './buildings-home.js';
 export {
   createJunkyard, createDepot, createDiner, createAcademy, createShowroom, createGasStation, createQuickFit,
