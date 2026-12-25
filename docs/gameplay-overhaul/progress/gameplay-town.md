@@ -7,6 +7,14 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
   not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
 - **Passing the tow truck**: built, `asset-remake` with balance (c8cfe70) merged in. Result of the whole check: see "State of the check" below. Merge when it is green.
 
+## State of the check (commit `bd429a0`, both parts, 24 minutes, other agents were working on the Mac)
+1455 ok, 9 failed in 7 jobs. **Not green, so not a merge point yet; `3131cf7` is the last green one.** All other `pass*` jobs, `streets1`, `streetsKerb`, `streetsParks`, `streetsAgainst`, `stops`, `folk1`, `folk2` are green.
+- From the truck work, to be fixed first: `streets2` (a van waits a little over 20 s at West Avenue, a car stands 3.8 s on a crossing: `coming()` and the courtesy rule `c.wait` in traffic.js), `streetsPlayer` (a car waits over 20 s at 29.3,-21.0 while the boss stands in the road),
+  `passRate` (garage -4.9 % and -5.8 % with the truck on tour, green with a third set of random numbers; asked are 3 %. It was +0.8 % in one run before `giveWay` waited behind the pavement: look there first), `lunchBusy` (mystery job: nobody ate; red before the merge as well, green in `3131cf7`).
+- First seen after merging balance, not looked into: `gasLevels` (level 5), `clubManager` (tray + safe), `clubSeats`. Compare with `asset-remake` alone before you search here.
+       - guests sit down on the sofas: 1 seated at once
+       - both sat, got up and drove off: 1 sat, 1 done, 
+
 ## Passing the tow truck (built in the second session; design as built: TOWN.md 4.10)
 - `src/game/passing.js` = shared eyes: `ahead`, `laneFree`, `LaneKeeper` (customers), `bodyAhead`, `comes`, `comesOut`, `waitsToJoin`, `queueOf`, `shapes` (+ `ctx.keepOff`). Customers: `clearRoad`, `giveWay`, `roomFor`, `makeRoom` in cars.js. Traffic: `relane` in traffic.js.
   Truck: `keepLane` in vehicles.js. Hired driver: `keepOff`, `PASS_GAP` 0.15, waits behind the pavement (`mouthT`) in dispatcher.js. Lanes: `LANES` in config.town.js.

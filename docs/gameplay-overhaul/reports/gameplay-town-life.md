@@ -19,6 +19,8 @@ Built as in the brief: real shapes, lanes 1.96 m apart (0.36 m of air, 0.43 m fo
 Against the brief: a car may touch the truck by up to 0.2 m in the checks, and by more when the player cuts it off (the check counts that apart). Backing off nose to nose works for cars on a street, not for those in a drive.
 **Not done**: the film; nothing of the passing was watched in motion on its whole way in the browser, only cars going by the standing truck on Main Street.
 
+**The whole check is red** on `bd429a0`: 1455 ok, 9 failed in 7 jobs (`streets2`, `streetsPlayer`, `passRate`, `lunchBusy` from my work; `gasLevels`, `clubManager`, `clubSeats` first seen after merging balance, cause unknown). Details in the progress file.
+
 ## 3. Not begun
 Ferry, gulls, golden wrenches, shoppers, driver with the bag, filled car in the browser, opening of the town, save and load in traffic, the hour, the five corners.
 
