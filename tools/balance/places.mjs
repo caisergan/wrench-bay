@@ -1,6 +1,6 @@
 // What each place and each piece of it brings by staff alone, measured in saves a normal player had when they could buy it, and when it has paid for itself.
 // The same save is played twice (without / with the piece, player idle, no boost) and only the sources it can touch are compared. About a minute.
-//   node tools/balance/places.mjs [dir=/tmp/wb-balance/normal-1] [min=8] [seeds=1] [only=club|spray|wash ...]     small pieces need seeds=4: a few limousines more or less hide them
+//   node tools/balance/places.mjs [dir=tools/balance/saves] [min=8] [seeds=1] [only=club|spray|wash ...]     small pieces need seeds=4: a few limousines more or less hide them
 import { fork } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ if (A.one) {
   step(90); const a = { ...L.sums }, f = G.state.town.fameXp, g = G.state.gems; step(MIN * 60); L.sweep(); const r = {}; for (const k in L.sums) r[k] = (L.sums[k] - (a[k] || 0)) / MIN;
   process.send({ r, fame: (G.state.town.fameXp - f) / MIN, gems: (G.state.gems - g) / MIN, all: Object.values(r).reduce((x, y) => x + y, 0) }, () => process.exit(0));
 } else {
-  const { src } = await import('../gameplay-check/lib/world.mjs'), C = await src('config.js'), dir = A.dir || '/tmp/wb-balance/normal-1', t0 = Date.now(), usd = (n) => (Math.abs(n) >= 1e4 ? '$' + Math.round(n / 1e3) + 'K' : Math.abs(n) >= 1e3 ? '$' + (n / 1e3).toFixed(1) + 'K' : '$' + Math.round(n));
+  const { src } = await import('../gameplay-check/lib/world.mjs'), C = await src('config.js'), dir = A.dir || fileURLToPath(new URL('./saves', import.meta.url)), t0 = Date.now(), usd = (n) => (Math.abs(n) >= 1e4 ? '$' + Math.round(n / 1e3) + 'K' : Math.abs(n) >= 1e3 ? '$' + (n / 1e3).toFixed(1) + 'K' : '$' + Math.round(n));
   const P = (id, l) => C.PROPERTIES[id].levels[l - 1].price, chain = (list, to) => list.slice(0, to).map((u) => u.id), sum = (list, a, b) => list.slice(a, b).reduce((q, u) => q + u.price, 0), PU = C.PAINT_UNLOCKS, VU = C.VIP_UNLOCKS, at = (list, id) => list.findIndex((u) => u.id === id) + 1;
   // place, piece, price, save, sources, without, with
   const L = [];

@@ -177,7 +177,7 @@ export const PROPERTIES = {
     levels: [
       { price: 1500, fame: 0, label: 'Tow truck bought! Rescue calls incoming' },
       { price: 15000, fame: 6, label: 'Heavy wrecker! Faster, better paid rescues' },
-      { price: 80000, fame: 11, label: 'Dispatcher hired! Calls get answered for you' },
+      { price: 60000, fame: 11, label: 'Dispatcher hired! Calls get answered for you' },
     ],
   },
   wash: {
@@ -546,10 +546,10 @@ export const VIP = {
   spawnInterval: 45, paparazziMult: 0.5,
   patience: 30, barPatienceMult: 1.5,   // the sand of the fast star, from the moment somebody takes the car: two or three faults in one go, four with the bar or good upgrades
   jobs: [2, 4],                 // jobs per VIP car, any garage problem type (shown with gold icons)
-  mult: 2.2,                    // club cars pay x2.2 (replaces ECONOMY.vipMult); with three stars that doubles
+  mult: 2.2,                    // club cars pay x2.2 (replaces ECONOMY.vipMult); with three stars twice what the staff's two bring
   kitRestock: 3.2, kitMax: 4, work: 2.6,
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
-  starBonus: [0, 0.35, 0.6, 2.2],     // none, one, two, all three stars: the last one, always by the player's hand, counts double
+  starBonus: [0, 0.35, 0.6, 2.2],     // none, one, two, all three stars: the last one, always by the player's hand, is most of it
   shineBonus: 0.1,              // a polished side pays this much also when the third star is not reached
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
   polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
@@ -568,7 +568,7 @@ export const VIP_UNLOCKS = [
 
 // ---------------------------------------------------------------- side businesses (earn by themselves)
 // income = $ per minute at level 1..5 (x shopMult x fame), with or without the player. Measured against the town (tools/gameplay-check/place-income.mjs): the first level
-// adds 15 to 25 % when it can be bought, all three at level 5 bring what garage, Spray Bay and club bring by staff in the late game ($36K), 1 : 1.5 : 2.2; pay-back 11 to 33 minutes. The till holds at most capMinutes of it (game/business.js).
+// adds 10 to 20 % when it can be bought and pays back in 15 minutes, the later ones in 28 to 50 (docs/gameplay-overhaul/reports/balance.md). The till holds at most capMinutes of it (game/business.js).
 export const BUSINESS = {
   diner:    { income: [1100, 2100, 3400, 4900, 6700], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
   gas:      { income: [2900, 4200, 5900, 7900, 10100], capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
@@ -638,8 +638,7 @@ export const VISITS = {
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)
 // price = wreck at the junkyard, value = sale price when restored (x shopMult x fame; x showroomMult if you own
 // the showroom; +polishBonus if it was polished on the VIP turntable).
-// Values measured 2026-12-24 (tools/gameplay-check/project-income.mjs): working on the car that fits the stage brings 1.3 to 2.5 times what
-// an active player earns without it. The old ones (9K .. 950K) paid the first car worse than normal work and the last one 10 times better.
+// Values measured 2026-12-25 (tools/balance/hands.mjs): working on one car after the other brings 1.3 to 1.7 times what the town earns alone.
 export const CLASSICS = [
   { id: 'bubble',  name: 'Bubble 58',     price: 2000,   value: 20000 },
   { id: 'woody',   name: 'Woody Wagon',   price: 6000,   value: 34000 },

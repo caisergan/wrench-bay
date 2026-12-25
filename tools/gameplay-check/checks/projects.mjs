@@ -66,8 +66,8 @@ async function way(t, id, opts) {
     t.ok(`${name}: the yard pays the base price at once`, s > 0 && paid === want && S.cash >= cash + paid * 0.99 && !S.town.project, `${paid} of ${want}`);
   } else {
     const c = G.ctx.showroom.cars[0], price = G.ctx.showroom.price(c.r);
-    if (id === 'finback') t.row('PROPERTIES.showroom.1', 'three turntables, 1.6 x the price, more visitors for cars you keep', `$${want} -> $${price}; customers come ${((1 / G.ctx.facilities.garage.mods.spawn.show - 1) * 100).toFixed(0)} % more often with one car in it`, price > want * 1.59 && G.ctx.facilities.garage.mods.spawn.show < 1);
-    t.ok(`${name}: the showroom asks 1.6 times as much`, Math.abs(price - want * 1.6) <= 1);
+    if (id === 'finback') t.row('PROPERTIES.showroom.1', `three turntables, ${G.C.PROJECT.showroomMult} x the price, more visitors for cars you keep`, `$${want} -> $${price}; customers come ${((1 / G.ctx.facilities.garage.mods.spawn.show - 1) * 100).toFixed(0)} % more often with one car in it`, price > want * (G.C.PROJECT.showroomMult - 0.01) && G.ctx.facilities.garage.mods.spawn.show < 1);
+    t.ok(`${name}: the showroom asks ${G.C.PROJECT.showroomMult} times as much`, Math.abs(price - want * G.C.PROJECT.showroomMult) <= 1);
     G.step(100, 1 / 20); t.ok(`${name}: nobody buys a car that is not for sale`, G.ctx.showroom.cars.length === 1);
     const s = G.ctx.showroom.slots[c.r.slot]; G.ctx.player.teleport(s.x, s.z + 3); G.step(1.6, 1 / 30, () => { G.stick.mag = 0; });
     t.ok(`${name}: the sign says for sale`, c.r.sell === true);

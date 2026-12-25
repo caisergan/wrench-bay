@@ -64,6 +64,8 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 `lib/bot.mjs` is a player that steers the real joystick (repairs, drives, takes special jobs). `browser/page-bot.mjs` lets it play in the page.
 `node tools/gameplay-check/income.mjs [runs] [stage | player ...]` compares what four kinds of players earn and how fast they complete the garage.
 
+The money of the whole game, from an empty save to the ferry, is measured in `tools/balance` (`curve.mjs`, `hands.mjs`, `places.mjs`).
+
 On a busy Mac: `WORKERS=2`, and `--part 1/2`, then `--part 2/2` (together everything; the last part says whether all that is sold was measured).
 
 A new entry in a shop table (`UNLOCKS`, `PAINT_UNLOCKS`, `VIP_UNLOCKS`, `UPGRADES`, `PRO_UPGRADES`, `MANAGERS`, `BOOSTS`, `PROPERTIES`) fails the check until a job

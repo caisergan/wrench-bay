@@ -1,5 +1,5 @@
 // Does the street get stuck while the player is at a side business? Cars and the truck that have not moved for a minute, over ten minutes with a real save.
-//   node tools/balance/jam.mjs save=file.json [at=gas|quickfit|garage] [min=10] [seed=1] [spot=h5: this rescue call comes first]
+//   node tools/balance/jam.mjs save=tools/balance/saves/fame17.json [at=gas|quickfit|garage] [min=10] [seed=1] [spot=h5: this rescue call comes first]
 import { readFileSync } from 'node:fs';
 import { bootGame } from '../gameplay-check/lib/world.mjs';
 import { fakeClock, seeded } from './lib/ledger.mjs';
