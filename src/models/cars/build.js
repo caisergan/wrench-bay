@@ -5,6 +5,7 @@
 // At rest a car is 5 draw calls: the body with hood and doors inside it, and the wheels. A panel that opens leaves the
 // body's index list and becomes its own mesh for as long as it is open.
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
 import { figure } from '../sleep.js';
 import { Kit, shadowMesh } from './kit-mesh.js';
 import { Shape } from './kit-body.js';
@@ -155,7 +156,7 @@ export function createCar(spec, look) {
     const pivot = new THREE.Group(), hold = new THREE.Group();
     pivot.position.set(sx * (front ? s.wxf ?? s.wx : s.wx), r, front ? s.ax : s.axR);
     pivot.add(hold); tow.add(pivot);
-    wheels.push({ pivot, hold, spin: addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
+    wheels.push({ pivot, hold, spin: crowd(addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel)), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
       def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, off: false, stub: null, h: 0 });
   }
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down

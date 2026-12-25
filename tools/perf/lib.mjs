@@ -18,7 +18,7 @@ export const VIEWS = [
 export async function open(url, { save = 'max', log = () => {}, setup = null, query = '', trace = false } = {}) {
   const free = statfsSync('/System/Volumes/Data'); if (free.bavail * free.bsize < 1.5e9) throw new Error('less than 1.5 GB free on the disk');
   const dir = mkdtempSync(tmpdir() + '/wb-perf-');
-  const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=0', '--no-first-run', '--window-size=430,932', '--enable-precise-memory-info', '--disable-gpu-vsync', '--disk-cache-size=1', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=0', '--no-first-run', '--disable-extensions', '--window-size=430,932', '--enable-precise-memory-info', '--disable-gpu-vsync', '--disk-cache-size=1', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const close = async () => { try { ws?.close(); } catch { /* gone already */ } chrome.kill(); await wait(500); try { rmSync(dir, { recursive: true, force: true }); } catch { /* its own temp profile */ } };
   let ws; process.on('exit', () => chrome.kill());
   const port = await new Promise((ok, no) => { let s = ''; chrome.stderr.on('data', (d) => { s += d; const m = /127\.0\.0\.1:(\d+)/.exec(s); if (m) ok(m[1]); }); setTimeout(() => no(new Error('no chrome: ' + s)), 15000); });

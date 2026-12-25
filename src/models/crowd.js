@@ -37,7 +37,7 @@ export function rowSeen(mesh) { mesh.frustumCulled = true; mesh.intersectsFrustu
 /** Rows have a material of their own: three works a shader out again whenever one material goes from a mesh to a row and back. */
 function rowMaterial(m) {
   let r = mats.get(m);
-  if (!r) { r = m.clone(); r.onBeforeCompile = m.onBeforeCompile; r.customProgramCacheKey = m.customProgramCacheKey; r.name = (m.name || 'solid') + '-row'; r.of = m.version; mats.set(m, r); }
+  if (!r) { r = m.userData.row ? m.userData.row() : m.clone(); r.onBeforeCompile = m.onBeforeCompile; r.customProgramCacheKey = m.customProgramCacheKey; r.name = (m.name || 'solid') + '-row'; r.of = m.version; mats.set(m, r); }
   return r;
 }
 /** What the game changes on a material while it plays (lamps, colours) goes for its copy too. */
@@ -47,22 +47,26 @@ function sync(r, m) {
   r.visible = m.visible; if (r.map !== m.map) { r.map = m.map; r.of = -1; }
   if (r.of !== m.version) { r.of = m.version; r.needsUpdate = true; }
 }
-const fits = (m) => !Array.isArray(m) && !m.transparent && !m.alphaTest && !m.isShaderMaterial;
+/** A shader of our own takes part when it brings its material for rows (userData.row): the row then belongs to one owner (userData.town), whose values it shows. */
+const fits = (m, o) => !Array.isArray(m) && !m.transparent && !m.alphaTest && (!m.isShaderMaterial || (m.userData.row && !(o.userData.town.deep > 1.5)));
+const ownerOf = (o) => (o.material.isShaderMaterial ? o.userData.town : null), IDLE = 600;
 class Row {
-  constructor(o, depth) { this.geometry = o.geometry; this.material = o.material; this.cast = o.castShadow; this.receive = o.receiveShadow; this.order = o.renderOrder; this.depth = depth; this.near = []; this.far = []; this.mesh = null; }
-  is(o) { return o.material === this.material && o.castShadow === this.cast && o.receiveShadow === this.receive && o.renderOrder === this.order; }
+  constructor(o, depth) { this.geometry = o.geometry; this.material = o.material; this.cast = o.castShadow; this.receive = o.receiveShadow; this.order = o.renderOrder; this.owner = ownerOf(o); this.kind = this.owner && o.userData.kind; this.feed = this.owner && o.onBeforeRender; this.idle = 0; this.depth = depth; this.near = []; this.far = []; this.mesh = null; }
+  is(o) { return o.material === this.material && o.castShadow === this.cast && o.receiveShadow === this.receive && o.renderOrder === this.order && ownerOf(o) === this.owner && (!this.owner || o.userData.kind === this.kind); }
   /** The InstancedMesh with room for n. */
   room(n, scene) {
     if (this.mesh && this.mesh.instanceMatrix.count >= n) return this.mesh;
     if (this.mesh) { scene.remove(this.mesh); this.mesh.dispose(); }
-    const m = this.mesh = new THREE.InstancedMesh(this.geometry, rowMaterial(this.material), Math.max(8, Math.ceil(n * 1.5)));
+    const row = this, m = this.mesh = new THREE.InstancedMesh(this.geometry, rowMaterial(this.material), this.owner ? 4 : Math.max(8, Math.ceil(n * 1.5)));
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = this.cast; m.receiveShadow = this.receive; m.renderOrder = this.order; m.frustumCulled = false;
     m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.name = 'crowd'; m.customDepthMaterial = this.depth; m.raycast = () => {};
     // those in the picture come first, those that only throw a shadow into it after them
-    m.onBeforeRender = () => { m.count = this.inView; }; m.onBeforeShadow = () => { m.count = this.total; };
+    const feed = this.feed; if (feed) { m.userData.town = this.owner; m.userData.kind = this.kind; }
+    m.onBeforeRender = feed ? function (...a) { m.count = row.inView; feed.apply(m, a); } : () => { m.count = this.inView; }; m.onBeforeShadow = () => { m.count = this.total; };
     scene.add(m);
     return m;
   }
+  drop(scene) { if (this.mesh) { scene.remove(this.mesh); this.mesh.dispose(); this.mesh = null; } }
   fill(scene) {
     const { near, far } = this; this.inView = near.length; this.total = near.length + far.length;
     if (this.total < 2) { if (this.mesh) this.mesh.visible = false; return; }        // one alone is drawn as it is
@@ -83,7 +87,7 @@ export function gather(scene, inPicture, shadowInPicture, depth) {
   const list = seen, used = []; seen = []; tick++; stats.rows = stats.members = 0;
   for (let i = 0; i < list.length; i++) {
     const o = list[i], g = o.geometry;
-    if (!o.visible || !fits(o.material) || !o.frustumCulled || !hangsIn(o, scene)) continue;
+    if (!o.visible || !fits(o.material, o) || !o.frustumCulled || !hangsIn(o, scene)) continue;
     if (g.boundingSphere === null) g.computeBoundingSphere();
     _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     const near = !g.userData.shade && inPicture(_s), far = !near && o.castShadow && shadowInPicture(_s);
@@ -94,6 +98,9 @@ export function gather(scene, inPicture, shadowInPicture, depth) {
     if (!r.live) { r.live = true; used.push(r); }
     (near ? r.near : r.far).push(o);
   }
-  for (const of of rows.values()) for (const r of of) if (!r.live && r.mesh) r.mesh.visible = false;
+  for (const [g, of] of rows) {                                                      // a row nobody needed for ten seconds goes (cars come and drive away)
+    for (let i = of.length - 1; i >= 0; i--) { const r = of[i]; if (r.live) { r.idle = 0; continue; } if (r.mesh) r.mesh.visible = false; if (++r.idle > IDLE) { r.drop(scene); of.splice(i, 1); } }
+    if (!of.length) rows.delete(g);
+  }
   for (const r of used) { r.fill(scene); r.near.length = r.far.length = 0; r.live = false; }
 }
