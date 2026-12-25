@@ -81,11 +81,11 @@ export function createHostStand() {
     // key board: a dark panel on the front that leans back, two rows of keys on gold hooks
     k.at(0, 0.42, 0.215, 0, () => {
       k.box(0.44, 0.44, 0.03, K.navy, 0, 0, 0.015, { r: 0.015, fade: 0 });
-      for (let j = 0; j < 2; j++) for (let i = -1; i < 2; i++) { const x = i * 0.13, y = 0.37 - j * 0.2; k.box(0.03, 0.03, 0.04, K.gold, x, y, 0.045, { r: 0.008, open: 'z', fade: 0 }); k.drum(0.034, 0.014, K.gold, x, y - 0.045, 0.05, { axis: 'z', seg: 8, r: 0 }); k.box(0.024, 0.08, 0.012, i ? K.platinum : K.redLight, x, y - 0.155, 0.045, { r: 0, open: 'z', fade: 0 }); }
+      for (let j = 0; j < 2; j++) for (let i = -1; i < 2; i++) { const x = i * 0.13, y = 0.37 - j * 0.2; k.box(0.03, 0.03, 0.04, K.gold, x, y, 0.045, { r: 0, open: 'z', fade: 0 }); k.ball(0.036, 0.036, 0.012, K.gold, x, y - 0.045, 0.045, { detail: 0, fade: 0 }); k.box(0.024, 0.08, 0.012, i ? K.platinum : K.redLight, x, y - 0.155, 0.045, { r: 0, open: 'z', fade: 0 }); }
     }, 1, -0.1);
     // umbrellas in a tall round stand
     k.lathe([[0.1, 0], [0.12, 0.42, 0.012], [0.105, 0.42], [0.1, 0.36], [0, 0.36]], [darker(K.gold, 0.2), K.gold], 0.44, 0.012, 0, { seg: 12, fade: 0 });
-    for (const [x, z, c, rx, rz] of [[-0.03, 0.02, K.red, 0.1, 0.12], [0.04, -0.02, K.navy, -0.12, -0.1], [0.0, 0.05, K.cream, 0.2, -0.02]]) k.at(0.44 + x, 0.1, z, 0, () => { k.lathe([[0.018, 0], [0.045, 0.3], [0.03, 0.6], [0.012, 0.66]], [darker(c, 0.15), c], 0, 0, 0, { seg: 7, fade: 0 }); k.tube([[0, 0.64, 0], [0, 0.84, 0], [0.07, 0.86, 0], [0.07, 0.79, 0]], 0.014, K.walnut, 0, 0, 0, { sides: 5, bend: 0.03, bendN: 2, caps: false }); }, 1, rx, rz);
+    for (const [x, z, c, rx, rz] of [[-0.03, 0.02, K.red, 0.1, 0.12], [0.04, -0.02, K.navy, -0.12, -0.1], [0.0, 0.05, K.cream, 0.2, -0.02]]) k.at(0.44 + x, 0.1, z, 0, () => { k.lathe([[0.018, 0], [0.045, 0.3], [0.03, 0.6], [0.012, 0.66]], [darker(c, 0.15), c], 0, 0, 0, { seg: 7, fade: 0 }); k.tube([[0, 0.64, 0], [0, 0.88, 0], [0.1, 0.88, 0], [0.1, 0.8, 0]], 0.014, K.walnut, 0, 0, 0, { sides: 5, bend: 0.04, bendN: 2, caps: false }); }, 1, rx, rz);
   }, [undersides(), ground({ h: 0.5, k: 0.18 })]), undefined, { receive: true }), piece(part('vip-host|cast', (k) => {
     const o = { r: 0, fade: 0, open: 'y' }; k.box(0.44, 0.92, 0.32, K.ink, 0, 0.03, 0, o); k.box(0.56, 0.035, 0.38, K.ink, 0, 0.992, 0, { r: 0, fade: 0, rx: -0.14 }); k.cyl(0.09, 0.08, 0.3, K.ink, 0.44, 0.03, 0, { seg: 6, r: 0 }); k.box(0.05, 0.5, 0.05, K.ink, 0.44, 0.2, 0, o);
   }, []), undefined, { cast: true }));
@@ -103,7 +103,7 @@ export function createPolishKit() {
     for (const y of [0.14, 0.56]) k.box(0.68, 0.045, 0.4, [K.walnutDark, K.walnut], 0, y, 0, { r: 0.012, fade: 0 });
     // top: folded cloths, three bottles, a tin of wax; below: rolled towels
     for (const [i, c] of [K.cream, K.red, K.cream].entries()) k.box(0.24 - i * 0.012, 0.045, 0.27 - i * 0.012, c, -0.18, 0.606 + i * 0.047, 0.01, { r: 0.018, open: 'y', fade: 0.1 });
-    [[0.04, -0.09, 0x3f6f8f], [0.16, -0.09, K.cream], [0.28, -0.09, 0xd9a94a]].forEach(([x, z, c]) => { k.lathe([[0.042, 0], [0.046, 0.12, 0.02], [0.02, 0.165, 0.012], [0.02, 0.19]], [darker(c, 0.1), lighter(c, 0.12)], x, 0.606, z, { seg: 8, fade: 0 }); k.box(0.035, 0.04, 0.07, K.ink, x, 0.79, z + 0.012, { r: 0.01, fade: 0 }); });
+    [[0.04, -0.09, 0x3f6f8f], [0.16, -0.09, K.cream], [0.28, -0.09, 0xd9a94a]].forEach(([x, z, c]) => { k.lathe([[0.042, 0], [0.046, 0.12, 0.03], [0.02, 0.165], [0.02, 0.19]], [darker(c, 0.1), lighter(c, 0.12)], x, 0.606, z, { seg: 7, fade: 0 }); k.box(0.035, 0.04, 0.07, K.ink, x, 0.79, z + 0.012, { r: 0, open: 'y', fade: 0 }); });
     k.cyl(0.07, 0.07, 0.04, K.gold, 0.12, 0.606, 0.1, { seg: 12, r: 0.008, fade: 0 }); k.cyl(0.05, 0.05, 0.006, mix(K.gold, 0xffffff, 0.45), 0.12, 0.647, 0.1, { seg: 10, r: 0, fade: 0 });
     for (const [x, c] of [[-0.2, K.cream], [-0.06, 0xd8dfe4], [0.08, K.cream]]) k.drum(0.062, 0.3, c, x, 0.248, 0, { axis: 'z', seg: 9, r: 0.012 });
   }, [undersides(), ground({ h: 0.4, k: 0.12 })]), undefined, { receive: true }), piece(part('vip-polish-kit|cast', (k) => {

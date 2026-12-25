@@ -33,6 +33,8 @@ function paint(p) {
     const road = (pts) => { g.strokeStyle = css(lane); g.lineWidth = 1.9; g.lineCap = 'butt'; g.beginPath(); g.moveTo(...pts[0]); g.arcTo(...pts[1], ...pts[2], 1.3); g.lineTo(...pts[2]); g.stroke(); };
     const end = VIP.queueSlots[0].x + 1.75; road([[e, F.maxZ + 1], [e, q], [end - 0.3, q]]); p.rr(end - 0.9, end, q - 0.95, q + 0.95, 0.35, lane); road([[TT.x, TT.z], [out, TT.z], [out, F.maxZ + 1]]);
     for (const s of VIP.queueSlots) p.frame(s.x - 1.62, s.x + 1.62, q - 0.88, q + 0.88, 0.3, 0.06, K.cream, 0.9);
+    // the name again, laid into the stone: the sign on the back wall is out of the picture for somebody on the street
+    p.text('PLATINUM CLUB', (PLACES.beds[0].x0 + PLACES.beds[1].x1) / 2, 9.33, 0.86, K.navy, 0.9, { weight: 600, spacing: 16 });
     p.arrow(e, 10.0, '-z', 0.8, K.cream, 0.95, { shaft: 0.13, head: 0.44 }); p.arrow(out, 9.4, '+z', 0.8, K.cream, 0.95, { shaft: 0.13, head: 0.44 });
   });
   // ---- hall: dark and polished
