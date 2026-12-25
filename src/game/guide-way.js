@@ -29,7 +29,7 @@ const makeWay = () => ({ n: 0, x: new Float32Array(PTS), z: new Float32Array(PTS
 
 export function createWays(ctx) {
   // ---- the grid
-  let W = 0, H = 0, N = 0, x0 = 0, z0 = 0, clear = null, road = null, bounds = null;
+  let W = 0, H = 0, N = 0, x0 = 0, z0 = 0, clear = null, road = null, edge = null, bounds = null;
   let boxI = -1, boxN = -1, boxV = -1;                       // filling: next box, and the state of ctx.obstacles it stands for
   let g, stamp, shut, from, dyn, dynStamp, busy;                   // per cell: cost, search id it is valid for, settled in search, neighbour nearer to the target, still things
   let id = 0;
@@ -77,6 +77,9 @@ export function createWays(ctx) {
     const put = (a, b, c, d, v) => { for (let j = Math.max(0, Math.ceil((c - z0) / CELL)); j <= Math.min(H - 1, Math.floor((d - z0) / CELL)); j++) for (let i = Math.max(0, Math.ceil((a - x0) / CELL)); i <= Math.min(W - 1, Math.floor((b - x0) / CELL)); i++) road[j * W + i] = v; };
     for (const a of [...Object.values(TOWN.alleys), TOWN.towApron, LAYOUT.forecourt, { minX: 12.3, maxX: 14.7, minZ: 1.8, maxZ: 12 }, { minX: -13.2, maxX: -10.8, minZ: 4, maxZ: 12 }]) put(a.minX, a.maxX, a.minZ, a.maxZ, 1);      // (the last two: in and out of the lot)
     for (const k in TOWN.roads) { const r = TOWN.roads[k], h = r.halfWidth; if (r.axis === 'x') put(r.from, r.to, r.z - h, r.z + h, r.dir > 0 ? 2 : 3); else put(r.x - h, r.x + h, r.from, r.to, r.dir > 0 ? 4 : 5); }
+    // the strip along a kerb: one drives in the lane, not in the gutter (where a lot or an alley joins there is no kerb)
+    edge = new Uint8Array(N);
+    for (let k = 0; k < N; k++) if (road[k] > 1) { const o = road[k] < 4 ? W : 1; for (const e of [-2 * o, -o, o, 2 * o]) if (road[k + e] === 0) edge[k] = 1; }
   }
 
   const capDist = (c, x, z) => {
@@ -171,7 +174,8 @@ export function createWays(ctx) {
         if (busy[m] === id) cost *= 2;
         else if (mode === 'truck') {                                   // one drives from m to k: against a one-way street is dearest
           const v = road[m];
-          if (v === 0) cost *= 3; else if (v > 1 && (v === 2 ? DX[d] : v === 3 ? -DX[d] : v === 4 ? DZ[d] : -DZ[d]) > 0) cost *= 3;
+          if (v === 0) cost *= 3; else if (edge[m]) cost = (cost * 7) >> 2;
+          if (v > 1 && (v === 2 ? DX[d] : v === 3 ? -DX[d] : v === 4 ? DZ[d] : -DZ[d]) > 0) cost *= 3;
         }
         const ng = gk + cost;
         if (stamp[m] === id && g[m] <= ng) continue;
@@ -187,11 +191,11 @@ export function createWays(ctx) {
   const px = new Float32Array(Math.ceil(REACH / CELL) + 8), pz = new Float32Array(px.length), qx = new Float32Array(48), qz = new Float32Array(48);
   /** Is the straight line free? Near its two ends of the whole way it may be tighter: one stands at a wall, a mat lies at a shelf. */
   function sees(ax, az, bx, bz, endA, endB) {
-    const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2), street = mode === 'truck' && road[cellOf(ax, az)] && road[cellOf(bx, bz)];      // no short cut over the grass
+    const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2), ka = cellOf(ax, az), kb = cellOf(bx, bz), street = mode === 'truck' && road[ka] && road[kb], mid = street && !edge[ka] && !edge[kb];      // no short cut over the grass or along the kerb
     for (let i = 1; i < n; i++) {
       const t = i / n, d = t * l, need = (endA && d < 0.7) || (endB && l - d < 0.7) ? 0.2 : M.r - 0.03;
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-      if (gap(x, z) < need || (street && !road[cellOf(x, z)]) || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
+      if (gap(x, z) < need || (street && !road[cellOf(x, z)]) || (mid && edge[cellOf(x, z)]) || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
     }
     return true;
   }

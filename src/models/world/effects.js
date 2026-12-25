@@ -85,6 +85,9 @@ export function tick(dt, camera) {
 }
 const _qa = new THREE.Quaternion(), _qz = (a) => _qa.setFromAxisAngle(Z, a);
 
+/** Draw the sheet and get it to the graphics card before the first effect of a game is seen (game/warmup.js): one speck nobody can see. */
+export function warmEffects(parent) { const p = spawn(parent, { x: 0, y: 0.1, z: 0 }, SOFT, CELL.ball, 0xffffff); if (p) { p.s = 1e-4; p.op = 0; p.life = 0.25; } }
+
 // ------------------------------------------------------------------ the effects
 /** Cotton-ball puffs that burst outwards, swell and shrink away. */
 export function poof(scene, position, color = 0xffffff) {

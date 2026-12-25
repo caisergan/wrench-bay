@@ -69,7 +69,7 @@ export function createPlayer(ctx) {
   const sway = { x: 0, z: 0, vx: 0, vz: 0 };
   let yaw = Math.PI, held = 0, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
-  let workingTask = false;
+  let workingTask = false, bayFree = true;      // bayFree: is there a bay for the car we drive
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
@@ -125,7 +125,8 @@ export function createPlayer(ctx) {
           drv.dSpeed = 0; drv.vYaw = car.yaw;
           follow(car.group);
           ui.sfx('engine');
-          events.emit('drive:start', { facility: car.fac.id, own: !!car.ownWay });
+          bayFree = car.fac.bays.freeCount() > 0;
+          events.emit('drive:start', { facility: car.fac.id, own: !!car.ownWay, free: bayFree });
         },
       });
       return true;
@@ -347,6 +348,8 @@ export function createPlayer(ctx) {
     follows(car.pos, dt);
     // a special job on the road (specials.js): no lift takes it, the job looks after it; push = m/s something solid pushed back
     if (car.ownWay) { ctx.cam?.lead(Math.sin(drv.vYaw) * drv.dSpeed * 0.5, Math.cos(drv.vYaw) * drv.dSpeed * 0.5, 1.15); car.ownWay.driven(dt, push); return; }
+    const free = car.fac.bays.freeCount() > 0;
+    if (free !== bayFree) { bayFree = free; events.emit('drive:bays', { facility: car.fac.id, free }); }
     // pushing against the edge of the facility's drive area once the town is open: explain why
     if (townOpen()) {
       const r = CAR.radius + 0.03, inp = input.vector;

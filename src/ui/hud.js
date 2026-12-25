@@ -158,7 +158,9 @@ export function buildHud(root, api) {
   if (state.streak > 0) onStreak({ streak: state.streak, mult: streakMult() });
 
   // ---- driving hint: the default text of the hint pill while a customer's car is driven (ui.hint() overrides it) ----
-  events.on('drive:start', (e) => setDefaultHint(e?.own ? null : e?.facility === 'paint' ? 'Drive into a free spray booth!' : 'Drive to a free lift!'));
+  const whereTo = (e) => (e?.facility === 'paint' ? (e.free === false ? 'All booths are busy' : 'Drive into a free spray booth!') : e?.free === false ? 'All lifts are busy' : 'Drive to a free lift!');
+  events.on('drive:start', (e) => setDefaultHint(e?.own ? null : whereTo(e)));
+  events.on('drive:bays', (e) => setDefaultHint(whereTo(e)));      // a lift became free, or the last one was taken
   events.on('drive:end', () => setDefaultHint(null));
 
   // ---- boosts ----
