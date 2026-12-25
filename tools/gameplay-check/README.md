@@ -33,7 +33,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
 | dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
 | townHour1, 2 | ten minutes of a busy town each: diner, gas station, Quick-Fit, garage in turn; nobody stuck, no car in another, nobody in two places |
-| lunchRun, lunchWorth | one after the other, valet too, not hungry = the box waits, save, truck; cars a minute with and without |
+| lunchRun, lunchBusy, lunchWorth | one after the other, also with a VIP or a special job in the garage, valet too, not hungry = the box waits, save, truck; cars a minute with and without |
 | trafficGas, trafficQuickfit, trafficTow | visitors' cars: come and go unseen, touch nothing, stop for the player, let a tow pass |
 | guide, guideTown | a player who only follows the guide gets to the third purchase; targets change calmly; the trail from 200 places to every target never goes through anything, and what a search costs |
 

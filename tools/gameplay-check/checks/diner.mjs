@@ -121,7 +121,7 @@ export async function dinerGuide(t) {
   G.ctx.player.teleport(HATCH.x, HATCH.z); kinds.length = 0; G.step(6, 1 / 30, () => { G.stick.mag = 0; look(); return false; }); t.ok('and never again', !kinds.some((k) => k.startsWith('diner-')), kinds.join(' > '));
 }
 /** Ten minutes of a busy town, twice with other random numbers (townHour1, townHour2): the player goes from place to place, visitors come and go. */
-async function town(t, seed) {
+export async function town(t, seed) {
   const s = await presetSave('late'); Object.assign(s.town.props, { diner: 5, gas: 1, quickfit: 1 }); for (let i = 0; i < seed; i++) Math.random();
   const G = await bootGame(s, { env: true }); await 0; G.d = () => G.ctx.diner; const bot = await createDinerBot(G), T = G.ctx.traffic, STOPS = [['diner', HATCH], ['gas', { x: -52.6, z: 6.4 }], ['garage', FAR], ['diner', { x: 4.4, z: -24.6 }], ['quickfit', { x: 54, z: 5 }]];
   let at = -1, left = 0, next = 0; const born = new Map(), stuck = [], over = []; let trips = 0, cars = 0;
@@ -139,3 +139,14 @@ async function town(t, seed) {
 }
 export const townHour1 = (t) => town(t, 1);
 export const townHour2 = (t) => town(t, 77);
+/** Boxes on the table while a gold VIP, an express job and a mystery car are in the garage: everybody eats, every car is finished, no lift stays blocked. */
+export async function lunchBusy(t) {
+  const G = await boot(1), L = G.C.LUNCH, garage = G.ctx.facilities.garage, st = () => G.ctx.diner.lunch.state(); await new Promise((r) => setTimeout(r, 300)); G.step(15, 1 / 30, still(G));
+  for (const kind of ['vip', 'express', 'mystery']) {
+    const car = kind === 'vip' ? garage.cars.spawn({ vip: true }, true) : (G.ctx.player.teleport(0, 3), G.game.special(kind), null); let most = 0; const ate = st().eaten; for (const m of [...G.ctx.staff.mechanics, G.ctx.staff.valet]) m.fedT = 0;
+    G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(L.mat.x, L.mat.z); G.step(2.5, 1 / 30, still(G)); G.ctx.player.teleport(L.table.x, L.table.z + 1.5); G.step(3, 1 / 30, still(G)); G.ctx.player.teleport(0, 3);
+    G.step(150, 1 / 30, () => { G.stick.mag = 0; most = Math.max(most, G.ctx.diner.lunch.eater ? 1 : 0); return false; });
+    const old = garage.bays.list.filter((b) => b?.car && b.car.liftT > 140).length; t.ok(`${kind}: they eat, the garage goes on`, st().eaten - ate >= 2 && !old && (!car || car.mode === 'gone' || car.finished), `${st().eaten - ate} ate, ${car ? car.mode : JSON.stringify(G.game.specialState?.() ?? null).slice(0, 90)}`);
+  }
+  let n = 0; G.events.on('car:repaired', () => n++); G.step(90, 1 / 30, still(G)); t.ok('... and cars are still being finished', n >= 6, `${n} in 90 s`);
+}
