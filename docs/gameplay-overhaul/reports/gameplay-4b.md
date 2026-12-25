@@ -42,7 +42,8 @@ The rest of the town, from `gameplay-3.md`, not measured again:
 - The middle stage is a made-up save, half way between "town" and "late", with three pieces of the club.
 
 ## Checks
-@@FULL@@
+- Full gameplay check on the final game code: `--part 1/2` 513 ok, 2 failed; `--part 2/2` 729 ok, 0 failed (292 and 332 s, two processes, a busy Mac). Everything for sale is measured.
+  The two were faults of the checks, both are repaired and pass on their own: `gasLevels` counted cars for only 90 s (now 180 s), and in `lunchRun` the idle boss had been picked up by a customer's car. Part 1 as a whole was not run again after that.
 - New: 10 jobs for the two places (`gasLevels`, `gasStaff`, `gasHand`, `gasLeave`, `gasGarage`, the same for `pit`, `placesGuide`) and one watcher for all people (`lib/people.mjs`): closer than 0.36 m counts as walking through. `townHour1`, `townHour2` now play all three places, ten minutes each.
 - Soak runs of the diner, 14 different seeds, 4 to 7 minutes each: clean at the end.
 - `vite build` fine. `asset-check --type gas,quickfit`: coplanar, budget and mesh ok, some warnings about normals. Sound names: 0 problems.
