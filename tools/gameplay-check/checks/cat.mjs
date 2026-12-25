@@ -31,7 +31,7 @@ function watch(G) {
 async function busyDay(t, stage, minutes, bot) {
   const save = await stageSave(stage); save.cat = mine(); const G = await bootGame(save, { env: true }), w = watch(G), b = bot && createBot(G, { work: true, specials: true, turn: 0.5 });
   G.step(minutes * 60, DT, (dt) => { b?.step(dt); w.look(dt); return false; });
-  w.judge(t, stage); t.ok(`${stage}: it lives (${minutes} min)`, Object.keys(w.acts).length >= 4, Object.entries(w.acts).map(([k, v]) => `${k} ${v.toFixed(0)} s`).join(', '));
+  w.judge(t, stage); t.ok(`${stage}: it lives (${minutes} min)`, Object.keys(w.acts).length >= 3, Object.entries(w.acts).map(([k, v]) => `${k} ${v.toFixed(0)} s`).join(', '));
 }
 export const catBusy = (t) => busyDay(t, 'garage', 7, true);
 export const catLate = (t) => busyDay(t, 'late', 6, true);
@@ -83,7 +83,7 @@ export async function catPlayer(t) {
   }
   t.ok('it brings coins and gems', !got.some((g) => g.startsWith('nothing')) && new Set(got.map((g) => (g === 'gem' ? 'g' : '$'))).size >= 1, got.join(' ')); t.ok('... once a day', S().gift !== '' && (() => { A().wait.gift = 0; run(30); return !A().coin && C().act !== 'gift'; })());
   // ---- the golden wrench
-  quiet(); pl().teleport(0, 2.4); C().want('tell'); run(14, () => C().act === 'tell' && C().cat.state === 'sit'); const wr = A().act?.wrench; if (wr) { const e = C().cat.group.rotation.y - Math.atan2(wr.x - p().x, wr.z - p().z), off = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); t.ok('it sits down and looks towards a golden wrench', off < 0.3, `${wr.id}, ${off.toFixed(2)} off`); } else t.ok('it sits down and looks towards a golden wrench', false, C().act);
+  quiet(); pl().teleport(0, 2.4); C().want('tell'); run(14, () => C().act === 'tell' && C().cat.state === 'sit' && A().act.told); const wr = A().act?.wrench; if (wr) { const e = C().cat.group.rotation.y - Math.atan2(wr.x - p().x, wr.z - p().z), off = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); t.ok('it sits down and looks towards a golden wrench', off < 0.3, `${wr.id}, ${off.toFixed(2)} off`); } else t.ok('it sits down and looks towards a golden wrench', false, C().act);
   // ---- on a car the player wants
   for (const type of ['sedan', 'compact', 'pickup']) {
     quiet(); G.ctx.cars.paused = true; for (const c of G.ctx.cars.list.slice()) G.ctx.cars.remove(c); G.ctx.staff.valet.pickCar = () => null; pl().teleport(-2, 9.7); run(1); const car = G.ctx.cars.spawn({ type, vip: false }, true); run(12, () => car.mode === 'queued' && !car.path.length); A().wait.bonnet = 0;

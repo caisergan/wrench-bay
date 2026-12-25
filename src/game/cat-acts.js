@@ -24,8 +24,8 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
   const state_ = (n) => { if (cat.state !== n) cat.setState(n); };
   /** On its way to (x, z); true when it is there. */
   function go(x, z, dt, opts) { state_('stand'); walk.to(x, z, opts); return walk.update(dt); }
-  /** Stays where it is, sitting or lying (n); false while it has to get out of somebody's way. */
-  function stay(n, dt) { walk.stop(); walk.update(dt); if (walk.dodging || walk.speed > 0.2) { state_('stand'); return false; } state_(n); return true; }
+  /** Stays where it is, sitting or lying (n); false while it has to get out of somebody's way, or off a lift. */
+  function stay(n, dt) { if (!walk.free(p.x, p.z)) { go(p.x, p.z, dt, { speed: 2.4 }); return false; } walk.stop(); walk.update(dt); if (walk.dodging || walk.speed > 0.2) { state_('stand'); return false; } state_(n); return true; }
   const watch = (on = true) => cat.lookAt(on && dist(pl.pos) < 7 ? eyes : null);
 
   const ACTS = {
@@ -119,7 +119,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     tell() {
       const have = new Set(state.town.wrenches), list = TOWN.wrenches.filter((w) => !have.has(w.id) && districtOpen(w.d)).sort((a, b) => dist(a) - dist(b)); wait.tell = rand(...C.tell.every);
       let t = 0, said = 0; const w = list[0]; if (!w) return null;
-      return { name: 'tell', wrench: w, update(dt) {
+      return { name: 'tell', wrench: w, get told() { return said > 1; }, update(dt) {
         t += dt; const d = dist(pl.pos), a = to(pl.pos); if (!here()) return true;
         if (!said && d > 2.2 && t < 9) { watch(); go(pl.pos.x - Math.sin(a) * 1.7, pl.pos.z - Math.cos(a) * 1.7, dt, { speed: 2.4 }); return false; }
         const yaw = to(w); if (!said) { said = 1; t = 0; aim.set(p.x + Math.sin(yaw) * 6, 0.5, p.z + Math.cos(yaw) * 6); cat.lookAt(aim); }

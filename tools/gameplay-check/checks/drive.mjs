@@ -87,7 +87,7 @@ export async function driveRules(t) {
     await load(G, 'town'); bot = createBot(G, { specials: true }); G.game.special('drive'); bot.opts.drv = phase === 'fetch' ? 'stop' : 'smooth';
     G.step(160, 1 / 30, (dt) => { bot.step(dt); return now(G)?.phase === phase; });
     const got = now(G)?.phase; G.S.save(); const raw = localStorage.getItem('wrench-bay-save-v1');
-    for (const k in G.state) delete G.state[k]; localStorage.setItem('wrench-bay-save-v1', raw); G.S.load(); G.game.rebuild(); const n = G.state.stats.repaired; G.stick.mag = 0; G.step(40);
+    for (const k in G.state) delete G.state[k]; localStorage.setItem('wrench-bay-save-v1', raw); G.S.load(); G.game.rebuild(); const n = G.state.stats.repaired; G.stick.mag = 0; G.step(40); G.step(20, 1 / 30, () => G.state.stats.repaired > n);      // (the first car of an empty garage takes 24 to 41 s)
     t.ok(`saved during "${phase}": loads and runs on`, got === phase && G.ctx.player.onFoot && !G.ctx.allCars.some((c) => c.special) && G.state.stats.repaired > n && !G.ctx.cars.clearWay, `phase ${got}`);
   }
 }
