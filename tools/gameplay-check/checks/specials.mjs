@@ -26,7 +26,8 @@ const offers = (stage, n, skip = 0) => async (t) => {
   lastCar = G.time;
   G.step(n * 170, 1 / 30, (dt) => {
     bot.step(dt);
-    const s = G.ctx.specials, c = s.current;
+    const s = G.ctx.specials, c = s.current, at = G.ctx.player;
+    if (!c && at.onFoot && (Math.abs(at.pos.x) > 9 || at.pos.z < -11.2) && !bot.opts.abandon) at.teleport(0, 2.4);      // a runner took the car in town: a person walks home, the bot only knows the lot
     if (c !== cur) {
       if (c) {
         k++; began = G.time; style = STYLES[k % STYLES.length];

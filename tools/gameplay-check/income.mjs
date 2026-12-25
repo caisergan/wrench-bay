@@ -15,7 +15,7 @@ if (args[0] === '--one') {
   const { bootGame, src } = await import('./lib/world.mjs'), { createBot } = await import('./lib/bot.mjs'), { stageSave } = await import('./checks/specials.mjs');
   const C = await src('config.js');
   if (who === 'idle' || who === 'active' || who === 'turn') C.SPECIALS.first = 1e9;
-  const G = await bootGame(await stageSave(stage)), bot = who === 'active' || who === 'special' || who === 'turn' ? createBot(G, { work: true, specials: who === 'special', turn: who === 'active' ? 0 : 0.7 }) : null;
+  const G = await bootGame(await stageSave(stage), { env: true }), bot = who === 'active' || who === 'special' || who === 'turn' ? createBot(G, { work: true, specials: who === 'special', turn: who === 'active' ? 0 : 0.7 }) : null;
   const out = { sum: 0, cars: 0, special: 0, won: 0, offers: 0, minutes: null, tips: 0, jobs: 0, arcs: 0, hits: 0 };
   G.events.on('car:repaired', (e) => { if (e.facility !== 'garage') return; out.sum += e.total; out.cars++; if (e.car.special) { out.special += e.total; if (e.car.won) out.won++; } if (stage === 'crew2') G.state.cash += e.total; });
   G.events.on('turn:perfect', ({ tip }) => { out.sum += tip; out.tips += tip; });

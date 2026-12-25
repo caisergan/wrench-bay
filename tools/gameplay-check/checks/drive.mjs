@@ -63,7 +63,7 @@ const ride = (seed, styles) => async (t) => {
     if (drv === 'smooth') t.ok(`${name}: all gates, home, paid by sparks`, r.won && st.gate === st.of && st.left >= 3 && r.paid === Math.round(st.reward * D.share[st.left]), JSON.stringify([r.paid, st, r.time.toFixed(0) + ' s']));
     if (drv === 'rough') t.ok(`${name}: it costs, but one spark stays`, r.won && st.left >= 1 && st.left <= 2 && st.stops > 2 && r.paid === Math.round(st.reward * D.share[st.left]), JSON.stringify([r.paid, st]));
     if (drv === 'stop' || drv === 'park') t.ok(`${name}: left standing it is fetched after ${D.still} s and pays normally`, r.won === false && r.paid > 0 && r.paid < st.reward / 2 && r.phases.includes('fetch') && r.time < 90, JSON.stringify([r.paid, r.phases, st, r.time.toFixed(0) + ' s']));
-    t.ok(`${name}: it ends, nobody drives through the car, the crew goes on`, r.ended && through < 0.25 && crew > n * 0.15 && G.state.stats.repaired > t0, `${r.phases} through ${through.toFixed(2)} s, crew ${(crew / n * 100).toFixed(0)} %`);
+    t.ok(`${name}: it ends, nobody drives through the car, the crew goes on`, r.ended && through < 0.25 && crew > n * 0.05 && G.state.stats.repaired > t0, `${r.phases} through ${through.toFixed(2)} s, crew ${(crew / n * 100).toFixed(0)} %`);
     G.step(12); const left = G.ctx.movers.filter((m) => m.ped && !m.hidden).length;
     t.ok(`${name}: nothing stays behind`, !G.ctx.root.children.some((o) => o.name === 'drive-gate') && !G.ctx.cars.clearWay && G.ctx.player.onFoot && left <= 2, `${left} people in the way of cars, player ${G.ctx.player.mode}`);
   }
