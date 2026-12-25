@@ -464,8 +464,13 @@ As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays a
 tech, host and detailer are hired; a facility only counts in full with its manager, otherwise at 50%. Side
 business tills fill up to their cap. Capped as before.
 
+### 4.17b Somebody is at the wheel of every car that moves
+In the lane the owner stays in the car (`Owner` state `inCar`) until it stands at the front, or the player or the valet comes for it (`car.claim`, `car.called`); then out they
+get, quicker when a bay is free. Off the lift a yard hand sits behind the glass (`HAND` in `getin.js`, grey, nobody else wears it) until the owner takes over at the pick-up stop.
+Check: `atTheWheel` (no car moves empty, nobody is behind the glass and on foot at once).
+
 ### 4.18 Special jobs: only the player can do them
-Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `special-drive.js`, `turn.js`, `honours.js`, props in `src/models/special/`,
+Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `special-drive.js`, `special-star.js`, `turn.js`, `honours.js`, props in `src/models/special/`,
 numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overhaul/ONLY-YOU.md`.
 - **Offer.** From the second mechanic on. The first after 60 s, then 85 to 125 s after the last one ended (about one every 2 to 3 minutes), only after 10 s on
   the garage lot. Never while the player tows a rescue or a tow is dropped, while a sheet or the upgrade board is open, or away from the lot. One at a time.
@@ -486,11 +491,20 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
   moving: a runner comes, the player gets out, the car is driven home (`fetch.js`, `way.js`) and pays like a normal one. Other cars give way to it (`ctx.movers` ahead of it,
   `car.holding`); while it crosses the lot no car backs off a lift for 8 s at most (`cars.clearWay`). A gate slides up to 4 m to where there is room; a course whose line is
   closed by something solid is not offered (`passable`). The car never sees a lift: `car.ownWay` (contract at the top of `specials.js`).
+- **Star customer** (`special-star.js`, numbers in `STAR`, twelve celebrities in `models/special/star.js`; with the Spray Bay or the wash, at most every fourth offer): a club car
+  gets everything, the player drives it from shop to shop: 2 repairs on a lift -> 2 cans of the star's colour in a booth -> through the car wash, sitting in it. The bubble shows
+  the shops as pictures and ticks them off. When a bay is done the player gets in by standing at the car, it backs out by itself (`ownWay.rides`, mode `ride`), then the
+  stick has it. In the booth it is a car of the Spray Bay for that time (`lendToPaint`), the wash takes it with `ctx.wash.take(car, onOut)`. Once it is within 24 m a booth
+  and the wash are kept free (`ctx.specials.holdBay(place)`), 25 s at most. The star is with three fans at the kerb meanwhile, and at the way out of the wash when the car comes
+  out (without a wash: at the boss spot). Pay 2 to 4.5 average cars for each shop, 12 fame each, and a signed photo (`state.specials.photos`): the board right of the lounge's sign
+  shows all twelve, the last one gives 40 gems and a golden star on the garage's sign. No clock: nobody near for 60 s, or left standing on the road for 60 s: the crew
+  finishes it (painters, a yard hand or a runner bring it home) for normal pay.
 - **By your own hand** (`state.byHand`): cars in a row, finished in time, with at least one job mostly done by the player; a special job won counts 3; a late one by hand
   starts again; the crew's cars and special jobs never break it. 15 golden wrench, 25 sparkling boots, 40 gold frame round the roof sign, 60 and every 20 the crew applauds.
 - **Perfect turn** (`turn.js`, numbers in `TURN`; not a special job, on every repair of the player's): while they work a ring runs round them, 14 % of it golden, somewhere
   in its second half. Setting off while its end is in the gold finishes the job at once and pays 0.3 average cars; after three in a row the gold is 10 % and pays 0.6. Standing
-  still works as ever, setting off elsewhere pauses the job as ever. No ring before the third purchase, on express jobs, project cars and jobs under 0.9 s.
+  still works as ever, setting off elsewhere pauses the job as ever. A ring is never shorter than 0.8 s: when a job is quicker than that, one ring runs over everything that lies at
+  the car, one hit finishes all of it and pays for up to 2.5 jobs. No ring before the third purchase, on express jobs and project cars.
 - **Another kind**: a file that calls `registerSpecial(id, def)` (contract at the top of `specials.js`), an import in `features.js`, its id in `SPECIALS.order`.
 
 ## 5. Core contract (state, events) — owner: `core` agent

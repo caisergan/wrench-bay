@@ -153,7 +153,7 @@ Core: `cash:changed {cash, delta, worldPos?}`, `gems:changed {gems, delta}`, `pr
 `upgrades:changed`, `boosts:changed`, `shop:changed`, `streak:changed {streak, mult}`.
 Gameplay: `game:started`, `car:arrived {vip}`, `car:repaired {count, vip, speedy, total}`, `unlock {id, label}`,
 `board:open (api)`, `board:close {id}`, `board:reveal {id, phase: 'dip' | 'rise', u}`, `board:changed {id}`,
-`board:frame {id, top}` / `board:dismiss {id}` (from the sheet), `drive:start`, `drive:end`, `shop:complete`.
+`board:frame {id, top}` / `board:dismiss {id}` (from the sheet), `drive:start {facility, own, free}`, `drive:bays {facility, free}` (a bay became free or the last one was taken), `drive:end`, `shop:complete`.
 App: `app:resume` (back from the background with offline earnings pending; the UI shows the welcome-back modal).
 UI: `ui:ready`, `ui:play` (PLAY pressed on the title screen), `ui:nextShop`.
 

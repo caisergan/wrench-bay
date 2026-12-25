@@ -60,14 +60,16 @@ const alone = (stage, cases) => async (t) => {
 export const starAlone = alone('town', [['on the lift', 'work', 'garage'], ['repaired on the lift', 'board', 'garage'], ['in the booth, no painters', 'work', 'paint']]);
 export const starAlone2 = alone('late', [['in the booth, with painters', 'work', 'paint'], ['painted in the booth', 'board', 'paint'], ['at the wheel on the road', 'road', null, true]]);
 
-/** A place kept free, a reload in each phase, the collection. */
+/** A place kept free. */
 export async function starRules(t) {
   const { G, bot } = await boot(await saveOf('late')), { STAR } = await src('config.js');
   let holdT = 0, long = 0, seen = { paint: 0, wash: 0 };
   play(G, bot, { each: (c, j, dt) => { const p = G.ctx.specials.holdBay(G.ctx.facilities.paint), w = G.ctx.specials.holdBay('wash'); if (p) seen.paint++; if (w) seen.wash++; holdT = p || w ? holdT + dt : 0; long = Math.max(long, holdT); } });
   t.ok('a booth and the wash are kept free once it is close, never for long', seen.paint > 5 && seen.wash > 5 && long <= STAR.hold + 0.1, JSON.stringify(seen) + ' ' + long.toFixed(1) + ' s');
-  // ---- a reload in the middle: the job is gone, the world runs on
-  const bad = [];
+}
+/** A reload in the middle: the job is gone, the world runs on. */
+export async function starReload(t) {
+  const { G, bot } = await boot(await saveOf('late')), bad = [];
   for (const ph of ['offer', 'work', 'board', 'back', 'road', 'tunnel', 'meet']) {
     let n = 0; const r = play(G, bot, { each: (c, j) => (j.phase === ph && ++n > 8) }); G.S.save();
     const before = G.state.specials.photos.length; await load(G, JSON.parse(localStorage.getItem('wrench-bay-save-v1'))); G.step(20);

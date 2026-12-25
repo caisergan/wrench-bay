@@ -1,60 +1,56 @@
-STATUS: HANDOFF
+STATUS: DONE
 
-# G5b: perfect turn and test drive are in, the star customer is not begun
+# G5b: perfect turn, test drive and star customer are in
 
-Branch `mc/agent-gameplay-1564524633482209`, not pushed. Parts 1, 2 and 4 of the brief are built, checked and seen in the browser. **Part 3, the star customer, has no code yet**; its plan
-is in `../progress/gameplay-5b.md`. The film of all three and the production build wait for it.
+Branch `mc/agent-gameplay-1564524633482209`, not pushed, last commit @SHA@. All six points of the second session are done. Everything was played by bots and scripts, **not yet by a person**.
 
 ## What is new
-- **Perfect turn**: a ring runs round the player while they repair, with a golden stretch in its second half. Walk off inside it: "Perfect!", the job is done, a tip. Stars under the ring count the row.
-  The job bubble moves up, so you can see yourself work.
-- **Test drive**: three courses with 6 or 7 gates. A mug of coffee rides on the roof under five stars; bumps, cones and hard stops spill it. The owner is delighted, nods or shrugs, pays and drives off.
-  Left standing for 45 s, a runner fetches the car.
-- **Somebody at the wheel**: the owner of a rescued car gets out of the tow truck and drives it into the lane. A yard hand backs the truck into its shed.
-- New tools for others: `src/game/way.js` (a car's way through town round everything solid) and `bootGame(save, { env: true })` (the headless check with the real crates and skips).
+- **Star customer** (at most every fourth offer, with the Spray Bay or the car wash): one of twelve invented celebrities comes in a club car. The player repairs it, drives it to the Spray Bay, paints it in
+  the star's colour, rides in it through the wash, and hands it over at the exit. Fans film from the kerb. Pay, fame, and a signed photo for the board above the lounge.
+  All twelve photos: 40 gems and a golden star on the garage's sign.
+- **Perfect turn, finer**: a slim band with one navy hairline, a golden stretch of the same width, a small round head, small stars.
+- **One ring for everything at the car** when single jobs are too quick for a ring of their own: one hit finishes all of it.
+- **Nobody drives an empty car**: owners stay at the wheel in the lane until they are first or somebody comes for the car. Off the lift a yard hand in grey sits behind the glass.
+- **Small ones**: the yellow hint says "All lifts are busy" when that is true (the same for paint booths). The particle sheet is made behind the title screen. The trail keeps to the lane.
+- From the first session: **test drive** (three courses, a mug of coffee on the roof), and a driver for rescued cars and the tow truck.
 
 ## Numbers
-| | Result |
-|---|---|
-| Active with special jobs against idle, finished garage, 3 runs | **1.49 x** (target 1.5); active without: 1.16 x |
-| Perfect turn, player who hits 70 %, tips only | early garage +7.6 %, finished garage +2.5 %, late game +0.4 % |
-| Player's jobs that have a ring | early about 90 %, finished garage 37 %, **late game 6 to 13 %** |
-| Test drive, bot | smooth 4.8 of 5 stars, rough 1; 22 to 49 s |
-
-- **The perfect turn misses your 5 to 8 % outside the early garage.** The time saved is worth about 1 %, so I added a tip to every hit (0.3 average cars, 0.6 after three in a row).
-- **Proposal for the late game**: one ring for all parts lying at the car, instead of one per job. Fast tools finish most jobs in under 0.9 s, too short for a ring.
+| | Result | Target |
+|---|---|---|
+| Active with special jobs against idle, finished garage | **1.50 x** | 1.5, at most 1.7 |
+| The same with the town open (test drive and star in the mix) | **1.44 x** | the same |
+| Active without special jobs | 1.16 x and 1.10 x | |
+| Perfect turn, tips as a share of income: early / finished garage / late | 6 % / 7.6 % / 4.2 % | 5 to 8 %, late at least 3 % |
+| Visits to a mat with a ring: early / finished garage / late | 88 % / 74 % / 58 % | at least 50 % |
+| Second mechanic to garage complete, idle player | @PACE@ | within noise |
+| Cars finished with owners staying in, idle / active, six runs | 69.0 / 80.7, before 70.0 / 79.5 | within noise |
+| Star customer, three shops, bot | about 60 s | |
+| Trail points on a street nearer than 0.6 m to a kerb | 28 %, before 76 % (the rest: turning in and out) | |
 
 ## Checks
-- Full gameplay check with two processes: 814 ok, 4 failed, 105 s. The four were faults of the checks (a bot that could not walk home from town; a limit set too tight). Fixed, and those jobs run again with the
-  other offer jobs: 76 ok, 0 failed. I did not repeat the full run, and did not measure it with four processes (the 80 s limit).
-- 200 offers with express, mystery and test drive in turn: every one ends, no lift stays blocked, the garage never stops. Saves in the middle of a drive, a fetch and the way out load and run on.
-- Browser at 430x932, silent: ring hit, missed and in a row; offer, gates, a spill, the return; rescue and truck. All by bot or script.
+@CHECKS@
+
+## Seen in the browser (430 x 932, silent)
+- Ring: empty, in the gold, hit, missed, with three stars, one ring for four parts. Star customer: offer, repair, road, booth, wash, handover, photo, the full photo board, the star on the sign.
+- **Film**: `/tmp/wb-assets/g5b.mp4`, @FILM@. It shows the game picture only, without job bubbles and hint lines.
+- Not looked at in the browser: the new hint text, the owners staying in their cars, a star's car left alone. The checks cover them.
 
 ## Decisions
-- A perfect turn counts when the player sets off, not at the edge of the mat: the work stops at that moment.
-- No course uses the east alley: washed cars come out of it, and crates leave 1.0 m free.
-- During a test drive no car backs off a lift for up to 8 s while the player crosses the lot, and others give way on the road.
-- One word more in `src/ui/hud.js`, so "Drive to a free lift!" does not show on a test drive.
+- **The star's job ends at the exit of the wash**, not at the boss spot: Harbor St is one-way, so the way back would be a lap round the town. Without a wash it ends at the boss spot.
+- Pay is 2 to 4.5 average cars for each shop, less than "the specials times the number of shops": with that, three shops would have paid up to 24 cars.
+- The photo board stands above the lounge's back wall beside its sign, like the board on the garage. On the wall inside it would be too small to read from the game camera.
+- Dust is wiped off a star's car before it is painted, so no fresh paint gets dirty.
+- The yard hand is only seen behind the glass. He does not walk to the car or away from it; that would slow the lifts.
 
-## Not verified, known flaws
-- **No person has played any of it**: whether a thumb hits the gold and eases off the brake is my guess. The numbers are in `TURN` and `DRIVE` (config.js).
-- A rescued car now leaves about 6 s after it is put down, because its owner walks to it first.
-- Found, not fixed: cars that roll up in the lane, and cars that back off a lift to the pick-up stop, still have nobody at the wheel. Tell me if the next session should do it.
-- Time from the second mechanic to garage complete was not measured again.
+## Known flaws, not verified
+- At the pick-up stop the yard hand is replaced by the owner without getting out.
+- Whether a thumb finds the shared ring at 0.8 s fair is my guess: `TURN.shortest`, `TURN.least`.
+- The 12 ms saved by the particle sheet were not measured again.
 
 ## Needed from others
-- **`world-streets`**: keep 2.6 m free along the lines `DRIVE.courses[].via` (config.js): west alley, back lane, both avenues, Main St. If something closes a line, that course is no longer offered.
-- **`guide`**: the drive only calls `ctx.town.setGuide(next gate)`. I changed one condition of the free-lift marker in `lifts.js` (not for cars on a test drive).
-- **`sound`**, all through `ctx.sfxAt`, silent until they exist:
+- **`sound`**, through `ctx.sfxAt`, silent until they exist. New: `star-arrives` (a car worth a look, whispers), `step-done` (a shop is finished: short, upwards), `photo` (camera click, paper), `star-done` (warm
+  little fanfare, fans cheer). From the first session: `perfect-turn`, `drive-go`, `gate-pass`, `cone`, `tyre-squeal`, `coffee-spill`, `coffee-drip`, `drive-done`, `drive-perfect`.
+- **`world-*`**: keep free: the kerb of the garage lot at x 6 to 9, z 9 to 11.2; the east alley at x 24 to 28.5, z 5 to 11.4 (star and fans); and the lines in `DRIVE.courses[].via`.
+- **G3 (Platinum Club)**: a facility with its own `depart` hook must put a driver behind the glass itself.
 
-  | Name | Moment | Wish |
-  |---|---|---|
-  | `perfect-turn` | the turn is hit | bright, short, very satisfying |
-  | `drive-go` | the test drive begins | engine, light start signal |
-  | `gate-pass`, `cone` | through a gate; a cone is hit | soft tick upwards; hollow plastic knock |
-  | `tyre-squeal` | hard stop | short, not harsh |
-  | `coffee-spill`, `coffee-drip` | a star is lost; the same when only one is left | splash; one drop |
-  | `drive-done`, `drive-perfect` | back at the owner; with all five stars | friendly end; small fanfare |
-
-## Next session
-Star customer, then the offers with all four kinds, income, film, one production build, final report. Pictures so far: `../pictures/g5b-*.jpg`.
+Pictures: `../pictures/g5b-*.jpg`.

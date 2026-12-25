@@ -13,6 +13,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | offersCrew, offersGarage, offersTown (2), offersLate (2) | 200 special jobs, 50 at each of four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
 | specialJobs | the clues never lie and always solve the fault, every check spot can be reached between full lifts, the express time against a real way, honours |
+| starShops, starAlone, starAlone2, starRules, starReload, starPhotos | star customer: every shop in turn and with one of them missing, left alone in every phase, a place kept free, a reload in every phase, the twelve photos |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
 | atTheWheel | whoever moves on their own wheels has somebody behind the glass: a rescue to the lane, the truck into its shed |
