@@ -236,7 +236,7 @@ export function createWays(ctx) {
       if (Math.hypot(qx[c] - qx[m - 1], qz[c] - qz[m - 1]) < 0.05) continue;
       qx[m] = qx[c]; qz[m++] = qz[c];
     }
-    if (m < 2) return null;
+    if (m < 2) { if (!whole) return null; qx[1] = qx[0]; qz[1] = qz[0] + 0.01; m = 2; }          // they stand on the target already: a way of no length, not "no way"
     // round the corners
     const w = ways[turn ^= 1]; w.n = 0; w.length = 0; w.partial = !whole;
     let ax = qx[0], az = qz[0]; add(w, ax, az, Math.atan2(qx[1] - ax, qz[1] - az));

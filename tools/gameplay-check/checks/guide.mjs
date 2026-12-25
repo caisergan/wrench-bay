@@ -8,9 +8,9 @@ async function ways(t, G, targets, name) {
   const ctx = G.ctx, B = ctx.bounds, w = createWays(ctx), door = ctx.facilities.paint?.labSolid, solid = ctx.obstacles.filter((b) => b !== door),      // (it slides open for the player)
     slices = [], total = [], bad = [], none = [];
   const still = ctx.capsules.filter((c) => c.owner && Math.abs(c.owner.speed || 0) < 0.1);
-  const inCar = (x, z) => still.some((c) => { const sx = c.bx - c.ax, sz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / (sx * sx + sz * sz || 1e-6))); return Math.hypot(x - c.ax - sx * k, z - c.az - sz * k) < c.r + 0.1; });
+  const inCar = (x, z, r = 0.1) => still.some((c) => { const sx = c.bx - c.ax, sz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / (sx * sx + sz * sz || 1e-6))); return Math.hypot(x - c.ax - sx * k, z - c.az - sz * k) < c.r + r; });
   for (let i = 0; i < 200; i++) {
-    let a; do a = { x: B.minX + 0.5 + Math.random() * (B.maxX - B.minX - 1), z: B.minZ + 0.5 + Math.random() * (B.maxZ - B.minZ - 1) }; while (circleHitsBoxes(a.x, a.z, 0.36, ctx.obstacles) || inCar(a.x, a.z));
+    let a; do a = { x: B.minX + 0.5 + Math.random() * (B.maxX - B.minX - 1), z: B.minZ + 0.5 + Math.random() * (B.maxZ - B.minZ - 1) }; while (circleHitsBoxes(a.x, a.z, 0.36, ctx.obstacles) || inCar(a.x, a.z, 0.36));                       // (where a person fits: from walls and from parked cars)
     for (const [id, p] of targets) {
       w.seek(a, p); let sum = 0;
       while (w.state === 'busy') { const t0 = performance.now(); w.step(); const d = performance.now() - t0; slices.push(d); sum += d; }
