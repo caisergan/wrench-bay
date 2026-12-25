@@ -17,7 +17,9 @@ export function toysOf(G) {
   if (S.owns('junkyard') && G.C.UNLOCKS.every((u) => S.isUnlocked(u.id))) t.push('project');
   return t;
 }
-export async function createPlayer(G, who, { only = null } = {}) {
+export async function createPlayer(G, who) {
+  // the hired tow driver on his way to h5 and the cars leaving Pump & Go stand in front of each other for ever (jam.mjs): not a matter of money, so nobody calls from there
+  const R = G.C.RESCUE.spots, h5 = R.findIndex((q) => q.id === 'h5'); if (h5 >= 0) R.splice(h5, 1);
   const slow = who === 'busy' ? 1 : SLOW, lazy = who === 'busy' ? 0 : 1, { stick, S } = G, me = { who, toy: 'garage', t: 0, gave: {}, blocks: {}, log: [], idle: 0 };
   const garage = createBot(G, { work: true, specials: true, turn: who === 'busy' ? 0.7 : 0.35, react: who === 'busy' ? 0.35 : 0.8 });
   const person = who !== 'busy', bots = {
@@ -85,6 +87,6 @@ export async function createPlayer(G, who, { only = null } = {}) {
     } else bots[me.toy].step(dt);
     if (person && pl().onFoot && me.toy !== 'club') stick.mag /= SLOW; else if (person && pl().onFoot && !G.ctx.facilities.vip?.table?.car) stick.mag /= SLOW;
   };
-  void only; me.garage = garage; me.bots = bots; me.needed = needed;
+  me.garage = garage; me.bots = bots; me.needed = needed;
   return me;
 }
