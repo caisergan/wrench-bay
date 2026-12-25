@@ -64,8 +64,8 @@ town (the old 3x reset, now earned).
 ## 2. Progression
 Fame levels (section 4.2) and cash gate things together. Prices are base prices (x `shopMult()` like the rest).
 
-**Opening soon (2026-12-24)**: `vip`, `diner`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
-their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, salvage yard, Bay Classics, garage complete, fame 20.
+**Opening soon (2026-12-24)**: `diner`, `gas` and `quickfit` carry `soon: true` in `PROPERTIES`: they are not sold until
+their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, Platinum Club, salvage yard, Bay Classics, garage complete, fame 20.
 
 | When | New goal | What changes for the player |
 |---|---|---|
@@ -79,7 +79,7 @@ their gameplay exists (4.3). Their rows below are the plan. Until then the way t
 | $18K, fame 6 | Salvage yard | Project cars: buy a wreck, restore it across your facilities, sell it. |
 | $25K, fame 7 | Grand Lounge | Espresso bar, aquarium, bigger tips. |
 | $30K, fame 7 | The Greasy Spoon | First side business; lunch run for a crew buff. |
-| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $120K). |
+| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $100K). |
 | $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.6x; collection wall. |
 | $150K, fame 12 / $400K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each. |
 | $2M, fame 20, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
@@ -345,22 +345,35 @@ drop-off lane on its own forecourt, its own customers, waiting awning, exit.
   booths), infra-red lamps (cure time halves), stripe kit (some customers want a second colour as racing
   stripes: one extra canister, `setStripe`, x`stripeMult`).
 
-### 4.9 VIP area "Platinum Club"
-Once built, gold VIPs stop coming to the normal lane; the club gets its own arrivals (`VIP_CAR_TYPES`, own
-spawner) at a red-carpet drop-off. A VIP job is judged with **three stars**, shown over the car:
-1. **Careful.** Hop in and drive the car onto a gold lift. Any impact faster than `bumpSpeed` (walls, posts,
-   other cars) while you drive it loses the star (thud sfx, the owner winces).
-2. **Fast.** Repair it: `jobs` problems, all served from the premium cabinet (one gold "premium kit" fits any
-   VIP job; restocks like a station). Star kept if patience is left when the repair ends.
-3. **Spotless.** The car backs out onto the **turntable** by itself. Walk a full lap around it inside
-   `polishRing`: each of the 4 sides goes from dull to mirror gloss after `polishTime` s near it (cloth in hand,
-   squeak sfx, sparkles). All four sides = star.
-Then the owner walks the red carpet from the VIP lounge to the car, the turntable turns it to face the exit, it
-leaves. Payout `vipPayout` (x`mult`, +`starBonus` per star), gems, fame; three stars = "Perfect!" moment.
-No fail: a slow or scratched job simply pays less.
-- VIP owners wait seated in the lounge corner inside the club (velvet rope, sofas).
-- Chain (`VIP_UNLOCKS`): sparkling bar (patience), master tech (repairs), host (drives cars to the lift, always
-  careful), second gold lift, detailer (walks the polish lap), paparazzi wall (more VIPs).
+### 4.9 VIP area "Platinum Club" (as built 2026-12-25, G3)
+The garage is about flow, the club about care: few cars, each one an event, and skill pays. Files: `game/club.js` (car with its stars, gold lift, owners,
+facility), `club-table.js` (turntable, cloth, goodbye, money), `club-staff.js` (doorman, host, master tech, detailer, barista), `club-guide.js` (first visit),
+`polish.js` (the cloth, shared with project cars), `models/special/club.js` (tray, arcs, light sweep). Numbers in `VIP` and `VIP_UNLOCKS`.
+Once the club stands no gold VIP comes to the garage lane (one that is on the lot finishes there). One car's way:
+1. *Arrival.* A limo, supercar, classic or gold SUV rolls to the red carpet, its owner gets out by the door, walks the carpet and sits down on a sofa. At most
+   two cars wait, only the first can be taken. Waiting costs nothing: nobody gets angry, no sand runs.
+2. **Careful** (star 1). Drive it to a gold lift. An impact faster than `bumpSpeed` cracks the star: a thud, the car shakes, the owner winces. The edge of the
+   club's ground is not a wall and never cracks it; a car that backs off a lift waits while the player drives.
+3. **Fast** (star 2). `jobs` faults, a gold case each from the cabinet, whatever is broken; the movement, the sound and the picture in the bubble are the fault's
+   own (`job.kind`, `job.type` is always `premium`). The sand (`patience`, 30 s) starts when somebody takes the car. Two or three faults are safe in one go,
+   four need the bar, good upgrades or help.
+4. **Spotless** (star 3). The doorman (there from the first day, free) backs the car onto the turntable. Walk round it with the cloth: the side one stands at goes
+   from dull to mirror, by the metre while walking, by the clock while standing. All four in one flowing round: a light sweeps over the car.
+5. *Goodbye.* The turntable turns the car to the exit (all the way round with three stars), the owner looks: delight, a bow and photo flashes, or a friendly nod.
+   The money goes from their hand into the player's, or onto the tray at the carpet when the player is not near. Never on the floor.
+- **The stars over the car are the only sign.** Open = outline, the sand star empties, the third has a ring of four quarters (one a side), earned = big and
+  solid, cracked = grey. No fail, no red, no countdown: a star just stays empty.
+- **Pay**: `vipPayout(kinds, { tier, stars, speedy, sides })` = faults x tier x `mult` (2.5) x `1 + starBonus[n]` (0, 20, 40, 100 %); without the third star every
+  polished side adds `shineBonus` (10 %). Gems 1, with three stars 2; fame `vip` / `vipPerfect`. A slow club car does not end the garage's streak.
+- **Staff bring two stars, the third is the player's**: the detailer polishes three sides and leaves the last one to the boss when the car has its other two
+  stars (`finishWait` seconds, short when the next car needs the turntable). Without one of those two she does all four, so it is two again. Spotless is
+  the player's star because it is the one that is fun by itself and takes five seconds: a reason to walk over, not a duty. Away from the club a quiet chip
+  says that the last side waits (4.16).
+- **Chain** (`VIP_UNLOCKS`): bar with barista (sand x1.5, guests drink), master tech (repairs, calm pace), host with desk (parks, never bumps, takes a car after
+  `hostDelay` so the boss can be faster), paparazzi wall (guests twice as often, flashes), second gold lift, detailer with trolley. Manager: tray -> safe.
+- Before host and tech are hired cars simply wait for the player. The garage's manager and dispatcher do not work here.
+- Money (town stage, `club-income.mjs`): staff alone about $7.5K a minute with every piece, with the player there $10.4K; the difference is what special jobs
+  bring in the garage. Table in `docs/gameplay-overhaul/reports/gameplay-3.md`.
 
 ### 4.10 Town life
 - **Traffic**: `TRAFFIC_TYPES` on the roads, at most `TRAFFIC.max` near the player (`maxBeforeMain` while Main
@@ -440,18 +453,19 @@ As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays a
   an affordable for-sale / upgrade pad (one, the cheapest), a full till, a customer at a place you can't hear
   under 25% patience (bell, "Garage!" / "Spray Bay!", away.js), the current guide target. At most 3 at once,
   priority in that order (an away call puts its pointer first for 8 s).
-- **Away calls** (`away.js`, per place you own: garage, Spray Bay, later the VIP club). Once you can't hear a place
+- **Away calls** (`away.js`, per place you own: garage, Spray Bay; the club has its own quiet way, see the end). Once you can't hear a place
   (`ctx.hearing` of its bays is silent), it only speaks up when it needs you: while one of its customers is under 25%
   patience, a chip "Garage: Speedy bonus m:ss" (until that patience runs out) and the bell pointer; and once per
   customer the **call**: `call` sfx (shop-door bell) + one `warning` vibration. A place calls at most every 45 s,
   never within 10 s of you leaving it, never while a panel is open or you tow a rescue (the call waits), and after
   2 calls you didn't come back for only the chip and pointer remain until you are in earshot again. The first pile
   you collect at a place after 30 s away plays `homecoming` (coin cascade + success vibration). Nothing shows what a
-  place earned while you were away.
+  place earned while you were away. A place with `fac.wants()` (the club: a car whose last side is left to you) never rings: a chip and the pointer,
+  at most every 90 s, and not again after 2 you did not come for.
 - **Town map** (HUD button): districts, roads, properties (owned / for sale with price / locked with fame),
   tills, the player, the truck, the active call. Tapping a place sets the guide target there.
 - **The guide** (6a.8): one pin, one lit outline, one trail. In the garage it leads through the first steps until the third purchase, and any
-  time to a free lift while a car is driven there. After the town opens: tow pad -> truck -> first call -> drop zone, every hook-up and drop
+  time to a free lift while a car is driven there. At the club each of its five steps once (car, gold case, work mat, cloth, tray), only while the player is there. After the town opens: tow pad -> truck -> first call -> drop zone, every hook-up and drop
   while the player drives the truck, the project car's next step, the next gate of a test drive, a place chosen on the map.
 - First-time hint toasts per system (saved in `state.town.hints`).
 - Daily missions (`core/missions.js`, numbers in `MISSIONS`): five garage ones, and up to three town ones once the town is open (rescues, resprays, washes; perfect
@@ -460,8 +474,8 @@ As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays a
   (`state.income`), at least $500 x shopMult, fixed for the day; offline earnings and gem packs do not count (`addCash(..., { gift: true })`).
 
 ### 4.17 Offline income
-`offlineRate()` adds: wash fee per garage car; paint shop if a painter and the prep tech are hired; VIP club if
-tech, host and detailer are hired; a facility only counts in full with its manager, otherwise at 50%. Side
+`offlineRate()` adds: wash fee per garage car; paint shop if a painter and the prep tech are hired; the club if
+host and tech are hired (two stars a car); a facility only counts in full with its manager, otherwise at 50%. Side
 business tills fill up to their cap. Capped as before.
 
 ### 4.17b Somebody is at the wheel of every car that moves
@@ -518,7 +532,7 @@ garage-only.
 `nextPropLevel(id) -> { price, fame, label } | null`, `buyPropLevel(id)`, `townUnlocked(id)`,
 `markTownUnlocked(id)`, `fameLevel()`, `fameProgress() -> { level, xp, need, frac }`, `addFame(kindOrAmount,
 worldPos?)`, `fameMult()`, `collectionMult()`, `payoutMult()` (price upgrade x shopMult x fame x collection x
-income boost), `resprayPayout(cans, { tier, premium, stripe, speedy })`, `vipPayout(types, { tier, stars })`,
+income boost), `resprayPayout(cans, { tier, premium, stripe, speedy })`, `vipPayout(types, { tier, stars, speedy, sides })`,
 `washFee(carTier)`, `proValue(key)`, `proCost(key)`, `buyPro(key)`, `addTill(id, amount)`, `takeTill(id)`,
 `townProgress() -> { done, total, next }`, `carTypesAvailable()`. `repairPayout` gains `{ mult }` (rescue) and
 uses fame + collection. `nextShop()` also resets the town (keeps gems, classics).
@@ -839,7 +853,11 @@ unlocks?: chain, stayText?, setup?(fac), teardown?(fac) }`.
   `findNeed(type)`, `firstReady()`, `jobDone(job)`, `markJobsDirty()`, `finished`.
 - `Station`, `Owner` (routes: `loungePath(door, spot)`, `curbPath(i)`, `leavePath()`; owners sit when the spot has
   `sit`), `Mechanic` (override `setWorkAnim(on)` for spray / polish poses; `deliverSpot(bay)` / `workSpot(bay)` when parts are
-  handed over somewhere else than where the work is done: paint loads the feed rack, then `goWork()` walks in), `Valet` (override `pathToBay(car, bay, sx)`).
+  handed over somewhere else than where the work is done: paint loads the feed rack, then `goWork()` walks in), `Valet` (override `pathToBay(car, bay, sx)`,
+  `wayTo(door)`, `wayHome(bay)`, `wayFree()` = may a car set off now).
+- Also there since the club: `def.prepare(fac)` runs before the bays and the saved pieces are built; `car.onPush(push)` = the player at the wheel was pushed back
+  with so many m/s; `player.pace` (set every frame) = no faster than this on foot; `job.kind` = the real fault when `job.type` is only the part that is brought;
+  `ctx.sfxAt(name, pos, mine, extra)` passes `extra` on in the event (`{ n: 1..3 }` for `star-fill`); `fac.wants()` / `fac.wantText` for `away.js`.
 
 **`fac.cars`**: `spawn(opts, force)` with `opts = { vip, type, problems: [types], look, payMult, bonusText,
 at: { x, z, yaw }, path: [{x, z}], reserved }` (null = lane full). `at` + `path: []` starts a car anywhere and
