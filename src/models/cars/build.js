@@ -5,6 +5,7 @@
 // At rest a car is 5 draw calls: the body with hood and doors inside it, and the wheels. A panel that opens leaves the
 // body's index list and becomes its own mesh for as long as it is open.
 import * as THREE from 'three';
+import { figure } from '../sleep.js';
 import { Kit, shadowMesh } from './kit-mesh.js';
 import { Shape } from './kit-body.js';
 import { Sampler } from './kit-skin.js';
@@ -76,7 +77,7 @@ export function createCar(spec, look) {
   const withStage = (list) => list.flatMap((n) => [n, ...(T.staged[n] ?? []).filter((p) => p[1].includes(stage)).map((p) => p[0])]);
   const rf = s.rf ?? s.r, wrf = s.wrf ?? s.wr;
 
-  const group = new THREE.Group(), tow = new THREE.Group(), chassis = new THREE.Group();
+  const group = figure(new THREE.Group(), 7), tow = new THREE.Group(), chassis = new THREE.Group();
   group.add(tow); tow.add(chassis);
   const add = (parent, geo, mat = carMat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; parent.add(m); return m; };
   const town = new Town(s);

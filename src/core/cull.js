@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const BIG = 2, MARGIN = 0.35;
 /** game: the engine is drawing its own picture just now (scene.onBeforeRender .. onAfterRender), not one for a menu or the lab. */
-export const now = { game: false };
+export const now = { game: false, boxes: true };
 const boxes = new WeakMap();        // geometry -> { v: version of the positions the box was made of, c, h } or null (moving vertices)
 function boxOf(g) {
   const p = g.attributes.position; let b = boxes.get(g);
@@ -29,5 +29,5 @@ export function boxSeen(f, mesh) {
 THREE.Mesh.prototype.intersectsFrustum = function (f) {
   if (now.game && !f.isReach && this.geometry.userData.shade) return false;
   if (!plain.call(this, f)) return false;
-  return this.isSkinnedMesh || this.isInstancedMesh || !(this.geometry.boundingSphere?.radius > BIG) || boxSeen(f, this);
+  return !now.boxes || this.isSkinnedMesh || this.isInstancedMesh || !(this.geometry.boundingSphere?.radius > BIG) || boxSeen(f, this);
 };

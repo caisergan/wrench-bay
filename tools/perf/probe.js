@@ -19,6 +19,8 @@
   const mid = (a, q = 0.5) => { const s = [...a].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(2); };
   /** JavaScript per frame over n drawn frames, game and drawing apart (ms: median, 99 %, worst). */
   P.time = (n = 300) => { const up = [], dr = []; let d = 0; R.render = (s, c) => { const t = P.real.now(); draw.call(R, s, c); d = P.real.now() - t; }; for (let i = 0; i < n; i++) { d = 0; const all = P.pump(); up.push(all - d); dr.push(d); } R.render = draw; const sum = up.map((u, i) => u + dr[i]); return { js: mid(sum), worst: +Math.max(...sum).toFixed(1), game: mid(up), draw: mid(dr) }; };
+  /** A against B in one page, in turns: a(), 40 frames, b(), 40 frames ... Medians of game and drawing (ms). Code as text: '__game.engine...'. */
+  P.ab = (a, b, rounds = 8) => { const got = [[], []], f = [(0, eval)(`() => {${a}}`), (0, eval)(`() => {${b}}`)]; for (let r = 0; r < rounds * 2; r++) { const k = r % 2; f[k](); P.time(4); got[k].push(P.time(40)); } const m = (k, w) => mid(got[k].map((t) => t[w])); return { a: { js: m(0, 'js'), game: m(0, 'game'), draw: m(0, 'draw') }, b: { js: m(1, 'js'), game: m(1, 'game'), draw: m(1, 'draw') } }; };
   /** Graphics time of one frame by timer query, median of n (null where the browser has none). */
   P.gpu = async (n = 12) => {
     const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return null; const out = [];

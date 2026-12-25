@@ -6,7 +6,9 @@ import { perf, perfStats } from './perf.js';
 import { now } from './cull.js';
 import { reachOf, rowDepth } from './shadow-reach.js';
 import { gather } from '../models/crowd.js';
+import { beginFrame, endFrame } from '../models/sleep.js';
 
+export { perf };   // (__game.engine.perf: the live switches; importing perf.js again from the console may give a copy)
 export const root = document.getElementById('game-root');   // phone-shaped container (fills the window in the browser view)
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd8cb);
@@ -44,9 +46,10 @@ const SUN_DIR = SUN_OFFSET.clone().normalize();
 /** Leaves casters out of the shadow pass whose shadow lands outside the picture. */
 export const sunReach = reachOf(sun, camera, SUN_DIR);
 const inPicture = (ball) => sunReach.inPicture(ball), throwsIn = (ball) => sun.castShadow && sunReach.reaches(ball);
+const inSight = (ball) => sunReach.inPicture(ball) || throwsIn(ball);
 /** Runs once per picture, when every matrix is fresh: whose picture it is, and equal things into one draw call (models/crowd.js). */
 scene.onAfterRender = () => { now.game = false; };
-scene.onBeforeRender = (r, s, cam) => { now.game = true; sunReach.camera = cam; sunReach.look(); gather(s, inPicture, throwsIn, rowDepth); };
+scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = sunReach.on = perf.savings; sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).
@@ -285,7 +288,9 @@ function frame(now = performance.now()) {
     if (++shadowTick >= perf.shadowEvery) { shadowTick = 0; renderer.shadowMap.needsUpdate = true; }
   } else renderer.shadowMap.autoUpdate = true;
   if (sun.castShadow && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)) perfStats.shadowDraws++;
-  renderer.render(scene, camera);
+  sunReach.camera = camera; camera.updateMatrixWorld(); sunReach.look();
+  beginFrame(perf.savings ? inSight : null);
+  try { renderer.render(scene, camera); } finally { endFrame(); }
   perfStats.cpuMs += (performance.now() - t0 - perfStats.cpuMs) * 0.1;
   perfStats.drawn++;
   perfStats.maxGap = Math.max(perfStats.maxGap, gap);

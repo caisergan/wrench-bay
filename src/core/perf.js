@@ -14,6 +14,7 @@ export const PERF_DEFAULTS = Object.freeze({
   antialias: true,    // a WebGL context setting: needs a reload
   shadows: true,
   shadowSize: 0,      // 0 = auto (2048 phone view, 4096 browser view), else this many texels square
+  savings: true,      // off: draw the way it was before the savings of 2026-12 (sleeping figures, rows, boxes, shadows that fall outside)
   shadowEvery: 1,     // redraw the shadow map every Nth frame (moving things' shadows lag in between)
 });
 

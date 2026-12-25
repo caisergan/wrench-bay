@@ -8,6 +8,7 @@
 //   driver, inside, door            as for cars; without `door` nothing opens
 // A vehicle is 1 draw call for the body plus 1 per wheel; an open door is one more while it is open.
 import * as THREE from 'three';
+import { figure } from '../sleep.js';
 import { Kit, shadowMesh } from '../cars/kit-mesh.js';
 import { Shape } from '../cars/kit-body.js';
 import { Sampler } from '../cars/kit-skin.js';
@@ -45,7 +46,7 @@ const _roll = new THREE.Vector3();
 export function createRig(spec, { pal = {} } = {}) {
   const s = spec, T = vehicleKit(s), M = new Motion(s);
   let colours = { ...s.palette, ...PEOPLE, ...pal };
-  const group = new THREE.Group(), chassis = new THREE.Group();
+  const group = figure(new THREE.Group(), 8), chassis = new THREE.Group();
   group.add(chassis);
   const add = (parent, geo, cast = false) => { const m = new THREE.Mesh(geo, carMat); m.castShadow = cast; parent.add(m); return m; };
   const body = shadowMesh(add(chassis, T.skin.geometry(colours, ['body']), true));
