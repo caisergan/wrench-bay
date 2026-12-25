@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | **`gameplay-3b`** (second session of the club; the first is on the branch only, not integrated: timing untuned) | 5217 | G4 (brief `docs/gameplay-overhaul/briefs/gameplay-4.md` ready, two sessions), G4b, G5c |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-4`** (first session: common part, diner, lunch run; brief `docs/gameplay-overhaul/briefs/gameplay-4.md`); G3 integrated 5e2ec42 | 5217 | second session of G4 (pumps, Quick-Fit), G4b, G5c, `balance` |
 | `mc-agent-world-2971029662677688` | free (`world-streets` integrated, bf2b82c) | 5214 | - |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`pics` integrated, a7e6c20) | 5211 | polish of the Flame Rod if the user wants it |
@@ -27,7 +27,7 @@ For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/to
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
 
 **2026-12-25, 03:00: the disk fell to 0.7 GB** (three agents, two game tabs of 2 GB each, other sessions of the user: swap grew from 4 to 10 GB). So: **2 agents at once**, a third only with more than 8 GB free (`df -h /System/Volumes/Data`, `sysctl vm.swapusage`); agents close game tabs after each look, at most 2 Node processes each.
-Order now (2026-12-25, 05:20): `gameplay-3b` and `sound-3` run (5 GB of disk free; one game tab alone can eat 4 GB of it through swap). Menu pictures are in. G5b is integrated. On `src/game` after G3 (models, places and solids are in `world/vip-*.js`,
+Order now (2026-12-25, 06:20): `gameplay-4` and `play-props` run (13 GB of disk free since 06:15). Before: `gameplay-3b` and `sound-3` ran (5 GB of disk free; one game tab alone can eat 4 GB of it through swap). Menu pictures are in. G5b is integrated. On `src/game` after G3 (models, places and solids are in `world/vip-*.js`,
 the config is already corrected, `vip-plan.mjs` checks it): G4, G4b, G5c. Then sounds for the new steps (thirteen names of G5b, `flame-rev`, `flame-pop`; the pop of the hot rod while driving needs `model.onFlame` wired), then `finish`.
 Disk: another session of the user builds Rust into `~/.cache/cargo-target`; not ours, do not touch.
 The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).

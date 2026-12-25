@@ -46,6 +46,15 @@ opens), then `BUSINESS`, `LUNCH`, `VISITS`, `PROPERTIES.diner/gas/quickfit` in `
 - Sounds: call names that make sense, list them in the report (the sound role makes them). Until then fall back to an existing one, never silence with an error.
 - Draw calls: the view of each place not above the old game's plus 15 %; cars, guests and staff only exist when the player is within `TRAFFIC.activeRadius` or the place is in the picture.
 
+## Small ones from the lead's look at G3 (do them first, each is an hour at most)
+- **Label over the stars**: at the club the pay pad of the master tech (icon and "$35K", with its name when you stand near) lies over the star strip of the car on lift 0. A job bubble always wins: the pad's label moves aside or steps back while a car stands there. Look at the other places for the same.
+- **A rescue call that waits (it never runs out) silences the club's first-visit guide**: the trail leads out of the club while you stand at the car with a gold case in your hand. The first steps of the place you are in go before the call; the call keeps its chip and its pointer at the edge. Same rule for the three places of this step.
+- The first half metre of a trail may cut a corner when one starts tight beside something (two of ten random seeds of `guideTown`).
+
+## Models that are being made for you
+The role `play-props` (branch `mc/agent-people-2184531450597340`) has made: dishes full and eaten, a serving tray with gliding slots, hose and nozzle with the tank flap of every car, movements (`nozzle`, `fuel`, `wipeTable`, `serve`, `wheelOff`, `wheelOn`, `capToss`), cook, waitress, attendant, pit crew, `setWheel` on cars, loose wheel, stopwatch board, chequered mat, dial and globe of the gas station.
+The lead merges its first half into `asset-remake` soon; merge `asset-remake` before you need them (see its section in CONTRACTS.md and `docs/asset-remake/progress/play-props.md`). Do not build your own.
+
 ## Check
 - New jobs: till with and without the player, cap, offline; ten minutes of each toy by a bot (perfect and clumsy); player leaves in every phase; save and load in every phase; level-up while a car stands at the pump or on the lift and while guests sit; lunch while a VIP, an express job or a star is in the garage; every place at levels 1 and 5; a rescue tow passing a visitor who turns in.
 - 60 minutes of a busy town: nobody stuck, no car inside another, nobody in two places. The checks of the steps before stay green. `--part 1/2`, `--part 2/2`.
