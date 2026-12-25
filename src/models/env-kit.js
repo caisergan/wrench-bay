@@ -3,6 +3,7 @@
 // registry behind townSolids(), a text-sign atlas and the street furniture / building / tree factories.
 import * as THREE from 'three';
 import { PALETTE as P } from '../config.js';
+import { solids, addSolid } from './world/keep.js';
 import * as Kit from './world/plants.js';
 import { Builder, litMat, glowMat, mesh, polygon, mulberry32 } from './voxel.js';
 
@@ -491,8 +492,7 @@ export function layers() {
 }
 
 // ------------------------------------------------------------------ solid scenery registry (townSolids)
-export const solids = [];
-export function addSolid(minX, maxX, minZ, maxZ) { solids.push({ minX, maxX, minZ, maxZ }); }
+export { solids, addSolid };
 /** Axis-aligned solid box for a w x d footprint centred at x,z, rotated by ry (multiples of PI/2 assumed). */
 export function solidRect(x, z, w, d, ry = 0) {
   const q = Math.abs(Math.round(ry / (PI / 2))) % 2;

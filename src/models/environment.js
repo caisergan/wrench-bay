@@ -13,7 +13,7 @@ import * as Terrain from './env-terrain.js';
 import * as Town from './env-town.js';
 // Namespace imports: a missing export (envdress mid-edit) must not break the module graph.
 import * as Harbor from './env-harbor.js';
-import * as Life from './env-life.js';
+import { buildStreetLife } from './world/street-life.js';
 import { buildPlots, setPlotCleared, plotSolids } from './env-plots.js';
 import { buildGarage } from './world/garage.js';
 
@@ -60,7 +60,7 @@ export function buildEnvironment(scene) {
   // in one module never reshuffles the others.
   const dressed = [];
   const env = { root, S, F: FL, G, signs, rnd: mulberry32(7001), geo: streetGeo() };
-  for (const [name, mod, seed] of [['buildHarbor', Harbor, 7001], ['buildStreetLife', Life, 7002]]) {
+  for (const [name, mod, seed] of [['buildHarbor', Harbor, 7001], ['buildStreetLife', { buildStreetLife: () => buildStreetLife(town, root) }, 7002]]) {
     try {
       const fn = mod[name];
       if (typeof fn !== 'function') { console.warn(`[environment] ${name} not exported yet`); continue; }

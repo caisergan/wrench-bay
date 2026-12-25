@@ -58,7 +58,6 @@ export function buildBackdrop(root, { S, F, G }, signs, rnd, surface) {
   const zb = TOWN.bounds.minZ;                                   // -37.6
   const xw = -(CLIFF_X - 0.6), xe = CLIFF_X - 0.6;
   // paved nooks between the Main Street plots (wrench hiding spots; dressing is envdress's)
-  for (const n of northNooks()) root.add(surface('alley', n.minX, n.maxX, n.minZ, n.maxZ - 0.01, Y.lot));
   // garden wall: brick with a stone cap, 1.3 m, in 2.4 m panels with piers
   const wz0 = zb - 0.32, wz1 = zb - 0.06;
   let i = 0;

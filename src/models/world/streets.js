@@ -186,9 +186,9 @@ function marks(N) {
   const free = (a, b, gaps) => { const out = []; let s = a; for (const [u, v] of [...gaps].sort((p, q) => p[0] - q[0])) { if (u > s) out.push([s, u]); s = Math.max(s, v); } if (b > s) out.push([s, b]); return out; };
   const pad = (list, d) => list.map(([a, b]) => [a - d, b + d]);
   // ---- lane lines, broken at the junctions and before the crossings
-  const jw = [wx0 - 1.2, wx1 + 1.2], je = [ex0 - 1.2, ex1 + 1.2], lane = { dash: [1.5, 2.4] };
-  for (const [a, b] of free(-EDGE, EDGE, [jw, je, ...pad(Z.harbor, 1.35)])) if (b - a > 2) N.line([[a, R.harbor.z], [b, R.harbor.z]], 0.11, c, y, lane);
-  for (const [a, b] of free(-EDGE, EDGE, [jw, je, ...pad(Z.main, 1.35)])) if (b - a > 2) N.line([[a, R.main.z], [b, R.main.z]], 0.11, c, y, lane);
+  const jw = [wx0 - 1.2, wx1 + 1.2], je = [ex0 - 1.2, ex1 + 1.2], lane = { dash: [1.5, 2.4] }, bus = (road) => TOWN.busStops.filter((b) => b.road === road).map((b) => [b.x - 2.9, b.x + 2.9]);
+  for (const [a, b] of free(-EDGE, EDGE, [jw, je, ...pad(Z.harbor, 1.35), ...bus('harbor')])) if (b - a > 2) N.line([[a, R.harbor.z], [b, R.harbor.z]], 0.11, c, y, lane);
+  for (const [a, b] of free(-EDGE, EDGE, [jw, je, ...pad(Z.main, 1.35), ...bus('main')])) if (b - a > 2) N.line([[a, R.main.z], [b, R.main.z]], 0.11, c, y, lane);
   for (const x of [R.west.x, R.east.x]) for (const [a, b] of free(mz1 + 1, hz0 - 1, pad(Z.avenue, 1.35))) if (b - a > 2) N.line([[x, a], [x, b]], 0.11, c, y, lane);
   // ---- crossings, each with a stop line on the side the cars come from (Harbor St east, East Ave north, Main St west, West Ave south)
   const stop = (x0, x1, z0, z1) => N.area(x0, x1, z0, z1, y, c);
@@ -206,8 +206,8 @@ function marks(N) {
   for (const x of R.east.lanes) { arrow(N, x, 5.0, HEAD['-z']); arrow(N, x, -11.6, HEAD['-z'], 'l'); }
   // ---- bus stops: a broken box in the kerb lane where the bus stops
   for (const b of TOWN.busStops) {
-    const s = b.road === 'harbor' ? 1 : -1, z0 = b.lane - 0.72, z1 = b.lane + 0.72, x0 = b.x - 2.6, x1 = b.x + 2.6, B = INK.bus, far = s > 0 ? z0 : z1;
-    N.line([[x0, far], [x1, far]], 0.09, B, y, { dash: [0.7, 0.4] }); for (const x of [x0, x1]) N.line([[x, z0], [x, z1]], 0.09, B, y, { dash: [0.55, 0.32] });
+    const s = b.road === 'harbor' ? 1 : -1, x0 = b.x - 2.6, x1 = b.x + 2.6, B = INK.bus, mid = R[b.road].z, near = b.lane + s * 0.72;
+    N.line([[x0, mid], [x1, mid]], 0.09, B, y, { dash: [0.7, 0.4] }); for (const x of [x0, x1]) N.line([[x, mid + s * 0.4], [x, near]], 0.09, B, y, { dash: [0.4, 0.3] });
     N.letters('BUS', b.x, b.lane, 0.62, B, y, { w: 0.15 });
   }
   // ---- the lounge crossing over the garage's exit lane (bars along the lane)
@@ -220,6 +220,8 @@ function marks(N) {
 function grounds(N) {
   const P = PROPERTIES, pp = P.paint.plot, vp = P.vip.plot, wp = P.wash.plot, gd = TOWN.garden, B = A.back;
   const lot = (kind, c, b, z0 = b.minZ, z1 = b.maxZ, y = Y.lot) => N.area(b.minX, b.maxX, z0, z1, y, c, { kind, step: 4 });
+  // grass under whatever nothing else covers: beside the outer pavements, round the houses, up to the cliffs and the garden wall
+  for (const [a, b, c, d] of [[-EDGE - 2, -51.1, G.mz1 + SW, HB.maxZ], [51.1, EDGE + 2, G.mz1 + SW, HB.maxZ], [-EDGE - 2, EDGE + 2, -38, G.mz0 - SW]]) N.area(a, b, c, d, -0.02, INK.lawn, { kind: 'lawn', step: 7 });
   // home block: old concrete under everything
   N.area(HB.minX, HB.maxX, B.maxZ, HB.maxZ, -0.014, INK.yard, { kind: 'concrete', step: 8 });
   // service lanes: stone setts with a channel in the middle, stone edges
