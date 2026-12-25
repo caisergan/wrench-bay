@@ -10,7 +10,7 @@ import { ui } from '../ui/index.js';
 import { hop, popOut } from './tween.js';
 import { angleDiff, detach, fmt, rand } from './util.js';
 
-const B = C.bowl, TWO = Math.PI * 2, DISH = 1.12;           // DISH: from which side it stands at the bowl
+const B = C.bowl, TWO = Math.PI * 2, DISH = [1.12, 2.05, 0.35, 2.8];           // DISH: from which side it stands at the bowl, the one with most room
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
@@ -41,7 +41,8 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     },
     /** To the full bowl, eat, wash. */
     eat() {
-      let phase = 'go', t = 0, munch = 0; const x = B.x + M.CAT.bowl * Math.sin(DISH), z = B.z + M.CAT.bowl * Math.cos(DISH), yaw = DISH - Math.PI;
+      let phase = 'go', t = 0, munch = 0; walk.mind = pl;
+      const room = (a) => (walk.free(B.x + 0.5 * Math.sin(a), B.z + 0.5 * Math.cos(a)) ? Math.min(1, Math.hypot(B.x + 0.42 * Math.sin(a) - pl.pos.x, B.z + 0.42 * Math.cos(a) - pl.pos.z)) : -1), dish = DISH.reduce((a, b) => (room(b) > room(a) + 0.05 ? b : a)), x = B.x + M.CAT.bowl * Math.sin(dish), z = B.z + M.CAT.bowl * Math.cos(dish), yaw = dish - Math.PI;
       const me = { name: 'eat', meal: 0, busy: true, update(dt) {
         t += dt; cat.lookAt(null);
         if (phase === 'go') { if (go(x, z, dt, { speed: 2.6, yaw })) { phase = 'eat'; } return t > 30; }
@@ -52,7 +53,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
           if (me.meal >= 1) { phase = 'wash'; t = 0; eaten(); me.meal = 0; me.busy = false; } return false;
         }
         stay('lick', dt); return t > 4.5;
-      } };
+      }, end() { walk.mind = null; } };
       return me;
     },
     /** Hungry: comes over, says so, and leads the way to the bowl. */
@@ -75,7 +76,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
           if (!here() || t > 25) return true; const d = dist(pl.pos), a = to(pl.pos);
           if (d > 1.25 || pl.speed > 0.6) { go(pl.pos.x - Math.sin(a) * 1.0, pl.pos.z - Math.cos(a) * 1.0, dt, { speed: Math.min(4.2, 1.4 + d), yaw: a }); return false; }
           walk.stop(); if (!walk.update(dt) || Math.abs(angleDiff(g.rotation.y, a)) > 0.5) { go(p.x + Math.sin(a) * 0.05, p.z + Math.cos(a) * 0.05, dt, { speed: 0.4, yaw: a }); return false; }
-          phase = 'drop'; t = 0; walk.stop(); if (!cat.play('drop')) return true; return false;
+          if (!walk.calm(p.x, p.z)) return t > 24; phase = 'drop'; t = 0; walk.stop(); if (!cat.play('drop')) return true; return false;
         }
         if (cat.playing && t < 2.2) return false;
         lay(); sfx('cat-coin'); state_('lookUp'); return true;
@@ -141,9 +142,9 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     },
     /** On the south bench of the crew table, as long as nobody has lunch there. */
     bench() {
-      const L = LUNCH.table, b = C.bench, x = L.x + b.x, z = L.z + b.z, floor = { x, z: z + 0.62 }, lunch = ctx.diner?.lunch; if (!lunch || lunch.boxes.length || lunch.eater || !walk.free(floor.x, floor.z)) return null;
+      const L = LUNCH.table, b = C.bench, x = L.x + b.x, z = L.z + b.z, floor = { x: x + C.bench.side, z }, lunch = ctx.diner?.lunch; if (!lunch || lunch.boxes.length || lunch.eater || !walk.free(floor.x, floor.z)) return null;
       const taken = () => lunch.boxes.length || lunch.eater || pl.stack.countOf('lunch');
-      return ledge('bench', { lie: rand(20, 40), floor: () => floor, up: () => _v.set(x, b.y, z), tilt: () => null, yaw: [Math.PI / 2, -Math.PI / 2], down: () => floor, edge: () => _w.set(x, b.y, z + 0.06), off: taken });
+      return ledge('bench', { lie: rand(20, 40), floor: () => floor, up: () => _v.set(x, b.y, z), tilt: () => null, yaw: [Math.PI / 2, -Math.PI / 2], down: () => floor, edge: () => _w.set(x + 0.3, b.y, z), off: taken });
     },
     /** On the warm bonnet of a car that has just parked at the front of the lane. The car is the cat's meanwhile: nobody takes it before it is down again, and its sand
      *  stands still. The valet takes the next one, so the garage loses nothing (measured: catWorth). It gets off when the player wants the car or the lane has to move. */
@@ -151,7 +152,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       const cars = garage.cars, k = C.bonnet, car = cars.lane[0]; if (!car || !fits(car)) return null;
       const spot = M.createCatSpot(car); if (!spot || spot.height > 1.12) { wait.bonnet = 8; return null; }
       const from = (s) => { const q = spot.from(s, new THREE.Vector3()); return walk.free(q.x, q.z) && walk.calm(q.x, q.z) ? q : null; }, side = () => ['R', 'front', 'L'].find(from);
-      const s0 = side(); if (!s0 || dist(from(s0)) > 13) { wait.bonnet = 3; return null; }
+      const s0 = side(); if (!s0 || dist(from(s0)) > 20) { wait.bonnet = 3; return null; }
       car.claim = 'cat'; const sand = car.patienceOn; car.patienceOn = false; wait.bonnet = rand(...k.every);
       const wanted = () => cars.lane[0] !== car || cars.gap !== null || !!car.path.length || cars.clearWay || pl.driving
         || (pl.onFoot && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - (car.pos.z - 1.5)) < 1.3) || (!garage.staff.valet && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - car.pos.z) < 5);
@@ -174,7 +175,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     const me = { name, busy: true, up: false, update(dt) {
       t += dt;
       if (phase === 'go') {
-        if (q.off() || t > 9) return true; const f = q.floor(), v = q.up(), yaw = Math.atan2(v.x - f.x, v.z - f.z);
+        if (q.off() || t > 12) return true; const f = q.floor(), v = q.up(), yaw = Math.atan2(v.x - f.x, v.z - f.z);
         if (!go(f.x, f.z, dt, { speed: 3.2, yaw })) return false;
         const u = q.up(), n = q.tilt(); phase = 'leap'; t = 0; landed = false; me.up = true; cat.lookAt(null); me.secs = cat.jump(u.clone(), { up: n?.clone() ?? null, yaw: q.yaw }); return false;
       }
@@ -185,7 +186,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
         phase = 'lie'; t = 0; q.lies?.(); cat.play('stretch'); return false;
       }
       // lying: it opens its eyes when the player comes, and purrs
-      if (q.off() || t > q.lie) { phase = 'down'; t = 0; landed = false; if (cat.state === 'sleep') sfx('cat-yawn'); cat.setState('stand'); const f = q.down(), d = new THREE.Vector3(f.x, 0, f.z); me.secs = cat.jump(d, { edge: q.edge() }) || 3.3; return false; }
+      if ((q.off() || t > q.lie) && (walk.calm(q.down().x, q.down().z) || (me.held = (me.held || 0) + dt) > 4)) { phase = 'down'; t = 0; landed = false; if (cat.state === 'sleep') sfx('cat-yawn'); cat.setState('stand'); const f = q.down(), d = new THREE.Vector3(f.x, 0, f.z); me.secs = cat.jump(d, { edge: q.edge() }) || 3.3; return false; }
       if (!cat.playing) { state_('sleep'); if (dist(pl.pos) < 2.6) { ctx.sfxAt('cat-purr', p); if (pl.stillT > 0.8 && t % 6 < dt) cat.slowBlink(); } }
       return false;
     }, end() { if (me.up) { p.y = 0; cat.setGround(null); } walk.sync(); } };
@@ -224,7 +225,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
   const cap = { ax: 0, az: 0, bx: 0, bz: 0, r: 0.16, owner: cat }, bed = (out) => { if (act?.lying && p.y < 0.05 && g.visible) { cap.ax = cap.bx = p.x; cap.az = cap.bz = p.z; cap.bx += 0.01; out.push(cap); } };
   ctx.capsuleSources.push(bed);
 
-  return {
+  const api = {
     get name() { return act?.name ?? null; }, get cosy() { return !!act?.cosy; }, get car() { return act?.car ?? null; }, get meal() { return act?.meal ?? 0; }, get act() { return act; }, get coin() { return coin; }, wait,
     begin() { act?.end?.(); act = null; g.position.y = 0; walk.sync(); next(); },
     /** It was called (its bowl is full, somebody tapped its name). */
@@ -250,6 +251,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
     },
     dispose() { const i = ctx.capsuleSources.indexOf(bed); if (i >= 0) ctx.capsuleSources.splice(i, 1); act?.end?.(); act = null; if (coin) detach(coin.mesh); },
   };
+  return api;
   /** Nothing solid and nobody else right round the player: room for a round about their legs. */
   function roomRound() { for (let a = 0; a < TWO; a += TWO / 8) if (!walk.free(pl.pos.x + Math.sin(a) * 0.62, pl.pos.z + Math.cos(a) * 0.62)) return false; for (const o of walk.people) if (o.o !== pl && Math.hypot(o.x - pl.pos.x, o.z - pl.pos.z) < 1.3) return false; for (const c of walk.cars) if (Math.hypot(c.x - pl.pos.x, c.z - pl.pos.z) < 2.3) return false; return true; }
 }

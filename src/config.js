@@ -348,15 +348,15 @@ export const TURN = {
 export const CAT_LIFE = {
   crew: 2,                   // comes once this many mechanics are there ...
   visits: [150, 90, 70],     // ... this long after that; then the next visit, a bit nearer; then it sits by the bowl for good
-  places: [{ x: 8.5, z: 9.9 }, { x: -8.7, z: 2.6 }],      // where it sits on the first and the second visit
+  places: [{ x: 8.5, z: 9.9 }, { x: -9.3, z: 2.7 }],      // where it sits on the first and the second visit
   from: [{ x: -15.2, z: 10.4 }, { x: -15.2, z: 3.4 }, { x: 15.6, z: 11.2 }],      // where it comes from and goes to, whichever is off the screen
   stay: 45, shy: 2.4,        // a visit lasts this long, or until somebody is this near
   bowl: { x: -8.86, z: 0.1, reach: 1.05 },
   tin: 0.1,                  // price of a tin, in average cars (or a lunch box from the hatch)
   meal: 420,                 // hungry again this long after a meal; it only asks then, every `asks` seconds
   asks: [40, 70],
-  sun: [{ x: -8.7, z: 1.95, yaw: 1.1 }, { x: 8.55, z: 0.75, yaw: -0.9 }, { x: -8.75, z: -2.6, yaw: 1.4 }],      // in the sun by the door
-  bench: { x: 0, y: 0.442, z: 0.62 },      // on the south bench of the crew table (its own space)
+  sun: [{ x: -9.8, z: 2.1, yaw: 1.1 }, { x: 8.55, z: 0.75, yaw: -0.9 }, { x: -8.75, z: -2.6, yaw: 1.4 }],      // in the sun by the door
+  bench: { x: 0.06, y: 0.442, z: 0.62, side: 0.92 },      // on the south bench of the crew table (its own space), up and down at its east end: a mechanic stands in front of it
   bonnet: { every: [70, 130], lie: [20, 32], warm: 6 },      // a car at the front of the lane that has just parked
   follow: { every: [25, 50], last: [18, 35], near: 1.5 },
   rub: { still: 4, every: 45 },            // round the player's legs when they have stood still this long

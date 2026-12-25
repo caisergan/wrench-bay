@@ -9,7 +9,7 @@ import { angleDiff, clamp } from './util.js';
 
 export const LOT = { minX: -15.6, maxX: 16.2, minZ: -10.6, maxZ: 11.5 };
 const S = 0.3, W = Math.ceil((LOT.maxX - LOT.minX) / S), H = Math.ceil((LOT.maxZ - LOT.minZ) / S), BODY = 0.2;
-const CAR_W = 0.78, CAR_L = 1.42, LOOK = [0.12, 0.3, 0.55, 0.85];              // seconds ahead
+const CAR_W = 0.78, CAR_L = 1.42, LOOK = [0.12, 0.3, 0.55, 0.85, 1.15];              // seconds ahead
 const DIRS = Array.from({ length: 16 }, (_, i) => ({ x: Math.sin((i * Math.PI) / 8), z: Math.cos((i * Math.PI) / 8), a: (i * Math.PI) / 8 }));
 const TURN = 7.5, RUN = 4.6;
 const LIFTS = LAYOUT.lifts.map((l) => ({ minX: l.x - 1.0, maxX: l.x + 1.0, minZ: l.z - 1.75, maxZ: l.z + 1.75 }));      // not a way for a cat: a car may roll on or come down there
@@ -77,7 +77,8 @@ export function createCatWalk(ctx, cat) {
     const aim = (c) => (q) => {
       q.yaw = c.yaw; q.l = c.sys ? CAR_L : (c.length || 3.4) / 2; q.w = c.sys ? CAR_W : (c.width || 1.8) / 2;
       // one that stands but is about to go: as if it moved already
-      const end = c.path?.[c.path.length - 1], way = c.mode === 'valet' && end ? [...c.path, { x: end.x, z: end.z - 3.2 }] : c.path?.length && c.mode !== 'lift' ? c.path : c.mode === 'ready' ? [{ x: c.pos.x, z: c.pos.z + 4 }] : null;
+      const end = c.path?.[c.path.length - 1], way = c.mode === 'valet' && end ? [...c.path, { x: end.x, z: end.z - 3.2 }] : c.mode === 'reversing' && end ? [...c.path, LAYOUT.pickupStop] : c.path?.length && c.mode !== 'lift' ? c.path : c.mode === 'ready' ? [{ x: c.pos.x, z: c.pos.z + 4 }] : null;
+      q.wild = c.mode === 'driven' || c.driver === 'player';                       // the player's thumb: it may turn any moment
       ahead(q, way, way && c.maxSpeed !== 0 ? 2.6 : 0);
     };
     for (const c of ctx.allCars) if (c.mode !== 'gone') note(c, c.pos, dt, cars, aim(c));
@@ -86,7 +87,7 @@ export function createCatWalk(ctx, cat) {
   }
   /** Where it will be after LOOK seconds: along its own way if it has one, else straight on. */
   function ahead(q, way, least) {
-    q.at ||= LOOK.map(() => ({ x: 0, z: 0, yaw: 0 })); const real = Math.hypot(q.vx, q.vz), sp = Math.max(real, least); q.moves = sp > 0.3;
+    q.at ||= LOOK.map(() => ({ x: 0, z: 0, yaw: 0 })); const real = Math.hypot(q.vx, q.vz), sp = Math.max(real, least); q.moves = sp > 0.3; q.held = least > 0 && real < 1;      // held: wants to go and still stands: both count
     let x = q.x, z = q.z, i = 0, s = 0, yaw = q.yaw ?? 0;
     for (let k = 0; k < LOOK.length; k++) {
       let left = sp * LOOK[k] - s; const w = q.at[k];
@@ -101,24 +102,25 @@ export function createCatWalk(ctx, cat) {
     return side > 0 && on > 0 ? Math.hypot(side, on) : Math.max(side, on);
   }
   /** What a second of standing or going (vx, vz) from here costs: near misses with cars weigh most. */
-  function risk(vx, vz, mind) {
-    let r = 0;
+  function risk(vx, vz, mind, most = 9) {      // most: metres to its goal, it stops there
+    let r = 0; const sp = Math.hypot(vx, vz);
     for (let i = 0; i < LOOK.length; i++) {
-      const t = LOOK[i], x = p.x + vx * t, z = p.z + vz * t, soon = 1.4 - t;
-      for (const c of cars) { const g = gap(c, x, z, i) - BODY, m = c.moves ? 0.3 : 0.06; if (g < m) r += (g < 0 ? 60 : 24) * (m - g + 0.2) * soon; }
-      for (const o of people) { if (o.o === mind) continue; const d = Math.hypot(x - o.at[i].x, z - o.at[i].z); if (d < 0.6) r += (d < 0.42 ? 12 : 4) * (0.7 - d) * soon; }
+      const t = LOOK[i], q = sp * t > most ? most / sp : t, x = p.x + vx * q, z = p.z + vz * q, soon = 1.5 - t;
+      for (const c of cars) { const g = Math.min(gap(c, x, z, i), c.held ? gap(c, x, z, -1) : 9) - BODY, m = c.moves ? (c.wild ? 0.42 + 0.55 * t : t > 1 ? 0.1 : 0.3) : 0.06; if (g < m) r += (g < 0 ? 60 : 24) * (m - g + 0.2) * soon; }
+      for (const o of people) { if (o.o === mind || t > 1) continue; const d = Math.hypot(x - o.at[i].x, z - o.at[i].z); if (d < (vx || vz || o.moves ? 0.6 : 0.36)) r += (d < 0.42 ? 12 : 4) * (0.7 - d) * soon; }
     }
     return r;
   }
   function hits(x, z) { for (const b of near) if (x > b.minX - BODY && x < b.maxX + BODY && z > b.minZ - BODY && z < b.maxZ + BODY) return true; return x < LOT.minX || x > LOT.maxX || z < LOT.minZ || z > LOT.maxZ; }
 
   const api = {
-    dodging: false, people, cars,
+    dodging: false, people, cars, mind: null,               // mind: somebody it does not shy from (goal.mind for one way)
     inside: (x, z) => x > LOT.minX && x < LOT.maxX && z > LOT.minZ && z < LOT.maxZ,
     get speed() { return v; }, get goal() { return goal; },
     to(x, z, { speed = 1.4, yaw: y = null, mind = null } = {}) {
-      if (goal && Math.hypot(goal.x - x, goal.z - z) < 0.06) { goal.speed = speed; goal.yaw = y; goal.mind = mind; return; }
-      const same = goal && path.length === 1 && Math.hypot(goal.x - x, goal.z - z) < 0.8; goal = { x, z, speed, yaw: y, mind, t: 0 };
+      if (goal && Math.hypot(goal.rx - x, goal.rz - z) < 0.06) { goal.speed = speed; goal.yaw = y; goal.mind = mind; return; }
+      const rx = x, rz = z, k = at(x, z), o = grid()[k] ? (withCars(), open(k)) : k; if (o !== k) { x = px(o); z = pz(o); }      // in a wall or on a lift: the nearest place beside it
+      const same = goal && path.length === 1 && Math.hypot(goal.x - x, goal.z - z) < 0.8; goal = { x, z, rx, rz, speed, yaw: y, mind, t: 0 };
       if (same && clear(p.x, p.z, x, z)) path = [{ x, z }]; else path = way(x, z);
     },
     stop() { goal = null; path.length = 0; },
@@ -126,7 +128,7 @@ export function createCatWalk(ctx, cat) {
     sync() { yaw = cat.group.rotation.y; v = 0; },
     calm(x, z) {
       for (const b of ctx.obstacles) if (x > b.minX - BODY && x < b.maxX + BODY && z > b.minZ - BODY && z < b.maxZ + BODY) return false;
-      for (let i = -1; i < LOOK.length; i++) { for (const c of cars) if (gap(c, x, z, i) < BODY + 0.35) return false; for (const o of people) { const q = i < 0 ? o : o.at[i]; if (Math.hypot(x - q.x, z - q.z) < 0.6) return false; } }
+      for (let i = -1; i < LOOK.length; i++) { for (const c of cars) if (gap(c, x, z, i) < BODY + (c.moves ? 0.35 : 0.12)) return false; for (const o of people) { const q = i < 0 ? o : o.at[i]; if (Math.hypot(x - q.x, z - q.z) < 0.6) return false; } }
       return true;
     },
     look,
@@ -138,11 +140,11 @@ export function createCatWalk(ctx, cat) {
       if (!(dt > 0)) return !goal;
       nearT -= dt; if (nearT <= 0) { nearT = 0.4; near = ctx.obstacles.filter((b) => b.maxX > p.x - 3 && b.minX < p.x + 3 && b.maxZ > p.z - 3 && b.minZ < p.z + 3); }
       const w0 = path[0]; if (w0 && Math.hypot(w0.x - p.x, w0.z - p.z) < (path.length > 1 ? 0.22 : 0.035)) path.shift();
-      const w = path[0], mind = goal?.mind; let gx = 0, gz = 0, d = 0, rest = 0;
+      const w = path[0], mind = goal?.mind ?? api.mind, x0 = p.x, z0 = p.z; let gx = 0, gz = 0, d = 0, rest = 0;
       if (w) { gx = w.x - p.x; gz = w.z - p.z; d = Math.hypot(gx, gz) || 1e-6; gx /= d; gz /= d; rest = path.length > 1 ? 9 : d; }
       const want = w ? Math.min(goal.speed, 0.14 + rest * 3) : 0, stay = risk(0, 0, mind);
       // straight on if that is safe; else the best of sixteen ways at three speeds, or staying
-      let bx = gx, bz = gz, bv = want, best = w ? risk(gx * want, gz * want, mind) + (hits(p.x + gx * 0.3, p.z + gz * 0.3) && rest > 0.5 ? 30 : 0) : stay;
+      let bx = gx, bz = gz, bv = want, best = w ? risk(gx * want, gz * want, mind, rest) + (hits(p.x + gx * 0.3, p.z + gz * 0.3) && rest > 0.5 ? 30 : 0) : stay;
       api.dodging = best > 0.6;
       if (api.dodging) {
         best = w && best < 1e3 ? best - 0.4 : stay; if (stay <= best + 0.5) { best = stay + 0.5; bv = 0; }
@@ -161,6 +163,13 @@ export function createCatWalk(ctx, cat) {
       const s = w && !api.dodging ? Math.min(v * dt, d) : v * dt, x = p.x + Math.sin(yaw) * s, z = p.z + Math.cos(yaw) * s;
       if (!w || api.dodging || rest > 0.12) { if (!hits(x, z) || hits(p.x, p.z)) { p.x = x; p.z = z; } else if (!hits(x, p.z)) p.x = x; else if (!hits(p.x, z)) p.z = z; }
       else { p.x += gx * s; p.z += gz * s; }                                      // the last hand's width: straight onto the place
+      // caught out all the same: a leap to the side it is on
+      for (const c of cars) {
+        const g0 = gap(c, p.x, p.z, -1); if (!c.moves || g0 > (c.wild ? 0.5 : 0.22)) continue;
+        const a = Math.atan2(c.vx, c.vz), side = (p.x - c.x) * Math.cos(a) - (p.z - c.z) * Math.sin(a) < 0 ? -1 : 1, m = (c.wild ? 8.5 : 6.4) * dt; let far = g0, nx = p.x, nz = p.z;
+        for (const e of [1.57, 0.8, 2.2, -1.57, 0.3]) { const x = x0 + Math.sin(a + side * e) * m, z = z0 + Math.cos(a + side * e) * m; if (hits(x, z)) continue; const g = gap(c, x, z, -1) + (e < 0 ? -0.3 : 0); if (g > far) { far = g; nx = x; nz = z; } }
+        if (far > g0) { p.x = nx; p.z = nz; api.dodging = true; }
+      }
       cat.group.rotation.y = yaw;
       if (goal && (goal.t += dt) > 1.2) { goal.t = 0; withCars(); if (path.length && (v < 0.3 || !clear(p.x, p.z, path[0].x, path[0].z))) path = way(goal.x, goal.z); }      // pushed off its way
       return !api.dodging && (!goal || (!path.length && v < 0.25 && (goal.yaw === null || Math.abs(angleDiff(yaw, goal.yaw)) < 0.08)));

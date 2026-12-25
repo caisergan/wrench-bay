@@ -120,7 +120,7 @@ function createCatSystem(ctx) {
     on: (car) => acts?.car === car && !!car,
     state: () => ({ stage: S.stage, t: S.t, act: sys.act, visit: visit?.phase ?? null, fed: Math.round(S.fed), bowl: S.bowl, name: C.names[S.name], coat: S.coat, at: cat ? [+cat.group.position.x.toFixed(2), +cat.group.position.z.toFixed(2)] : null }),
     come(stage = S.stage) { S.stage = stage; S.t = 0; if (stage >= 3) { setBowl(); put(C.sun[0], 1); visit = null; acts.begin(); } else { visit = null; setBowl(); beginVisit(); } },
-    hungry() { S.fed = 0; }, want: (name) => acts?.want(name),
+    rename, hungry() { S.fed = 0; }, want: (name) => acts?.want(name),
     update(dt) {
       if (!ctx.game.started || !(dt > 0)) return;
       clock += dt;
