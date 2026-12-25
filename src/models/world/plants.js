@@ -13,8 +13,16 @@ function clump(k, x, y, z, r, c, s, { flat = 0.82, detail = 1, cut = -2 } = {}) 
 }
 
 /** Leaf tree: a tapering trunk with two limbs and a crown of 5 to 7 clumps. s = size (1 = about 3 m tall). */
-export function tree(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, trunk = TONE.woodDark, blossom = null } = {}) {
+export function tree(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, trunk = TONE.woodDark, blossom = null, far = false } = {}) {
   const rnd = mulberry32(seed), g = c ?? pick(rnd, GREENS), lean = (rnd() - 0.5) * 0.18, turn = rnd() * 6.28;
+  if (far) {                                              // on the hills: about 90 triangles, seen from 40 m and more
+    k.at(x, y, z, turn, () => {
+      k.cyl(0.09, 0.15, 1.5, trunk, 0, 0, 0, { seg: 4, r: 0, open: 'yY' });
+      clump(k, 0, 2.35, 0, 0.86, lighter(g, 0.04), rnd() * 9, { flat: 0.8, detail: 0 });
+      for (let i = 0; i < 3; i++) { const a = i * 2.09 + rnd() * 0.5; clump(k, Math.sin(a) * 0.52, 1.75 + rnd() * 0.3, Math.cos(a) * 0.52, 0.66 + rnd() * 0.12, mix(g, pick(rnd, GREENS), 0.4), rnd() * 9, { detail: 0 }); }
+    }, s);
+    return;
+  }
   k.at(x, y, z, turn, () => {
     k.tube([[0, -0.02, 0], [lean * 0.4, 0.7, 0], [lean, 1.55, 0.02]], (t) => 0.15 - t * 0.06, trunk, 0, 0, 0, { sides: 7, bend: 0.3, caps: false });
     k.lathe([[0.27, 0], [0.16, 0.16, 0.08]], darker(trunk, 0.15), 0, -0.01, 0, { seg: 8 });
@@ -27,9 +35,10 @@ export function tree(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = null, tr
   }, s);
 }
 /** Conifer: three soft skirts. */
-export function pine(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x3f8f68 } = {}) {
+export function pine(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x3f8f68, far = false } = {}) {
   const rnd = mulberry32(seed);
   k.at(x, y, z, rnd() * 6.28, () => {
+    if (far) { for (const [r, y0, h, q] of [[0.8, 0.3, 1.2, 0], [0.55, 1.15, 1.35, 0.1]]) k.lathe([[r * 0.5, y0 + 0.06], [r, y0], [0, y0 + h]], [darker(c, 0.3), lighter(c, q)], 0, 0, 0, { seg: 7, fade: 0, turn: rnd() * 3 }); return; }
     k.cyl(0.09, 0.13, 0.5, TONE.woodDark, 0, 0, 0, { seg: 7 });
     for (const [r, y0, h, q] of [[0.78, 0.35, 1.05, 0], [0.6, 0.95, 0.95, 0.08], [0.4, 1.55, 0.95, 0.16]]) k.lathe([[r * 0.45, y0 + 0.08], [r, y0, 0.09, 2], [r * 0.28, y0 + h * 0.75, 0.2], [0, y0 + h]], [darker(c, 0.3), lighter(c, q)], 0, 0, 0, { seg: 11, fade: 0, turn: rnd() * 3 });
   }, s);
@@ -78,6 +87,14 @@ export function planter(k, x, z, { w = 0.6, d = null, h = 0.42, y = 0, c = TONE.
     else if (plant === 'flowers') flowers(k, 0, h - 0.05, 0, w - 0.22, (d ?? w) - 0.22, { seed, n: Math.round((w * (d ?? w)) * 26 + 3) });
     else if (plant === 'tree') tree(k, 0, 0, { s: 0.6, y: h - 0.08, seed });
   });
+}
+/** Boulder: a few flattened, uneven stones with a soft light top. */
+export function rock(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0xb4b0a6, detail = 1 } = {}) {
+  const rnd = mulberry32(seed), lump = (q) => (a, b, d) => 0.13 * (Math.sin(a * 3.1 + q) * Math.cos(d * 2.7 + q * 1.3) + 0.6 * Math.sin(b * 4 + q * 2));
+  k.at(x, y, z, rnd() * 6.28, () => {
+    k.ball(0.58, 0.42, 0.48, [darker(c, 0.3), lighter(c, 0.14)], 0, 0.14, 0, { detail, bump: lump(rnd() * 9), fade: 0, cut: -0.5 });
+    k.ball(0.3, 0.24, 0.27, [darker(c, 0.32), lighter(c, 0.05)], 0.44 + rnd() * 0.12, 0.06, 0.22, { detail: 0, bump: lump(rnd() * 9), fade: 0 });
+  }, s);
 }
 /** Grass tuft. */
 export function tuft(k, x, z, { s = 1, y = 0, seed = variant(x, z), c = 0x6fb765 } = {}) {

@@ -3,6 +3,7 @@
 // registry behind townSolids(), a text-sign atlas and the street furniture / building / tree factories.
 import * as THREE from 'three';
 import { PALETTE as P } from '../config.js';
+import * as Kit from './world/plants.js';
 import { Builder, litMat, glowMat, mesh, polygon, mulberry32 } from './voxel.js';
 
 export const PI = Math.PI;
@@ -570,34 +571,14 @@ export class SignAtlas {
 export const GROUND_TEXT = { bg: null, fg: PAINTW };
 
 // ------------------------------------------------------------------ greenery
-export function tree(b, x, z, s, rnd, trunk = P.woodDark, y = 0) {
-  const c = pick(rnd, LEAF);
-  b.box(0.3 * s, 0.9 * s, 0.3 * s, trunk, x, y, z);
-  b.box(1.5 * s, 0.9 * s, 1.5 * s, c, x, y + 0.8 * s, z, 0, rnd() * 0.6);
-  b.box(1.15 * s, 0.8 * s, 1.15 * s, mix(c, 0xffffff, 0.12), x, y + 1.55 * s, z, 0, rnd() * 0.6);
-  b.box(0.7 * s, 0.6 * s, 0.7 * s, mix(c, 0xffffff, 0.22), x, y + 2.2 * s, z, 0, rnd() * 0.6);
-}
-export function pine(b, x, z, s, rnd, y = 0) {
-  const c = pick(rnd, [0x2f7f5a, 0x2a6e52, 0x3b8a60]);
-  b.box(0.28 * s, 0.7 * s, 0.28 * s, P.woodDark, x, y, z);
-  b.cyl(0, 1.0 * s, 1.3 * s, c, x, y + 0.5 * s, z, 6, 0, rnd());
-  b.cyl(0, 0.78 * s, 1.1 * s, mix(c, 0xffffff, 0.1), x, y + 1.25 * s, z, 6, 0, rnd());
-  b.cyl(0, 0.52 * s, 0.9 * s, mix(c, 0xffffff, 0.18), x, y + 1.95 * s, z, 6, 0, rnd());
-}
-export function bush(b, x, z, s, rnd, flower = null, y = 0) {
-  const c = pick(rnd, LEAF);
-  b.box(0.9 * s, 0.5 * s, 0.8 * s, c, x, y, z, 0, rnd() * 0.5);
-  b.box(0.6 * s, 0.4 * s, 0.55 * s, mix(c, 0xffffff, 0.15), x + 0.05 * s, y + 0.4 * s, z, 0, rnd());
-  if (flower) for (let i = 0; i < 3; i++) b.box(0.12 * s, 0.12 * s, 0.12 * s, flower, x + (rnd() - 0.5) * 0.7 * s, y + 0.6 * s + rnd() * 0.15, z + (rnd() - 0.5) * 0.6 * s);
-}
-export function hedge(b, x0, x1, z0, z1, h = 0.55) {
-  b.box(x1 - x0, h, z1 - z0, 0x3f9d6a, (x0 + x1) / 2, 0, (z0 + z1) / 2);
-  b.box(x1 - x0 - 0.08, 0.1, z1 - z0 - 0.08, 0x56b97a, (x0 + x1) / 2, h, (z0 + z1) / 2);
-}
-export function rock(b, x, z, s, rnd, y = 0) {
-  b.box(s * 1.2, s * 0.7, s, 0xa9b1ad, x, y, z, 0, rnd());
-  b.box(s * 0.7, s * 0.5, s * 0.7, 0xbcc3bf, x + 0.1 * s, y + s * 0.6, z, 0, rnd());
-}
+/** The kit's plants (world/plants.js), drawn into the town layers. Everything still calling these passes its old builder first; it is not used. */
+export const greens = { S: null, N: null };
+const plant = (kind, fn) => (b, x, z, s, rnd, extra = null, y = 0) => { const far = z < -50 || Math.abs(x) > 63; fn(greens.N, x, z, { s: s * 0.8, y, far, extra }); if (!far) Kit.castPlant(greens.S, x, z, { s: s * 0.8, y, kind }); };
+export const tree = plant('tree', (k, x, z, o) => Kit.tree(k, x, z, { ...o }));
+export const pine = plant('tree', (k, x, z, o) => Kit.pine(k, x, z, { ...o, s: o.s * 1.1 }));
+export const bush = plant('bush', (k, x, z, o) => Kit.bush(k, x, z, { ...o, s: o.s * 1.2, flower: o.extra }));
+export function hedge(b, x0, x1, z0, z1, h = 0.55) { Kit.hedge(greens.S, x0, x1, z0, z1, { h }); }
+export function rock(b, x, z, s, rnd, y = 0) { Kit.rock(greens.S, x, z, { s, y }); }
 export const FLOWERS = [CORAL, P.accent, CREAM, 0xe58bb5, 0x9b8fd4];
 
 // ------------------------------------------------------------------ props (props facing local +z)

@@ -5,8 +5,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMat, glowMat, mulberry32 } from './voxel.js';
-import { waterTex, plane, layers, SignAtlas, solids, surface, flushSurfaces } from './env-kit.js';
-import { buildStreets, streetGeo } from './env-streets.js';
+import { waterTex, plane, layers, SignAtlas, solids, surface, flushSurfaces, greens } from './env-kit.js';
+import { buildStreets, streetGeo } from './world/streets.js';
+import { townLayers, buildLayers } from './world/town-kit.js';
+import { outdoors } from './world/shade.js';
 import * as Terrain from './env-terrain.js';
 import * as Town from './env-town.js';
 // Namespace imports: a missing export (envdress mid-edit) must not break the module graph.
@@ -28,7 +30,9 @@ export function buildEnvironment(scene) {
   const anim = { water: null };
 
   // ---------------- town ground, roads, sidewalks, markings, lots (env-streets.js)
-  const geo = buildStreets(root, { S, F: FL }, signs, rnd);
+  const town = townLayers(outdoors({ h: 0.6, k: 0.22 })), geo = streetGeo();
+  greens.S = town.S; greens.N = town.N;
+  buildStreets(town.N);
   // ---------------- terrain, cliffs, tunnels, quay edge (env-terrain.js)
   const terrainInfo = Terrain.buildTerrain(root);
   Terrain.buildCliffs(S, FL, G, mulberry32(31));
@@ -76,7 +80,8 @@ export function buildEnvironment(scene) {
     + paint.build(root, litMat, { cast: false, receive: true })
     + glow.build(root, glowMat, { cast: false, receive: false });
   signs.build(root, mergeGeometries);
-  root.userData.chunkMeshes = n;
+  const nTown = buildLayers(root, town);
+  root.userData.chunkMeshes = n + nTown;
   root.userData.groundMeshes = nGround;
   root.userData.terrain = terrainInfo;
 
