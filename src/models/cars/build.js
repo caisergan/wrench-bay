@@ -304,7 +304,7 @@ export function createCar(spec, look) {
   const dead = () => !!s.restore && stage === 0;      // a wreck: no engine, no lights
   const states = townStates({ s, T, look, group, chassis, wheels, town, layer, setLayer, wear, showWheel, setWheels, recolour, setStage, bare: () => raw, add: addDressed });
 
-  const fire = s.fire ? new Fire(T, tow, chassis) : null, burn = { stage: 3, height: 0, dead: false, covered: false, seated: false, shut: true };      // flames from open pipes (kit-fire.js)
+  const fire = s.fire ? new Fire(T, chassis) : null, burn = { stage: 3, height: 0, dead: false, covered: false, seated: false, shut: true };      // flames from open pipes (kit-fire.js)
 
   // ---------------------------------------------------------------- per frame
   let t = Math.random() * 10, leakT = Math.random() * 0.5, leakD = 0, parkedT = 0, crankT = 0;

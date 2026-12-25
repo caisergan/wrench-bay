@@ -52,11 +52,12 @@ export function partMatrix(mesh, instance = 0) {
   return mul(mesh.matrixWorld.elements, mesh.instanceMatrix.array.subarray(instance * 16, instance * 16 + 16), new Float64Array(16));
 }
 
-/** Every drawn part: [{ mesh, instance }] (an InstancedMesh gives one part per instance). */
+/** Every drawn part: [{ mesh, instance }] (an InstancedMesh gives one part per instance). userData.gpuShape: a shader works out
+ *  where the vertices go (the hot rod's flames, kit-fire.js), so its numbers here say nothing; its triangles and draw call still count. */
 export function parts(root) {
   const out = [];
   eachVisibleMesh(root, (m) => {
-    if (!m.isMesh || !m.geometry?.attributes?.position) return;
+    if (!m.isMesh || !m.geometry?.attributes?.position || m.userData.gpuShape) return;
     if (!drawRanges(m).some((r) => r.material.visible !== false)) return;
     const n = m.isInstancedMesh ? m.count : 1;
     for (let i = 0; i < n; i++) out.push({ mesh: m, instance: i });

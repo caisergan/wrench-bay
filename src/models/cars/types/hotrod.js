@@ -128,7 +128,7 @@ export default {
   },
   /** Bobbed fenders over the rear wheels: a fat rounded band from in front of the wheel over its top, wider at its front end. */
   fender(k) {
-    const R0 = this.r + 0.052, n = 10, a0 = 0.06, a1 = 2.72, prof = [[0.71, 0], [0.705, 0.026], [0.678, 0.056], [0.63, 0.076], [0.55, 0.08], [0.47, 0.062], [0.4, 0.02]];      // outer lip first
+    const R0 = this.r + 0.052, n = 10, a0 = 0.06, a1 = 2.62, prof = [[0.71, 0], [0.705, 0.026], [0.678, 0.056], [0.63, 0.076], [0.55, 0.08], [0.47, 0.062], [0.4, 0.02]];      // outer lip first
     const P = Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n), f = Math.max(0, 1 - i / 2.2); return prof.map(([x, d]) => { const q = R0 + d * (1 + 0.1 * Math.sin(a)) + 0.012 * f * f; return [x, this.r + Math.sin(a) * q, this.axR + Math.cos(a) * q]; }); });
     k.mirror((sx) => {
       emitGrid(k, P, (i) => ({ col: i < 3 ? (sx < 0 ? 'paint:fire-fender' : 'paint:fire-fenderL') : sx < 0 ? 'paint:fender' : 'paint' }));
@@ -209,7 +209,7 @@ export default {
       for (const dir of ['left', 'right']) R.flames(k, on, dir, { from: ROOT, cuts: DOOR, lead: 0.02, filter: (t) => Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.45, licks: [[0.4, 0.066, 0.56, 0.05, -0.2], [0.53, 0.07, 0.85, 0.04, -0.5], [0.665, 0.068, 0.62, 0.02, -1]] });
       // the roof and the fenders are what the player sees from above
       R.flames(k, on, 'top', { from: -0.17, lead: 0.05, licks: [[-0.25, 0.06, 0.3, 0.05], [-0.135, 0.066, 0.53, 0.04, -0.3], [0, 0.074, 0.42, -0.03, -0.5], [0.135, 0.066, 0.56, -0.04, -0.4], [0.25, 0.06, 0.33, -0.05]] });
-      const z = this.axR + Math.cos(lerp(0.06, 2.72, 0.3)) * (this.r + 0.12);
+      const z = this.axR + Math.cos(lerp(0.06, 2.62, 0.3)) * (this.r + 0.12);
       for (const s of [-1, 1]) R.flames(k, on, 'top', { from: z - 0.045, lead: 0.07, licks: [[s * 0.455, 0.06, 0.32, s * 0.03], [s * 0.558, 0.062, 0.54, s * 0.01, 2], [s * 0.664, 0.058, 0.4, s * -0.01]] });
     };
     stage(k, '3', all); stage(k, '0', all);

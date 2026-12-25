@@ -30,7 +30,7 @@ const VERT = /* glsl */`
 attribute vec3 aDir;
 attribute vec4 aFx;                      // kind, pipe, along 0..1, across (angle or -1..1)
 uniform vec4 uPipe[8];                   // length 0..1, blue 0..1, own clock, thickness
-uniform mat4 uChassis;
+uniform mat4 uFloor;                     // from the floor under the car to the leaning body this mesh hangs on
 uniform float uTime, uGas, uWind, uHeat;
 varying vec4 vTint;
 varying vec3 vAt;
@@ -84,7 +84,7 @@ void main() {
 		p = position + vec3(0.0, 0.05 + 0.42 * s, -0.05 * s) + vec3(sin(uTime * 7.0 + id * 2.1 + s * 6.0), 0.0, cos(uTime * 6.0 + id + s * 5.0)) * 0.022 * s;
 		vTint = vec4(s, 0.0, 0.0, uHeat * sin(3.1416 * s) * 0.2);
 	}
-	vec4 mvPosition = modelViewMatrix * (ground ? vec4(p, 1.0) : uChassis * vec4(p, 1.0));
+	vec4 mvPosition = modelViewMatrix * (ground ? uFloor * vec4(p, 1.0) : vec4(p, 1.0));
 	if (kind == 4.0) mvPosition.xy += vec2(aFx.z - 0.5, fract(a) < 0.05 ? 0.0 : fract(a) > 0.3 ? 0.5 : -0.5) * 0.06 * vTint.z;
 	if (kind > 8.5) mvPosition.x += a * 0.03 * (1.0 + s);
 	gl_Position = projectionMatrix * mvPosition;
@@ -125,11 +125,11 @@ void main() {
 /** Shared by all cars; each fills in its own numbers right before it is drawn. */
 const fireMat = new THREE.ShaderMaterial({
   name: 'car-fire', vertexShader: VERT, fragmentShader: FRAG, transparent: true, fog: true, toneMapped: false,
-  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uPipe: { value: null }, uChassis: { value: new THREE.Matrix4() }, uTime: { value: 0 }, uGas: { value: 0 }, uWind: { value: 0 }, uHeat: { value: 0 }, uSrcA: { value: new THREE.Vector3() }, uSrcB: { value: new THREE.Vector3() } },
+  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uPipe: { value: null }, uFloor: { value: new THREE.Matrix4() }, uTime: { value: 0 }, uGas: { value: 0 }, uWind: { value: 0 }, uHeat: { value: 0 }, uSrcA: { value: new THREE.Vector3() }, uSrcB: { value: new THREE.Vector3() } },
 });
 function feed() {
   const u = fireMat.uniforms, f = this.userData.fire;
-  u.uPipe.value = f.pipe; u.uChassis.value = f.chassis.matrix; u.uTime.value = f.t; u.uGas.value = f.glow; u.uWind.value = f.wind; u.uHeat.value = f.heat; u.uSrcA.value = f.geo.srcA; u.uSrcB.value = f.geo.srcB;
+  u.uPipe.value = f.pipe; u.uFloor.value.copy(f.chassis.matrix).invert(); u.uTime.value = f.t; u.uGas.value = f.glow; u.uWind.value = f.wind; u.uHeat.value = f.heat; u.uSrcA.value = f.geo.srcA; u.uSrcB.value = f.geo.srcB;
   fireMat.uniformsNeedUpdate = true;
 }
 
@@ -169,9 +169,9 @@ function fireGeo(spec, tris) {
 // ---------------------------------------------------------------- one car
 let warmed = 0;      // frames the first fire of the game has been drawn empty, so that its program is ready before the first burst
 export class Fire {
-  /** T: typeKit; parent: what the car's floor stands on; chassis: what leans. */
-  constructor(T, parent, chassis) {
-    this.T = T; this.parent = parent; this.chassis = chassis;
+  /** T: typeKit, chassis: the leaning body, what burns moves with it. */
+  constructor(T, chassis) {
+    this.T = T; this.chassis = chassis;
     this.t = Math.random() * 50; this.pipe = new Float32Array(32); this.mesh = null; this.smoke = null;
     this.level = new Float32Array(8); this.pop = new Float32Array(8); this.wait = new Float32Array(8); this.blue = new Float32Array(8);
     this.rate = Float32Array.from({ length: 8 }, (_, i) => 0.78 + 0.44 * ((i * 0.618) % 1));
@@ -208,7 +208,7 @@ export class Fire {
     this.blip = Math.max(0, this.blip - dt);
     const goal = Math.max(drive, blip), before = this.gas;
     this.gas += (goal - this.gas) * Math.min(1, dt * (goal > this.gas ? 16 : 9));
-    if (before < 0.25 && this.gas >= 0.25) { this.heard?.('burst'); if (!burns && o.stage < 3) this.cough(4); }
+    if (before < 0.25 && this.gas >= 0.25) { if (burns) this.heard?.('burst'); if (!burns && o.stage < 3) this.cough(4); }
     // gas lifted at speed, or after a blip: it pops once or twice
     this.lifted -= dt;
     if (this.lifted <= 0 && burns && ((push < -2.4 && av > 3.4) || (before > 0.3 && this.gas <= 0.3 && blip < 0.3 && this.blip < 0.25))) { this.lifted = 0.9; this.crackle(1 + (Math.random() < 0.6 ? 1 : 0), 0.16, 0.6); }
@@ -251,7 +251,7 @@ export class Fire {
   /** Made as soon as the car is a show car, not at its first burst. */
   ready() {
     if (this.mesh) return;
-    const m = this.mesh = new THREE.Mesh(this.geo.g, fireMat); m.userData.fire = this; m.onBeforeRender = feed; m.name = 'car-fire'; m.castShadow = m.receiveShadow = false; m.renderOrder = 1; this.parent.add(m);
+    const m = this.mesh = new THREE.Mesh(this.geo.g, fireMat); m.userData.fire = this; m.userData.gpuShape = true; m.onBeforeRender = feed; m.name = 'car-fire'; m.castShadow = m.receiveShadow = false; m.renderOrder = 1; this.chassis.add(m);
     m.visible = !warmed; if (!warmed) warmed = 1;
   }
 
