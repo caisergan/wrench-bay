@@ -36,7 +36,7 @@ export class Guest extends Walker {
   /** From the street to this seat, with somebody else for the other one of the table. They wait on the pavement until it has been cleared. */
   come(seat, from, mate) {
     this.seat = seat; seat.guest = this; this.mate = mate; this.state = 'in'; this.pos.set(from.x + (seat.k ? 0.7 : 0) * Math.sign(from.x || 1), 0, from.z); this.yaw = this.targetYaw = Math.atan2(-from.x, 0); this.ctx.root.add(this.group);
-    this.setPath([{ x: this.pos.x, z: STREET }, { x: DOOR.x + 0.2 - (seat.i % 6) * 0.56, z: STREET }]);
+    this.setPath([{ x: this.pos.x, z: STREET }, { x: DOOR.x - 0.35 - (seat.i % 6) * 0.56, z: STREET }]);
   }
   /** Somebody who already sits there when the player comes into view. phase: 'think' | 'eat' */
   seated(seat, phase, mate, t = 1) {
@@ -84,7 +84,7 @@ export class Guest extends Walker {
       } break;
       case 'out': if (there || (Math.abs(this.pos.x - DOOR.x) > 9 && !this.ctx.near(this.pos, 1.5))) D.gone(this); break;
     }
-    if (this.wish) this.tag.place(this.pos.x + (s.k ? 0.12 : -0.12), 0, this.pos.z);
+    if (this.wish) this.tag.place(this.pos.x + (s.k ? 0.26 : -0.26), 0, this.pos.z);
   }
   landed() { if (this.by === 'player') this.thanks(); this.eat(); }
   dispose() { this.tag.remove(); detach(this.group); }

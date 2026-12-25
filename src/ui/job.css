@@ -113,3 +113,9 @@
 #ui .jsigns svg.ico { width: 22px; height: 22px; }
 
 @media (prefers-reduced-motion: reduce) { .wl-job .bubble.express .mood::before { animation: none; } }
+
+/* ---- a guest's wish (game/diner.js): one big picture of the dish, no wider than the guest: two at a table sit side by side ---- */
+.wl-job .bubble:has(.jb:is([data-k='burger'], [data-k='pie'], [data-k='shake'])) { min-width: 0; }
+.wl-job .jb:is([data-k='burger'], [data-k='pie'], [data-k='shake']) { width: 38px; height: 38px; background: none; box-shadow: none; }
+.wl-job .jb[data-s='ready']:is([data-k='burger'], [data-k='pie'], [data-k='shake']) { background: #fff; box-shadow: 0 0 0 2.5px var(--k-gold); }
+#ui .jb:is([data-k='burger'], [data-k='pie'], [data-k='shake']) .jb-i svg.ico { width: 34px; height: 34px; }

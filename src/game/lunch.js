@@ -24,7 +24,7 @@ function cup() {
   if (!cupTex) {
     const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); cupTex = new THREE.CanvasTexture(c); cupTex.colorSpace = THREE.SRGBColorSpace;
     const img = M.iconImage?.('coffee');
-    const draw = () => { g.clearRect(0, 0, 96, 96); g.fillStyle = '#24384a'; g.beginPath(); g.arc(48, 48, 46, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(48, 48, 41, 0, 7); g.fill(); if (img) g.drawImage(img, 17, 14, 64, 64); cupTex.needsUpdate = true; };
+    const draw = () => { g.clearRect(0, 0, 96, 96); g.fillStyle = '#24384a'; g.beginPath(); g.arc(48, 48, 46, 0, 7); g.fill(); g.fillStyle = '#2f9e90'; g.beginPath(); g.arc(48, 48, 41, 0, 7); g.fill(); if (img) g.drawImage(img, 17, 14, 64, 64); cupTex.needsUpdate = true; };
     if (img && !img.complete) img.addEventListener('load', draw, { once: true }); draw();
   }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cupTex, transparent: true, depthWrite: false })); s.scale.setScalar(0.46); s.renderOrder = 5; return s;
@@ -115,7 +115,7 @@ export function createLunch(ctx) {
         if (m.fedT > 0) { m.fedT = Math.max(0, m.fedT - dt); if (!m.fedT) m.pace = 1; else m.pace = LUNCH.buff; }
         save.fed[i] = Math.round(m.fedT || 0);
         let s = signs.get(m);
-        if (m.fedT > 0 && !m.meal) { if (!s) { signs.set(m, s = cup()); root.add(s); popIn(s, 0.46, 0.35); } s.visible = ctx.near(m.pos, 2); s.position.set(m.pos.x, 1.98 + Math.sin(t * 2.2 + i) * 0.03, m.pos.z); }
+        if (m.fedT > 0 && !m.meal) { if (!s) { signs.set(m, s = cup()); root.add(s); popIn(s, 0.46, 0.35); } s.visible = ctx.near(m.pos, 2); s.position.set(m.pos.x, 2.08 + Math.sin(t * 2.2 + i) * 0.03, m.pos.z); }
         else if (s) { signs.delete(m); popOut(s, 0.25, () => { detach(s); s.material.dispose(); }); }
       });
       chip(dt);

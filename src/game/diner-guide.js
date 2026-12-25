@@ -32,9 +32,11 @@ export function createDinerGuide(ctx, { plates, guests, held, lunch }) {
     update(dt) {
       if ((t -= dt) > 0 || !ctx.guide) return; t = THINK;
       if (held()) learnt('plates'); if (ctx.diner?.counts.served) learnt('serve'); if (lunch.carried()) learnt('box'); if (hints.lunch_table) learnt('table');
-      if (!['plates', 'serve', 'box', 'table'].some(open)) return;
-      if (!next(ctx.player)) ctx.guide.hide('diner');
+      const pl = ctx.player, more = ['plates', 'serve', 'box', 'table'].some(open);
+      ctx.guide.stay('diner', more && pl.onFoot && Math.hypot(pl.pos.x, pl.pos.z + 27.5) < HERE && (ctx.guide.target?.id === 'diner' || held() > 0));      // (a rescue call that waits keeps its chip and its pointer)
+      if (!more) return;
+      if (!next(pl)) ctx.guide.hide('diner');
     },
-    dispose() { ctx.guide?.hide('diner'); },
+    dispose() { ctx.guide?.hide('diner'); ctx.guide?.stay('diner', false); },
   };
 }

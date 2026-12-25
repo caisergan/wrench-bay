@@ -1,11 +1,11 @@
 // A player for The Greasy Spoon: steers the real joystick along the way the guide's path finder gives (walls, tables, parked cars).
 //   createWalker(G)              .to(x, z, near) -> true when there      .halt()
+//                                (G.way: the module guide-way.js, given in the browser)
 //   createDinerBot(G, { load, clumsy })   takes `load` plates (default: what the capacity and the orders allow), serves whoever is nearest;
 //                                patience: s it waits for a fourth plate; clumsy: walks up to a wrong guest first now and then, dawdles, takes one plate at a time
-import { src } from './world.mjs';
 
 export async function createWalker(G) {
-  const { createWays, onWay } = await src('game/guide-way.js'); const { stick } = G; let ways = null, world = null, goal = null, age = 0; const o = { i: 0 };
+  const { createWays, onWay } = G.way || await (await import('./world.mjs')).src('game/guide-way.js'); const { stick } = G; let ways = null, world = null, goal = null, age = 0; const o = { i: 0 };
   const w = {
     halt() { stick.x = stick.z = stick.mag = 0; },
     to(x, z, near = 0.25) {

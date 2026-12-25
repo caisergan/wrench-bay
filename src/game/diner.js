@@ -58,7 +58,7 @@ registerPropertySystem('diner', (ctx, prop) => {
     waiting(kind, open) { let b = null; for (const g of guests) if (g.wants === kind && !(open && g.claim) && (!b || g.t < b.t)) b = g; return b; },
     wantedLater: (kind) => guests.some((g) => g.wants === kind),
     /** A place to clear; from: the one just done (first the other side of that table). */
-    dirtySeat: (from = null) => from?.table.seats.find((s) => s.dirty && !s.claim) || seats.find((s) => s.dirty && !s.claim && (!from || s.table.seats.every((q) => !q.guest || q.guest.state === 'in'))) || null,
+    dirtySeat: (from = null) => from?.table.seats.find((s) => s.dirty && !s.claim) || seats.find((s) => s.dirty && !s.claim && s.table.seats.every((q) => !q.claim && (!q.guest || q.guest.state === 'in'))) || null,      // (one of them at a table, and nobody wipes under a guest's nose)
     /** From the hatch onto somebody's tray. */
     lift(p, slot) { const d = p.dish; p.dish = p.claim = null; p.kind = null; toSlot(root, d, slot); return d; },
     onTray(d, slot) { toSlot(root, d, slot, 0.4); },
@@ -116,13 +116,16 @@ registerPropertySystem('diner', (ctx, prop) => {
   function tip(g, k = 1) {
     const v = Math.max(1, Math.round(averagePayout() * DINER.tip * k)), from = new THREE.Vector3(g.pos.x, 1.2, g.pos.z), b = M.createCashStack();
     counts.tips += v; root.add(b); b.position.copy(from);
-    hop(b, from, (out) => { out.copy(pl.pos); out.y += 1.0; return out; }, { duration: 0.36, height: 0.7, scaleFrom: 0.7, scaleTo: 0.3, onComplete: () => { detach(b); const p = pl.pos.clone(); p.y += 1.8; addCash(v, p); ui.floatText(p, '+$' + fmt(v), 'cash'); ctx.sfxAt('tip', pl.pos, true); } });
+    hop(b, from, (out) => { out.copy(pl.pos); out.y += 1.0; return out; }, { duration: 0.36, height: 0.7, scaleFrom: 0.7, scaleTo: 0.3, onComplete: () => { detach(b); const p = pl.pos.clone(); p.y += 1.8; addCash(v, p); sum += v; sumT = 0.28; ctx.sfxAt('tip', pl.pos, true); } });
   }
+  /** Tips that come close together are one number over the player's head. */
+  let sum = 0, sumT = 0;
+  function tally(dt) { if (sum && (sumT -= dt) <= 0) { ui.floatText({ x: pl.pos.x, y: 1.9, z: pl.pos.z }, '+$' + fmt(sum), 'cash'); sum = 0; } }
   function clap() {
     counts.runs++; const t = 1.7;
     for (const g of guests) if (g.sitting) g.clap(t);
     for (const w of staff) if (w.state === 'home') w.clapT = t;
-    ctx.sfxAt('terrace-clap', pl.pos, true); ctx.fx.confetti(pl.pos); ui.floatText({ x: pl.pos.x, y: 2.5, z: pl.pos.z }, 'All served!', 'good');
+    ctx.sfxAt('terrace-clap', pl.pos, true); ctx.fx.confetti(pl.pos); ui.floatText({ x: pl.pos.x, y: 2.9, z: pl.pos.z }, 'All served!', 'good');
   }
   function play(dt) {
     const s = pl.stack, n = held(), foot = pl.onFoot, d = Math.hypot(pl.pos.x - MID.x, pl.pos.z - MID.z);
@@ -182,7 +185,7 @@ registerPropertySystem('diner', (ctx, prop) => {
       if (!live && d < DINER.live) start(); else if (live && d > DINER.live + 3 && !ctx.near(MID, 9)) stop();
       if (live) {
         if (wake < tables.length) settleIn(); else { const t = tables.find((q) => q.empty && free.length > 1); if (t) D.next(t); }
-        cook(dt);
+        cook(dt); tally(dt);
         for (const g of guests) g.update(dt);
         for (const w of staff) w.update(dt);
         const tr = held() ? pl.stack : null; for (const g of guests) if (g.wants) g.want(g.wants, !!tr && tr.countOf('dish:' + g.wants) > 0);
