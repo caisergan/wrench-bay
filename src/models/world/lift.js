@@ -1,5 +1,6 @@
 // Two-post car lift. The arms are swung out beside the posts while the bay is empty, so a car can drive in; with the first
 // centimetres of travel they turn under the car and their rubber pads meet its sills, then car and arms rise together.
+// Two looks, one machine: `red` for the garage, `gold` for the Platinum Club (navy posts, gold caps and arms, its lamp is a ring of light in the floor).
 import * as THREE from 'three';
 import { LAYOUT as L } from '../../config.js';
 import { Sculpt, softMat } from './sculpt.js';
@@ -13,9 +14,9 @@ export const LIFT_PAD = { x: 0.5, z: 0.4, y: 0.205 };
 const PIVOT = { x: X - 0.22, z: 0.1 };
 const REACH = Math.hypot(PIVOT.x - LIFT_PAD.x, LIFT_PAD.z - PIVOT.z), IN = Math.atan2(PIVOT.x - LIFT_PAD.x, LIFT_PAD.z - PIVOT.z), OUT = 0.06, FOLD = 0.87;
 const TAKE = 0.08;                       // the part of the travel in which the arms swing in
-const RED = [0xd05a4a, 0xec7565], INK = 0x26313b;
+const RED = [0xd05a4a, 0xec7565], INK = 0x26313b, NAVY = [0x1b2c3b, 0x2a4256], GOLD = [0xb98f45, 0xd3ad66];
 
-let base = null, arm = null, dome = null, cast = null;
+let base = null, arm = {}, dome = null, cast = null, goldBase = null, ring = null;
 function baseGeo() {
   if (base) return base;
   const k = new Sculpt({ shades: [undersides(), ground({ y0: 0, h: 0.5, k: 0.18 }), ...[-1, 1].map((s) => contact({ x: s * X, z: 0, rx: 0.34, k: 0.2 }))] });
@@ -54,15 +55,45 @@ function castGeo() {
   k.box(0.13, 0.6, 0.13, c, -X - 0.24, 1.09, 0, { r: 0, fade: 0 });
   return (cast = k.geometry());
 }
-/** One arm: hinge at the origin, reaching along +z. Same shape for all four, so they are instances of one mesh. */
-function armGeo() {
-  if (arm) return arm;
-  const k = new Sculpt({ shades: [undersides()] });
-  k.cyl(0.092, 0.092, 0.27, [RED[0], 0xd95f4f], 0, 0.035, 0, { seg: 10, r: 0.016 }); k.cyl(0.04, 0.04, 0.03, TONE.steel, 0, 0.3, 0, { seg: 6, r: 0 });
-  k.box(0.112, 0.075, 0.26, 0x52616e, 0, 0.052, 0.2, { r: 0.016, open: 'yz' }); k.box(0.078, 0.05, 0.25, TONE.steel, 0, 0.062, REACH - 0.09, { r: 0.012, open: 'yz' });
+/** The club's posts: the same places, sizes and lifting chain, but closed, smooth and dark, with one gold cap each and no warning stripes. */
+function goldGeo() {
+  if (goldBase) return goldBase;
+  const k = new Sculpt({ shades: [undersides(), ground({ y0: 0, h: 0.5, k: 0.18 })] });
+  k.extrude([[-0.19, 0], [0.19, 0], [0.11, 0.036, 0.02], [-0.11, 0.036, 0.02]], 2 * X - 0.54, 0x3a4c5b, X - 0.27, 0, 0, { ry: -Math.PI / 2, bevel: 0, fade: 0 });
+  for (const s of [-1, 1]) k.at(s * X, 0, 0, s < 0 ? Math.PI : 0, () => {            // local -x looks at the car
+    k.box(0.52, 0.045, 0.52, NAVY[0], 0, 0, 0, { r: 0.02, open: 'y' });
+    const w = 0.15, q = 0.055, d = 0.05;
+    k.extrude([[-w, -w, 0.02], [w, -w, d, 2], [w, w, d, 2], [-w, w, 0.02], [-w, q], [-w + 0.12, q], [-w + 0.12, -q], [-w, -q]], H, NAVY, 0, 0.045, 0, { flat: true, bevel: 0.012, fade: 0.12 });
+    k.box(0.02, H - 0.1, 0.108, 0x101b25, -w + 0.112, 0.06, 0, { r: 0, open: 'yYXzZ', fade: 0 }); k.box(0.03, H - 0.1, 0.034, GOLD[0], -w + 0.09, 0.06, 0, { r: 0, open: 'yYX', fade: 0 });
+    k.box(0.38, 0.09, 0.38, GOLD, 0, 0.045 + H, 0, { r: 0.035, n: 2, open: 'y', fade: 0 });
+  });
+  // left post: a small panel facing the player, the drive in one closed housing outside
+  k.at(-X, 0, 0, 0, () => {
+    k.box(0.2, 0.3, 0.05, NAVY[1], 0, 1.0, 0.17, { r: 0.02, open: 'z', fade: 0 }); k.box(0.13, 0.08, 0.012, 0x9ed4d8, 0, 1.17, 0.196, { r: 0.005, open: 'z', fade: 0 });
+    for (const [x, c] of [[-0.04, 0x4fb565], [0.04, 0xd94848]]) k.drum(0.026, 0.026, c, x, 1.08, 0.2, { axis: 'z', seg: 8, r: 0.006 });
+    k.box(0.19, 0.78, 0.24, NAVY, -0.23, 0.92, 0, { r: 0.05, n: 2, fade: 0.1 });
+  });
+  return (goldBase = k.geometry());
+}
+/** Ring of light in the floor round the bay, and a small light on each cap: one mesh, its material carries the colour of the state. */
+export const LIFT_RING = { r: 1.66, w: 0.085 };
+function ringGeo() {
+  if (ring) return ring;
+  const k = new Sculpt(), N = 72, a = LIFT_RING.r - LIFT_RING.w / 2, b = LIFT_RING.r + LIFT_RING.w / 2;
+  k.lathe([[b, 0.02], [a, 0.02]], 0xffffff, 0, 0, 0, { seg: N, fade: 0 });
+  for (const s of [-1, 1]) k.cyl(0.075, 0.075, 0.03, 0xffffff, s * X, 0.135 + H, 0, { seg: 10, r: 0.01, fade: 0 });
+  return (ring = k.geometry());
+}
+/** One arm: hinge at the origin, reaching along +z. Same shape for all four, so they are instances of one mesh.
+ *  The hinge ends at 0.195: an open door's lower edge (0.21 and up) passes over it. */
+function armGeo(look) {
+  if (arm[look]) return arm[look];
+  const k = new Sculpt({ shades: [undersides()] }), gold = look === 'gold';
+  k.cyl(0.092, 0.092, 0.135, gold ? NAVY : [RED[0], 0xd95f4f], 0, 0.035, 0, { seg: 10, r: 0.016 }); k.cyl(0.045, 0.045, 0.03, gold ? GOLD[1] : TONE.steel, 0, 0.165, 0, { seg: 6, r: 0 });
+  k.box(0.112, 0.075, 0.26, gold ? GOLD[0] : 0x52616e, 0, 0.052, 0.2, { r: 0.016, open: 'yz' }); k.box(0.078, 0.05, 0.25, gold ? GOLD[1] : TONE.steel, 0, 0.062, REACH - 0.09, { r: 0.012, open: 'yz' });
   k.cyl(0.05, 0.055, 0.035, 0x52616e, 0, 0.105, REACH, { seg: 8, r: 0 }); k.cyl(0.032, 0.032, 0.05, TONE.steel, 0, 0.13, REACH, { seg: 6, r: 0, open: 'yY' });
   k.cyl(0.078, 0.07, 0.04, 0x2b3037, 0, LIFT_PAD.y - 0.04, REACH, { seg: 10, r: 0.01 });
-  return (arm = k.geometry());
+  return (arm[look] = k.geometry());
 }
 /** Beacon: ribbed dome. White: its material carries the colour of the state. */
 function domeGeo() {
@@ -79,14 +110,17 @@ const LAMP = {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), sills = new Map();
 
-export function createLift() {
-  const group = new THREE.Group();
-  const body = new THREE.Mesh(baseGeo(), softMat); body.receiveShadow = true;
+/** Colours of the gold lift's ring: calm warm white, a slow amber breath while the lift works, green when the car is done. */
+const GLOW = { idle: new THREE.Color(0xf6dfb0), amber: new THREE.Color(0xffb21e), dim: new THREE.Color(0xa87320), green: new THREE.Color(0x6dff8a) };
+
+export function createLift(look = 'red') {
+  const group = new THREE.Group(), gold = look === 'gold';
+  const body = new THREE.Mesh(gold ? goldGeo() : baseGeo(), softMat); body.receiveShadow = true;
   const caster = new THREE.Mesh(castGeo(), softMat); caster.castShadow = true;
-  const arms = new THREE.InstancedMesh(armGeo(), softMat, 4); arms.receiveShadow = true;
+  const arms = new THREE.InstancedMesh(armGeo(look), softMat, 4); arms.receiveShadow = true;
   arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   arms.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.8); arms.boundingBox = new THREE.Box3(new THREE.Vector3(-1.1, 0, -0.8), new THREE.Vector3(1.1, 0.4 + LIFT_RISE, 0.8));
-  const lamp = new THREE.Mesh(domeGeo(), LAMP.idle); lamp.position.set(X, 0.19 + H, 0);
+  const lamp = gold ? new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: GLOW.idle })) : new THREE.Mesh(domeGeo(), LAMP.idle); if (!gold) lamp.position.set(X, 0.19 + H, 0);
   const platform = new THREE.Object3D();
   group.add(body, caster, arms, lamp, platform);
   let state = 'idle', t = 0, last = -1, sill = LIFT_PAD.y, lastSill = 0;
@@ -110,10 +144,12 @@ export function createLift() {
   function fitTo(car) { setSill(car ? sillOf(car) : null); }
   function setLight(s) {
     state = s === 'busy' || s === 'done' ? s : 'idle';
+    if (gold) return void lamp.material.color.copy(state === 'done' ? GLOW.green : state === 'busy' ? GLOW.amber : GLOW.idle);
     lamp.material = state === 'done' ? LAMP.green : state === 'busy' ? LAMP.amber : LAMP.idle;
   }
   function update(dt = 0.016) {
     t += dt;
+    if (gold) { if (state === 'busy') lamp.material.color.lerpColors(GLOW.dim, GLOW.amber, 0.5 + 0.5 * Math.cos(t * 3.2)); return; }
     if (state === 'busy') { lamp.material = t % 0.8 < 0.45 ? LAMP.amber : LAMP.amberDim; lamp.rotation.y += dt * 4; }
     lamp.scale.setScalar(state === 'done' ? 1 + Math.max(0, Math.sin(t * 6)) * 0.15 : 1);
   }

@@ -3,6 +3,7 @@
 // group.userData.world = true (gameplay adds them at 0,0,0). Equipment is built at the origin, front facing +z, and placed by gameplay.
 import * as THREE from 'three';
 
+import { createLift } from './world/lift.js';
 export { createTurntable } from './world/turntable.js';
 export { createTowShed } from './world/tow-shed.js';
 export { createWashArches } from './world/wash.js';
@@ -20,7 +21,7 @@ function slab(w, h, d, x = 0, z = 0) { const g = new THREE.Group(); const m = ne
 function station(w, d) { const group = slab(w, 1.6, d); const partAnchor = new THREE.Object3D(); partAnchor.position.set(0, 0.9, d / 2 + 0.05); group.add(partAnchor); return { group, partAnchor, setProgress: noop, update: noop }; }
 export function createVipHall() { return { group: new THREE.Group(), update: noop }; }
 export function createVipBar() { return slab(2, 1.1, 0.8); }
-export function createGoldLift() { const group = slab(1.9, 0.02, 3.2); const platform = new THREE.Object3D(); group.add(platform); return { group, platform, setHeight: noop, setLight: noop, update: noop }; }
+export const createGoldLift = () => createLift('gold');
 export function createPremiumCabinet() { return station(2.2, 1.2); }
 export function createRedCarpet() { return slab(1.2, 0.02, 5.4); }
 export function createPaparazziWall() { return slab(3, 2.2, 0.2); }
