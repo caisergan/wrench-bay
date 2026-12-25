@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { createCharacter, createServingTray, DISH, waitressLook, pedestrianLook } from '../models/index.js';
 import { DINER } from '../config.js';
-import { Walker } from './walker.js';
+import { Passer } from './crowd.js';
 import { act } from './moods.js';
 import { hop, popOut } from './tween.js';
 import { Tag, angleDiff, detach, rand } from './util.js';
 
-/** Ways: STREET = where guests walk along the pavement, DOOR = where they turn in; the terrace is reached beside the diner's door, between the wall and the first table. */
-export const STREET = -25.35, DOOR = { x: 1.95, z: STREET };
+/** Ways: STREET = where guests walk along the pavement, DOOR = where they turn in; the terrace is reached beside the diner's door, between the wall and the first table.
+ *  LINE = where couples wait for a table: beside each other at the kerb, out of the way of those who come and go (further east while a stranded car stands there). */
+export const STREET = -25.5, DOOR = { x: 1.95, z: STREET }, LINE = { z: -24.85, x: 2.3, busy: 4.5, gap: 0.6 };
 const LANE = -27.38, GATE = 2.7, EAST = 5.72, CROSS = -29.0;
 const up = (p) => p.z < -28.15;                        // on the terrace
 const _v = new THREE.Vector3();
@@ -22,12 +23,12 @@ function seatPath(s) {
 }
 
 let looks = 0;
-export class Guest extends Walker {
+export class Guest extends Passer {
   constructor(D) {
-    super(createCharacter(pedestrianLook(looks++ * 7 + 4)), 1.95, 0);
-    this.D = D; this.ctx = D.ctx; this.tag = new Tag({ text: '', kind: 'job' }, 1.72); this.tag.setVisible(false); this.off();
+    super(D.ctx, createCharacter(pedestrianLook(looks++ * 7 + 4)), 1.95, 0);
+    this.D = D; this.tag = new Tag({ text: '', kind: 'job' }, 1.72); this.tag.setVisible(false); this.off();
   }
-  off() { this.state = 'off'; this.seat = this.mate = null; this.kind = null; this.t = 0; this.sitting = false; this.path = []; this.cur = 0; detach(this.group); act(this, null); this.ch.setSitting(false, { now: true }); this.want(null); }
+  off() { this.state = 'off'; this.seat = this.mate = null; this.kind = null; this.t = 0; this.sitting = false; this.path = []; this.cur = 0; this.exit(); detach(this.group); act(this, null); this.ch.setSitting(false, { now: true }); this.want(null); }
   /** The bubble: the picture of the dish; gold rim while the player carries one of those. */
   want(kind, have = false) {
     const key = kind ? kind + have : ''; if (key === this.wish) return; this.wish = key;
@@ -35,14 +36,14 @@ export class Guest extends Walker {
   }
   /** From the street, two together, to their place on the pavement before the door: `slot` counts the couples there, k = which of the two. */
   come(from, mate, slot, k) {
-    this.mate = mate; this.slot = slot; this.k = k; this.state = 'in'; this.pos.set(from.x + (k ? 0.7 : 0) * Math.sign(from.x || 1), 0, from.z); this.yaw = this.targetYaw = Math.atan2(-from.x, 0); this.ctx.root.add(this.group);
-    this.setPath([{ x: this.pos.x, z: STREET }, { x: DOOR.x - 0.35 - (slot * 2 + k) * 0.56, z: STREET }]);
+    this.mate = mate; this.slot = slot; this.k = k; this.state = 'in'; this.pos.set(from.x + (k ? 0.7 : 0) * Math.sign(from.x || 1), 0, from.z); this.yaw = this.targetYaw = Math.atan2(-from.x, 0); this.ctx.root.add(this.group); this.enter();
+    const x = this.D.lineX() - (slot * 2 + k) * LINE.gap; this.setPath([{ x: this.pos.x, z: STREET }, { x: x + 0.5 * Math.sign(from.x || 1), z: STREET }, { x, z: LINE.z }]);
   }
   /** A table is free and clean. */
   sitAt(seat) { this.seat = seat; seat.guest = this; act(this, null); this.idleYaw = null; this.setPath(seatPath(seat)); this.state = 'toSeat'; }
   /** Somebody who already sits there when the player comes into view. phase: 'think' | 'eat' */
   seated(seat, phase, mate, t = 1) {
-    this.mate = mate; this.seat = seat; seat.guest = this; this.pos.set(seat.x, 0, seat.z); this.yaw = this.targetYaw = seat.yaw; this.group.rotation.y = seat.yaw; this.ctx.root.add(this.group);
+    this.mate = mate; this.seat = seat; seat.guest = this; this.pos.set(seat.x, 0, seat.z); this.yaw = this.targetYaw = seat.yaw; this.group.rotation.y = seat.yaw; this.ctx.root.add(this.group); this.enter();
     this.sitting = true; this.ch.setSitting(true, { now: true }); this.state = 'think'; this.t = t + rand(0, 0.4);
     if (phase === 'eat') { this.kind = this.D.pickKind(); this.D.lay(seat, this.kind); this.eat(t); }
   }
@@ -89,16 +90,16 @@ export class Guest extends Walker {
     if (this.wish && s) this.tag.place(this.pos.x + (s.k ? 0.26 : -0.26), 0, this.pos.z);
   }
   landed() { if (this.by === 'player') this.thanks(); this.eat(); }
-  dispose() { this.tag.remove(); detach(this.group); }
+  dispose() { this.exit(); this.tag.remove(); detach(this.group); }
 }
 
-export class Waitress extends Walker {
+export class Waitress extends Passer {
   constructor(D, i, pop) {
-    super(createCharacter(waitressLook(i)), 1.9, 0);
-    this.D = D; this.ctx = D.ctx; this.home = [{ x: 0.62, z: -27.32 }, { x: 1.57, z: -27.32 }, { x: 1.1, z: -26.6 }][i % 3]; this.pos.set(this.home.x, 0, this.home.z); this.tray = createServingTray(); this.off(); this.on(pop);
+    super(D.ctx, createCharacter(waitressLook(i)), 2.15, 0);
+    this.D = D; this.home = [{ x: 0.62, z: -27.32 }, { x: 1.57, z: -27.32 }, { x: 1.1, z: -26.6 }][i % 3]; this.pos.set(this.home.x, 0, this.home.z); this.tray = createServingTray(); this.off(); this.on(pop);
   }
-  on() { this.ctx.root.add(this.group); }
-  off() { this.state = 'home'; this.t = 0.4; this.job = null; this.dish && detach(this.dish); this.dish = null; this.hold(false); this.path = []; this.pos.set(this.home.x, 0, this.home.z); detach(this.group); act(this, null); for (const d of this.empties || []) detach(d); this.empties = []; }
+  on() { this.ctx.root.add(this.group); this.enter(); }
+  off() { this.state = 'home'; this.t = 0.4; this.job = null; this.dish && detach(this.dish); this.dish = null; this.hold(false); this.path = []; this.pos.set(this.home.x, 0, this.home.z); this.exit(); detach(this.group); act(this, null); for (const d of this.empties || []) detach(d); this.empties = []; }
   hold(on) { if (on === this.holds) return; this.holds = on; this.ch.setCarrying(on, on ? { grip: 'tray' } : undefined); if (on) { this.tray.arrange(0, true); this.tray.arrange(1); this.ch.carryAnchor.add(this.tray.group); } else detach(this.tray.group); }
   /** Along the lane before the hatch and the aisles of the terrace: never through a table. */
   go(to) {
@@ -145,7 +146,7 @@ export class Waitress extends Walker {
     }
     if (this.clapT > 0) { this.clapT -= dt; if (this.state === 'home') act(this, 'applaud'); if (this.clapT <= 0) act(this, null); }
   }
-  dispose() { this.dish && detach(this.dish); for (const d of this.empties) detach(d); detach(this.group); }
+  dispose() { this.exit(); this.dish && detach(this.dish); for (const d of this.empties) detach(d); detach(this.group); }
 }
 
 /** A dish flies onto a tray slot and stays on it. */

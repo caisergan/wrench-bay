@@ -1,6 +1,7 @@
 // The Greasy Spoon and what all side businesses share: the till (game/business.js), guests, plates by hand (diner.js), the lunch run (lunch.js).
 import { bootGame, presetSave, src } from '../lib/world.mjs';
 import { createDinerBot, createWalker } from '../lib/diner-bot.mjs';
+import { watchPeople } from '../lib/people.mjs';
 
 const HATCH = { x: -1.6, z: -25.4 }, FAR = { x: 0, z: 2.4 };
 async function boot(level = 1, { preset = 'town', edit = null } = {}) {
@@ -31,9 +32,9 @@ export async function till(t) {
 
 /** Minutes of play; watches that nobody walks through a table, that every guest is served in the end and that dishes are neither lost nor doubled. */
 function watch(G, seconds, act) {
-  const bad = { table: [], lost: [], long: 0, two: [] }, waits = new Map(), tables = G.d().seats.map((s) => s.table); let i = 0;
+  const bad = { table: [], lost: [], long: 0, two: [] }, waits = new Map(), tables = G.d().seats.map((s) => s.table), people = watchPeople(G); let i = 0;
   G.step(seconds, 1 / 30, (dt) => {
-    act(dt); const D = G.d(); if (!D.live || ++i % 5) return false;
+    act(dt); people.look(dt); const D = G.d(); if (!D.live || ++i % 5) return false;
     for (const w of [...D.guests.filter((g) => g.state === 'in' || g.state === 'toSeat' || g.state === 'out'), ...D.staff]) for (const q of D.seats) if (Math.hypot(w.pos.x - q.table.x, w.pos.z - q.table.z) < 0.5) bad.table.push(`${w.state} at ${w.pos.x.toFixed(1)},${w.pos.z.toFixed(1)}`);
     for (const g of D.guests) { if (g.wants) { const n = (waits.get(g) || 0) + dt * 5; waits.set(g, n); bad.long = Math.max(bad.long, n); } else waits.delete(g); }
     const seated = D.seats.filter((s) => s.guest && Math.hypot(s.guest.pos.x - s.x, s.guest.pos.z - s.z) < 0.1).map((s) => s.guest); if (new Set(seated).size !== seated.length) bad.two.push('a guest on two seats');
@@ -42,10 +43,11 @@ function watch(G, seconds, act) {
     if (want !== have) bad.lost.push(`${want} wishes, ${have} plates`);
     return false;
   });
-  return { bad, tables };
+  return { bad, tables, people };
 }
 const some = (l) => `${l.length}: ${[...new Set(l)].slice(0, 4).join(' | ')}`;
-function judge(t, name, { bad }, most) {
+function judge(t, name, { bad, people }, most) {
+  people.judge(t, name);
   t.ok(`${name}: nobody walks through a table or sits twice`, !bad.table.length && !bad.two.length, some([...bad.table, ...bad.two])); t.ok(`${name}: as many plates as wishes`, bad.lost.length < 3, some(bad.lost));
   t.ok(`${name}: nobody waits longer than ${most} s`, bad.long < most, `${bad.long.toFixed(0)} s`);
 }
