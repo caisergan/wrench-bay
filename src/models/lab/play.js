@@ -1,5 +1,6 @@
 // The things to play with (src/models/play/) for the lab and the checks. PL = play/index.js, BM = buildings-main.js.
 import { catStory } from './play-cat.js';
+import { fishingScene } from './play-fishing.js';
 const put = (g, o, x = 0, y = 0, z = 0, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
 /** A tray with n dishes, all kinds mixed. */
 export function loaded(M, n, seed = 0) {
@@ -31,6 +32,12 @@ export const PLAY = {
     const car = M.C.createCar({ type: 'sedan', color: 0x4f8fc4, vip: false }); S.add(car, 3.4, 0, -0.6, 0); const spot = M.PL.createCatSpot(car), j = S.cat('calico', 4.65, 0.3, 0);
     S.cue(8, 0, () => { j.setState('stand', { now: true }); j.setGround(null); spot.from('L', j.group.position); j.group.rotation.y = -Math.PI / 2; }); S.cue(8, 0.3, () => j.jump(spot.at(new V()), { up: spot.up(new V()), yaw: spot.yaw() })); S.cue(8, 2.4, () => j.setState('sleep'));
   })],
+  // fishing: the 14 catches (hanging from a line at 0.75 m), the board, the small things
+  ...Object.fromEntries(['sprat', 'perch', 'flounder', 'pike', 'puffer', 'eel', 'moonfish', 'catfish', 'goldfish', 'boot', 'hubcap', 'bottle', 'steering', 'duck'].map((id) => ['catch-' + id, [(M) => { const g = new M.THREE.Group(); put(g, M.PL.createCatch(id).group, 0, 0.75); return g; }, 250, 1]])),
+  catches: [(M) => { const g = new M.THREE.Group(); M.PL.CATCHES.forEach((c, i) => { put(g, M.PL.createCatch(c.id).group, (i % 7 - 3) * 0.6, 0.8, i < 7 ? -0.6 : 0.7); }); return g; }],
+  'catch-board': [(M) => { const b = M.PL.createCatchBoard(); b.set(['sprat', 'perch', 'pike', 'eel', 'goldfish', 'boot', 'bottle', 'duck']); return b; }, 300, 3],
+  tackle: [(M) => scene(M, (S) => { const rest = S.add(M.PL.createRodRest(), 0, 0, 0, 0), rod = M.PL.createFishingRod(); rest.hold(rod); S.every((dt) => rod.update(dt)); [0, 1, 3].forEach((n, i) => put(S.group, M.PL.createBucket(n), 0.7 + i * 0.5, 0, 0)); [0.1, 0.5, 1].forEach((b, i) => { const r = M.PL.createFishingRod(); r.group.rotation.set(-0.7, 0, 0); put(S.group, r.group, 0.7 + i * 0.45, 0.6, 0.6); r.setBend(b); r.aim(new M.THREE.Vector3(0.7 + i * 0.45, 0, 4)); S.every((dt) => r.update(dt)); }); const w = M.PL.createSplashes(), f = M.PL.createFloat(w); put(S.group, w.group, 0, 0.01, 0); put(S.group, f.group, -1.2, 0.1, 0.6); S.every((dt) => { w.update(dt); f.update(dt); }); })],
+  fishing: [(M) => scene(M, (S) => { fishingScene(M, S); })],
   // the people of the three places
   crew: [(M) => scene(M, (S) => [(H) => H.cookLook(), (H) => H.waitressLook(0), (H) => H.waitressLook(1), (H) => H.attendantLook(), (H) => H.pitCrewLook(0), (H) => H.pitCrewLook(1), (H) => H.playerLook()].forEach((l, i) => S.person(l, (i - 3) * 0.95, 0, 0.12 * (3 - i))))],
   // Pump & Go: a car at the live pump, the player fills it, the attendant is on the way with the second hose, the needle in the zone, the globe lit

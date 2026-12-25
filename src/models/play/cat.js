@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { vinylMat } from '../people/geometry.js';
 import { Mesher } from '../people/mesher.js';
 import { angDiff, clamp, damp, lerp, ramp } from '../people/util.js';
+import { lathe } from './lathe.js';
 import { B, BONES, COATS, J, TAIL, TAIL_STEP, catGeometry, catSkeleton } from './cat-body.js';
 import { BACK, BOWL_AT, C, COIN_DOWN, FOOT, NC, REST, SHOTS, STAND, STATES, gaitOf, go, leap } from './cat-poses.js';
 
@@ -32,7 +33,7 @@ let coinGeo = null;
 /** The coin the cat brings: flat, 12 cm across, a darker rim and a round mark. Lies on its side y = 0.012. */
 function coinGeometry() {
   if (coinGeo) return coinGeo; const m = new Mesher({ skinned: false }), G = 0xf2bb3c, D = 0xd9942a;
-  m.tube([[0, -0.012, 0], [0, -0.0119, 0], [0, 0.0119, 0], [0, 0.012, 0], [0, 0.006, 0], [0, 0.0061, 0]], [0, 0.062, 0.062, 0.048, 0.046, 0], (i) => (i < 3 ? D : G), 0, { seg: 12, up: [0, 0, 1], hard: [1, 2, 3, 4] });
+  lathe(m, [[0, -0.012], [0.062, -0.0119], [0.062, 0.0119], [0.049, 0.012], [0.046, 0.006], [0, 0.0061]], (i) => (i < 3 ? D : G), { seg: 12, hard: [1, 2, 3, 4] });
   m.tube([[0, 0.004, 0], [0, 0.0105, 0], [0, 0.0106, 0]], [0.02, 0.018, 0], D, 0, { seg: 6, up: [0, 0, 1], hard: [1], shadow: false }); return (coinGeo = m.build());
 }
 
@@ -203,7 +204,7 @@ const bowls = new Map();
 export function createCatBowl(full = 1) {
   const geo = (food) => { const key = food ? 'f' : 'e'; let g = bowls.get(key); if (g) return g; const m = new Mesher({ skinned: false }), BLUE = 0x3f8fd0;
     if (food) { m.tube([[0, 0.03, 0], [0, 0.0301, 0], [0, 0.044, 0], [0, 0.062, 0]], [0, 0.074, 0.076, 0], 0x9a5a34, 0, { seg: 10, up: [0, 0, 1], hard: [1] }); for (const [x, z, y] of [[0.03, 0.02, 0.054], [-0.034, 0.012, 0.053], [0.004, -0.036, 0.053], [-0.006, 0.042, 0.051]]) m.blob([x, y, z], 0.015, 0.01, 0.015, 0xc88045, 0, { seg: 5, rings: 2 }); }
-    else m.tube([[0, 0, 0], [0, 0.0001, 0], [0, 0.012, 0], [0, 0.066, 0], [0, 0.071, 0], [0, 0.066, 0], [0, 0.028, 0], [0, 0.026, 0]], [0, 0.098, 0.104, 0.112, 0.104, 0.094, 0.07, 0], (i) => (i < 3 ? BLUE : i === 3 || i === 4 ? 0xf7f1e4 : 0x8fc3e8), 0, { seg: 14, up: [0, 0, 1], hard: [1, 3, 5] });
+    else lathe(m, [[0, 0], [0.098, 0.0001], [0.104, 0.012], [0.112, 0.066], [0.104, 0.071], [0.094, 0.066], [0.07, 0.028], [0, 0.026]], (i) => (i < 3 ? BLUE : i === 3 || i === 4 ? 0xf7f1e4 : 0x8fc3e8), { seg: 14, hard: [1, 3, 5] });
     bowls.set(key, (g = m.build())); return g; };
   const group = new THREE.Group(), pot = new THREE.Mesh(geo(false), vinylMat), food = new THREE.Mesh(geo(true), vinylMat); pot.castShadow = true; group.add(pot, food);
   group.setFood = (f) => { food.visible = f > 0.02; const s = clamp(f, 0, 1); food.scale.set(0.9 + 0.35 * s, 0.35 + 0.65 * s, 0.9 + 0.35 * s); food.position.y = 0.026 * (1 - (0.35 + 0.65 * s)); }; pot.scale.set(1.25, 1, 1.25); group.setFood(full); return group;
