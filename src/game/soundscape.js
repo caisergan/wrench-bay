@@ -41,7 +41,7 @@ registerSystem('soundscape', (ctx) => {
 
   // ---- one-shots: remember where sfxAt() plays, so the resolver knows whose sound it is
   const plain = ctx.sfxAt;
-  ctx.sfxAt = (name, pos, mine) => { at = pos; try { plain(name, pos, mine); } finally { at = null; } };
+  ctx.sfxAt = (name, pos, mine, extra) => { at = pos; try { plain(name, pos, mine, extra); } finally { at = null; } };
 
   const about = {
     pickup() {
