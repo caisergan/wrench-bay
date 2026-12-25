@@ -180,7 +180,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
         const u = q.up(), n = q.tilt(); phase = 'leap'; t = 0; landed = false; me.up = true; cat.lookAt(null); me.secs = cat.jump(u.clone(), { up: n?.clone() ?? null, yaw: q.yaw }); return false;
       }
       if (phase === 'leap' || phase === 'down') {
-        if (phase === 'leap' || !cat.walking) { const k = t - (me.secs - 1.6); if (!me.off && t > (phase === 'leap' ? 0.55 : me.secs - 1.0)) { me.off = true; sfx('cat-jump'); } if (!landed && t > me.secs - 0.4) { landed = true; sfx('cat-land'); } void k; }
+        if (!me.off && t > (phase === 'leap' ? 0.55 : me.secs - 1.0)) { me.off = true; sfx('cat-jump'); } if (!landed && t > me.secs - 0.4) { landed = true; sfx('cat-land'); }
         if (cat.busy) return false; me.off = false;
         if (phase === 'down') { me.up = false; walk.sync(); cat.setGround(null); return true; }
         phase = 'lie'; t = 0; q.lies?.(); cat.play('stretch'); return false;

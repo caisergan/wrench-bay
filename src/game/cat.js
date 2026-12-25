@@ -19,7 +19,7 @@ registerSystem('cat', (ctx) => createCatSystem(ctx));
 
 function createCatSystem(ctx) {
   const S = state.cat, B = C.bowl, pl = ctx.player, _v = new THREE.Vector3(), eyes = new THREE.Vector3();
-  let cat = null, walk = null, acts = null, visit = null, bowl = null, tag = null, fillT = 0, feedT = 0, foodShown = -1, tapped = null, clock = 0;
+  let cat = null, walk = null, acts = null, visit = null, bowl = null, tag = null, fillT = 0, feedT = 0, foodShown = -1, tapped = null;
   const emo = new Emote();
 
   // ---- the bowl: a price over it while it is empty, its tag with the name once the cat is yours (a tap = the next name)
@@ -120,14 +120,13 @@ function createCatSystem(ctx) {
   const sys = {
     get cat() { return cat; }, get walk() { return walk; }, get act() { return visit ? 'visit' : acts?.name ?? null; }, get adopted() { return S.stage >= 4; },
     get acts_() { return acts; }, get cosy() { return !!acts?.cosy; }, get bowl() { return bowl; }, get visit() { return visit; },
-    /** It lies on this car, or is on its way up or down: the car waits (staff.js; cars.js needs no line, a claimed car stays where it is). */
+    /** It lies on this car, or is on its way up or down: the car waits (its claim keeps valet and player away). */
     on: (car) => acts?.car === car && !!car,
     state: () => ({ stage: S.stage, t: S.t, act: sys.act, visit: visit?.phase ?? null, fed: Math.round(S.fed), bowl: S.bowl, name: C.names[S.name], coat: S.coat, at: cat ? [+cat.group.position.x.toFixed(2), +cat.group.position.z.toFixed(2)] : null }),
     come(stage = S.stage) { S.stage = stage; S.t = 0; if (stage >= 3) { setBowl(); put(C.sun[0], 1); visit = null; acts.begin(); } else { visit = null; setBowl(); beginVisit(); } },
     rename, hungry() { S.fed = 0; }, want: (name) => acts?.want(name),
     update(dt) {
       if (!ctx.game.started || !(dt > 0)) return;
-      clock += dt;
       if (bowl) { showTag(); feed(dt); const f = S.bowl ? 1 - (acts?.meal ?? 0) : 0; if (f !== foodShown) { foodShown = f; bowl.setFood(f); } }
       if (S.stage < 3 && !visit) {
         if (mechanicCount() < C.crew) return;
