@@ -307,6 +307,8 @@ export class Valet extends Walker {
   /** Clap for the player, only while waiting at the stand. */
   applaud(seconds = 2.4) { if (this.state === 'idle') this.clapT = seconds; }
 
+  /** May the car set off now? (The club: not while another one backs off a lift.) */
+  wayFree() { return true; }
   door(car, out) { out.x = car.pos.x - 0.35; out.z = car.pos.z + this.L.queuePickupOffsetZ + 0.35; return out; }
 
   pickCar() {
@@ -372,7 +374,7 @@ export class Valet extends Walker {
           const last = this.path[this.path.length - 1];
           if (!last || Math.hypot(last.x - d.x, last.z - d.z) > 0.3) this.path = this.wayTo(d);
         }
-        if (arrived && !car.path.length && car.speed < 0.05 && car.owner?.state !== 'inCar' && car.owner?.state !== 'hopOut') this.board();
+        if (arrived && !car.path.length && car.speed < 0.05 && car.owner?.state !== 'inCar' && car.owner?.state !== 'hopOut' && this.wayFree()) this.board();
         break;
       }
     }

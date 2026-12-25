@@ -26,10 +26,11 @@ export function spotAt(pos, yaw, D, side, off, along = 0, out = {}) {
   return out;
 }
 
-/** On foot round a car that stands along x or z, never through it: over the corners of a box about it. c: its middle. */
-export function roundCar(at, c, to, X = 1.5, Z = 2.15) {
+/** On foot round a car that stands along x or z, never through it: over the corners of a box about it. c: its middle. near: that much inside the box
+ *  one may stand (at the paint with a cloth) without the way being cut off. */
+export function roundCar(at, c, to, X = 1.5, Z = 2.15, near = 0.42) {
   const P = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]].map(([x, z]) => ({ x: c.x + x, z: c.z + z }));
-  const hit = (a, b) => { for (let i = 1; i < 12; i++) { const k = i / 12; if (Math.abs(a.x + (b.x - a.x) * k - c.x) < X - 0.12 && Math.abs(a.z + (b.z - a.z) * k - c.z) < Z - 0.12) return true; } return false; };
+  const hit = (a, b) => { for (let i = 1; i < 12; i++) { const k = i / 12; if (Math.abs(a.x + (b.x - a.x) * k - c.x) < X - near && Math.abs(a.z + (b.z - a.z) * k - c.z) < Z - near) return true; } return false; };
   let best = [], bd = 1e9;
   if (hit(at, to)) for (let i = 0; i < 4; i++) for (const d of [1, -1]) for (let n = 0; n < 4; n++) {
     const pts = Array.from({ length: n + 1 }, (_, q) => P[(i + d * q + 8) % 4]); if (hit(at, pts[0]) || hit(pts[n], to)) continue;

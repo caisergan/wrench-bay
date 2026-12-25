@@ -234,7 +234,7 @@ export class ClubOwner extends Owner {
     this.gestT = Math.max(least, this.ch.play(name) || 0);
   }
   /** To the driver's door of the car that stands ready. */
-  toDoor() { this.state = 'toDoor'; this.path = roundCar(this.pos, this.car.pos, this.doorOf(this.car), 2.05, 1.02); this.idleYaw = null; }
+  toDoor() { this.state = 'toDoor'; this.path = roundCar(this.pos, this.car.pos, this.doorOf(this.car), 2.05, 1.02, 0.12); this.idleYaw = null; }
   doorOf(car, out = {}) { const s = Math.sin(car.yaw), c = Math.cos(car.yaw); out.x = car.pos.x + c * 1.12 - s * 0.35; out.z = car.pos.z - s * 1.12 - c * 0.35; return out; }
 
   /** On the sofa: a drink once there is a bar, else the phone. Nobody taps their foot here. */

@@ -46,7 +46,7 @@ export class Doorman extends Member {
     const x = car.lift.x;
     this.path = [{ x: 38.8, z: AISLE }, { x: x - 1.55, z: AISLE }, { x: x - 1.34, z: car.lift.z + 0.8 }];
     if (this.pos.z > 0) this.path.shift();                    // (still on his way back from the last one)
-    this.idleYaw = R90 + 0.5; this.state = 'toCar';
+    this.idleYaw = R90 + 0.5; this.state = 'toCar'; this.holdT = 0;
   }
   /** At the wheel the car is his place. */
   update(dt) {
@@ -59,7 +59,8 @@ export class Doorman extends Member {
     if (this.state === 'toCar') {
       const bay = car.lift;
       if (car.mode === 'gone' || !bay) { this.car = null; this.goHome(); return; }
-      if (!arrived || bay.phase !== 'done' || car.mode !== 'ready' || !table.open || this.ctx.allCars.some((c) => c.fac === this.fac && c.mode === 'valet')) return;
+      if (!arrived || bay.phase !== 'done' || car.mode !== 'ready' || !table.open || this.fac.staff.valet?.hasWay || this.ctx.allCars.some((c) => c.fac === this.fac && c.mode === 'valet')) return;
+      const pl = this.ctx.player; if (pl.driving && pl.car?.fac === this.fac && (this.holdT += dt) < 10) return;       // the boss is on the way in: they go first, nobody backs into them
       this.state = 'in'; table.expect(car);
       getIn(this, car.model, { side: 'L', time: DOOR.staff, post: postOf(bay), onDone: () => { this.state = 'drive'; this.group.visible = false; table.back(car, bay); } });
       return;
@@ -89,8 +90,12 @@ export class Host extends Valet {
     const car = super.pickCar(), pl = this.ctx.player;
     if (!car || car.queuedT < VIP.hostDelay) return null;
     if (pl.onFoot && near(pl.pos, car.pos, 3.2) && car.queuedT < VIP.hostDelay + 6) return null;                // the boss stands there: after you
-    return this.ctx.allCars.some((c) => c.fac === this.fac && c.mode === 'backing') ? null : car;
+    return this.wayFree() ? car : null;
   }
+  /** One car at a time before the lifts: the doorman has the way from the moment he gets in until the other one stands on the turntable. */
+  wayFree() { const d = this.fac.table.doorman.state; return d !== 'in' && d !== 'drive'; }
+  /** ... and the host from the moment he gets in until it stands on its lift. */
+  get hasWay() { return this.hidden || this.state === 'boarding'; }
   wayTo(d) { return this.pos.z > 7 ? [{ x: 41.75, z: 7.2 }, d] : [d]; }                                              // round the car's nose
   wayHome(lift) { return [{ x: lift.x - 1.15, z: 0.6 }, { x: 38.6, z: 0.9 }, { x: 41.9, z: 5.4 }, { x: 41.9, z: 8.2 }, { ...this.home }]; }
   pathToBay(car, lift, sx) {
