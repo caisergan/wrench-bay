@@ -19,10 +19,11 @@ const DOOR = [-0.035, -0.4], ROOT = 0.08, STEEL = 0x8b929a;
 /** What the flames are painted in, by the colour of the body: [root, tip, the line round them, wheels]. */
 function flameOf(c) {
   const r = c >> 16, g = (c >> 8) & 255, b = c & 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffb70a, 0xffe08a, 0xfff6de, 0xf6c453];      // red to orange: yellow and cream
-  if (r === hi && lo > 0xb0) return [0xffac14, 0xe8481a, 0xc23a1a, 0xe8641c];                                // cream, white
-  if (r === hi && g > 0xa0 && b < 0x90) return [0xec4d18, 0xc4281e, 0xfff3d0, 0xd8432c];                     // yellow: red flames
-  return [0xffb00c, 0xf2520c, 0xfff0c4, 0xe8641c];                                                            // blue, green, grey ...
+  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffb400, 0xffe352, 0xfffbe6, 0xf6c453];      // red to orange: yellow and cream
+  if (r === hi && lo > 0xb0) return [0xffa010, 0xe03a10, 0x8f1d12, 0xe8641c];                                // cream, white: a dark line
+  if ((r === hi || g - r < 0x50) && g > 0x98 && b < 0x90) return [0xf0480e, 0xa51626, 0xfff6cc, 0xd8432c];   // yellow, gold, lime: red to crimson
+  if (g === hi && lo > 0x80) return [0xff7a12, 0xcf2814, 0xfffbe0, 0xe8641c];                                // mint and other pale greens: orange to red
+  return [0xffb60c, 0xee3f08, 0xfff4cc, 0xe8641c];                                                            // blue, teal, black, purple ...
 }
 
 export default {
@@ -203,16 +204,23 @@ export default {
       puff(0.06, 1.08, z + 0.03, 0.155, 0x6b9a3f); puff(-0.14, 1.0, z - 0.07, 0.11, 0x4f7f35); puff(0.1, 0.97, z - 0.12, 0.1, 0x7fae4b);
     });
   },
-  /** Flames: long licks from the yellow front of cab, roof and fenders. The wreck still shows their ghost. */
+  /** Flames: long licks from the yellow front of cab, roof and fenders. The wreck still shows the ghost of older, plainer ones. */
   paintJob(k, on) {
-    const { stage } = K, all = () => {
+    const { stage } = K, ghost = () => {
       for (const dir of ['left', 'right']) R.flames(k, on, dir, { from: ROOT, cuts: DOOR, lead: 0.02, filter: (t) => Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.45, licks: [[0.4, 0.066, 0.56, 0.05, -0.2], [0.53, 0.07, 0.85, 0.04, -0.5], [0.665, 0.068, 0.62, 0.02, -1]] });
       // the roof and the fenders are what the player sees from above
       R.flames(k, on, 'top', { from: -0.17, lead: 0.05, licks: [[-0.25, 0.06, 0.3, 0.05], [-0.135, 0.066, 0.53, 0.04, -0.3], [0, 0.074, 0.42, -0.03, -0.5], [0.135, 0.066, 0.56, -0.04, -0.4], [0.25, 0.06, 0.33, -0.05]] });
       const z = this.axR + Math.cos(lerp(0.06, 2.62, 0.3)) * (this.r + 0.12);
       for (const s of [-1, 1]) R.flames(k, on, 'top', { from: z - 0.045, lead: 0.07, licks: [[s * 0.455, 0.06, 0.32, s * 0.03], [s * 0.558, 0.062, 0.54, s * 0.01, 2], [s * 0.664, 0.058, 0.4, s * -0.01]] });
+    }, fresh = () => {
+      const skin = (t) => Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.45;
+      for (const dir of ['left', 'right']) R.licks(k, on, dir, { from: ROOT, cuts: DOOR, lead: 0.02, filter: skin, list: [[0.397, 0.066, 0.56, 0.035, 0.016], [0.53, 0.07, 1.0, 0.055, -0.026], [0.665, 0.066, 0.72, -0.012, 0.018], [0.575, 0.026, 0.36, 0.035, 0, 0.27]] });
+      // the roof and the fenders are what the player sees from above
+      R.licks(k, on, 'top', { from: -0.17, lead: 0.05, list: [[-0.255, 0.058, 0.36, 0.05, 0.012], [-0.135, 0.064, 0.62, -0.035, 0.024], [0, 0.072, 0.5, 0.03, -0.024], [0.135, 0.064, 0.7, 0.03, -0.026], [0.255, 0.058, 0.42, -0.045, -0.012]] });
+      const z = this.axR + Math.cos(lerp(0.06, 2.62, 0.3)) * (this.r + 0.12);
+      for (const s of [-1, 1]) R.licks(k, on, 'top', { from: z - 0.045, lead: 0.07, list: [[s * 0.455, 0.058, 0.34, s * 0.02, s * -0.008], [s * 0.56, 0.06, 0.56, s * -0.02, s * 0.014], [s * 0.664, 0.054, 0.42, s * -0.02, s * -0.006]] });
     };
-    stage(k, '3', all); stage(k, '0', all);
+    stage(k, '3', fresh); stage(k, '0', ghost);
   },
   /** The years in the field. */
   years(k, on) {
