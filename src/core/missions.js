@@ -8,7 +8,7 @@
 import { events } from './events.js';
 import {
   state, save, shopMult, addGems, townOpen, placeWorks, districtOpen, isUnlocked, townUnlocked, nextPropLevel, propLevel,
-  fameLevel, proLevel, hasManager, managerAvailable, offlineRate,
+  fameLevel, proLevel, hasManager, managerAvailable, offlineRate, incomeBoostActive,
 } from './state.js';
 import {
   MISSIONS as CFG, ECONOMY, UNLOCKS, UPGRADES, PROPERTIES, PAINT_UNLOCKS, VIP_UNLOCKS, PRO_UPGRADES, MANAGERS, BUSINESS,
@@ -63,14 +63,23 @@ export function trackIncome(dt) {
     m.earnTarget = earnTarget(); m.earnShop = state.shopLevel;
     events.emit('missions:changed');
   }
-  inc.t += dt;
+  inc.t += dt; if (incomeBoostActive()) inc.boost += dt;
   if (inc.t < 60) return;
   const got = state.stats.cashWorked - inc.from;
   if (got <= 0) return;                       // nothing collected yet: the cash on the floor belongs to a longer stretch
-  const rate = got / inc.t * 60, before = incomeRate();
-  inc.rate = before > 0 ? before + (rate - before) * (1 - Math.exp(-inc.t / CFG.incomeMemory)) : rate;
-  inc.t = 0; inc.from = state.stats.cashWorked;
+  const rate = got / inc.t * 60, before = incomeRate(), k = 1 - Math.exp(-inc.t / CFG.incomeMemory);
+  inc.rate = before > 0 ? before + (rate - before) * k : rate;
+  const own = Math.max(0, got - inc.lumps) / inc.t * 60 / (1 + Math.min(1, inc.boost / inc.t));
+  inc.town = inc.town > 0 ? inc.town + (own - inc.town) * k : own;
+  inc.lumps = Math.max(0, inc.lumps - got);   // (not picked up yet)
+  inc.t = inc.boost = 0; inc.from = state.stats.cashWorked;
 }
+/**
+ * $ a minute that the town brings by itself: what was measured without the boost and without what comes in one piece for the player's own
+ * hands (special jobs, sold classics: they tell it with countLump). The yardstick of the special jobs' pay: they must not feed themselves.
+ */
+export const townIncome = () => state.income.town || state.income.rate || guessIncome();
+export function countLump(sum) { state.income.lumps += Math.max(0, sum || 0); }
 
 // ---------------------------------------------------------------- the missions
 // stat: a counter of state.stats (garage) or state.town.stats (town), or one of the day's own ('dayStreak', 'tillSum').

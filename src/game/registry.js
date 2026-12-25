@@ -4,12 +4,14 @@
 //   registerSystem(id, (ctx) => ({ update(dt, t), dispose() }), { after })   always-on system (traffic, rescue ...)
 //   registerPropertySystem(propId, (ctx, prop) => ({ update(dt, t), dispose(), onLevel?(level) }))
 //        created when that property's building exists (bought + built, or loaded), disposed on world rebuild
+//   registerSiteWork(propId, (ctx) => [fn, ...])   heavy things to make while the building site stands, one fn every now and then (town.js)
 //   registerFacility(def)   def.property = property id that must be owned (built) for it to exist
 //        (see facility.js createFacility for the def shape)
 
 export const systems = [];          // { id, factory, after }
 export const propertySystems = {};  // propId -> [factory]
 export const facilityDefs = {};     // id -> def
+export const siteWork = {};         // propId -> [factory]
 
 export function registerSystem(id, factory, { after = null } = {}) {
   const i = systems.findIndex((s) => s.id === id);
@@ -19,6 +21,7 @@ export function registerSystem(id, factory, { after = null } = {}) {
 export function registerPropertySystem(propId, factory) {
   (propertySystems[propId] ||= []).push(factory);
 }
+export function registerSiteWork(propId, factory) { (siteWork[propId] ||= []).push(factory); }
 export function registerFacility(def) { facilityDefs[def.id] = def; }
 
 /**

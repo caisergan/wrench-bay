@@ -28,7 +28,7 @@ import { tween, ease, popIn } from './tween.js';
 import { circleHitsBoxes } from './collision.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { Tag, detach } from './util.js';
-import { propertySystems, facilityDefs } from './registry.js';
+import { propertySystems, facilityDefs, siteWork } from './registry.js';
 import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
@@ -514,7 +514,10 @@ export function createTown(ctx) {
       popIn(m.group, 1, 0.4);
       sites.push(m);
     }
-    rec.site = { parts: sites, t: 0, sfxT: 0 };
+    // the building is made while the site stands (60 to 170 ms at an iPhone's pace), so nothing stops when it opens; what else is heavy comes after it
+    const work = [() => { rec.site.ready = buildingModel(id, Math.max(1, propLevel(id))); }];
+    for (const f of siteWork[id] || []) { try { work.push(...f(ctx)); } catch (err) { console.error('[wrench-bay] site work', id, err); } }
+    rec.site = { parts: sites, t: 0, sfxT: 0, work, gap: BUILD_TIME * 0.7 / work.length };
     ctx.fx.dust(centre(plot));
     ui.sfx('build');
   }
@@ -526,13 +529,14 @@ export function createTown(ctx) {
     const near = ctx.near(centre(rec.def.plot), 8);
     for (const m of s.parts) { m.setProgress?.(k); if (near) m.update?.(dt); }
     s.sfxT -= dt;
+    if (s.work.length && s.t > 0.5 + s.gap * (s.done || 0)) { s.done = (s.done || 0) + 1; try { s.work.shift()(); } catch (err) { console.error('[wrench-bay] site work', rec.id, err); } }
     if (s.sfxT <= 0 && k < 0.95) { s.sfxT = 0.9; ctx.sfxAt('build', centre(rec.def.plot)); }
     if (k < 1) return;
     for (const m of s.parts) detach(m.group);
     rec.site = null;
     const level = propLevel(rec.id);
     rec.level = level;
-    spawnBuilding(rec, level, true);
+    spawnBuilding(rec, level, true, s.ready);
     const c = centre(rec.def.plot);
     ctx.fx.poof(c, 0xe6dcc8);
     ctx.fx.confetti(c);
@@ -566,9 +570,9 @@ export function createTown(ctx) {
   }
 
   /** The building exists (bought + built, or loaded): model, solids, facility, property systems. */
-  function spawnBuilding(rec, level, animate) {
+  function spawnBuilding(rec, level, animate, ready = null) {
     const id = rec.id;
-    rec.building = buildingModel(id, Math.max(1, level));
+    rec.building = ready || buildingModel(id, Math.max(1, level));
     if (isSoon(id) && !hasMesh(rec.building.group)) {      // owned, but there is no building yet: the lot stays as it was
       rec.building = null; rec.bare = true;
       setVacant(id, true);

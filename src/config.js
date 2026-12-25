@@ -246,6 +246,8 @@ export const SPECIALS = {
   away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
   order: ['express', 'mystery', 'drive', 'star'],      // in turn; a kind that cannot come yet (no town, no wash ...) is passed over
+  garage: 12,                // average cars a minute the finished garage brings by itself. What the town brings beyond that ...
+  minutes: 2.1,              // ... is paid for this many minutes on top of `mult` (express; the others in proportion to theirs)
   express: {
     mult: [4, 11],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
@@ -340,6 +342,28 @@ export const TURN = {
   row: 3, narrow: 0.1, tipRow: 0.6,      // after this many in a row the stretches are this long and pay this much
   tipJobs: 2.5,              // one ring for several jobs pays for each of them, up to this many
   bubble: 2.5,               // the job bubble moves up by this much, so the player shows inside the ring
+};
+
+// The garage cat (game/cat.js, cat-acts.js, cat-walk.js). Seconds of play on the lot. Places are free of every way people walk and cars drive (measured).
+export const CAT_LIFE = {
+  crew: 2,                   // comes once this many mechanics are there ...
+  visits: [150, 90, 70],     // ... this long after that; then the next visit, a bit nearer; then it sits by the bowl for good
+  places: [{ x: 8.5, z: 9.9 }, { x: -8.7, z: 2.6 }],      // where it sits on the first and the second visit
+  from: [{ x: -15.2, z: 10.4 }, { x: -15.2, z: 3.4 }, { x: 15.6, z: 11.2 }],      // where it comes from and goes to, whichever is off the screen
+  stay: 45, shy: 2.4,        // a visit lasts this long, or until somebody is this near
+  bowl: { x: -8.86, z: 0.1, reach: 1.05 },
+  tin: 0.1,                  // price of a tin, in average cars (or a lunch box from the hatch)
+  meal: 420,                 // hungry again this long after a meal; it only asks then, every `asks` seconds
+  asks: [40, 70],
+  sun: [{ x: -8.7, z: 1.95, yaw: 1.1 }, { x: 8.55, z: 0.75, yaw: -0.9 }, { x: -8.75, z: -2.6, yaw: 1.4 }],      // in the sun by the door
+  bench: { x: 0, y: 0.442, z: 0.62 },      // on the south bench of the crew table (its own space)
+  bonnet: { every: [70, 130], lie: [20, 32], warm: 6 },      // a car at the front of the lane that has just parked
+  follow: { every: [25, 50], last: [18, 35], near: 1.5 },
+  rub: { still: 4, every: 45 },            // round the player's legs when they have stood still this long
+  pet: { reach: 0.95, still: 0.35 },
+  gift: { after: [70, 140], gem: 0.35, minutes: 0.5, least: 10 },      // once a day: a gem, or this many minutes of what the town brings
+  tell: { every: [240, 420] },             // sits down and looks towards the nearest golden wrench not found yet
+  names: ['Biscuit', 'Gasket', 'Pepper', 'Piston', 'Nutmeg', 'Rusty', 'Sprocket', 'Mochi', 'Olive', 'Bolt'],
 };
 
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.

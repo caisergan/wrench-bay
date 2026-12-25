@@ -43,10 +43,13 @@ function fresh() {
     boosts: { incomeUntil: 0, speedUntil: 0, incomeReadyAt: 0, speedReadyAt: 0 }, // ms timestamps
     // purchases = everything ever bought with cash; cashWorked = cashEarned without gifts (offline earnings, gem shop)
     stats: { repaired: 0, jobsDone: 0, cashEarned: 0, cashWorked: 0, unlocks: 0, purchases: 0, vips: 0, bestStreak: 0 },
-    income: { rate: 0, t: 0, from: 0 },   // measured $ per minute of play (core/missions.js)
+    income: { rate: 0, t: 0, from: 0, town: 0, lumps: 0, boost: 0 },   // measured $ per minute of play (core/missions.js); town: without `lumps` and the boost
     streak: 0,                   // consecutive speedy repairs
     byHand: { count: 0, best: 0 },   // cars in a row finished in time with the player's own hand on them (BY_HAND)
     specials: { turn: 0, hints: {}, learnt: [], won: 0, photos: [] },   // special jobs: which kind is next, hint lines shown, symptoms on the board, signed photos (ids of STARS)
+    // the garage cat (game/cat.js): stage 0..2 = visits so far, 3 = sits by the bowl, 4 = yours; t = seconds until it comes; fed = seconds until it is
+    // hungry; bowl = food is in it; gift = the day it last brought something. It comes along on the ferry.
+    cat: { stage: 0, t: null, coat: null, name: 0, fed: 0, bowl: false, gift: '' },
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)
@@ -67,10 +70,12 @@ export function load() {
       state.stats = { ...base.stats, ...data.stats };
       state.boosts = { ...base.boosts, ...data.boosts };
       state.income = { ...base.income, ...data.income };
+      if (!state.income.town) state.income.town = (state.income.rate || 0) / 2;      // older saves: the classics they sold are in there too
       state.missions = { ...base.missions, ...data.missions };
       state.byHand = { ...base.byHand, ...data.byHand };
       state.specials = { ...base.specials, ...data.specials };
       state.specials.hints = { ...state.specials.hints };
+      state.cat = { ...base.cat, ...data.cat };
       for (const k of ['learnt', 'photos']) if (!Array.isArray(state.specials[k])) state.specials[k] = [];
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;

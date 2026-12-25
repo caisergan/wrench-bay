@@ -471,7 +471,7 @@ export const PAINT = {
   },
 
   // economy
-  spawnInterval: 11, spawnIntervalPerBay: 3,                    // seconds between paint customers
+  spawnInterval: 9, spawnIntervalPerBay: 3,                     // seconds between paint customers
   spawnPerColor: 0.03,                                          // each colour stocked beyond 3: 3% shorter interval
   sameColorDist: 70,                                            // RGB distance under which a colour counts as the car's own
   patience: 75,
@@ -637,7 +637,7 @@ export const VISITS = {
 
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)
 // price = wreck at the junkyard, value = sale price when restored (x shopMult x fame; x showroomMult if you own
-// the showroom; +polishBonus if it was polished on the VIP turntable).
+// the showroom).
 // Values measured 2026-12-25 (tools/balance/hands.mjs): working on one car after the other brings 1.3 to 1.7 times what the town earns alone.
 export const CLASSICS = [
   { id: 'bubble',  name: 'Bubble 58',     price: 2000,   value: 20000 },
@@ -654,7 +654,7 @@ export const PROJECT = {
   reach: [0.35, 4],             // offers fit the purse: a price between these two times what the player has (cash) or earned lately
   mechJobs: ['tire', 'tire', 'oil', 'battery', 'engine', 'engine'],   // stage 1 on any garage lift (needs all 5 stations)
   paintCans: 3,                 // stage 2 in a spray booth: first colour you deliver decides the colour
-  showroomMult: 1.3, polishBonus: 0.25,
+  showroomMult: 1.3,
   noPaint: 0.75,                // sale price of a car that never got a colour (no Spray Bay)
   minSale: 1.05,                // ... but never less than this times what the wreck cost: nobody loses money on a restored car
   collectionBonus: 0.02,        // each different classic restored once: +2% on every payout, forever

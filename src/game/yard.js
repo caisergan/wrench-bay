@@ -11,7 +11,7 @@ import { ui } from '../ui/index.js';
 import { createStandBoard } from '../models/special/yard.js';
 import { createTarp } from '../models/special/tarp.js';
 import { TONE } from '../models/world/color.js';
-import { registerPropertySystem } from './registry.js';
+import { registerPropertySystem, registerSiteWork } from './registry.js';
 import { PayPad, groundTag } from './pads.js';
 import { classicModel, classicOf } from './project.js';
 import { YardMan } from './project-car.js';
@@ -42,13 +42,25 @@ export function chooseOffers(keep = []) {
   return out;
 }
 
-registerPropertySystem('junkyard', (ctx) => {
+/** What stands on the three stands, from the save (or an empty yard). */
+function yardSave() {
   const Y = state.town.yard ||= { stands: [], t: PROJECT.refresh };
   if (!Array.isArray(Y.stands)) Y.stands = [];
   Y.stands = [0, 1, 2].map((i) => (Y.stands[i] && classicOf(Y.stands[i].id) ? Y.stands[i] : null));
+  return Y;
+}
+// The first three are chosen, and their shapes worked out, while the building site stands: a wreck takes 0.1 s at an iPhone's pace.
+registerSiteWork('junkyard', () => {
+  const Y = yardSave(), now = Y.stands.filter(Boolean).map((o) => o.id), ids = chooseOffers(now).filter((id) => !now.includes(id));
+  Y.stands = Y.stands.map((o) => o || (ids.length ? { id: ids.shift(), hex: pick(OLD) } : null));
+  return Y.stands.filter(Boolean).map((o) => () => { classicModel({ id: o.id, hex: o.hex, runs: false }); });
+});
+
+registerPropertySystem('junkyard', (ctx) => {
+  const Y = yardSave();
   if (!(Y.t > 0)) Y.t = PROJECT.refresh;
   const man = new YardMan(ctx, HOME.x, HOME.z);
-  const stands = PROJECT.stands.map((p, i) => ({ i, x: p.x, z: p.z, id: null, model: null, tarp: null, heap: null, pad: null, board: createStandBoard(), box: null }));
+  const stands = PROJECT.stands.map((p, i) => ({ i, x: p.x, z: p.z, id: null, model: null, tarp: null, heap: null, pad: null, board: createStandBoard(), box: null, next: null }));      // next: its wreck is on the way, one a frame
   for (const s of stands) { s.board.group.position.set(s.x - 1.9, 0, s.z + 2.0); ctx.root.add(s.board.group); }
 
   function put(s, offer) {
@@ -69,7 +81,7 @@ registerPropertySystem('junkyard', (ctx) => {
     s.tarp?.dispose(); s.tarp = null; s.heap?.dispose(); s.heap = null;
     if (s.model) detach(s.model.group); s.model = null;
     if (s.box) { ctx.solids.remove(s.box); s.box = null; }
-    s.id = null;
+    s.id = s.next = null;
   }
   function pad(s) {
     const pos = { x: s.x, z: s.z + PROJECT.standPadOffsetZ }, c = classicOf(s.id), isNew = () => !state.town.classics.includes(s.id);
@@ -176,10 +188,10 @@ registerPropertySystem('junkyard', (ctx) => {
 
   /** Fill empty stands and, every now and then, change the one that stands longest. Off the screen, unless force. */
   function refill(force = false) {
-    const free = stands.filter((s) => !s.id && !(s.sold > 0) && (force || !ctx.near(s, 3)));
+    const free = stands.filter((s) => !s.id && !s.next && !(s.sold > 0) && (force || !ctx.near(s, 3)));
     if (!free.length) return;
-    const now = stands.map((s) => s.id).filter(Boolean), ids = chooseOffers(now).filter((id) => !now.includes(id));
-    for (const s of free) { const id = ids.shift(); if (!id) break; put(s, (Y.stands[s.i] = { id, hex: pick(OLD) })); }
+    const now = stands.map((s) => s.id || s.next?.id).filter(Boolean), ids = chooseOffers(now).filter((id) => !now.includes(id));
+    for (const s of free) { const id = ids.shift(); if (!id) break; s.next = Y.stands[s.i] = { id, hex: pick(OLD) }; }
     save();
   }
   function change() {
@@ -192,7 +204,7 @@ registerPropertySystem('junkyard', (ctx) => {
     return true;
   }
 
-  for (const s of stands) if (Y.stands[s.i]) put(s, Y.stands[s.i]);
+  for (const s of stands) s.next = Y.stands[s.i];
   refill(true);
   const sys = { man, stands, refill, change, fetch, meet: () => { met = 0.6; }, get unveiling() { return !!show; } };
   ctx.yard = sys;
@@ -216,9 +228,10 @@ registerPropertySystem('junkyard', (ctx) => {
         else if (!can && s.pad) { s.pad.remove(); s.pad = null; }
         if (s.pad?.update(dt)) return;
       }
+      const n = stands.find((s) => s.next); if (n) put(n, n.next);
       Y.t -= dt;
       if (Y.t <= 0) Y.t = change() ? PROJECT.refresh : 5;
-      if (stands.some((s) => !s.id && !(s.sold > 0))) refill();
+      if (stands.some((s) => !s.id && !s.next && !(s.sold > 0))) refill();
     },
     dispose() {
       for (const s of stands) { clear(s); s.board.dispose(); }

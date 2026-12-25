@@ -17,7 +17,8 @@
 // watchSpot(mechanic), state(). Debug: __game.special(id), __game.specialState().
 import * as THREE from 'three';
 import { LAYOUT, SPECIALS, CAR, PLAYER, UNLOCKS } from '../config.js';
-import { state, save, mechanicCount, averagePayout, isUnlocked } from '../core/state.js';
+import { state, save, mechanicCount, averagePayout, isUnlocked, incomeBoostActive } from '../core/state.js';
+import { townIncome, countLump } from '../core/missions.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { createBossSpot } from '../models/special/marks.js';
@@ -37,11 +38,13 @@ const REACH = 0.75;                      // standing this close to the waiting c
 const HINT_TIME = 9;
 /**
  * The pay of a special job: `mult` average cars, from its first number with the second mechanic to its last with the garage
- * complete. The crew's pace grows on the way, so it stays worth about a minute of the whole garage.
+ * complete (about a minute of the whole garage), and on top SPECIALS.minutes of what the rest of the town brings: so it is worth coming home for at every
+ * size of the town. The kinds keep their order: minutes counts for the express job, the others by their own `mult`.
  */
 export function rewardFor(mult) {
   const from = UNLOCKS.findIndex((u) => u.type === 'mechanic' && u.index === SPECIALS.crew - 1) + 1, left = UNLOCKS.slice(from);
-  const k = left.filter((u) => isUnlocked(u.id)).length / left.length, sum = averagePayout() * (mult[0] + (mult[1] - mult[0]) * k);
+  const k = left.filter((u) => isUnlocked(u.id)).length / left.length, car = averagePayout(), boost = incomeBoostActive() ? 2 : 1;
+  const rest = Math.max(0, townIncome() - SPECIALS.garage * car / boost) * boost, sum = car * (mult[0] + (mult[1] - mult[0]) * k) + rest * SPECIALS.minutes * mult[1] / SPECIALS.express.mult[1];
   const step = Math.pow(10, Math.max(0, Math.floor(Math.log10(sum)) - 1));
   return Math.max(1, Math.round(sum / step) * step);          // a round sum: it stands on the bubble
 }
@@ -172,7 +175,7 @@ function createSpecials(ctx) {
   function allowed() {
     const pl = ctx.player;
     if (!pl.onFoot || lotT < SPECIALS.lot || ui.anyModalOpen?.() === true) return false;
-    if (fac.board?.isOpen) return false;
+    if (fac.board?.isOpen || ctx.cat?.cosy) return false;
     for (const c of ctx.rescue?.calls || []) if (c.state === 'dropping' || (c.claimedBy !== 'dispatcher' && (c.state === 'hooking' || c.state === 'towing'))) return false;
     // somebody still drives over the mark (a car the player left there ...): wait until it is empty
     for (const c of ctx.allCars) if (Math.abs(c.pos.x - SPOT.x) < 1.6 && Math.abs(c.pos.z - SPOT.z) < 2.6) return false;

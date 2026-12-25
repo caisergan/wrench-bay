@@ -202,6 +202,7 @@ export function createCat(coat = 'ginger') {
     /** Look at a place in the world (Vector3, read every frame) or null. */ lookAt(v) { look = v; },
     /** The coin in its mouth; play('drop') lays it down CAT.coin ahead, setCoin(false) takes it away. */ setCoin(on) { coin.visible = !!on; coinIn = !!on; coinK = 0; solve(); }, get coin() { return coin.visible ? (coinIn ? 'mouth' : 'ground') : null; }, coinMesh: coin,
     /** The ground slopes here: its way up in the parent's space; null = level. */ setGround(up) { upAim.copy(up ?? UP); },
+    /** The round about somebody's legs is over: they have walked off. */ stop() { rubT = null; },
     slowBlink() { blink = 0; slow = true; }, twitch() { twitch = 0; ear = rnd() < 0.5 ? 0 : 1; }, bones: Object.fromEntries(BONES.map((n, i) => [n, bones[i]])), gait: () => gaitOf(speed),
     dispose() { group.removeFromParent(); skeleton.dispose(); },
   };

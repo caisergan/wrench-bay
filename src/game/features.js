@@ -24,4 +24,5 @@ import './special-mystery.js';
 import './special-drive.js';
 import './special-star.js';
 import './turn.js';
+import './cat.js';
 import './soundscape.js';   // last: it wraps ctx.sfxAt and reads what the others did
