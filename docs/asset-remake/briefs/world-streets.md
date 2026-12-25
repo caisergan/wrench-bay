@@ -20,6 +20,7 @@ that look like brown fog, a flat sea with grey dashes, a back row of plain boxes
 ## Its own points
 - **The layout stays**: roads, kerb lines, plots, pads, parking bays, crossings, `townSolids()`, `plotSolids()`, `QUAY_KEEP`, tunnel mouths. Nothing new where somebody walks, stops or drives (`src/game/roads.js`, `away.js`, `rescue.js` have the
   paths; the town gets traffic on all four roads later, and pedestrians on the pavements). Thin things may move, solid ones stay or go; if one goes, its box goes too, and you say so.
+- **The test drive** (G5b) runs along `DRIVE.courses[].via` in `src/config.js`: keep 2.6 m free along these lines, else the game stops offering the course.
 - **Two signs that contradict**: a lot shows "COMING SOON: RUST & GOLD" beside "FOR SALE". Keep only the for-sale sign; the gameplay sets its state.
 - **Lamps**: the town has day light only. Lamps may glow softly, no light sources.
 - **Later steps need places**: fishing at the quay (a spot with a rod holder and a bucket on the pier at x about 0), a start line for a time trial on Harbor St, a bowl and a cushion for a cat at the garage. Build the
@@ -31,6 +32,9 @@ that look like brown fog, a flat sea with grey dashes, a back row of plain boxes
 
 **You own**: `src/models/env-*.js`, `src/models/environment.js`, new files in `src/models/world/` (streets, harbour, terrain ...), `world/plants.js` and `world/fillers.js`, your lines in `src/models/lab/registry.js`, TOWN.md 8. Old files become thin fronts or
 go, whatever still imports them keeps its names (`grep -rn "env-kit" src`: `buildings-*`, `props-*` and previews use it). Another agent (`world-club`) works on `buildings-home.js` and new `world/vip-*.js` files at the same time: not yours.
+
+## Already there
+The first session (2026-12-25) only measured: `../progress/world-streets.md` has the draw calls and triangles of every town view, old and new, and a plan (one material for the whole town, two meshes per chunk). It is in commit e37aa22 on branch `mc/agent-world-2971029662677688`.
 
 ## Order
 Plants and streets first (biggest gain), then lots, harbour, terrain, back row, street life. One part at a time: build, look from the game camera, check, commit. Hand off when your context says so; the parts are made for that.
