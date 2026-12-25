@@ -18,7 +18,10 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 5. **Golden wrenches**: nothing in the game hands them out yet (`ui/panels-town.js` has the row, `state.town.wrenches`, `M.createGoldenWrench`, `playerLook({ goldCap: true })`). Build TOWN.md 4.10: 16, toast, gems and fame, cap.
 6. Film `/tmp/wb-assets/g4b.mp4`, pictures `pictures/g4b-*.jpg`, 90 seconds at each of five corners, final report, all jobs green.
 
+7. Two jobs are red with the check's own random numbers: `dinerHand` (luck, claps) and `projectHotrod` (the bot sits in a customer's car, all lifts full, no crew: look whether a player can get stuck like that). See the report.
+
 ## Traps
+- **Politeness jams**: whoever is let out must not wait for the one who lets them out (`coming`, `meets`, `free` in traffic.js). Two such jams were found only by the old pit stop check; run `streetsKerb pitHand` after every change there.
 - `ZONES` in traffic.js are merged for a car that does not fit between two of them (`clear`). Lanes are 1.6 m apart, cars 1.5 m wide: 0.08 m more or less decides whether somebody gets past.
 - Shared rails (`sys.line`) are never changed; a car that changes lanes gets a rail of its own (`relane`).
 - Customers' cars see traffic as `ped` movers; `ped` is false after 12 s of blocking, then they squeeze through. `car.waits` stops them from doing that behind a crossing.
