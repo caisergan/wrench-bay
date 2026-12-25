@@ -114,7 +114,9 @@ const BUILD = {
 export function toolGeometry(kind, hex = 0) {
   return memo(cache, kind + hex, () => { const m = new Mesher({ skinned: false }); BUILD[kind](m, hex); return m.build(); });
 }
-export function toolMesh(kind, hex) { const t = new THREE.Mesh(toolGeometry(kind, hex), vinylMat); t.name = kind; return crowd(t); }
+/** The people's material once more: one material on figures with bones and on plain meshes makes three work its shader out at every change. */
+const toolMat = vinylMat.clone();
+export function toolMesh(kind, hex) { const t = new THREE.Mesh(toolGeometry(kind, hex), toolMat); t.name = kind; return crowd(t); }
 export const NOZZLE = [0, -0.225, 0.078];
 /** Where a tool in the hand ends (palm space), for lines, drops and sparks. */
 export const TIPS = { rod: [0, 0, ROD], gun: NOZZLE, can: [0, -0.185, 0.19], brush: [0.03, -0.025, 0.125], wrench: [0, 0, 0.2] };

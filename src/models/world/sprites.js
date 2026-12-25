@@ -52,7 +52,7 @@ function atlas() {
 let mat = null;
 function material() {
   if (mat) return mat;
-  mat = new THREE.MeshBasicMaterial({ map: atlas(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  mat = new THREE.MeshBasicMaterial({ map: atlas(), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx;\nvarying float vFade;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = aFx.xy + uv * vec2(' + (1 / COLS).toFixed(4) + ', ' + (1 / ROWS).toFixed(4) + ');\nvFade = aFx.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade;');

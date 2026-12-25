@@ -125,8 +125,8 @@ export function roofSign(tex, w, h, { board = TC.CORAL, bulbs = true, tilt = -0.
   grp.rotation.x = tilt;
   return grp;
 }
-export const glassMat = new THREE.MeshLambertMaterial({ color: 0xbfe8f5, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
-export const glassTintMat = new THREE.MeshLambertMaterial({ color: 0x9fd0e6, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+export const glassMat = new THREE.MeshLambertMaterial({ color: 0xbfe8f5, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+export const glassTintMat = new THREE.MeshLambertMaterial({ color: 0x9fd0e6, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 /** A transparent glass pane (box) in world/local coordinates. */
 export function glassPane(w, h, d, x, y, z, mat = glassMat) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);

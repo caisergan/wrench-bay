@@ -102,7 +102,7 @@ export function createTimeRing(hx, hz, r = 0.8, width = 0.3) {
     for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); return g;
   };
-  const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   const track = new THREE.Mesh(band(width + 0.1, 0.024), mat(0x22384a, 0.72)), run = new THREE.Mesh(band(width, 0.028), mat(0xffffff, 1));
   track.renderOrder = 1; run.renderOrder = 2;
   const group = new THREE.Group(); group.add(track, run);
