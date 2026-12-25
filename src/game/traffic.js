@@ -82,7 +82,7 @@ class TrafficCar {
     // a customer who comes out of a drive or turns into one looks at the garage, not at us: seen where they will be in a moment
     for (const c of ctx.allCars) {
       // (one in the far lane who signals to turn across ours goes first, as long as we can still stop for it)
-      const e = c.mode === 'arriving' && c.pos.z > 13.5 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - this.pos.x - this.half : -1;
+      const e = c.mode === 'arriving' && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - this.pos.x - this.half : -1;
       if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach && Math.sin(this.yaw) > 0.9 && Math.abs(this.pos.z - 12.8) < 0.6) near.push({ ax: e.x, az: 14.2, bx: e.x, bz: 11, r: 0.9, owner: c });
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - this.pos.x) > reach + 4 || Math.abs(c.pos.z - this.pos.z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); near.push({ ax: c.pos.x, az: c.pos.z, bx: c.pos.x + Math.sin(c.yaw) * l, bz: c.pos.z + Math.cos(c.yaw) * l, r: 0.75, owner: c });
@@ -124,7 +124,7 @@ class TrafficCar {
     for (let d = 0; d < SIGNAL + 2; d += 0.75) { if (this.s + d > this.end) break; at(r, this.s + d, _c); const k = Math.abs(_c.k); if (k > 0.05) { v = Math.min(v, Math.sqrt(Math.max(CORNER * CORNER * clamp(0.32 / k, 0.35, 2.4), 0) + 2 * BRAKE * 0.5 * Math.max(0, d - 0.8))); if (k > sharp) { sharp = k; bend = Math.sign(_c.k); } } }
     // the street we want to join
     let wait = 0; const j = this.joins.find((q) => q.s > this.s + this.half - 0.15);        // (with the nose over the kerb one goes)
-    if (j) { const d = j.s - this.s - this.half - 0.35; if (d < 9 && this.coming(j, this.wait < 14 ? 3.6 : 1.8)) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.55 * Math.max(0, d))); wait = d < 1.2 ? 1 : 0; } }
+    if (j) { const d = j.s - this.s - this.half - 0.5; if (d < 9 && this.coming(j, this.wait < 14 ? 3.6 : 1.8)) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.55 * Math.max(0, d))); wait = d < 1.2 ? 1 : 0; } }
     this.wait = wait ? this.wait + dt : j ? this.wait : 0;
     // whoever is ahead
     const far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6), free = this.free(far);
