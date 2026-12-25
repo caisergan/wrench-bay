@@ -7,8 +7,9 @@
 //   yaw    turn of the camera around the thing in degrees: 0 = its front (+z), positive = towards its left side (+x)
 //   pitch  camera height angle in degrees; pad = free edge as a part of the frame; shadow = false for none on the ground
 //   above  only what is higher than this (metres) has to fit; the rest runs out of the picture at the bottom (a portrait)
-//   wait   no picture yet: the name of the task that makes the model anew (the old halls have no roof and say nothing in a small
-//          picture). A normal bake leaves it out and the menus show the icon. Take the word away when the new model is in.
+//   cut    [minX, maxX, minZ, maxZ] in the model's metres: only this part is in the picture (cap = colour of the cut faces)
+//   soft   strength of the soft dark patch on the ground, 1 = full
+//   wait   no picture yet: the name of the task that makes the model anew. A normal bake leaves it out and the menus show the icon.
 //
 // Rules of the family: the same light, the same long lens and the same 24 degree view for everything that stands on the
 // ground, so a car, a lift and a person can stand next to each other in one list. A thing never moves in its card.

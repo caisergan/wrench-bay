@@ -1,5 +1,6 @@
 // Bakes the menu pictures: node src/ui/pics/bake.mjs [dev server, default http://127.0.0.1:5173] [ids, comma separated]
-// PORT=<n> before the command gives the receiver a fixed port. Prints a link; open it in any browser. The page renders shots.js and posts the pictures here, `cwebp` (brew install webp)
+// PORT=<n> before the command gives the receiver a fixed port.
+// Prints a link; open it in any browser. The page renders shots.js and posts the pictures here, `cwebp` (brew install webp)
 // packs them into src/ui/pics/<id>.webp, and the script ends.
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';

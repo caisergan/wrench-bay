@@ -1,3 +1,3 @@
-# pics (menu pictures), port 5211
-- Done: `shots.js` (all buildings, booth, club pieces, wreck, garage), studio (`cut`, `?scale=`), everything baked, `index.js` mapping, sheet `img/pics-old-new.jpg`.
-- Next: look at every menu in the game, the town map against the new streets, README, build, report.
+# pics (menu pictures), port 5211: done
+All 60 pictures baked, mapping, README, sheet and report written, build passes. Nothing half-done. How to bake again: `src/ui/pics/README.md`.
+Trap: three r187 throws at the first picture drawn with clipping planes; the studio takes that one again (`studio.js`, the loop at the end).
