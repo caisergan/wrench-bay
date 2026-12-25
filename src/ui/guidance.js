@@ -58,7 +58,8 @@ function measure(W) {
   zones.hudBottom = hb || 118;
   const st = q('.stack');
   zones.stackBottom = st ? st.bottom - rr.top : 0;
-  boxes.length = 0;                          // what lies over the world: streak, chips, hint, the keys at the sides
+  boxes.length = 0;                          // what lies over the world: the card on top, streak, chips, hint, the keys at the sides
+  boxes.push(0, 0, W, zones.hudBottom);
   for (const e of root.querySelectorAll('.stack > *, .col-left > *, .col-right > *')) { const b = e.getBoundingClientRect(); if (b.width && b.height) boxes.push(b.left - rr.left, b.top - rr.top, b.right - rr.left, b.bottom - rr.top); }
   const lc = q('.col-left'), rc = q('.col-right');
   zones.leftColBottom = lc && lc.height ? lc.bottom - rr.top : 0;
@@ -101,8 +102,8 @@ export function pointer(opts = {}) {
   return P;
 }
 
-/** Does its target lie behind the keys at the sides? */
-const behind = (P, m) => (P.sy < zones.leftColBottom + m && P.sx < zones.leftColRight + m) || (P.sy < zones.rightColBottom + m && P.sx > zones.rightColLeft - m);
+/** Does its target lie behind the keys at the sides, or behind the chips and the hint under the card? */
+const behind = (P, m) => (P.sy < zones.leftColBottom + m && P.sx < zones.leftColRight + m) || (P.sy < zones.rightColBottom + m && P.sx > zones.rightColLeft - m) || P.sy < zones.stackBottom + m;
 /** Is its target outside the screen (below the HUD)? A little hysteresis, so a target on the border does not flicker. */
 function away(P, W, H) {
   const s = worldToScreen(P.pos), was = P.off, m = was ? 28 : -4;

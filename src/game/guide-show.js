@@ -122,13 +122,13 @@ export function createGuideShow(ctx) {
     }
     // straight above whatever lies over the spot (a job bubble hides the ring at its car): the tip then stands on its upper edge
     let top = sy - 8 * k;
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) if (boxes[i * 4] < sx + R && boxes[i * 4 + 2] > sx - R && boxes[i * 4 + 3] > top - far - R && boxes[i * 4 + 1] < top) top = boxes[i * 4 + 1] - 3;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) if (boxes[i * 4 + 1] > 0 && boxes[i * 4] < sx + R && boxes[i * 4 + 2] > sx - R && boxes[i * 4 + 3] > top - far - R && boxes[i * 4 + 1] < top) top = boxes[i * 4 + 1] - 3;
     const lift = clamp(sy - 8 * k - top, 0, 150);
     let best = a.want, bc = 1e9;
     for (const t of TILTS) {
       const up = t === 0 ? lift : 0, x = sx + Math.sin(t) * far, y = sy - Math.cos(t) * far - up;
       let c = up * 0.02 + cover(x, y, R * 1.2, n) * 9 + Math.abs(t) * 0.75 + (!fresh && t === a.want ? -0.7 : 0);
-      if (x < R * 1.4 || x > viewSize.w - R * 1.4) c += 6;
+      if (x < R * 1.4 || x > viewSize.w - R * 1.4 || y < R * 1.4) c += 6;
       if (c < bc) { bc = c; best = t; }
     }
     const to = best === 0 ? lift : 0; if (fresh || Math.abs(to - a.liftTo) > 3) a.liftTo = to; if (fresh) { a.lift = to; a.liftV = 0; }
