@@ -91,7 +91,7 @@ class TrafficCar {
 
   /** Metres of free line ahead of the bumper (at most `far`), and who ends it (`by`). */
   free(far) {
-    const r = this.rail, ctx = this.ctx, w = this.width / 2, nose = this.s + this.half, sys = this.sys, reach = far + this.half + 2, X = this.pos.x, Z = this.pos.z; this.by = null; sys.clear();
+    const r = this.rail, ctx = this.ctx, w = this.width / 2, nose = this.s + this.half, sys = this.sys, reach = far + this.half + 2, X = this.pos.x, Z = this.pos.z; this.by = null; this.cross = false; sys.clear();
     for (const c of ctx.capsules) { if (c.owner === this || Math.abs((c.ax + c.bx) / 2 - X) > reach || Math.abs((c.az + c.bz) / 2 - Z) > reach) continue; sys.put(c.ax, c.az, c.bx, c.bz, c.r, c.owner); }
     for (const m of ctx.movers) { if (m.owner === this || m.hidden || m.owner?.capsule || Math.abs(m.pos.x - X) > reach || Math.abs(m.pos.z - Z) > reach) continue; sys.put(m.pos.x, m.pos.z, m.pos.x, m.pos.z, Math.min(m.ped && !m.tow ? 1 : 0.85, m.radius ?? 1), m.owner || m); }      // (whoever has a body of their own is in the first list)
     // a customer who comes out of a drive or turns into one looks at the garage, not at us: seen where they will be in a moment
@@ -99,7 +99,7 @@ class TrafficCar {
     for (const c of ctx.allCars) {
       // (one in the far lane who signals to turn across ours goes first, as long as we can still stop for it)
       const e = east && c.mode === 'arriving' && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - X - this.half : -1;
-      if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach) sys.put(e.x, 14.2, e.x, 11, 0.9, c);
+      if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach) sys.put(e.x, 14.2, e.x, 11, 0.9, c, true);
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - X) > reach + 4 || Math.abs(c.pos.z - Z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); sys.put(c.pos.x, c.pos.z, c.pos.x + Math.sin(c.yaw) * l, c.pos.z + Math.cos(c.yaw) * l, 0.75, c);
     }
@@ -115,7 +115,7 @@ class TrafficCar {
       at(r, Math.min(nose + d, this.end + this.half), _c);
       for (let i = 0; i < n; i++) {
         const c = near[i], sx = c.bx - c.ax, sz = c.bz - c.az, l = sx * sx + sz * sz || 1e-6, t = clamp(((_c.x - c.ax) * sx + (_c.z - c.az) * sz) / l, 0, 1), e = Math.hypot(_c.x - c.ax - sx * t, _c.z - c.az - sz * t);
-        if (e < c.r + w * 0.92) { if (d < 0.05 && this.inside(c)) continue; this.by = c.owner; return d; }
+        if (e < c.r + w * 0.92) { if (d < 0.05 && this.inside(c)) continue; this.by = c.owner; this.cross = c.cross; return d; }
       }
       if (nose + d > this.end + this.half) break;
     }
@@ -187,7 +187,7 @@ class TrafficCar {
     if (free < far) v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, free - gap)));
     // crossings, drives, junctions: not into one that we could not leave again, and for people we stop at the line
     if (zone && zone.a < nose + far) {
-      const z = zone, d = z.a - LINE - nose, full = free < far && nose + free - gap < clear + this.half * 2 + 0.3 && Math.abs(o?.speed || 0) < 1.5, folk = z.zebra >= 0 && this.sys.folk(z.zebra, this);
+      const z = zone, d = z.a - LINE - nose, full = free < far && nose + free - gap < clear + this.half * 2 + 0.3 && (this.cross || Math.abs(o?.speed || 0) < 1.5), folk = z.zebra >= 0 && this.sys.folk(z.zebra, this);
       if ((full || folk) && d > (this.speed * this.speed) / (2 * BRAKE * 1.7) - 0.75) { v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, d))); this.yields = true; if (folk && this.speed < 0.3 && (this.lineT += dt * 1.5) > 4.5) { this.bold = 9; this.lineT = 0; } }
     }
     if (this.stay >= 0) { v = 0; }      // (its driver waits: streets.js)
@@ -258,11 +258,13 @@ registerSystem('traffic', (ctx) => {
     ctx, cars, rail, unseen, line, roadAt, ZONES, fleet: createFleet(), me: { vx: 0, vz: 0, x: 0, z: 0 }, letT: 0,
     // what is near the car that looks ahead: a list that is filled again and again, nothing is made for it
     near: [], n: 0, clear() { sys.n = 0; },
-    put(ax, az, bx, bz, r, owner) { const c = sys.near[sys.n] || (sys.near[sys.n] = { ax: 0, az: 0, bx: 0, bz: 0, r: 0, owner: null }); c.ax = ax; c.az = az; c.bx = bx; c.bz = bz; c.r = r; c.owner = owner; sys.n++; },
+    put(ax, az, bx, bz, r, owner, cross = false) { const c = sys.near[sys.n] || (sys.near[sys.n] = { ax: 0, az: 0, bx: 0, bz: 0, r: 0, owner: null, cross: false }); c.cross = cross; c.ax = ax; c.az = az; c.bx = bx; c.bz = bz; c.r = r; c.owner = owner; sys.n++; },
     /** People on crossing i (index in DRIVE.zebras) or about to step on it? The player counts too. pedestrians.js fills `zebras`. */
     zebras: DRIVE.zebras.map(() => 0),
     folk(i, car) { const z = DRIVE.zebras[i], p = ctx.player; if (sys.zebras[i] > 0) return true; if (!p.onFoot || car.bold > 0) return false;      // (the boss who only stands there: after a while they come closer, slowly)
       const x = p.pos.x + sys.me.vx * 0.5, q = p.pos.z + sys.me.vz * 0.5, m = Math.hypot(sys.me.vx, sys.me.vz) > 0.4 ? 0.7 : 0.05; return x > z.minX - m && x < z.maxX + m && q > z.minZ - m && q < z.maxZ + m; },
+    /** Somebody else's car starts here, where nobody looks: ours are gone. */
+    clearAt(x, z, r) { for (const c of cars) if (!c.gone && Math.hypot(c.pos.x - x, c.pos.z - z) < r && !ctx.near(c.pos, 2)) c.leave(); },
     /** Metres to the next of our cars ahead of a car that somebody else moves (half = half its length); 99 = none near. */
     gap(p, yaw, half) { const s = Math.sin(yaw), k = Math.cos(yaw); let m = 99; for (const c of cars) { if (c.gone) continue; const dx = c.pos.x - p.x, dz = c.pos.z - p.z, on = dx * s + dz * k; if (on > 0 && Math.abs(dx * k - dz * s) < 1.25) m = Math.min(m, on - half - c.half); } return m; },
     drive(o) { const c = new TrafficCar(sys, o); cars.push(c); return c; },

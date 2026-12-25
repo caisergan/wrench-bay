@@ -12,6 +12,7 @@ import './yard.js';
 import './showroom.js';
 import './traffic.js';
 import './streets.js';
+import './pedestrians.js';
 import './diner.js';
 import './gas.js';
 import './quickfit.js';

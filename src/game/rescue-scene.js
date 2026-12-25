@@ -287,7 +287,7 @@ function startRoll(ctx, call) {
   const curve = new Curve().push(s.x - f0 * back - r0, s.z - f1 * back - r1);
   if (back > ROLL_BACK * 0.75 + 0.1) curve.line(px, pz);
   curve.pose(curve.x[curve.x.length - 1], curve.z[curve.z.length - 1], y, s.x, s.z, y, 28);
-  call.roll = { curve, s: 0, v: 6.5 };
+  call.roll = { curve, s: 0, v: 6.5 }; ctx.traffic?.clearAt(curve.x[0], curve.z[0], 9);
   call.mover.hidden = false;
   call.owner.state = 'inCar';
   call.owner.ch.group.visible = false;

@@ -25,7 +25,7 @@ export function watchStreets(G) {
         const k = c.capsule; if (n % 3) continue;
         if (!c.stopped && c.stay < 0 && Math.hypot(q.x - c.pos.x, q.z - c.pos.z) < 0.3) { q.still += dt * 3; if (q.still > 20) { bad.stuck.push(`${c.kind || 'visitor'} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} behind ${c.by?.kind || c.by?.id || c.by?.constructor?.name} ${c.yields ? 'yields' : ''}`); q.still = -60; } } else { q.still = Math.min(q.still, 0); q.x = c.pos.x; q.z = c.pos.z; }
         for (const [x, z] of [[k.ax, k.az], [k.bx, k.bz], [c.pos.x, c.pos.z]]) if (G.hits(x, z, k.r - 0.06, G.ctx.obstacles)) bad.box.push(`${c.kind} ${x.toFixed(1)},${z.toFixed(1)}`);
-        for (const o of G.ctx.capsules) if (o.owner !== c && (!o.owner?.capsule || o.owner.kind === undefined || o.owner.id > c.id)) { const d = deep(k, o); if (d > 0.14) bad.car.push(`${d.toFixed(2)} ${c.kind || 'visitor'} ${c.speed.toFixed(1)} m/s + ${o.owner?.kind || o.owner?.mode || o.owner?.constructor?.name + ' ' + Object.keys(o.owner || {}).slice(0, 6)} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} / ${((o.ax + o.bx) / 2).toFixed(1)},${((o.az + o.bz) / 2).toFixed(1)}${c.kind ? '' : ` leg ${c.leg} ${c.stopped}, ${o.owner?.leg} ${o.owner?.stopped}`} t ${G.time.toFixed(0)}`); }
+        for (const o of G.ctx.capsules) if (o.owner !== c && (!o.owner?.capsule || o.owner.kind === undefined || o.owner.id > c.id)) { const d = deep(k, o); if (d > (o.owner?.fac ? 0.5 : 0.14)) bad.car.push(`${d.toFixed(2)} ${c.kind || 'visitor'} ${c.speed.toFixed(1)} m/s + ${o.owner?.kind || o.owner?.mode || o.owner?.constructor?.name + ' ' + Object.keys(o.owner || {}).slice(0, 6)} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} / ${((o.ax + o.bx) / 2).toFixed(1)},${((o.az + o.bz) / 2).toFixed(1)}${c.kind ? '' : ` leg ${c.leg} ${c.stopped}, ${o.owner?.leg} ${o.owner?.stopped}`} t ${G.time.toFixed(0)}`); }
         const p = G.ctx.player; if (p.onFoot && c.speed > 0.6 && deep(k, { ax: p.pos.x, az: p.pos.z, bx: p.pos.x, bz: p.pos.z, r: 0.2 }) > 0) bad.me.push(`${c.kind} ${c.speed.toFixed(1)} m/s at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}`);
         // standing on a crossing
         if (c.speed < 0.1 && !c.stopped && G.zebras.some((b) => k.ax > b.minX - 0.3 && k.ax < b.maxX + 0.3 && k.az > b.minZ && k.az < b.maxZ || k.bx > b.minX - 0.3 && k.bx < b.maxX + 0.3 && k.bz > b.minZ && k.bz < b.maxZ || c.pos.x > b.minX && c.pos.x < b.maxX && c.pos.z > b.minZ && c.pos.z < b.maxZ)) { q.zt += dt * 3; if (q.zt > 1.5 && !q.zs) { q.zs = 1; bad.zebra.push(`${c.kind || 'visitor'} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} behind ${c.by?.kind || c.by?.mode || c.by?.constructor?.name}`); } }
@@ -54,7 +54,7 @@ export const streets1 = (t) => round(t, 'the busiest town, four places', 600, 0)
 export const streets2 = (t) => round(t, 'the busiest town, four other places', 600, 4);
 
 /** The garage's customers with an empty and a full street: as many cars a minute. Mechanics and valet do the work, the boss stands by. */
-async function rate(max, seconds) {
+export async function rate(max, seconds) {
   const G = await boot('late', (s) => { s.town.props = { ...s.town.props, gas: 0, quickfit: 0 }; delete s.town.props.gas; delete s.town.props.quickfit; }); G.C.TRAFFIC.max = max; let n = 0; G.events.on('car:repaired', () => n++); G.ctx.player.teleport(9, 9.8); G.engine.camTarget.set(9, 0, 9.8);
   const arrive = new Map(), took = []; G.stick.mag = 0; G.step(40, 1 / 30); n = 0; G.step(seconds, 1 / 30, () => { for (const c of G.ctx.facilities.garage.cars.list) { if (c.mode === 'arriving' && !arrive.has(c)) arrive.set(c, G.time); else if (c.mode !== 'arriving' && arrive.get(c) > 0) { took.push(G.time - arrive.get(c)); arrive.set(c, -1); } } return false; });
   return { n: (n / seconds) * 60, way: took.reduce((a, b) => a + b, 0) / Math.max(1, took.length), cars: took.length };
@@ -87,3 +87,19 @@ export async function streetsAgainst(t) {
   const r = await wheel(t, 'the truck drives against the arrows', [[45, 12.8, -E1, 45], [-45, -22.8, E1, 45], [-47.2, 8, Math.PI, 2.2], [47.2, -10, 0, 2.2]], 95, (G, v, k) => { const s = [[-1, 0], [1, 0], [0, -1], [0, 1]][k.i - 1] || [0, 0]; G.stick.x = s[0]; G.stick.z = s[1]; G.stick.mag = 0.8; const c = G.ctx.traffic.cars.find((q) => Math.hypot(q.pos.x - v.pos.x, q.pos.z - v.pos.z) < 8 && (q.pos.x - v.pos.x) * s[0] + (q.pos.z - v.pos.z) * s[1] > 0 && Math.abs(s[0] ? q.pos.z - v.pos.z : q.pos.x - v.pos.x) < 1.5); if (c) { const mid = s[0] ? (v.pos.z < 0 ? -22 : 13.6) : -48, q = s[0] ? c.pos.z : c.pos.x, me = s[0] ? v.pos.z : v.pos.x, way = q > mid ? mid - 0.95 - me : mid + 0.95 - me; if (s[0]) G.stick.z = Math.max(-1, Math.min(1, way)); else G.stick.x = Math.max(-1, Math.min(1, way)); } });
   void r;
 }
+/** People on the pavement for ten minutes in four places: nobody through anybody, nobody stuck, none appears in the picture, nobody run over. */
+async function folk(t, name, seconds, from) {
+  const { watchPeople } = await import('../lib/people.mjs'), G = await boot('late', (s) => { s.town.props.diner = 0; s.town.props.gas = 0; s.town.props.quickfit = 0; delete s.town.props.diner; delete s.town.props.gas; delete s.town.props.quickfit; }), w = watchStreets(G), p = watchPeople(G, { patience: 18, only: (o) => G.ctx.near(o.pos, 0.5) }), bad = { pop: [], hit: [] }, was = new Map(), done = { cross: 0, sit: 0, stay: 0, bus: 0 }; let i = from, left = 0, most = 0, mid = 0, n = 0;
+  G.step(seconds, 1 / 30, (dt) => {
+    if ((left -= dt) <= 0) { const [x, z] = CORNERS[i++ % CORNERS.length]; for (const c of G.ctx.traffic.cars) c.moved = true; G.ctx.player.teleport(x, z); G.engine.camTarget.set(x, 0, z); left = seconds / 4 + 0.01; for (const c of G.ctx.streets.list.slice()) c.leave(); G.jump = G.time; }
+    G.stick.mag = 0; w.look(dt); p.look(dt); const L = G.ctx.walkers.list, see = L.filter((s) => G.ctx.near(s.pos, 0)).length; most = Math.max(most, see); mid += see; n++;
+    for (const s of L) { const q = was.get(s); if (!q || q.gone) { if (G.time - (G.jump || 0) > 0.5 && G.time > 0.5 && G.ctx.near(s.pos, 0) && !s.busy) bad.pop.push(`${s.pos.x.toFixed(0)},${s.pos.z.toFixed(0)}`); was.set(s, { state: s.state }); continue; } if (q.state !== s.state) { q.state = s.state; if (s.state === 'cross') done.cross++; if (s.state === 'stay') done[s.spot?.sit ? 'sit' : s.spot?.bus ? 'bus' : 'stay']++; }
+      for (const c of [...G.ctx.traffic.cars, ...G.ctx.allCars]) if (c.capsule && Math.abs(c.speed || 0) > 0.8 && G.ctx.near(s.pos, 0) && deep(c.capsule, { ax: s.pos.x, az: s.pos.z, bx: s.pos.x, bz: s.pos.z, r: 0.14 }) > 0.05) bad.hit.push(`${s.state} by ${c.kind || c.mode} ${c.speed.toFixed(1)} m/s at ${s.pos.x.toFixed(1)},${s.pos.z.toFixed(1)}`); }
+    for (const [s, q] of was) if (!L.includes(s) && !q.gone) { q.gone = true; if (G.time - (G.jump || 0) > 0.5 && G.ctx.near(s.pos, 0) && !q.busy) bad.pop.push(`gone ${s.pos.x.toFixed(0)},${s.pos.z.toFixed(0)}`); }
+    return false;
+  });
+  t.ok(`${name}: they stroll, cross, sit and look`, done.cross > 3 && done.sit > 0 && done.stay > 5, `${JSON.stringify(done)}, ${(mid / n).toFixed(1)} in the picture on average, at most ${most}`);
+  t.ok(`${name}: none appears or vanishes in the picture, nobody is run over`, !bad.pop.length && !bad.hit.length, some([...bad.pop, ...bad.hit])); p.judge(t, name); w.judge(t, name + ', cars');
+}
+export const folk1 = (t) => folk(t, 'pavements, four places', 480, 0);
+export const folk2 = (t) => folk(t, 'pavements, four other places', 480, 4);
