@@ -19,10 +19,10 @@ const DOOR = [-0.035, -0.4], ROOT = 0.08, STEEL = 0x8b929a;
 /** What the flames are painted in, by the colour of the body: [root, tip, the line round them, wheels]. */
 function flameOf(c) {
   const r = c >> 16, g = (c >> 8) & 255, b = c & 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffc21f, 0xffe9a8, 0xfff6de, 0xf6c453];      // red to orange: yellow and cream
+  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffb70a, 0xffe08a, 0xfff6de, 0xf6c453];      // red to orange: yellow and cream
   if (r === hi && lo > 0xb0) return [0xffac14, 0xe8481a, 0xc23a1a, 0xe8641c];                                // cream, white
   if (r === hi && g > 0xa0 && b < 0x90) return [0xec4d18, 0xc4281e, 0xfff3d0, 0xd8432c];                     // yellow: red flames
-  return [0xffb716, 0xf2560e, 0xfff0c4, 0xe8641c];                                                            // blue, green, grey ...
+  return [0xffb00c, 0xf2520c, 0xfff0c4, 0xe8641c];                                                            // blue, green, grey ...
 }
 
 export default {
@@ -96,8 +96,9 @@ export default {
   inside: { floor: 0.36, x: 0.36, z0: -0.05, z1: -0.75, seat: [0.18, 0.55, -0.42], rearSeat: null, col: 0xf0e2c4, wheelAt: [0.18, 0.84, -0.2] },
   bay: { floor: 0.55, shelf: 0.68, x: 0.2, battery: [0.17, 0.695, 0.16], rodDown: 0.17 },
   pipe: [0.5, 0.84, 0.5],
-  damage: { hood: [0, 0.18], roof: [0, -0.42], deck: null, doors: 0.56, size: 0.35, lift: 0.0125 },
+  damage: { hood: [0, 0.18], roof: [0, -0.42], deck: null, doors: 0.56, size: 0.35, lift: 0.015 },
   glints: [[0.18, 1.22, 0.7], [-0.18, 1.2, 0.82], [0.28, 1.17, -0.2], [-0.28, 1.17, -0.6], [0, 1.24, -0.4], [0.62, 0.86, -0.84], [-0.62, 0.86, -0.84], [0.28, 0.76, 0.6], [-0.28, 0.76, 0.75], [0.36, 0.82, 1.1], [-0.36, 0.82, 1.1], [0, 0.9, 1.1]],
+  fire: { mouths: R.MOUTHS, stubs: R.STUBS, intakes: R.INTAKES, cut: [[[0.3, 0.42], [0.3, 0.77], [-0.12, 1.16], [-0.5, 1.16], [-0.5, 0.42]], [[0.92, 0.95], [0.92, 1.19], [0.4, 1.19], [0.4, 0.95]]] },      // what the flames light up: z, y on the cab's side and on the scoop
   smoke: { y: 0.95, z: 0.6 }, sump: 0.6, foamMin: 0.22, foamZ: [-1.235, 0.27], foamSeed: 2,
   shadow(k) {
     k.box(0.42, 0.5, 0.52, 0, 0, 0.62, ENG); k.box(0.38, 0.2, 0.44, 0, 0, 1.04, ENG + 0.02); k.box(0.38, 0.44, 0.07, 0, 0, 0.6, 1.095); k.box(0.3, 0.12, 0.9, 0, 0, 0.4, 0.75);
@@ -127,7 +128,7 @@ export default {
   },
   /** Bobbed fenders over the rear wheels: a fat rounded band from in front of the wheel over its top, wider at its front end. */
   fender(k) {
-    const R0 = this.r + 0.052, n = 10, a0 = 0.06, a1 = 2.72, prof = [[0.722, 0], [0.716, 0.026], [0.685, 0.056], [0.63, 0.076], [0.55, 0.08], [0.47, 0.062], [0.4, 0.02]];      // outer lip first
+    const R0 = this.r + 0.052, n = 10, a0 = 0.06, a1 = 2.72, prof = [[0.71, 0], [0.705, 0.026], [0.678, 0.056], [0.63, 0.076], [0.55, 0.08], [0.47, 0.062], [0.4, 0.02]];      // outer lip first
     const P = Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n), f = Math.max(0, 1 - i / 2.2); return prof.map(([x, d]) => { const q = R0 + d * (1 + 0.1 * Math.sin(a)) + 0.012 * f * f; return [x, this.r + Math.sin(a) * q, this.axR + Math.cos(a) * q]; }); });
     k.mirror((sx) => {
       emitGrid(k, P, (i) => ({ col: i < 3 ? (sx < 0 ? 'paint:fire-fender' : 'paint:fire-fenderL') : sx < 0 ? 'paint:fender' : 'paint' }));
@@ -174,7 +175,7 @@ export default {
     stage(k, '123', () => chrome(() => { k.tube([[-0.24, 0.4, -1.2], [-0.25, 0.385, -1.31], [-0.15, 0.375, -1.335], [0.15, 0.375, -1.335], [0.25, 0.385, -1.31], [0.24, 0.4, -1.2]], 0.021, CH, 5); }));
     stage(k, '0', () => k.with({ surf: 'matte' }, () => k.tube([[-0.24, 0.4, -1.2], [-0.25, 0.37, -1.31], [-0.1, 0.33, -1.33], [0.2, 0.25, -1.32]], 0.02, 0x7a4a30, 5)));
     // the bar that parts the windshield
-    on.ribbon(k, 'front', [[0, 0.77], [0, 1.16]], 0.036, { col: 'paint:cab', off: 0.0165, face: 0.05, filter: (t) => t.surf === 'glass' });
+    on.ribbon(k, 'front', [[0, 0.77], [0, 1.16]], 0.036, { col: 'paint:cab', off: 0.024, face: 0.05, filter: (t) => t.surf === 'glass' });
     for (const s of [-1, 1]) F.skyBands(k, { decal: (kk, d, p, o) => on.decal(kk, d, p.map(([x, z]) => [x * 0.5 + s * 0.15 - (s > 0 ? 0 : 0.02), z]), o) }, 0.05, -0.1, 0.16);
     this.paintJob(k, on);
     this.years(k, on);

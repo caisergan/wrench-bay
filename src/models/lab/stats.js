@@ -13,6 +13,7 @@ export const BUDGETS = {
 /** Budget of an asset. `entry` = its SETS entry (registry.js), whose own budget wins. */
 export function budgetFor(kind, id, entry = null) {
   if (entry?.budget) return typeof entry.budget === 'function' ? entry.budget(id) : entry.budget;
+  if (kind === 'car' && id === 'hotrod') return { ...BUDGETS.car, tris: 7000 };      // the one hero car of the game: its engine stands in the open (docs/asset-remake/briefs/hotrod.md)
   if (kind === 'vehicle') return id.startsWith('tow-') ? BUDGETS.tow : id === 'ferry' ? BUDGETS.ferry : BUDGETS.traffic;
   return BUDGETS[kind] ?? {};
 }

@@ -19,6 +19,7 @@ import { turnTo, turning, doorPlan } from './kit-door.js';
 import { KIND, Town, townMat, dress, warm } from './kit-town.js';
 import { townStates } from './kit-states.js';
 import { beaconLit } from './kit-parts.js';
+import { Fire } from './kit-fire.js';
 import { leakDrop } from '../leak.js';
 
 /** Tyre-contact height of a towed car's front wheels at setTowed(1) (the same number as in legacy.js). */
@@ -303,6 +304,8 @@ export function createCar(spec, look) {
   const dead = () => !!s.restore && stage === 0;      // a wreck: no engine, no lights
   const states = townStates({ s, T, look, group, chassis, wheels, town, layer, setLayer, wear, showWheel, setWheels, recolour, setStage, bare: () => raw, add: addDressed });
 
+  const fire = s.fire ? new Fire(T, tow, chassis) : null, burn = { stage: 3, height: 0, dead: false, covered: false, seated: false, shut: true };      // flames from open pipes (kit-fire.js)
+
   // ---------------------------------------------------------------- per frame
   let t = Math.random() * 10, leakT = Math.random() * 0.5, leakD = 0, parkedT = 0, crankT = 0;
   const leakKey = {};
@@ -373,7 +376,13 @@ export function createCar(spec, look) {
     let shake = 0;
     if (crankT > 0) { crankT = Math.max(0, crankT - dt); shake = crankT / CRANK; }
     const off = (parked && active.has('battery')) || towed || raised || dead();       // engine off: nothing trembles
-    chassis.rotation.set(lc + M.pitch, 0, -lb + M.roll + Math.sin(t * 63) * 0.02 * shake);
+    let twist = 0;
+    if (fire) {
+      burn.stage = stage; burn.height = group.position.y; burn.dead = dead() || towed || active.has('engine') || (parked && active.has('battery')); burn.seated = !!driver?.on;
+      burn.covered = town.foam.x > 0 || town.water.x > 0 || !!town.mask; burn.shut = !doorL.moving && !doorR.moving;
+      twist = fire.update(dt, sp, M.acc, burn) * 0.014;
+    }
+    chassis.rotation.set(lc + M.pitch, 0, -lb + M.roll + Math.sin(t * 63) * 0.02 * shake + twist);
     _roll.set(0, rollY, 0).applyEuler(chassis.rotation);                    // lean about (0, rollY, 0), not about the floor
     chassis.position.set(-_roll.x, rollY - _roll.y + M.lift - la + (off ? 0 : Math.sin(t * 43) * 0.0022) + Math.sin(t * 17) * 0.004 * mv
       + Math.min(1, thump) * 0.015 * mv + Math.abs(Math.sin(t * 41)) * 0.02 * shake, -_roll.z);
@@ -480,6 +489,10 @@ export function createCar(spec, look) {
     setColor: states.setColor, setStripe: states.setStripe, setMasked: states.setMasked, setDirt: states.setDirt, setFoam: states.setFoam,
     setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
     setDoor, doorSpot, seatSpot, setDriver, setBeacon,
+    /** A blip of the gas (0.8 s) of a car that burns: flames, the body shakes, the scoop opens. Every other car ignores it. */
+    rev(k = 1) { fire?.rev(k); },
+    /** fn('burst' | 'pop') when its pipes are heard, for sounds; null: nobody listens. */
+    onFlame(fn = null) { if (fire) fire.heard = fn; },
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */
     dims: { ax: s.ax, axR: s.axR, length: s.L, width: s.W, wheelR: s.r, wheelRF: rf, tyreW: s.wr, tyreWF: wrf, towLift: TOW_LIFT,
       /** Height of the body's underside above the pads of a lift (x 0.5, z +/-0.4) on sound tyres, whatever state the car is in; null: nothing there. */

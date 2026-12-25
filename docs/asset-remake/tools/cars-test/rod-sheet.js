@@ -46,3 +46,19 @@ export async function row({ type = 'hotrod', list, view = 'front', yaw = null, w
   });
   return send(o, post);
 }
+/** Moments of a blip of the gas: one column per time (s after rev()), one row per view. floor: colour of the ground. */
+export async function burst({ color = 0x3b82c4, times = [0.12, 0.25, 0.45, 0.65, 0.8], views = ['close'], game = [Math.PI / 2], drive = false, w = 420, h = 330, floor = null, stage = 3, post = null } = {}) {
+  const o = document.createElement('canvas'), x = o.getContext('2d'), s = 233, m = w / s; o.width = w * times.length; o.height = h * views.length + w * game.length;
+  if (window.__car) window.__car.group.visible = false; R.setScissorTest(false); R.setPixelRatio(1);
+  const car = P.C.createCar({ type: 'hotrod', color, vip: false }); P.scene.add(car.group); car.setRestore(stage); car.setDriver(0xf26b5b);
+  const old = []; if (floor != null) P.scene.traverse((e) => { if (e.isMesh && e.receiveShadow && e.geometry.type === 'PlaneGeometry') { old.push([e, e.material]); e.material = e.material.clone(); e.material.color.set(floor); } });
+  for (let f = 0; f < 150; f++) car.update(1 / 60, 0);
+  let t = 0, v = 0; if (!drive) car.rev();
+  times.forEach((T, i) => {
+    while (t < T) { if (drive) v = Math.min(9.4, v + 9.5 / 60); car.group.position.z += v / 60; car.update(1 / 60, v); t += 1 / 60; }
+    const z = car.group.position.z; car.group.position.z = 0;
+    views.forEach((q, j) => shoot(car, x, i * w, j * h, w, h, q)); game.forEach((yaw, j) => shootGame(car, x, i * w, h * views.length + j * w, s, m, yaw)); car.group.position.z = z; car.group.rotation.y = 0;
+  });
+  P.scene.remove(car.group); for (const [e, mat] of old) e.material = mat;
+  return send(o, post);
+}

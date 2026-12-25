@@ -12,11 +12,13 @@ const chrome = (k, fn) => k.with({ surf: 'chrome' }, fn), satin = (k, fn) => k.w
 /** Way of a pipe from its port on the head to its mouth (car's left side). z: the port's place along the car. */
 const PORTS = [0, 1, 2, 3].map((i) => 0.885 - i * 0.137);
 const way = (z, long = 1) => [[0.235, 0.565, z], [0.325, 0.552, z - 0.004], [0.405, 0.6, z - 0.05], [lerp(0.405, 0.475, long), lerp(0.6, 0.73, long), z - lerp(0.05, 0.155, long)], [lerp(0.405, 0.51, long), lerp(0.6, 0.81, long), z - lerp(0.05, 0.215, long)]];
-/** The eight mouths: p = middle of the opening, d = where the gas goes, r = radius. 0-3 left side front to rear, 4-7 right. */
-export const MOUTHS = [1, -1].flatMap((s) => PORTS.map((z) => {
-  const w = way(z), [a, b] = [w[3], w[4]], d = b.map((v, i) => v - a[i]), l = Math.hypot(...d);
-  return { p: [s * b[0], b[1], b[2]], d: [s * d[0] / l, d[1] / l, d[2] / l], r: 0.052 };
+/** The eight mouths: p = middle of the opening, d = where the gas goes. 0-3 left side front to rear, 4-7 right. */
+const mouths = (long) => [1, -1].flatMap((s) => PORTS.map((z) => {
+  const w = way(z, long), [a, b] = [w[3], w[4]], d = b.map((v, i) => v - a[i]), l = Math.hypot(...d);
+  return { p: [s * b[0], b[1], b[2]], d: [s * d[0] / l, d[1] / l, d[2] / l] };
 }));
+const STUB = 0.42;                               // how much of that way the plain pipes go
+export const MOUTHS = mouths(1), STUBS = mouths(STUB);
 /** Round bar whose radius and colour change along the way; open: the last ring is a mouth to look into. */
 function hose(k, pts, radii, cols, seg = 7, open = false) {
   const n = pts.length, sub = (a, b) => a.map((v, i) => v - b[i]), cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -37,7 +39,7 @@ export function pipes(k, kind, sx = 1) {
       hose(k, [w[0], w[1], w[2], m, e], [0.041, 0.043, 0.046, 0.049, 0.053], [[CH, 'chrome'], [CH, 'chrome'], [CH, 'chrome'], [0xf0a63a, 'chrome']], 7, true);
       return;
     }
-    const lost = kind === 'rusty' && i === (sx > 0 ? 1 : 2), w = way(z, lost ? -0.05 : 0.42), c = kind === 'rusty' ? [i % 2 ? RUST : 0x8a5434, 'matte'] : [0x8b929a, 'satin'];
+    const lost = kind === 'rusty' && i === (sx > 0 ? 1 : 2), w = way(z, lost ? -0.05 : STUB), c = kind === 'rusty' ? [i % 2 ? RUST : 0x8a5434, 'matte'] : [0x8b929a, 'satin'];
     hose(k, lost ? w.slice(0, 3) : [w[0], w[1], w[2], w[4]], lost ? [0.034, 0.035, 0.035] : [0.034, 0.035, 0.035, 0.036], [c, c, c], 6, true);
   });
 }
@@ -174,7 +176,7 @@ const WIDE = [[0, 1], [0.1, 0.7], [0.25, 0.5], [0.44, 0.48], [0.63, 0.38], [0.82
  * from: z of the roots, licks: [place across, half width, length, swing at the tip, share of a wave], cuts: seams of the doors, left open,
  * lead: they reach this far over the yellow shell, filter: which part of the skin.
  */
-export function flames(k, on, dir, { from, licks, cuts = [], line = 0.014, off = 0.005, step = 0.0045, tip = 0.05, lead = 0, filter = null }) {
+export function flames(k, on, dir, { from, licks, cuts = [], line = 0.014, off = 0.0075, step = 0.005, tip = 0.05, lead = 0, filter = null }) {
   const top = dir === 'top', reach = Math.max(...licks.map((l) => l[2])), put = (z, v, d) => { const h = top ? on.hit(dir, v, z, filter) : on.hit(dir, z, v, filter); return h && h.surf === 'paint' ? { p: h.p.map((e, i) => e + h.n[i] * d), n: h.n, part: h.part } : null; };
   for (const [v, w, len, swing, wave = 0.3] of licks) {
     const mid = (t) => v + swing * (smooth(0, 1, t) + wave * Math.sin(Math.max(0, t) * Math.PI * 2)), half = (t) => { if (t <= 0) return w; for (let i = 1; i < WIDE.length; i++) if (t <= WIDE[i][0]) { const [a, b] = [WIDE[i - 1], WIDE[i]]; return w * lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return 0; };
