@@ -15,3 +15,9 @@ Port 5211. Read `common.md`, `../reports/wiring.md` (known flaws), `src/ui/pics/
 
 ## Check
 `node tools/asset-check/run.mjs --type <all cars>` and `people`, `selftest.mjs`, `people-test/moves.mjs`, `tools/gameplay-check/run.mjs peopleDoors peopleWork garage` and a build, side by side. Pictures: `../img/rest-door.jpg` (before | after on the lift) and `../img/rest-menu-pics.jpg`.
+
+## Session `pics` (lead, 2026-12-25): job 3 only
+Jobs 1 and 2 are integrated. All buildings, the ferry, the Platinum Club and the new Flame Rod are in. So: **all** menu pictures, the club too (`shots.js` gets a line for it, and the menu entry that shows it uses it instead of the icon). The Flame Rod's picture with burning flames (`hotrod.webp`) is already good: keep its look.
+Refined is the word of the user this day: calm background, one light, the thing large and centred, no heavy outlines, readable at 84 px. Look at the sheet of all pictures together before you bake: does it look like one family?
+The town map (`src/ui/panels-town.js`) draws the streets and lots itself: check that it still matches the new streets and lots (boxes of the back lane are gone, bus stop on Main Street at x 9.5), and correct colours only if they no longer fit.
+Port 5211. Two agents work at once on this Mac, memory and disk are short: one tab, closed after each look.
