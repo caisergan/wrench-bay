@@ -135,3 +135,16 @@ export function createServingTray() {
   arrange(0, true);
   return { group, board, slots, arrange, update, get count() { return count; }, get width() { return width(cols); }, depth: DEPTH };
 }
+
+// ---- a table to serve at
+/** The top of a diner table (setActivity / play heights) and how far from its middle a guest's seat is. */
+export const TABLE = { top: 0.68, r: 0.44, seat: 0.8 };
+/** Round diner table with `seats` stools (0.44 m, the height people sit at), no parasol: the dishes on it are for the camera. seatAt(i) -> { x, z, yaw } in its own frame, dishAt(i) in front of it. */
+export function createDinerTable(color = TONE.coral, seats = 2) {
+  const c = color, g = new THREE.Group(), at = (i, r) => { const a = Math.PI / 2 + (i / seats) * Math.PI * 2; return { x: Math.sin(a) * r, z: Math.cos(a) * r, yaw: a + Math.PI }; };
+  g.add(solid(shape(`diner-table|${c}|${seats}`, (k) => {
+    k.lathe([[0.24, 0], [0.22, 0.035], [0.045, 0.06], [0.045, 0.6]], 0xc3ccd2, 0, 0, 0, { seg: 9, fade: 0.2 }); k.lathe([[0.4, 0.62], [TABLE.r, 0.635], [TABLE.r, 0.672]], 0xdfe6ea, 0, 0, 0, { seg: 16, fade: 0 }); k.lathe([[TABLE.r, 0.672], [TABLE.r - 0.04, TABLE.top]], 0xdfe6ea, 0, 0, 0, { seg: 16, fade: 0 }); k.lathe([[TABLE.r - 0.04, TABLE.top], [0, TABLE.top]], 0x86cdb8, 0, 0, 0, { seg: 16, fade: 0 });
+    for (let i = 0; i < seats; i++) { const q = at(i, TABLE.seat); k.lathe([[0.15, 0], [0.13, 0.03], [0.04, 0.05], [0.04, 0.34]], 0xc3ccd2, q.x, 0, q.z, { seg: 7, fade: 0.2 }); k.lathe([[0.17, 0.35], [0.185, 0.38], [0.175, 0.43], [0, 0.44]], [darker(c, 0.15), c], q.x, 0, q.z, { seg: 10, fade: 0 }); }
+  })));
+  g.top = TABLE.top; g.seatAt = (i) => at(i, TABLE.seat); g.dishAt = (i) => ({ ...at(i, 0.2), y: TABLE.top }); g.name = 'diner-table'; return g;
+}

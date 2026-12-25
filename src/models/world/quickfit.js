@@ -4,6 +4,8 @@
 // Bay 0 is where visitors stop (VISITS.quickfit.path[2]); they come in from the south heading north and leave past (58.6, 6): no post may stand between the
 // bays. The way behind the second bay to the golden wrench (58.6, -5.6) stays open. The lifts lie flat on the floor: a car stands LIFT_DECK + liftHeight(i) high.
 // The game has no solids for this place yet: quickfitSolids(level) lists what one would bump into.
+// Pit stop: setBusy(i, on, { rise, car, gun }) lifts lower and frees the wheels (four pads lift the car off the plates by its sills), setGun(i, wheel) = sparks at one
+// wheel; board = where the stopwatch hangs; TYRES = the new tyres (rack at levels 1 and 2, tower from 3), at the same place on every level.
 import * as THREE from 'three';
 import { PROPERTIES, BUSINESS, VISITS } from '../../config.js';
 import { glowMat } from '../voxel.js';
@@ -21,11 +23,12 @@ const PL = PROPERTIES.quickfit.plot, STOP = VISITS.quickfit.path[VISITS.quickfit
 const X0 = 51.4, X1 = 57.4, ZB = PL.minZ + 0.2, ZF = -0.4, H = 3.1, CX = (X0 + X1) / 2, ROOM = { x0: 54.7, x1: 57.15, d: 1.9, h: 2.5 }, UP = { x0: 51.6, x1: 57.2, zB: ZB + 0.15, zF: -3.0, h: 2.25 };
 const NAVY = 0x2b4a60, INK = 0x1f3444, CORAL = 0xe2604f, CREAM = 0xf6eedd, YELLOW = 0xf0b63c;
 export const LIFT_DECK = 0.08;
-const RISE = 0.9;
+export const TYRES = { x: 52.1, z: 4.9 };
+const RISE = 0.9, FREE = 0.1;                                 // FREE: how far the pads lift the wheels off the plates
 const baysOf = (lvl) => (lvl >= 2 ? [{ x: STOP.x, z: STOP.z }, { x: STOP.x + 3.2, z: STOP.z }] : [{ x: STOP.x, z: STOP.z }]);
 export function quickfitSolids(level = 1) {
   const b = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ }), out = [b(X0, X1, ZB, ZF)];
-  if (level >= 2) out.push(b(57.75, 59.05, ZF, ZF + 0.6)); if (level >= 3) out.push(b(51.45, 52.75, 4.3, 5.5)); if (level >= 4) out.push(b(54.35, 54.65, 5.45, 5.75), b(60.6, 60.9, 5.45, 5.75));
+  if (level >= 2) out.push(b(57.75, 59.05, ZF, ZF + 0.6)); out.push(level >= 3 ? b(51.45, 52.75, 4.3, 5.5) : b(51.3, 52.9, 4.6, 5.25)); if (level >= 4) out.push(b(54.35, 54.65, 5.45, 5.75), b(60.6, 60.9, 5.45, 5.75));
   return out;
 }
 
@@ -106,6 +109,10 @@ function building(group, lvl) {
     k.box(1.3, 0.84, 0.5, [darker(NAVY, 0.15), NAVY], 58.4, 0, ZF + 0.3, { r: 0.04, open: 'y' }); n.box(1.4, 0.08, 0.58, 0xc78d55, 58.4, 0.84, ZF + 0.3, { r: 0.02 }); n.box(0.42, 0.24, 0.26, CORAL, 58.1, 0.92, ZF + 0.28, { r: 0.03, open: 'y' }); n.box(0.26, 0.12, 0.24, YELLOW, 58.75, 0.92, ZF + 0.3, { r: 0, open: 'y' });
     k.cyl(0.07, 0.09, 2.6, TONE.steelDark, 59.0, 0, ZF + 0.12, { seg: 6, r: 0 });
   }
+  if (lvl < 3) {                                                   // rack: five new tyres standing in a frame, one place is always being emptied
+    const { x, z } = TYRES; for (const q of [-0.2, 0.2]) k.box(1.6, 0.07, 0.07, CORAL, x, 0.2, z + q, { r: 0.015 }); for (const e of [-0.77, 0.77]) { k.box(0.08, 0.62, 0.5, CORAL, x + e, 0, z, { r: 0.02, open: 'y' }); } n.box(1.6, 0.07, 0.07, CORAL, x, 0.6, z - 0.21, { r: 0 });
+    for (let i = 0; i < 5; i++) n.at(x - 0.58 + i * 0.29, 0.44, z, 0, () => n.lathe([[0.17, -0.09], [0.27, -0.1], [0.3, -0.06], [0.3, 0.06], [0.27, 0.1], [0.17, 0.09]], 0x4b535f, 0, 0, 0, { seg: 11, fade: 0, colors: (y, q) => (q > 0.29 ? 0x2b3037 : q < 0.18 ? 0x1b1f25 : i === 2 ? YELLOW : 0x4b535f) }), 1, 0, -R90);
+  }
   if (lvl >= 3) {                                                  // tyre tower: eight tyres round a pole
     const x = 52.1, zt = 4.9; k.cyl(0.62, 0.68, 0.26, NAVY, x, 0, zt, { seg: 10, r: 0.03 }); k.cyl(0.3, 0.3, 3.0, 0x2b3037, x, 0.2, zt, { seg: 6, r: 0 });
     for (let i = 0; i < 7; i++) n.lathe([[0.4, 0], [0.5, 0.06], [0.5, 0.26], [0.4, 0.33], [0.3, 0.33]], 0x3a424c, x + ((i * 7) % 3 - 1) * 0.03, 0.27 + i * 0.4, zt, { seg: 11, fade: 0, colors: (y, q) => (q > 0.48 ? (i % 3 === 1 ? CORAL : 0x2b3037) : 0x565f6b) });
@@ -131,6 +138,8 @@ function building(group, lvl) {
 // ---------------------------------------------------------------- lifts, lamps, sparks
 const DECK = () => part('quickfit|deck', (k) => { for (const s of [-1, 1]) { k.box(0.46, 0.045, 2.75, [0x4a545e, TONE.steelMid], s * 0.57, 0, 0, { r: 0.015 }); k.box(0.08, 0.055, 2.6, YELLOW, s * 0.85, 0, 0, { r: 0, open: '' }); k.box(0.46, 0.13, 0.07, YELLOW, s * 0.57, 0, -1.4, { r: 0, open: 'y' }); } k.box(0.7, 0.035, 0.16, 0x4a545e, 0, 0.004, -0.75, { r: 0, open: 'xX' }); k.box(0.7, 0.035, 0.16, 0x4a545e, 0, 0.004, 0.75, { r: 0, open: 'xX' }); });
 const RAMS = () => part('quickfit|rams', (k) => { for (const s of [-1, 1]) k.cyl(0.11, 0.11, 1, 0xc9d3da, s * 0.57, 0, 0, { seg: 8, r: 0, open: 'yY', fade: 0 }); });
+/** Four pads that come out of the plates under the sills; 1 m high, scaled to what is needed. */
+const PADS = () => part('quickfit|pads', (k) => { for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(0.2, 1, 0.24, [0x3a434c, YELLOW], x * 0.5, 0, z * 0.4, { r: 0, open: 'y', fade: 0 }); });
 const LAMPS = () => part('quickfit|lamp', (k) => { k.box(0.5, 0.12, 0.2, 0xffffff, 0, 0, 0, { r: 0.03 }); });
 const SPARK = () => part('quickfit|spark', (k) => k.ball(0.045, 0.045, 0.045, 0xffffff, 0, 0, 0, { detail: 0, fade: 0 }));
 const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffc04a });
@@ -142,24 +151,38 @@ export function createQuickFit(level = 1) {
   group.add(stamp('quickfit|' + lvl, (g) => building(g, lvl)));
   const state = bays.map((bay, i) => {
     const deck = piece(DECK(), undefined, { cast: true, receive: true }), rams = piece(RAMS()), lamp = piece(LAMPS(), LAMP.off), sparks = new THREE.InstancedMesh(SPARK(), sparkMat, NS);
-    deck.position.set(bay.x, 0.034, bay.z); rams.position.set(bay.x, 0.03, bay.z); rams.visible = false; lamp.position.set(i ? 59.0 : bay.x + 0.6, i ? 2.6 : 2.36, i ? ZF + 0.2 : ZF + 0.24); sparks.visible = false; sparks.frustumCulled = false;
+    deck.position.set(bay.x, 0.034, bay.z); rams.position.set(bay.x, 0.03, bay.z); rams.visible = false; lamp.position.set(i ? 59.0 : ROOM.x1 + 0.04, i ? 2.6 : 1.78, i ? ZF + 0.2 : ZF + 0.2); if (!i) lamp.rotation.z = R90; sparks.visible = false; sparks.frustumCulled = false;
     group.add(deck, rams, lamp, sparks);
-    return { bay, deck, rams, lamp, sparks, h: 0, target: 0, busy: false, t: i * 1.7 };
+    return { bay, deck, rams, lamp, sparks, pads: null, h: 0, target: 0, busy: false, t: i * 1.7, free: false, q: 0, sill: 0.3, gun: undefined, dir: -1 };                      // dir -1: visitors stand nose north, away from the camera
   });
-  function setBusy(i, on) { const s = state[i]; if (!s) return; s.busy = !!on; s.target = on ? RISE : 0; s.lamp.material = on ? LAMP.warm : LAMP.off; if (!on) s.sparks.visible = false; }
-  const liftHeight = (i) => state[i]?.h ?? 0;
+  /**
+   * A car goes up (on) or down. o.rise: how high (0.9; about 0.35 for changing wheels by hand: the hub is then at the chest). o.car: the car on it: once up, four pads
+   * lift it off the plates, so its wheels hang free and may be missing. o.gun: undefined = sparks at all wheels in turn, null = none, 0..3 = at that wheel (as car.setWheel).
+   */
+  function setBusy(i, on, o = {}) {
+    const s = state[i]; if (!s) return; s.busy = !!on; s.lamp.material = on ? LAMP.warm : LAMP.off;
+    if (on) { s.target = o.rise ?? RISE; s.free = !!o.car; s.sill = o.car?.dims?.padY ?? 0.3; s.gun = o.gun; } else { s.target = 0; s.free = false; s.sparks.visible = false; }
+    if (s.free && !s.pads) { s.pads = piece(PADS()); s.pads.position.set(s.bay.x, 0, s.bay.z); s.pads.visible = false; group.add(s.pads); }
+  }
+  const setGun = (i, wheel) => { if (state[i]) { state[i].gun = wheel; state[i].t = 0; } };
+  const lifted = (s) => Math.max(0, s.q * (s.sill + FREE) - s.sill);
+  /** How far the floor of a car on lift i is above LIFT_DECK. */
+  const liftHeight = (i) => { const s = state[i]; return s ? s.h + lifted(s) : 0; };
   function update(dt) {
     for (const s of state) {
-      const d = s.target - s.h;
+      const up = s.free && Math.abs(s.target - s.h) < 0.02 ? 1 : 0;
+      if (s.q !== up) { s.q = up ? Math.min(1, s.q + dt / 0.45) : Math.max(0, s.q - dt / 0.3); if (s.pads) { s.pads.visible = s.q > 0.02; s.pads.scale.y = Math.max(0.01, s.q * (s.sill + FREE)); s.pads.position.y = LIFT_DECK + s.h; } }
+      const d = s.q > 0 ? 0 : s.target - s.h;                          // the pads are back in the plates before it goes down
       if (Math.abs(d) > 0.001) { s.h += Math.sign(d) * Math.min(Math.abs(d), dt * 0.9); s.deck.position.y = 0.034 + s.h; s.rams.visible = s.h > 0.02; s.rams.scale.y = Math.max(0.01, s.h); }
-      if (!s.busy || Math.abs(s.target - s.h) > 0.02) continue;
+      if (!s.busy || s.gun === null || Math.abs(s.target - s.h) > 0.02) { s.sparks.visible = false; continue; }
       // short bursts from one wheel after the other: the wheel gun
-      s.t += dt; const wheel = Math.floor(s.t / 1.5), on = s.t % 1.5 < 0.8, sx = wheel % 2 ? 1 : -1, sz = wheel % 4 < 2 ? 1 : -1;
+      s.t += dt; const wheel = Math.floor(s.t / 1.5), on = s.t % 1.5 < 0.8, one = s.gun !== undefined, sx = (one ? s.gun % 2 : wheel % 2) ? 1 : -1, sz = (one ? s.gun < 2 : wheel % 4 < 2) ? s.dir : -s.dir;
       s.sparks.visible = on; if (!on) continue;
-      for (let j = 0; j < NS; j++) { const p = (s.t * 3.2 + j * 0.37) % 1, a = j * 2.4 + Math.floor(s.t * 3.2 + j * 0.37) * 1.7, r = 0.6 * p, q = 1.1 * (1 - p); _m.makeScale(q, q, q).setPosition(s.bay.x + sx * (0.82 + r * 0.8), 0.04 + s.h + 0.32 + Math.sin(a) * 0.35 * p + 0.3 * p - 0.9 * p * p, s.bay.z + sz * 0.86 + Math.cos(a) * r); s.sparks.setMatrixAt(j, _m); }
+      for (let j = 0; j < NS; j++) { const p = (s.t * 3.2 + j * 0.37) % 1, a = j * 2.4 + Math.floor(s.t * 3.2 + j * 0.37) * 1.7, r = 0.6 * p, q = 1.1 * (1 - p); _m.makeScale(q, q, q).setPosition(s.bay.x + sx * s.dir * (0.82 + r * 0.8), 0.04 + s.h + lifted(s) + 0.32 + Math.sin(a) * 0.35 * p + 0.3 * p - 0.9 * p * p, s.bay.z + sz * 0.86 + Math.cos(a) * r); s.sparks.setMatrixAt(j, _m); }
       s.sparks.instanceMatrix.needsUpdate = true;
     }
   }
   group.userData.bays = bays;
-  return { group, setBusy, update, liftHeight, bays, level: lvl };
+  const board = new THREE.Object3D(); board.position.set((ROOM.x0 + ROOM.x1) / 2, 1.82, ZF + 0.52); board.rotation.x = -0.45; group.add(board);      // on the beam over the tool room, straight ahead of bay 0
+  return { group, setBusy, setGun, update, liftHeight, bays, level: lvl, board, tyres: TYRES };
 }

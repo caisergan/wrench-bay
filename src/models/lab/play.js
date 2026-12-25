@@ -35,6 +35,51 @@ export const PLAY = {
       h1.set(live.outlet, h1.nozzle.hoseEnd, dt); h2.set(other.outlet, h2.nozzle.hoseEnd, dt);
     });
   })],
+  // a wheel standing, leaning, lying, worn; the hub it came from; the board in its three bands, the mat dark and lit
+  wheels: [(M) => scene(M, (S) => {
+    const car = M.C.createCar({ type: 'sedan', color: 0xf26b5b, vip: false }); S.add(car, -1.3, 0.35, 0, 0); car.setWheel(1, false); car.setWheel(3, false); car.update(0.1, 0);
+    [[0.1, 'stand'], [0.8, 'lean'], [1.5, 'lie'], [2.2, 'stand']].forEach(([x, how], i) => { const w = M.PL.createLooseWheel(car, 1, { worn: i === 3 }); S.group.add(w.group); if (how === 'lie') w.lie(x, 0, 0.9); else w[how](x, 0.9, how === 'lean' ? 0 : 1.1); });
+    const b = S.add(M.PL.createStopwatchBoard(), 1.3, 0.05, -1.4, 0); b.group.rotation.x = -0.3; b.setTime(23.4); b.setRecord(21.8); b.setBand('silver');
+    const m = S.add(M.PL.createPitMat(), 3.2, 0, 0.5, 0), n = S.add(M.PL.createPitMat(), 3.2, 0, -1.1, 0); n.setGlow(1); void m;
+  })],
+  // Quick-Fit, level 2: the crew at the front wheels, the player brings a wheel to the back, the clock runs
+  pit: [(M) => scene(M, (S) => {
+    const Q = M.BM.createQuickFit(2), W = new M.THREE.Group(); W.position.set(-56, 0, -3.2); S.group.add(W); W.add(Q.group);
+    const car = M.C.createCar({ type: 'sedan', color: 0x4f8fc4, vip: false }), bay = Q.bays[0]; car.group.position.set(bay.x, 0, bay.z); car.group.rotation.y = Math.PI; W.add(car.group); Q.setBusy(0, true, { rise: 0.35, car, gun: 1 });
+    const board = M.PL.createStopwatchBoard(); Q.board.add(board.group); board.setRecord(21.8); const mat = M.PL.createPitMat(); mat.group.position.set(54.1, 0, 5.0); W.add(mat.group);
+    const who = (look, x, z, ry) => { const c = M.H.createCharacter(look); c.group.position.set(x, 0, z); c.group.rotation.y = ry; W.add(c.group); return c; };
+    const a = who(M.H.pitCrewLook(0), bay.x + 1.35, bay.z - 0.98, -Math.PI / 2), b = who(M.H.pitCrewLook(1), bay.x - 1.35, bay.z - 0.98, Math.PI / 2), boss = who(M.H.playerLook(), bay.x - 1.17, bay.z + 0.86, Math.PI / 2);
+    const wheel = M.PL.createLooseWheel(car, 3), old = M.PL.createLooseWheel(car, 3, { worn: true }); W.add(old.group); old.lean(54.0, 3.4, 0.5, 0.0); old.lie(53.7, 0, 3.2);
+    let step = '', T = 0; const hub = new M.THREE.Vector3();
+    S.every((dt) => {
+      T = (T + dt) % 9; car.group.position.y = 0.08 + Q.liftHeight(0); car.update(dt, 0); Q.update(dt); board.setTime(T * 2.1); board.setBand(T < 5.5 ? 'gold' : T < 7 ? 'silver' : 'bronze'); mat.setGlow(0.5 + 0.5 * Math.sin(T * 4)); hub.setY(car.group.position.y + car.dims.wheelR);
+      const h = hub.y, say = (n, f) => { if (step !== n) { step = n; f(); } }, hold = { grip: 'wheel', wide: wheel.r };
+      if (T > 0.6 && T < 1.5) say('off', () => { boss.setCarrying(true, hold); boss.play('wheelOff', { height: h, wide: wheel.r }); });
+      if (T > 0.86 && T < 3) { if (wheel.group.parent !== boss.carryAnchor) { wheel.carry(boss.carryAnchor); car.setWheel(3, false); } }
+      if (T > 3 && T < 4) say('on', () => boss.play('wheelOn', { height: h, wide: wheel.r }));
+      if (T > 3.46 && wheel.group.parent) { wheel.group.removeFromParent(); car.setWheel(3, true); boss.setCarrying(false); }
+      if (T > 4.4 && T < 5) say('nuts', () => boss.setActivity('tyre', { height: h }));
+      if (T > 6.4 && T < 7) say('caps', () => { boss.setActivity(null); boss.cheer(); a.setActivity(null); b.setActivity(null); a.play('capToss'); b.play('capToss', { speed: 0.94 }); });
+      if (T < 6.4) for (const p of [a, b]) p.setActivity('tyre', { height: h });
+      // a step back with the wheel, and forward again: the hub is WHEEL_REACH ahead of whoever takes the wheel off or puts it on
+      const back = Math.max(0, Math.min(1, (T - 1.5) / 0.5)) - Math.max(0, Math.min(1, (T - 2.4) / 0.5)), v = (T > 1.5 && T < 2) || (T > 2.4 && T < 2.9) ? 1 : 0; boss.group.position.x = bay.x - 0.62 - M.PL.WHEEL_REACH - 0.5 * back;
+      a.update(dt, 0); b.update(dt, 0); boss.update(dt, 0, v);
+    });
+  })],
+  table: [(M) => M.PL.createDinerTable(), 420, 1],
+  // The Greasy Spoon, level 2: plates on the hatch, the player with a full tray, a waitress serving, guests eating, done and clapping
+  diner: [(M) => scene(M, (S) => {
+    const D = M.BM.createDiner(2), W = new M.THREE.Group(); W.position.set(1.2, 0, 26.6); S.group.add(W); W.add(D.group ?? D); S.every((dt) => D.update?.(dt));
+    ['burger', 'shake', 'pie'].forEach((d, i) => { const m = M.PL.createDish(d); m.position.set(-1.55 + i * 0.4, 1.07, -27.86); W.add(m); });
+    const who = (look, x, z, ry) => { const c = M.H.createCharacter(look); c.group.position.set(x, 0, z); c.group.rotation.y = ry; W.add(c.group); S.every((dt) => c.update(dt, 0)); return c; };
+    const boss = who(M.H.playerLook(), 0.6, -26.7, 0.5), tray = loaded(M, 6, 1); boss.setCarrying(true, { grip: 'tray' }); boss.carryAnchor.add(tray.group);
+    const w = who(M.H.waitressLook(0), -2.1, -26.35, 0.35), t2 = loaded(M, 3, 0); w.setCarrying(true, { grip: 'tray' }); w.carryAnchor.add(t2.group); let next = 0.4; S.every((dt, t) => { if (t > next) { next = t + 2.4; w.play('serve', { height: 0.68 }); } });
+    who(M.H.waitressLook(1), 3.05, -26.25, 0.0).setActivity('wipeTable', { height: 0.68 }); const cook = who(M.H.cookLook(), -3.9, -27.0, 0.4); cook.setActivity('wave');
+    [[-1.75, -25.6, 0xe2604f, ['burger', 'pie'], [0, 0]], [0.75, -24.6, 0xf6c453, ['shake', 'burger'], [0, 1]], [3.05, -25.8, 0x57b5a4, ['pie', 'shake'], [1, 1]]].forEach(([x, z, c, d, done], n) => {
+      const t = M.PL.createDinerTable(c); t.position.set(x, 0, z); W.add(t);
+      d.forEach((k, i) => { const q = t.dishAt(i), m = M.PL.createDish(k, { eaten: !!done[i] }); m.position.set(q.x, q.y, q.z); m.rotation.y = 0; t.add(m); if (n === 2) return; const s = t.seatAt(i), g = who(M.H.pedestrianLook(n * 7 + i * 3 + 4), x + s.x, z + s.z, s.yaw); g.setSitting(true, { now: true }); g.setActivity(n ? 'applaud' : i ? 'eat' : null); g.setMood('happy'); });
+    });
+  })],
 };
 export const playBudget = (id) => { const [, tris, calls, shadow] = PLAY[id]; return { tris, calls, shadow }; };
 export const makePlay = (M, id) => PLAY[id][0](M);

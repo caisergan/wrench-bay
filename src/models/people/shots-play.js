@@ -8,7 +8,7 @@ const pulse = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const NECK = 0.95, AY = 0.95, AZ = 0.4;                                    // chest; the carry anchor
 /** The middle of a wheel on its hub is this far ahead of the group for wheelOff and wheelOn (its height: opts.height). */
 export const WHEEL_REACH = 0.44;
-function bend(h) { posture(h, 0.05); low(CH.fRz, -0.09); low(CH.fLz, 0.08); low(CH.kneeOut, 0.35 * ramp(h, 0.7, 0.35)); low(CH.fRyaw, 0.32); low(CH.fLyaw, 0.25); }
+function bend(h) { posture(h, 0.05); low(CH.fRz, -0.07); low(CH.fLz, 0.06); low(CH.fRx, 0.06); low(CH.fLx, 0.06); low(CH.kneeOut, 0.35 * ramp(h, 0.7, 0.35)); low(CH.fRyaw, 0.32); low(CH.fLyaw, 0.25); }
 /** Both hands on the wheel whose middle is at height y, z ahead; the carried wheel goes along. */
 function hold(r, c, x, y, z) { const dy = y - AY - WHEEL_AT[1], dz = z - AZ - WHEEL_AT[2]; r.load.set(x, dy, dz); GRIPS.wheel(r, 1, 1, x, AY + dy, AZ + dz, 0, c.o.wide); }
 const CAP = { k: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
@@ -29,7 +29,7 @@ export const PLAY_SHOTS = {
     low(CH.hipZ, -0.03 * jerk - 0.045 * pull * (1 - k)); add(CH.spRx, -0.1 * jerk - 0.12 * pull * (1 - k)); add(CH.headRx, 0.08 * jerk);
   } },
   /** The new one on: down to the hub, push, a pat of the hand on it. Off the anchor at release. */
-  wheelOn: { both: true, dur: 1.0, in: 0.14, out: 0.2, touch: 0, release: 0.46, height: 0.8, fn(r, t, c) {
+  wheelOn: { both: true, dur: 1.0, in: 0.2, out: 0.2, touch: 0, release: 0.46, height: 0.8, fn(r, t, c) {
     const h = clamp(c.h ?? 0.8, 0.22, 1.25), k = ramp(t, 0.04, 0.34), push = pulse(t, 0.32, 0.42, 0.46, 0.6), up = ramp(t, 0.74, 0.98), pat = pulse(t, 0.6, 0.66, 0.68, 0.74), gone = ramp(t, 0.48, 0.6);
     bend(lerp(NECK, h + 0.02, k * (1 - up)));
     const y = lerp(AY + WHEEL_AT[1], h, k), z = lerp(AZ + WHEEL_AT[2], WHEEL_REACH, k) - 0.04 * (1 - ramp(t, 0.3, 0.42)) * k;

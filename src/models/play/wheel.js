@@ -76,13 +76,13 @@ export function createStopwatchBoard() {
     const v = (s) => (s == null ? '-' : Math.round(s * 10)), n = `${v(t)}|${v(rec)}|${band}|${hop > 0 ? Math.floor(hop * 8) % 2 : 0}`; if (n === key) return; key = n; drawn++;
     g.fillStyle = INK; g.fillRect(0, 0, W, H);
     const lit = band ? css(lighter(BANDS[band], 0.12)) : '#ffe27a', blink = hop > 0 && Math.floor(hop * 8) % 2;
-    time(g, t, W * 0.605, H * 0.13, H * 0.4, H * 0.74, blink ? OFF : lit, OFF);
+    time(g, t, W * 0.575, H * 0.14, H * 0.345, H * 0.72, blink ? OFF : lit, OFF);
     // right: the record beside a cup, three medals under it
-    const x = W * 0.655, c = css(TONE.mustard); g.fillStyle = 'rgba(255,246,230,.14)'; g.fillRect(x - 4, H * 0.12, 3, H * 0.76);
+    const x = W * 0.612, c = css(TONE.mustard); g.fillStyle = 'rgba(255,246,230,.14)'; g.fillRect(x - 4, H * 0.12, 3, H * 0.76);
     g.fillStyle = c; g.beginPath(); g.moveTo(x + 14, H * 0.17); g.lineTo(x + 50, H * 0.17); g.quadraticCurveTo(x + 50, H * 0.31, x + 36, H * 0.34); g.lineTo(x + 36, H * 0.385); g.lineTo(x + 46, H * 0.42); g.lineTo(x + 18, H * 0.42); g.lineTo(x + 28, H * 0.385); g.lineTo(x + 28, H * 0.34); g.quadraticCurveTo(x + 14, H * 0.31, x + 14, H * 0.17); g.fill();
     g.lineWidth = 5; g.strokeStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.arc(x + 32 + s * 19, H * 0.23, 9, 0, 7); g.stroke(); }
-    time(g, rec, W * 0.965, H * 0.15, H * 0.15, H * 0.28, '#fff6e6', OFF);
-    ['bronze', 'silver', 'gold'].forEach((b, i) => medal(x + W * (0.058 + i * 0.105), H * 0.735, H * (band === b ? 0.125 : 0.105), b));
+    time(g, rec, W * 0.968, H * 0.15, H * 0.122, H * 0.27, '#fff6e6', OFF);
+    ['bronze', 'silver', 'gold'].forEach((b, i) => medal(x + W * (0.072 + i * 0.118), H * 0.745, H * (band === b ? 0.13 : 0.105), b));
     tex.needsUpdate = true;
   }
   draw();
