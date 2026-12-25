@@ -11,12 +11,12 @@ async function load(G, stage) {
   localStorage.setItem('wrench-bay-save-v1', JSON.stringify(s)); G.S.load(); G.stick.mag = 0; G.game.rebuild(); G.step(0.2);
 }
 /** One drive from the offer to the end. each(c): called every frame. */
-function play(G, bot, course, drv, each = null, max = 190) {
+export function play(G, bot, course, drv, each = null, max = 190) {
   if (G.ctx.player.mode === 'foot') G.ctx.player.teleport(0, 2.4);
   G.step(60, 1 / 30, () => !now(G)); G.game.special('drive', { course }); bot.opts.drv = drv; bot.opts.specials = true;
   const r = { paid: 0, won: null, st: null, phases: [], time: 0 }, off = G.events.on('car:repaired', (e) => { if (e.car.special === 'drive') Object.assign(r, { paid: e.total, won: e.car.won }); });
   G.step(max, 1 / 45, (dt) => { bot.step(dt); const c = now(G); if (!c) return true; r.st = c.car.job.state(); if (r.phases.at(-1) !== c.phase) r.phases.push(c.phase); if (c.phase === 'drive') r.time += dt; each?.(c, dt, r); return false; });
-  off(); r.ended = !now(G); return r;
+  off(); G.stick.x = G.stick.z = G.stick.mag = 0; r.ended = !now(G); return r;      // (hands off the stick: else the player walks on into a waiting car)
 }
 
 export async function driveCourses(t) {
