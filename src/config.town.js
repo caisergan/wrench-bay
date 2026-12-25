@@ -22,6 +22,12 @@
 // West Avenue (x = -48, one-way south) and East Avenue (x = 48, one-way north) close the traffic ring:
 // Harbor St east -> East Ave north -> Main St west -> West Ave south.
 
+// Lane centre lines of the four one-way streets, [the lane next to the block in the middle, the other one]: 0.98 m to each side of the middle of a street
+// 3.8 m wide. A car (1.5 m) in one lane leaves 0.36 m of air to the tow truck (1.7 m) in the other one, more when it hugs the kerb (PASS). Every
+// place that drives on them takes its number from here or from TOWN.roads.
+const LANE = 0.98;
+export const LANES = { harbor: [13.6 - LANE, 13.6 + LANE], main: [-22 + LANE, -22 - LANE], west: [-48 + LANE, -48 - LANE], east: [48 - LANE, 48 + LANE] };
+
 // ---------------------------------------------------------------- town shell
 export const TOWN = {
   // Player (on foot or in a vehicle) is clamped to this rectangle once the town is open.
@@ -34,10 +40,10 @@ export const TOWN = {
 
   // One-way roads. `lanes` are the lane centre lines; dir = travel direction along the axis (+1 / -1).
   roads: {
-    harbor: { axis: 'x', z: 13.6, halfWidth: 1.9, from: -72, to: 72, dir: 1, lanes: [12.8, 14.4] },
-    main:   { axis: 'x', z: -22,  halfWidth: 1.9, from: -72, to: 72, dir: -1, lanes: [-21.2, -22.8] },
-    west:   { axis: 'z', x: -48,  halfWidth: 1.9, from: -23.9, to: 11.7, dir: 1, lanes: [-47.2, -48.8] },
-    east:   { axis: 'z', x: 48,   halfWidth: 1.9, from: -23.9, to: 11.7, dir: -1, lanes: [47.2, 48.8] },
+    harbor: { axis: 'x', z: 13.6, halfWidth: 1.9, from: -72, to: 72, dir: 1, lanes: LANES.harbor },
+    main:   { axis: 'x', z: -22,  halfWidth: 1.9, from: -72, to: 72, dir: -1, lanes: LANES.main },
+    west:   { axis: 'z', x: -48,  halfWidth: 1.9, from: -23.9, to: 11.7, dir: 1, lanes: LANES.west },
+    east:   { axis: 'z', x: 48,   halfWidth: 1.9, from: -23.9, to: 11.7, dir: -1, lanes: LANES.east },
   },
   sidewalkWidth: 1.2,           // Harbor St near sidewalk keeps its legacy 0.7 (z 11.0 .. 11.7)
   // Paved lanes the player may walk AND drive on (AI traffic never uses them).
@@ -85,8 +91,8 @@ export const TOWN = {
   // Bus stops on the kerb on the right of the travel direction (shelter on the sidewalk, glass so the camera sees
   // through it). The bus (traffic) stops in the kerb lane next to it and opens its doors. Keep 3 m either side free.
   busStops: [
-    { id: 'harbor', x: -6.0, z: 16.1, road: 'harbor', lane: 14.4 },   // quay side of Harbor St
-    { id: 'main',   x: 9.5,  z: -24.5, road: 'main',  lane: -22.8 },  // north side of Main St
+    { id: 'harbor', x: -6.0, z: 16.1, road: 'harbor', lane: LANES.harbor[1] },   // quay side of Harbor St
+    { id: 'main',   x: 9.5,  z: -24.5, road: 'main',  lane: LANES.main[1] },  // north side of Main St
   ],
   // 16 golden wrenches hidden around town (collectibles). `d` = district that must be open.
   wrenches: [
@@ -184,7 +190,7 @@ export const PEDESTRIANS = {
 export const STOPS = {
   every: { bus: [38, 60], icecream: [120, 200], garbage: [110, 180], taxi: [100, 170] },
   // the ice-cream van in the lay-by at the park: its way in and out, where the queue stands (first one at the hatch, the others to the west), seconds it stays
-  van: { stay: 62, inn: [{ x: 13.4, z: 12.8 }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: 12.8 }], queue: { x: 19.3, z: 11.12, gap: 0.72 } },
+  van: { stay: 62, inn: [{ x: 13.4, z: LANES.harbor[0] }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: LANES.harbor[0] }], queue: { x: 19.3, z: 11.12, gap: 0.72 } },
   skip: { x: -8.3, stay: 8 },
   taxi: { x: 7.4, stay: 26, way: [{ x: 7.4, z: 11.3 }, { x: 10.6, z: 10.6 }, { x: 10.6, z: 4.4 }, { x: 10.6, z: 2.6 }, { x: 13.6, z: 1.9 }, { x: 13.9, z: 0.6 }] },
 };
@@ -377,7 +383,7 @@ export const WASH = {
   slowSpeed: 1.15,                              // m/s through the tunnel
   gap: 3.7,                                     // a car enters the tunnel only when the one ahead is this far on
   // tunnel exit -> east alley -> Harbor St lane (then east along it to TOWN.edge.eastX)
-  exit: [{ x: 23.8, z: 3.7 }, { x: 25.0, z: 4.1 }, { x: 25.7, z: 5.4 }, { x: 25.7, z: 10.4 }, { x: 26.7, z: 12.8 }],
+  exit: [{ x: 23.8, z: 3.7 }, { x: 25.0, z: 4.1 }, { x: 25.7, z: 5.4 }, { x: 25.7, z: 10.4 }, { x: 26.7, z: LANES.harbor[0] }],
   // walk-blocking parts are the model's own solids; this is the drive lane (kept clear by the environment)
   zone: { minX: 14.6, maxX: 23.6, minZ: 2.6, maxZ: 4.8 },
   fee: [18, 40, 80],            // by tier; x car tier x price upgrade x shopMult x fame
@@ -458,9 +464,9 @@ export const PAINT = {
   // clears them: slot -> (x + 0.4, laneZ - 2.4) -> booth.
   queueLaneZ: 7.6, queueSlots: [{ x: -28.0 }, { x: -31.6 }, { x: -35.2 }],
   queuePickupOffsetZ: -1.55, queuePickupRadius: 0.9,
-  carEntry: [{ x: -42.2, z: 14.4 }, { x: -42.2, z: 7.6 }],
+  carEntry: [{ x: -42.2, z: LANES.harbor[1] }, { x: -42.2, z: 7.6 }],
   exitLaneZ: 3.0, pickupStop: { x: -21.6, z: 3.0 }, ownerCurb: { x: -21.6, z: 4.2 },
-  carExit: [{ x: -18.7, z: 3.0 }, { x: -18.7, z: 12.8 }],       // then east along Harbor St to TOWN.edge.eastX
+  carExit: [{ x: -18.7, z: 3.0 }, { x: -18.7, z: LANES.harbor[0] }],       // then east along Harbor St to TOWN.edge.eastX
   // Customers wait under the awning in front of the hall.
   loungeSpots: [
     { x: -23.6, z: 5.0 }, { x: -22.8, z: 5.0 }, { x: -22.0, z: 5.0 }, { x: -21.2, z: 5.0 }, { x: -23.6, z: 5.9 }, { x: -22.8, z: 5.9 },
@@ -547,11 +553,11 @@ export const VIP = {
   stationSize: { w: 2.2, d: 1.2 }, stationPickupOffsetZ: 1.2, stationMat: { w: 1.3, d: 0.95 },
   queueLaneZ: 8.0, queueSlots: [{ x: 39.6 }, { x: 36.0 }],      // red-carpet drop-off
   queuePickupOffsetZ: -1.55, queuePickupRadius: 0.9,
-  carEntry: [{ x: 29.4, z: 14.4 }, { x: 29.4, z: 8.0 }],
+  carEntry: [{ x: 29.4, z: LANES.harbor[1] }, { x: 29.4, z: 8.0 }],
   // After the repair the car backs out of the lift onto the detailing turntable.
   turntable: { x: 35.0, z: 4.1, r: 2.0 },
   polishRing: { inner: 2.1, outer: 3.3 },                       // walk a lap in this ring to polish the 4 sides
-  carExit: [{ x: 43.6, z: 4.1 }, { x: 43.6, z: 12.8 }],         // then east along Harbor St
+  carExit: [{ x: 43.6, z: 4.1 }, { x: 43.6, z: LANES.harbor[0] }],         // then east along Harbor St
   redCarpet: { x: 40.8, zFrom: 7.0, zTo: 1.2, width: 1.2 },
   // VIP lounge inside the hall (sitting, facing west towards the lifts).
   loungeSpots: [{ x: 40.3, z: -8.0 }, { x: 41.9, z: -8.0 }, { x: 40.3, z: -5.6 }, { x: 41.9, z: -5.6 }],
@@ -647,8 +653,8 @@ export const GAS = {
 export const QUICKFIT = {
   live: 30, near: 11, mid: { x: 55.6, z: 4.6 },
   ways: [
-    { inn: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 3.0 }], away: [{ back: true, pts: [{ x: 56.0, z: 3.0 }, { x: 56.0, z: 7.2 }, { x: 58.6, z: 7.2 }] }, { pts: [{ x: 58.6, z: 7.2 }, { x: 54.3, z: 7.2 }, { x: 54.3, z: 12.8 }] }] },
-    { inn: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 8.9 }, { x: 59.2, z: 6.4 }, { x: 59.2, z: 3.0 }], away: [{ back: true, pts: [{ x: 59.2, z: 3.0 }, { x: 59.2, z: 7.2 }, { x: 53.9, z: 7.2 }] }, { pts: [{ x: 53.9, z: 7.2 }, { x: 56.3, z: 7.2 }, { x: 56.3, z: 12.8 }] }] },
+    { inn: [{ x: 56.0, z: LANES.harbor[0] }, { x: 56.0, z: 3.0 }], away: [{ back: true, pts: [{ x: 56.0, z: 3.0 }, { x: 56.0, z: 7.2 }, { x: 58.6, z: 7.2 }] }, { pts: [{ x: 58.6, z: 7.2 }, { x: 54.3, z: 7.2 }, { x: 54.3, z: LANES.harbor[0] }] }] },
+    { inn: [{ x: 56.0, z: LANES.harbor[0] }, { x: 56.0, z: 8.9 }, { x: 59.2, z: 6.4 }, { x: 59.2, z: 3.0 }], away: [{ back: true, pts: [{ x: 59.2, z: 3.0 }, { x: 59.2, z: 7.2 }, { x: 53.9, z: 7.2 }] }, { pts: [{ x: 53.9, z: 7.2 }, { x: 56.3, z: 7.2 }, { x: 56.3, z: LANES.harbor[0] }] }] },
   ],
   rise: 0.35, pace: [1, 1, 1.2, 1.35, 1.5],                // m the car goes up; how fast the crew works and walks, by level
   crew: { off: 0.9, swap: 0.5, on: 0.9, gun: 1.3, walk: 1.9, race: 1.45 },      // seconds a grip; m/s; times faster in a pit stop
@@ -661,8 +667,8 @@ export const QUICKFIT = {
 
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
 export const VISITS = {
-  gas:      { from: 'west', path: [{ x: -48.8, z: -2.8 }, { x: GAS.lane, z: -0.2 }, { x: GAS.lane, z: 4.0 }, { x: GAS.lane, z: 9.3 }, { x: -53.0, z: 12.8 }], stop: 2, wait: 6 },
-  quickfit: { from: 'harbor', path: [{ x: 56.0, z: 12.8 }, { x: 56.0, z: 3.0 }], stop: 1, wait: 8, away: QUICKFIT.ways[0].away },
+  gas:      { from: 'west', path: [{ x: LANES.west[1], z: -2.8 }, { x: GAS.lane, z: -0.2 }, { x: GAS.lane, z: 4.0 }, { x: GAS.lane, z: 9.3 }, { x: -53.0, z: LANES.harbor[0] }], stop: 2, wait: 6 },
+  quickfit: { from: 'harbor', path: [{ x: 56.0, z: LANES.harbor[0] }, { x: 56.0, z: 3.0 }], stop: 1, wait: 8, away: QUICKFIT.ways[0].away },
 };
 
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)

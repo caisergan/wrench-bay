@@ -155,7 +155,8 @@ registerPropertySystem('quickfit', (ctx, prop) => {
   const mid = () => _w.set(Q.mid.x, 0, Q.mid.z);
   function start() { live = true; comeT = 1; for (const m of crew) enter(m); if (!ctx.near(mid(), 3)) for (const b of bays) if (!b.v) come(b, true); }
   function sleep() {
-    live = false; till.flush(); if (run) leave(); for (const b of bays) { if (b.v && b.v.state !== 'leave') b.v.car.remove(); G.setBusy(b.i, false); G.setGun(b.i, null); b.v = null; }
+    live = false; till.flush(); if (run) leave(); for (const b of bays) { if (b.v && b.v.state !== 'leave') b.v.car.remove(); else if (b.v) { const c = b.v.car, on = () => { if (c.leg + 1 < c.legs.length) c.go(); }; c.o.onStop = on; if (c.stopped) on(); }      // (who is on their way out turns round by themselves now)
+      G.setBusy(b.i, false); G.setGun(b.i, null); b.v = null; }
     for (const m of crew) { drop(m.ch, m.wheel?.w); m.wheel = null; m.jobs = []; m.state = 'home'; act(m, null); m.exit(); detach(m.group); } mark.setVisible(false); mat.setGlow(0); board.setTime(null); board.setBand(null);
   }
   plan();

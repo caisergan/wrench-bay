@@ -21,8 +21,8 @@ const LINES = [
   { id: 'up', weight: 2, main: true, pts: [p(X0, H0), p(E, H0), p(E, M0), p(X0, M0)] },
   { id: 'down', weight: 2, main: true, pts: [p(X1, M0), p(W, M0), p(W, H0), p(X1, H0)] },
 ];
-const KERB = 0.08;                                                      // m nearer to the kerb: so wide ones have a line of their own there, and the others get past them
-for (const id of ['quayOuter', 'mainOuter']) { const l = LINES.find((q) => q.id === id), z = l.pts[0].z + (id === 'mainOuter' ? -KERB : KERB); LINES.push({ id: id + 'Wide', weight: l.weight, main: l.main, wide: true, pts: l.pts.map((q) => p(q.x, z)) }); }
+const WIDE_LINE = 0.92;                                                 // m from the middle of the street: buses and rubbish trucks (1.8 m) have a line of their own, 0.08 m from the kerb
+for (const id of ['quayOuter', 'mainOuter']) { const l = LINES.find((q) => q.id === id), z = id === 'mainOuter' ? R.main.z - WIDE_LINE : R.harbor.z + WIDE_LINE; LINES.push({ id: id + 'Wide', weight: l.weight, main: l.main, wide: true, pts: l.pts.map((q) => p(q.x, z)) }); }
 const ONE = new Set(['bus', 'police', 'icecream', 'garbage']);          // never two of them at once
 const WIDE = new Set(['bus', 'garbage']);                               // they keep to the outer lane and do not turn into the avenues
 
