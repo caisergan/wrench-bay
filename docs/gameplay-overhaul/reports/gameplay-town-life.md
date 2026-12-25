@@ -72,3 +72,13 @@ Seen in the browser: bus, ice-cream van, rubbish truck passed by a car, taxi wit
 - `cars.js` (customers): they look round the corner before they turn, and a queue behind a crossing is no deadlock any more.
 - Changed old checks, please look: `lib/people.mjs` ignores people of the town whom nobody sees, `traffic.mjs` runs without the ordinary traffic, `drive.mjs` does not count strollers as people left behind.
 - Tolerances in the new checks: a customer's car may touch a traffic car by up to 0.5 m at a corner, standing on a crossing counts from 3 s.
+
+---
+
+# Third session (2026-12-25): the check, the film
+
+- **All seven red jobs are green**; four were faults of the check's own set-up, `streets2` was four small faults in the traffic, `streetsPlayer` was the boss's own wait, `passRate` follows the lead's decision. Each with its reason: `progress/gameplay-town.md`.
+- **Passing got better**: cars decide again when the truck pulls out before them, pass it up to 4.4 m/s (was 3.2), 3 m/s faster than it, and drop back when it turns off. Above that they follow, the street is too short.
+- **Film** `/tmp/wb-assets/pass-the-truck.mp4`: from Main Street over West Avenue to the drop-off; a van, a scooter and a police car pass, nearest 0.34 m, the stretch without anybody passing at x4. Real numbers of cars (`TRAFFIC.tow` = 4).
+- **Checks that were changed**: `gasLevels` allows a quarter fewer cars than the level before (was: one car), but measures the filling time as well; the limit for standing still is 25 s at a corner and 40 s behind the boss in the road (was 20 s everywhere); `passRate` 5 % on six sets (was 3 % on one).
+- **Known, not touched**: with the truck standing at the kerb of Main Street a bus, a rubbish truck or a police car goes by so close that the measured shapes touch (0.01 to 0.06 m); not visible in the film. The film's truck does 2.9 m/s while it is passed; at full speed (7 m/s) nobody passes it.

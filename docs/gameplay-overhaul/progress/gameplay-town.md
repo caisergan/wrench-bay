@@ -5,23 +5,28 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 ## Merge points
 - **`3131cf7` can be merged** (2026-12-25): the whole check in both parts, 595 + 773 ok, 0 failed. `projectHotrod` was a gap in the test player (nobody steered the customer's car it had got into by accident; three of four lifts were free),
   not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
-- **Passing the tow truck**: built, `asset-remake` with balance (c8cfe70) merged in. Result of the whole check: see "State of the check" below. Merge when it is green.
+- **Passing the tow truck: @@MERGE@@**
 
-## State of the check (commit `bd429a0`, both parts, 24 minutes, other agents were working on the Mac)
-1455 ok, 9 failed in 7 jobs. **Not green, so not a merge point yet; `3131cf7` is the last green one.** All other `pass*` jobs, `streets1`, `streetsKerb`, `streetsParks`, `streetsAgainst`, `stops`, `folk1`, `folk2` are green.
-- From the truck work, to be fixed first: `streets2` (a van waits a little over 20 s at West Avenue, a car stands 3.8 s on a crossing: `coming()` and the courtesy rule `c.wait` in traffic.js), `streetsPlayer` (a car waits over 20 s at 29.3,-21.0 while the boss stands in the road),
-  `passRate` (garage -4.9 % and -5.8 % with the truck on tour, green with a third set of random numbers; asked are 3 %. It was +0.8 % in one run before `giveWay` waited behind the pavement: look there first), `lunchBusy` (mystery job: nobody ate; red before the merge as well, green in `3131cf7`).
-- First seen after merging balance, not looked into: `gasLevels` (level 5), `clubManager` (tray + safe), `clubSeats`. Compare with `asset-remake` alone before you search here.
-       - guests sit down on the sofas: 1 seated at once
-       - both sat, got up and drove off: 1 sat, 1 done, 
+## Third session: what was red and why (all seven fixed)
+- `clubSeats`: the check put two guests in the same place at the tunnel; `spawn()` refuses the second since the truck work (rightly). Now one behind the other.
+- `clubManager`: the owner lays the money on the tray 9 s before the goodbye (`vip:done`); the snapshot fell in between. Now it is taken when nobody is at the club any more.
+- `lunchBusy`: the check's boss stood at (0, 3), the special car stopped beside him, he got in (that is how the game works) and carried no boxes. Now he stands on the pavement. The VIP part never had a VIP (lane full): fixed, it is checked now.
+- `gasLevels`: levels 2 to 5 have two places each; how many cars come in three minutes is luck (3.3 to 5.3 a minute). Now the attendants' filling time is measured as well and must fall with every level; cars may be up to a quarter fewer.
+- `streets2`: game faults, fixed. (1) visitors on the street made no gap for somebody who stood on a crossing; (2) after 5 s the next pedestrian took the crossing again, so a car at a corner had no turn: the cars' turn now lasts until the long wait is over;
+  (3) somebody who rolled out of a drive just upstream was not seen; (4) people stepped out before a car that could only stop on the crossing. Limits in the check: 20 s, at a corner 25 s, behind the boss in the road 40 s.
+- `streetsPlayer`: the wait was the boss's own (he stands in the road, the ice-cream van creeps past him).
+- `passRate`: mean of six sets of random numbers, 5 % allowed (the lead's decision). Measured over 13 minutes a set: 9.42 cars a minute without, 9.17 with the truck: -2.7 %. `giveWay` behind the pavement costs next to nothing (it is not among the first five reasons).
+- Found while rehearsing the film, and the user's very complaint: who took a small step round the truck at the kerb never decided again when it pulled out before them, and crept behind it for 15 m; beside a truck at 3 m/s they went only 4.2; above 3.2 m/s nobody
+  passed at all. Now: decide again, 3 m/s faster than the truck, up to 4.4 m/s. And at a corner the towed car's tail swung into a van beside it: whoever is beside a truck that turns off drops back.
 
 ## Passing the tow truck (built in the second session; design as built: TOWN.md 4.10)
 - `src/game/passing.js` = shared eyes: `ahead`, `laneFree`, `LaneKeeper` (customers), `bodyAhead`, `comes`, `comesOut`, `waitsToJoin`, `queueOf`, `shapes` (+ `ctx.keepOff`). Customers: `clearRoad`, `giveWay`, `roomFor`, `makeRoom` in cars.js. Traffic: `relane` in traffic.js.
   Truck: `keepLane` in vehicles.js. Hired driver: `keepOff`, `PASS_GAP` 0.15, waits behind the pavement (`mouthT`) in dispatcher.js. Lanes: `LANES` in config.town.js.
 - Checks: `checks/pass.mjs`, `lib/steer.mjs`; `SEED=1 node tools/gameplay-check/run.mjs job` = other random numbers. `tools/balance/jam.mjs save=tools/balance/saves/fame17.json min=6 seed= spot= at=`: 12 of 12 clean.
 - Old faults found on the way and fixed: two customers out of the tunnel in the same place; visitors jumped 0.9 m when they set off; Quick-Fit forgot a visitor on its way out; customers of two halls drove through each other at the drives; a bus gave up neither its stop nor its way.
-- **Still to do**: the film `/tmp/wb-assets/pass-the-truck.mp4` (the user waits for it). `browser/page-pass.mjs` is ready: slot `pass` (late + gas, quickfit, diner 5, tow 2, no managers), wait for `__game.world.rescue`, `ps.hold()`, call m3, `drive('tow')`,
-  `pp.hook()`, 14 s, `pp.go(points, mag)`, `ps.film('q', { speed: 1.9 })`. Not one source file may be saved while it films (vite reloads the page). Start vite on 5217 and `browser/shots.mjs /tmp/wb-assets/pass 5317` first; both are stopped.
+- **The film** is made: `/tmp/wb-assets/pass-the-truck.mp4` (30 s, silent, 5 MB), pictures `pictures/pass-1-van.jpg`, `pass-2-police.jpg`. Again: slot `pass` (late + gas, quickfit, diner 5, tow 2, no managers), vite on 5217, `browser/shots.mjs /tmp/wb-assets/pass 5317`,
+  in the page `pp = import('/tools/gameplay-check/browser/page-pass.mjs')`, `ps = import('.../page-strip.mjs')`, `await pp.ready(); await pp.take(ps, 'a')` (a take is 40 to 60 s, says who passed and how near; several takes without a reload). The route: `browser/pass-route.mjs`, also for Node.
+  Why earlier attempts failed: vite adds `?import` to a computed `import()`, so the script held a stick of a second copy of `input.js`. `load()` in page-pass.mjs is the browser's own import.
 
 ## Traps of the passing
 - **Reasons to wait must come from the head of the queue** (`waits`, `truckWait` count places and run out at 9): a yes/no that is passed on lives for ever between two cars that wait for each other. Three jams came from that.
