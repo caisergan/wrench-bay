@@ -93,7 +93,7 @@ export class Guest extends Walker {
 export class Waitress extends Walker {
   constructor(D, i, pop) {
     super(createCharacter(waitressLook(i)), 1.9, 0);
-    this.D = D; this.ctx = D.ctx; this.home = { x: 0.62 + i * 0.95, z: -27.32 }; this.pos.set(this.home.x, 0, this.home.z); this.tray = createServingTray(); this.off(); this.on(pop);
+    this.D = D; this.ctx = D.ctx; this.home = [{ x: 0.62, z: -27.32 }, { x: 1.57, z: -27.32 }, { x: 1.1, z: -26.6 }][i % 3]; this.pos.set(this.home.x, 0, this.home.z); this.tray = createServingTray(); this.off(); this.on(pop);
   }
   on() { this.ctx.root.add(this.group); }
   off() { this.state = 'home'; this.t = 0.4; this.job = null; this.dish && detach(this.dish); this.dish = null; this.hold(false); this.path = []; this.pos.set(this.home.x, 0, this.home.z); detach(this.group); act(this, null); for (const d of this.empties || []) detach(d); this.empties = []; }

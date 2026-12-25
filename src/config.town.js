@@ -225,7 +225,7 @@ export const PROPERTIES = {
     levels: [
       { price: 30000, fame: 7, label: 'The Greasy Spoon is yours!' },
       { price: 60000, fame: 8, label: 'Terrace open! More guests at once' }, { price: 120000, fame: 10, label: 'Second waitress! The big sign brings more guests' },
-      { price: 240000, fame: 13, label: 'Milkshake car! Another table on the terrace' }, { price: 480000, fame: 16, label: 'Roof terrace! The busiest place in town' },
+      { price: 240000, fame: 13, label: 'Milkshake car! Another table on the terrace' }, { price: 480000, fame: 16, label: 'Roof terrace and a third waitress! The busiest place in town' },
     ],
   },
   showroom: {
@@ -580,17 +580,17 @@ export const DINER = {
   // tables with two seats each (west and east): the first `tables[level - 1]` of them stand there
   spots: [{ x: 3.35, z: -26.35 }, { x: 5.45, z: -26.35 }, { x: 4.2, z: -30.1 }, { x: 4.2, z: -31.95 }, { x: 4.2, z: -33.6 }],
   tables: [2, 3, 4, 5, 5], roof: [0, 0, 0, 0, 5],          // roof: guests on the roof terrace, only to look at
-  waitresses: [1, 1, 2, 2, 2],
+  waitresses: [1, 1, 2, 2, 3],
   cook: [0.7, 1.4], think: [0.6, 1.2], eat: [5, 7.5],    // seconds
   leave: 9,                                                // seconds a plate is left to the player while they are there; else the waitress comes at once
   reach: 1.45, every: 0.16,                                // m from the player to the dish's place; seconds between two dishes
   tip: 0.55, run: 4, runTip: 1.6,                           // average garage cars per dish / dishes in one go / extra for such a run
 };
-// Lunch run (game/lunch.js): carry lunch boxes from the diner to the crew table in the garage. One box = one of the crew works and walks x buff for
+// Lunch run (game/lunch.js): carry lunch boxes from the diner to the crew table in the garage. One box = one of the crew (mechanics, valet) works and walks x buff for
 // `duration` s. mat: where the player takes them; table: the crew table; wait: s after which somebody eats although a car waits.
 export const LUNCH = {
   pickup: { x: -2.6, z: -27.0 }, mat: { x: -3.12, z: -26.95, w: 1.05, d: 0.95 }, shelf: [-3.36, -2.93, -2.5],
-  table: { x: -7.9, z: -8.9 }, boxes: 3, restock: 30, max: 6, buff: 1.25, duration: 180, eat: 5.5, wait: 25,
+  table: { x: -7.9, z: -8.9 }, boxes: 3, restock: 30, max: 6, buff: 1.4, duration: 180, eat: 5.5, wait: 25,
 };
 
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.

@@ -344,7 +344,8 @@ export class Valet extends Walker {
       if (this.car) this.pos.set(this.car.pos.x, 0, this.car.pos.z);
       return;
     }
-    this.speed = VALET_SPEED * crewMult();
+    this.speed = VALET_SPEED * crewMult() * (this.pace || 1);
+    if (this.meal) { this.ctx.diner.lunch.eat(this, dt); return; }
     if (this.state === 'return' && this.giveWay(dt, this.ctx.allCars)) { this.cur = 0; this.ch.update(dt, 0); return; }
     const arrived = this.step(dt);
     if (this.clapT > 0) this.clapT -= dt;
@@ -354,6 +355,7 @@ export class Valet extends Walker {
         if (this.state === 'return' && arrived) { this.state = 'idle'; this.idleYaw = 0; }
         if (this.timer > 0) break;
         this.timer = 0.25;
+        if (this.ctx.diner?.lunch.calls(this)) break;          // his lunch box
         const car = this.pickCar();
         if (!car) break;
         const lift = this.pickLift(car);

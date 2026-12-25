@@ -3,6 +3,7 @@ import { places, goals, missions, saves } from './rules.mjs';
 import { garage, paint, upgrades, wash, lounge, paintAndFerry, managers, dispatcher } from './effects.mjs';
 import { offersCrew, offersCrew2, offersGarage, offersGarage2, offersTown, offersTown2, offersLate, offersLate2, offersLate3, specialRules, specialJobs } from './specials.mjs';
 import { projectBubble, projectWoody, projectSurfvan, projectHotrod, projectFinback, projectGt, projectReload, projectRules, projectShare } from './projects.mjs';
+import { till, dinerStaff, dinerHand, dinerLeave, dinerGuide, lunchRun, lunchWorth } from './diner.mjs';
 import { trafficGas, trafficQuickfit, trafficTow } from './traffic.mjs';
 import { guide, guideTown } from './guide.mjs';
 import { peopleDoors, peopleWork } from './people.mjs';
@@ -14,7 +15,7 @@ import { clubHour1, clubHour2, clubHour3 } from './club-hour.mjs';
 import { perfectTurn, perfectPay, perfectPayGarage, perfectPayLate } from './turn.mjs';
 
 // long ones first, so four workers finish at about the same time
-export const JOBS = { trafficGas, trafficQuickfit, trafficTow, clubHour1, clubHour2, clubHour3, clubManager, clubWish, clubGuide, clubSeats, clubBar, clubMore, clubCrew, starReload, starPhotos, starRules, starAlone2, starAlone, starShops, driveRough, driveRules, projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersLate3, offersGarage, offersGarage2, offersCrew, offersCrew2, offersTown, offersTown2, clubLeave, clubReload, clubOpens, clubNobody, clubStars, clubStaff, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay, perfectPayGarage, perfectPayLate, driveSmooth, driveCourses, atTheWheel, guide, guideTown };
+export const JOBS = { till, dinerStaff, dinerHand, dinerLeave, dinerGuide, lunchRun, lunchWorth, trafficGas, trafficQuickfit, trafficTow, clubHour1, clubHour2, clubHour3, clubManager, clubWish, clubGuide, clubSeats, clubBar, clubMore, clubCrew, starReload, starPhotos, starRules, starAlone2, starAlone, starShops, driveRough, driveRules, projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersLate3, offersGarage, offersGarage2, offersCrew, offersCrew2, offersTown, offersTown2, clubLeave, clubReload, clubOpens, clubNobody, clubStars, clubStaff, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay, perfectPayGarage, perfectPayLate, driveSmooth, driveCourses, atTheWheel, guide, guideTown };
 
 /** 'TABLE.id' of everything a player can buy with cash or start as a boost (places that open soon and what they sell left out). */
 export async function forSale() {

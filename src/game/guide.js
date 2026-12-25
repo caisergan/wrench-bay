@@ -26,6 +26,7 @@ export function createGuide(ctx) {
   const recs = new Map(), stays = new Set(), steps = createSteps(ctx), show = createGuideShow(ctx);
   const cur = { on: false, id: '', key: '', kind: '', icon: '', pos: { x: 0, y: 0, z: 0 }, to: null, zone: null, up: 0, yaw: 0, tail: null, mode: 'foot', skip: null, bay: null, ring: null, bounds: null, rank: 0, cost: 0 };
   let since = 9, rival = '', rivalT = 0, think = 0, clock = 0, done = false, bays = false;
+  let turns = 0;
   const wanted = [], log = [];                         // log: the changes, for the check
 
   const sys = {
@@ -39,8 +40,8 @@ export function createGuide(ctx) {
 
   function put(id, o) {
     let r = recs.get(id);
-    if (!r) recs.set(id, r = { id, key: id, turn: 0, pos: { x: NaN, y: 0, z: 0 } });
-    if (!(Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < JUMP) || (o.key ?? '') !== r.sub) { r.turn++; r.sub = o.key ?? ''; r.key = id + ':' + r.turn; }
+    if (!r) recs.set(id, r = { id, key: id, pos: { x: NaN, y: 0, z: 0 } });
+    if (!(Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < JUMP) || (o.key ?? '') !== r.sub) { r.sub = o.key ?? ''; r.key = id + ':' + ++turns; }      // (counted for all: one that ends and starts again in the same moment is a new target)
     r.pos.x = o.pos.x; r.pos.y = o.pos.y || 0; r.pos.z = o.pos.z;
     r.icon = o.icon || 'flag'; r.kind = o.kind || id; r.zone = o.zone || ZONES.spot; r.rank = o.rank ?? RANK[id] ?? RANK.town; r.up = o.up || 0; r.yaw = o.yaw ?? o.zone?.yaw ?? 0;
     r.to = o.to || null; r.tail = o.tail || null; r.ring = o.ring || null; r.mode = o.mode || null; r.skip = o.skip || null; r.bay = null; r.bounds = null; r.cost = 0;
