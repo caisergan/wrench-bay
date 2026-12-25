@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { createCar, createZoneRing } from '../models/index.js';
 import { ECONOMY, CAR, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
+import { circleHitsBoxes } from './collision.js';
 import { seatOwner } from './owners.js';
 import { HAND } from './getin.js';
 import { LaneKeeper, besideTow, bodyAhead, comes, comesOut, follow, middle, queueOf, roadAt, waitsToJoin, roundable, solid, STAND, DRIVE_GAP } from './passing.js';
@@ -178,6 +179,7 @@ export class Car {
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
     if (this.bodyT > 5 && !this.bodyHonk && w.driver === 'player' && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
     if (st && this.bodyT > 2.5 && B.d < (round ? 2.7 : 1.2) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
+    if (this.bodyT > 3) this.makeRoom(dt, w);
     if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
@@ -189,7 +191,8 @@ export class Car {
       if (K.rest > 1.6 && comesOut(this.ctx, r, u0, side)) { if (K.rest < 6) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(Math.max(0, K.rest - 4.6), 0, 0, 5)); } }
     else {
       r = roadAt(p[0].x, p[0].z); if (!r || roadAt(this.pos.x, this.pos.z) || (r.axis === 'x' ? Math.abs(n.z - p[0].z) : Math.abs(n.x - p[0].x)) > 0.5) return vt;
-      lat = r.axis === 'x' ? p[0].z : p[0].x; u0 = (r.axis === 'x' ? p[0].x : p[0].z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.15; if (rest < -0.5 || rest > 6) return vt;
+      // (they wait behind the pavement: people walk there)
+      lat = r.axis === 'x' ? p[0].z : p[0].x; u0 = (r.axis === 'x' ? p[0].x : p[0].z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.85; if (rest < -0.5 || rest > 6) return vt;
     }
     if (rest < -0.3 || !comes(this.ctx, r, this, lat, u0, st ? 1.5 : 1.9)) { if (this.speed > 0.5) this.giveT = 0; return vt; }
     if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
@@ -197,6 +200,15 @@ export class Car {
   /** Does our way pass this car by (its real shape, the next 4 m)? */
   roomFor(o, st) {
     const c = o.capsule, sx = c.bx - c.ax, sz = c.bz - c.az, q = _w; for (let d = 0.4; d < 5.4; d += 0.5) { this.wayPoint(d, q, st); const t = clamp(((q.x - c.ax) * sx + (q.z - c.az) * sz) / (sx * sx + sz * sz || 1e-6), 0, 1); if (Math.hypot(q.x - c.ax - sx * t, q.z - c.az - sz * t) < CAP_R + c.r - 0.05) return false; } return true;
+  }
+  /** Truck or towed car leans on us and neither gets on: we roll aside at walking pace, as long as there is room. */
+  makeRoom(dt, w) {
+    const m = this.capsule, X = this.pos.x, Z = this.pos.z; for (const c of this.ctx.capsules) {
+      if (c.owner !== w) continue; let d = 9, nx = 0, nz = 0; const sx = c.bx - c.ax, sz = c.bz - c.az, l = sx * sx + sz * sz || 1e-6;
+      for (const k of [0, 0.5, 1]) { const x = m.ax + (m.bx - m.ax) * k, z = m.az + (m.bz - m.az) * k, t = clamp(((x - c.ax) * sx + (z - c.az) * sz) / l, 0, 1), dx = x - c.ax - sx * t, dz = z - c.az - sz * t, e = Math.hypot(dx, dz); if (e < d) { d = e; nx = dx / (e || 1); nz = dz / (e || 1); } }
+      if (d > c.r + CAP_R + 0.12) continue; const x = X + nx * 0.6 * dt, z = Z + nz * 0.6 * dt, s = Math.sin(this.yaw) * HALF_SEG, k = Math.cos(this.yaw) * HALF_SEG;
+      if (circleHitsBoxes(x + s, z + k, CAP_R - 0.05, this.ctx.obstacles) || circleHitsBoxes(x - s, z - k, CAP_R - 0.05, this.ctx.obstacles)) continue; if (this.ctx.allCars.some((o) => o !== this && o.mode !== 'gone' && Math.hypot(o.pos.x - x, o.pos.z - z) < Math.min(2, Math.hypot(o.pos.x - X, o.pos.z - Z)))) continue; this.pos.x = x; this.pos.z = z;
+    }
   }
   freeBehind() {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const k of this.ctx.capsules) { if (k.owner === this) continue; for (const [x, z] of [[k.ax, k.az], [k.bx, k.bz]]) { const dx = x - this.pos.x, dz = z - this.pos.z, on = -(dx * s + dz * c); if (on > 0 && on < 4.4 && Math.abs(dx * c - dz * s) < CAP_R + k.r) return false; } } return true;
