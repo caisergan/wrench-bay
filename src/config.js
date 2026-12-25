@@ -323,8 +323,8 @@ export const STAR = {
   hold: 25,                  // ... for this many seconds at most: nobody waits longer than one car takes
   fans: 3,
   // where the star meets the fans while the car is away, and where they stand; the kerb at the way out of the wash, and where the car stops there
-  kerb: { x: 5.3, z: 9.7, fans: [{ x: 4.1, z: 10.6 }, { x: 5.5, z: 11.0 }, { x: 6.8, z: 10.5 }] },
-  out: { x: 24.2, z: 8.0, car: { x: 25.7, z: 7.2 }, pile: { x: 24.2, z: 5.6 }, fans: [{ x: 22.9, z: 7.5 }, { x: 22.7, z: 8.7 }, { x: 23.7, z: 6.7 }] },
+  kerb: { x: 7.45, z: 9.35, by: 5.3, fans: [{ x: 6.55, z: 10.7 }, { x: 7.5, z: 11.05 }, { x: 8.4, z: 10.7 }] },      // by: the way there, past the front of the drop-off lane
+  out: { x: 24.2, z: 8.0, car: { x: 25.7, z: 7.2 }, pile: { x: 24.2, z: 5.6 }, by: 26.95, fans: [{ x: 27.75, z: 6.3 }, { x: 28.1, z: 7.4 }, { x: 27.75, z: 8.5 }] },      // (the fans on the lawn across the alley)
 };
 
 // Perfect turn (game/turn.js): walk off the mat while the job's ring runs through its bright stretch and the job is done at once.

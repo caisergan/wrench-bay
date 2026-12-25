@@ -159,7 +159,7 @@ function createSpecials(ctx) {
   mark.group.position.set(SPOT.x, 0, SPOT.z); mark.group.visible = false;
   ctx.root.add(mark.group);
   let cur = null, wait = SPECIALS.first, lotT = 0, t = 0, glow = 0, hintT = 0, ptr = null, opened = false;
-  const offs = [], drivers = [], counts = { offers: 0, taken: 0, ignored: 0, won: 0, released: 0 };
+  const offs = [], drivers = [], guests = [], counts = { offers: 0, taken: 0, ignored: 0, won: 0, released: 0 };
 
   function hint(id, text) {
     if (!text || state.specials.hints[id]) return;
@@ -326,6 +326,8 @@ function createSpecials(ctx) {
 
   const sys = {
     start, release, hint, counts, dock, settle, nextKind,
+    /** People who stay a little longer than the job: { update(dt), done, dispose() }, looked after until they are done. */
+    keep(g) { guests.push(g); return g; },
     /** Is a place kept free for the car on its way there? place: a facility or 'wash'. */
     holdBay: (place) => !!cur?.car.job?.holds?.(place),
     phase(name) { if (cur) { cur.phase = name; cur.t = 0; } },
@@ -340,6 +342,7 @@ function createSpecials(ctx) {
     state: () => ({ open: opened, wait: +wait.toFixed(1), lot: +lotT.toFixed(1), kind: cur?.id || null, phase: cur?.phase || null, t: +(cur?.t || 0).toFixed(1), mode: cur?.car.mode || null, won: !!cur?.car.won, boss: !!cur?.car.bossOnly, lift: cur?.bay ? cur.bay.index : null, job: cur?.car.job?.state?.() || null, ...counts }),
     update(dt) {
       t += dt;
+      for (let i = guests.length - 1; i >= 0; i--) { guests[i].update(dt); if (guests[i].done) guests.splice(i, 1)[0].dispose(); }
       if (hintT > 0) { hintT -= dt; if (hintT <= 0) ui.hint(null); }
       for (let i = drivers.length - 1; i >= 0; i--) if (drivers[i].state === 'gone') { const m = ctx.movers.indexOf(drivers[i].mover); if (m >= 0) ctx.movers.splice(m, 1); drivers.splice(i, 1); }
       opened = ctx.game.started && mechanicCount() >= SPECIALS.crew;
@@ -368,6 +371,7 @@ function createSpecials(ctx) {
     },
     dispose() {
       for (const f of offs) f();
+      for (const g of guests) g.dispose(); guests.length = 0;
       dropPointer(); clearHint();
       mark.dispose();
       if (live === sys) live = null;

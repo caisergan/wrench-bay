@@ -32,8 +32,8 @@ const apart = (a, b) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >>
 /** Two or three people who come along the pavement, film with their phones and cheer; they step aside for cars and walk off at the end. */
 function createFans(ctx) {
   const list = [];
-  let look = null, leaving = false;
-  const place = (f, p) => { f.home = p; const z = f.pos.z > KERB_Z - 0.2 ? [] : [{ x: f.pos.x, z: KERB_Z }]; f.path = Math.abs(p.x - f.pos.x) > 3 ? [...z, { x: p.x > 20 ? 24.3 : p.x, z: KERB_Z }, ...(p.x > 20 ? [{ x: 24.3, z: 8.4 }] : []), { x: p.x, z: p.z }] : [{ x: p.x, z: p.z }]; };
+  let look = null, leaving = false, wait = 0;
+  const place = (f, p) => { f.home = p; const z = f.pos.z > KERB_Z - 0.2 ? [] : [{ x: f.pos.x, z: KERB_Z }]; f.path = Math.abs(p.x - f.pos.x) > 3 ? [...z, { x: p.x > 20 ? S.out.by : p.x, z: KERB_Z }, ...(p.x > 20 ? [{ x: S.out.by, z: p.z }] : []), { x: p.x, z: p.z }] : [{ x: p.x, z: p.z }]; };
   return {
     come(places) {
       places.slice(0, S.fans).forEach((p, i) => {
@@ -45,8 +45,12 @@ function createFans(ctx) {
     go(places) { list.forEach((f, i) => place(f, places[i])); },
     watch(fn) { look = fn; },
     cheer() { for (const f of list) { f.t = rand(2.5, 4); f.ch.play('cheer'); } },
-    leave() { if (leaving) return; leaving = true; list.forEach((f, i) => { f.path = [{ x: f.pos.x > 20 ? 24.3 : f.pos.x, z: f.pos.z }, { x: f.pos.x > 20 ? 24.3 : f.pos.x, z: KERB_Z }, { x: f.pos.x + (i % 2 ? -18 : 18), z: KERB_Z }]; }); },
+    /** They walk off, `after` seconds from now. */
+    leave(after = 0) { if (!leaving && !wait) wait = after + 0.01; },
+    get done() { return leaving && !list.length; },
+    off() { leaving = true; list.forEach((f, i) => { f.path = [{ x: f.pos.x > 20 ? S.out.by : f.pos.x, z: f.pos.z }, { x: f.pos.x > 20 ? S.out.by : f.pos.x, z: KERB_Z }, { x: f.pos.x + (i % 2 ? -18 : 18), z: KERB_Z }]; }); },
     update(dt) {
+      if (wait > 0 && (wait -= dt) <= 0) { wait = 0; this.off(); }
       for (let i = list.length - 1; i >= 0; i--) {
         const f = list[i], idle = !f.path.length;
         if (idle && !leaving) { const at = look?.(); if (at) f.idleYaw = Math.atan2(at.x - f.pos.x, at.z - f.pos.z); }
@@ -91,7 +95,7 @@ registerSpecial('star', {
     const reward = rewardFor(S.mult.map((m) => m * steps.length)); car.promise(reward);
     // dust from the road; somebody wipes it off before the paint, else the wash takes the mud
     car.washDirt = ctx.wash ? (paint ? 0.3 : 0.8) : 0; car.model.setDirt?.(car.washDirt);
-    const road = rightOfWay(ctx, car), fans = createFans(ctx), own = { rides: false, area: () => TOWN.bounds, driven };
+    const road = rightOfWay(ctx, car), fans = sys.keep(createFans(ctx)), own = { rides: false, area: () => TOWN.bounds, driven };
     let phase = 'offer', step = 0, bay = null, enter = 0, alone = 0, still = 0, held = 0, crew = false, back = null, fetch = null, posing = 0, slow = 0;
     const star = () => sys.current?.driver, next = () => steps[step]?.id || 'home', go = (name) => { phase = name; sys.phase('star'); };
     const dist = (p) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z);
@@ -99,13 +103,13 @@ registerSpecial('star', {
 
     // ---------------------------------------------------------------- where the star is meanwhile
     const walk = (path, yaw) => { const d = star(); if (!d || ['hopOut', 'boarding', 'leaving', 'gone'].includes(d.state)) return; d.stroll(path, yaw); posing = 2; };
-    const toFans = () => { const d = star(); if (d) walk([{ x: d.pos.x, z: 1 }, { x: S.kerb.x, z: 1 }, { x: S.kerb.x, z: S.kerb.z }], 0); fans.watch(() => star()?.pos); };
+    const toFans = () => { const d = star(); if (d) walk([{ x: d.pos.x, z: 1 }, { x: S.kerb.by, z: 1 }, { x: S.kerb.by, z: 8.9 }, { x: S.kerb.x, z: S.kerb.z }], 0); fans.watch(() => star()?.pos); };
     const toWash = () => {
       const d = star(); if (!d) return; d.speed = 4;
-      walk([...(d.pos.z < 9 ? [{ x: d.pos.x, z: 1 }, { x: S.kerb.x, z: 1 }] : []), { x: S.kerb.x, z: 9 }, { x: 7.4, z: KERB_Z }, { x: 24.3, z: KERB_Z }, { x: S.out.x, z: S.out.z }], Math.PI * 0.85);
+      walk([...(d.pos.z < 8 ? [{ x: d.pos.x, z: 1 }, { x: S.kerb.by, z: 1 }, { x: S.kerb.by, z: 8.9 }, { x: S.kerb.x, z: S.kerb.z }] : []), { x: S.kerb.x, z: KERB_Z }, { x: 24.3, z: KERB_Z }, { x: S.out.x, z: S.out.z }], Math.PI * 0.85);
       fans.go(S.out.fans);
     };
-    const toSpot = () => { const d = star(), far = d && d.pos.x > 12; if (d) walk([...(far ? [{ x: 24.3, z: 8.4 }, { x: 24.3, z: KERB_Z }, { x: 7.4, z: KERB_Z }] : []), ...(d.pos.z > 4 ? [{ x: S.kerb.x, z: 9 }] : []), { x: S.kerb.x, z: 1.4 }, { x: SPOT.x + 1.35, z: 1.4 }], -0.6); fans.go(S.kerb.fans); };
+    const toSpot = () => { const d = star(), far = d && d.pos.x > 12; if (d) walk([...(far ? [{ x: 24.3, z: 8.4 }, { x: 24.3, z: KERB_Z }, { x: S.kerb.x, z: KERB_Z }, { x: S.kerb.x, z: S.kerb.z }] : []), ...(d.pos.z > 4 ? [{ x: S.kerb.by, z: 8.9 }] : []), { x: S.kerb.by, z: 1.4 }, { x: SPOT.x + 1.35, z: 1.4 }], -0.6); fans.go(S.kerb.fans); };
 
     // ---------------------------------------------------------------- a shop
     /** A bay says the work is done (instead of paying). */
@@ -230,9 +234,9 @@ registerSpecial('star', {
       /** The rules of every special (nobody at the lift for STAR.away seconds): the crew repairs it, it pays and leaves like any other. */
       release() { phase = 'over'; crew = true; car.ownWay = car.onBayDone = car.onReady = null; fans.leave(); },
       update(dt) {
-        fans.update(dt); road.update(dt, phase === 'road' && car.mode === 'driven');
+        road.update(dt, phase === 'road' && car.mode === 'driven');
         fetch?.update(dt); if (fetch?.done) fetch = null;
-        if (['over', 'offer'].includes(phase)) { if (phase === 'over' && (car.mode === 'exiting' || star()?.state === 'boarding')) fans.leave(); ctx.guide?.hide('star', true); return; }
+        if (['over', 'offer'].includes(phase)) { if (phase === 'over' && car.mode === 'exiting') fans.leave(1.6); ctx.guide?.hide('star', true); return; }
         if (phase === 'road' && this.holds(next() === 'wash' ? 'wash' : paint)) held += dt;
         if (phase === 'board') {
           const near = pl.onFoot && Math.abs(pl.pos.x - car.pos.x) < 1.75 && Math.abs(pl.pos.z - car.pos.z) < 3.4;
@@ -255,7 +259,7 @@ registerSpecial('star', {
       finished(won) { car.holding = false; if (!won) fans.leave(); },
       leave() { fans.leave(); },
       state: () => ({ who: who.id, phase, step, next: next(), steps: steps.map((s) => s.id + (s.done ? '+' : '')).join(), key: key || null, bay: bay ? bay.fac.id + bay.index : null, crew, still: +still.toFixed(1), alone: +alone.toFixed(1), fans: fans.count, reward, fetch: fetch?.state || null }),
-      dispose() { road.dispose(); fans.dispose(); fetch?.dispose(); fetch = null; ctx.guide?.hide('star'); },
+      dispose() { road.dispose(); fans.leave(); fetch?.dispose(); fetch = null; ctx.guide?.hide('star'); },
     };
   },
 });

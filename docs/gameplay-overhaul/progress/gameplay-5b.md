@@ -8,6 +8,15 @@ very end, `df -h /System/Volumes/Data` before a full check run; under 1.5 GB fre
 The agent `guide` owns `src/game/guide*.js`, `src/game/pointers.js`, `src/ui/guidance.js`, `makeArrow` in `src/game/util.js`, the free-lift marker in `lifts.js`, the arrow in
 `project.js`. No arrows of our own: only `ctx.pointers` and `ctx.town.setGuide`.
 
+## Second session (2026-12-25), six points of the brief
+- [x] 1. slim ring (`src/models/special/turn.js`, one quad, distances in pixels)
+- [x] 2. one ring for all parts at the car (`turn.js`, `TURN.shortest` 0.8, `tipJobs` 2.5); means of long runs: tips early 6 %, garage 7.6 %, late 4.2 %; ring on 88 / 74 / 58 % of the visits
+- [x] 3. star customer: `special-star.js`, `special-road.js`, `models/special/star.js`, `STAR`; `lendToPaint` (paint.js), `ctx.wash.take` (wash.js); checks `star*`; seen in the browser
+- [ ] 4. nobody drives an empty car (owners.js, cars.js)
+- [ ] 5. offers with four kinds, income, time to complete, film, build
+- [ ] 6. small ones: yellow hint, particle sheet, trail on a test drive
+
+## First session
 - [x] 1. perfect turn: `src/game/turn.js`, `src/models/special/turn.js`, `TURN`; checks `perfectTurn`, `perfectPay`; seen in the browser
 - [x] 2. test drive: `src/game/special-drive.js`, `fetch.js`, `way.js`, `src/models/special/drive.js`, `DRIVE`; checks `drive*`; seen in the browser
 - [x] 4. rest from `wiring`: rescued car and tow truck have a driver; check `atTheWheel`; seen in the browser
