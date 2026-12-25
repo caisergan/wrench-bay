@@ -51,7 +51,7 @@ registerSpecial('drive', {
     const open = coursesOpen(ctx), fresh = open.filter((c) => c.id !== state.specials.course), pool = fresh.length ? fresh : open;
     const plan = open.find((c) => c.id === course) || pool[Math.floor(Math.random() * pool.length)], C = { id: plan.id, gates: gatesOf(ctx, plan) };
     state.specials.course = C.id;
-    car.model.setProblems([]);                                       // it has just been repaired: that is what the drive is about
+    car.model.setProblems([]); car.washDirt = 0;                     // it has just been repaired and cleaned (wash.js rolls no mud for it)
     const reward = rewardFor(D.mult); car.promise(reward);
     // it has the right of way: others wait for where it will be in a moment (as for people on a crossing: no horn, never through it)
     const ahead = [2.6, 5.2, 7.8].map((m) => ({ m, pos: { x: 0, y: 0, z: 0 }, radius: 0.75, ped: true, ignore: car, hidden: true }));
@@ -105,13 +105,13 @@ registerSpecial('drive', {
         sys.settle(car, { total: Math.max(1, Math.round(reward * D.share[n])), won: true }, how);
         if (n >= 5) for (const s of [-1, 1]) ctx.fx.confetti({ x: car.pos.x + s * 1.4, y: 0.4, z: car.pos.z + 0.6 });
       });
-      pl.stepOut('L');
+      pl.stepOut('R');                                               // the owner stands at the other door
     }
     /** Nobody drives any more: it comes home without the player and pays like any other car. */
     function handOver() {
       phase = 'fetch'; sys.phase('fetch'); tidy();
       const normal = () => sys.settle(car, { total: repairPayout(car.types, { tier: car.tier, speedy: true }).total, won: false }, 'nod');
-      if (Math.hypot(car.pos.x - SPOT.x, car.pos.z - SPOT.z) < 4) { pl.stepOut('L'); sys.dock(car, normal); return; }      // it never left
+      if (Math.hypot(car.pos.x - SPOT.x, car.pos.z - SPOT.z) < 4) { pl.stepOut('R'); sys.dock(car, normal); return; }      // it never left
       fetch = fetchCar(ctx, car, { onCancel: () => { phase = 'drive'; sys.phase('drive'); still = 0; put(idx); put(idx + 1); aim(); }, onHome: (f) => sys.dock(car, () => { f.alight(); normal(); }) });
     }
     function tidy() {

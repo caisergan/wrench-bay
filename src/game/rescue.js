@@ -32,12 +32,15 @@ import { registerSystem } from './registry.js';
 import { ease } from './tween.js';
 import { Tag, clamp, angleDiff, detach, rand } from './util.js';
 import { circleHitsBoxes } from './collision.js';
+import { Walker } from './walker.js';
+import { getIn, getOut, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { Tow, hitchLocal, setBoom } from './towing.js';
 import {
   STAGE, TRI_BACK, TOW_BOOM, DROP_HOLD, fx, fz, rx, rz, pick, save_, rampSpeed, planManoeuvre, rollLook,
   rollProblems, laneOffset, makeCall, rollStep, disposeCall, ownerToTruck, boardTruck, knockTri, updateOwner, doorAt,
   doorSide, updateCapsule,
 } from './rescue-scene.js';
+const RIDER_MAX = 9;         // seconds until a dropped car leaves even if its owner is held up on the way to it
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _p = { x: 0, z: 0, yaw: 0 };
@@ -51,7 +54,7 @@ let current = null;    // the live system (debug helpers)
 function createRescue(ctx) {
   const calls = [];
   const hauls = [];        // project wrecks (see Hauls above)
-  const holds = [];        // dropped cars waiting for the truck to move on: { car, truck, t }
+  const holds = [];        // dropped cars waiting for their owner and for the truck to move on: { car, truck, t, rider, seated }
   const offs = [];
   let truck = null;        // the tow truck PlayerVehicle (re-found every frame: rebuilt on upgrade / world rebuild)
   let hookHold = 0, dropTry = 0, saveT = 0, uiT = 0, chipKey = '', chipUntil = 0, chipT = 0;
@@ -339,16 +342,20 @@ function createRescue(ctx) {
       car.model.setHazard?.(true);
       car.model.update?.(0, 0);
       car.rescue = { fast, spot: call.spot.id };
-      car.onFirstStop = rescueFirstStop;
-      // the owner gets out of the truck's passenger door and walks to the waiting area as this car's owner
+      // its owner gets out of the truck's passenger door, walks back to it and drives it into the lane; there they get out like any customer
       const P = { x: T.pos.x, z: T.pos.z, yaw: T.yaw };
       const side = doorSide(ctx, P);
+      car.ownerLook = call.owner?.look || car.ownerLook;
       car.model.setDriver?.(null);
-      car.ownerStart = { look: call.owner?.look, model: T.model, side: side > 0 ? 'R' : 'L', driver: false };
-      fac.owners.spawnFor(car);
+      const rider = new Walker(M.createCharacter(car.ownerLook), 3.4);
+      ctx.root.add(rider.group);
+      getOut(rider, T.model, { side: side > 0 ? 'R' : 'L', time: DOOR.customer, driver: false, onDone: () => {
+        const s = nearDoor(rider.pos, car.pos, car.yaw) === 'L' ? 1 : -1;
+        rider.path = [beside(car.pos, car.yaw, s * 1.35, 0.9), beside(car.pos, car.yaw, s * 1.12, -0.2)]; rider.out = true;
+      } });
       // its own waypoints stay short of its lane slot (never past it and back)
       for (let i = 0; i < car.path.length - 1; i++) if (car.slotX != null) car.path[i].x = Math.min(car.path[i].x, car.slotX - 1.2);
-      holds.push({ car, truck: T, t: 0, backTo: way.backTo });
+      holds.push({ car, truck: T, t: 0, backTo: way.backTo, rider, seated: false });
     }
     if (call.owner) { detach(call.owner.ch.group); call.owner = null; }
     detach(call.tri?.group);
@@ -366,14 +373,16 @@ function createRescue(ctx) {
     save();
   }
 
-  /** Garage car (rescued): its owner is already on the way, so the first stop only starts the clock and the bubble. */
-  function rescueFirstStop() {
-    if (this.rescueStarted) return;
-    this.rescueStarted = true;
-    this.startPatience();
-    this.fac.h('onArrived', this);
-    this.tag.setVisible(true);
-    this.jobsDirty = true;
+  /** The owner of a dropped car: out of the truck, over to the car, in by the nearer door. (Nobody waits longer than RIDER_MAX.) */
+  function updateRider(h, dt) {
+    const w = h.rider, car = h.car;
+    if (h.getsIn || !w.out) w.ch.update(dt, 0);
+    else if (w.step(dt)) {
+      h.getsIn = true;
+      getIn(w, car.model, { side: nearDoor(w.pos, car.pos, car.yaw), time: DOOR.leave, onDone: () => { h.seated = true; } });
+    }
+    if (!h.seated && h.t > RIDER_MAX) { h.seated = true; car.model.setDriver?.(shirtOf(car.ownerLook)); }
+    if (h.seated) detach(w.group);
   }
 
   /**
@@ -394,8 +403,9 @@ function createRescue(ctx) {
   function updateHolds(dt) {
     for (let i = holds.length - 1; i >= 0; i--) {
       const h = holds[i], car = h.car;
-      if (car.mode !== 'rescueHold') { holds.splice(i, 1); continue; }
+      if (car.mode !== 'rescueHold') { detach(h.rider.group); holds.splice(i, 1); continue; }
       h.t += dt;
+      if (!h.seated) { updateRider(h, dt); if (!h.seated) { car.updateCapsule?.(); car.wheelSpeed = 0; continue; } }
       car.updateCapsule?.();
       if (h.t < DROP_HOLD || !wayClear(car, h)) { car.wheelSpeed = 0; continue; }
       if (h.backTo != null) {
