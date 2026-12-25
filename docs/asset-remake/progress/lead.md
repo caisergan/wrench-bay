@@ -8,12 +8,12 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | free (first half of G5b integrated) | 5217 | **G5b second session** (end of `briefs/gameplay-5b.md`), after `guide` is integrated; then G3, G4, G4b, G5c |
-| `mc-agent-world-2971029662677688` | **`world-streets2`** running | 5214 | - |
-| `mc-agent-ui-5916746169524296` | **`guide2`** running (second session of `guide`: looks in the game, two checks of the test drive, film) | 5225 | - |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-5b2`** running (second session of G5b, end of `briefs/gameplay-5b.md`) | 5217 | G3 (club), G4, G4b, G5c |
+| `mc-agent-world-2971029662677688` | free (`world-streets` integrated, bf2b82c) | 5214 | - |
+| `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`hotrod` integrated, 6ef3e67) | 5211 | menu pictures (job 3 of `cars-rest.md`) after the club, with the polish of the Flame Rod below |
 | `mc-agent-sound-2792774610211050` | free | 5213 | - |
-| `mc-agent-people-2184531450597340` | **`world-club`** running (brief `world-club.md`) | 5219 | - |
+| `mc-agent-people-2184531450597340` | free (`world-club` integrated, a3aae0b) | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
 
@@ -27,8 +27,10 @@ For G4: `gasSolids(level)` and `quickfitSolids(level)` must go into `src/game/to
 Next now (menu pictures: all models are in, take `wait` out in `shots.js` and bake): `world-streets`, then after `wiring`: G5b, G3, G4, G4b, G5c, `finish`.
 
 **2026-12-25, 03:00: the disk fell to 0.7 GB** (three agents, two game tabs of 2 GB each, other sessions of the user: swap grew from 4 to 10 GB). So: **2 agents at once**, a third only with more than 8 GB free (`df -h /System/Volumes/Data`, `sysctl vm.swapusage`); agents close game tabs after each look, at most 2 Node processes each.
-Order now (2026-12-25, 03:50, 10 GB free again, so three at once): `guide2`, `world-streets2`, `world-club` run. After `guide2`: **G5b second session** (end of `briefs/gameplay-5b.md`) in the gameplay worktree. After `world-club`: menu pictures once. On `src/game` after G5b: G3 (needs `world-club`), G4, G4b, G5c. Then sounds for the new steps (nine names of G5b and `flame-rev`, `flame-pop` are silent; the pop of the hot rod while driving needs `model.onFlame` wired in `src/game`), then `finish`.
+Order now (2026-12-25, 04:45): `gameplay-5b2` runs alone, 2.9 GB of disk free. As soon as there are more than 4 GB: **menu pictures** (job 3 of `cars-rest.md`, all buildings and the club are in, worktree cars2) beside it. On `src/game` after it: **G3** (Platinum Club gameplay, TOWN.md 4.9; models, places and solids are in `world/vip-*.js`,
+the config is already corrected, `vip-plan.mjs` checks it), G4, G4b, G5c. Then sounds for the new steps (nine names of G5b, `flame-rev`, `flame-pop`; the pop of the hot rod while driving needs `model.onFlame` wired), then `finish`.
+Disk: another session of the user builds Rust into `~/.cache/cargo-target`; not ours, do not touch.
 The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).
 The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days. `leaks` failed on cars since the doors open in its last round only: a flaw of the check too, fixed (every round does the same). `WORKERS=2 node tools/gameplay-check/run.mjs` when memory is short.
-`guide`: look A, the navy drop, trail in teal; seen in the game by the lead (good). Its branch has `asset-remake` with G5b merged in: integrate with `git merge --no-ff`.
+`guide`, `world-streets`, `world-club` are integrated and checked together (838 gameplay checks; bench home, main, props, ground, club, vip, people without failures). Seen by the lead in the game: streets, harbour, lots. Not on an iPhone.
 `hotrod`: integrated. Weaker than the user's reference: flames are smooth tongues (theirs fork), the painted flames are less sharp, the four flames of a side melt together close up. Polish that unless the user is happy with it.

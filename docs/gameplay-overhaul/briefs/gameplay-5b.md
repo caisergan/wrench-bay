@@ -53,4 +53,6 @@ Parts 1, 2 and 4 are integrated. Read `../progress/gameplay-5b.md` first, then b
 4. **Nobody drives an empty car** (answer to the question in the hand-off: yes). Cars that roll up in the lane and cars that back off a lift to the pick-up stop have somebody behind the glass: in the lane the owner stays in the car until it stands at the front; off the lift the valet or the mechanic who has just finished it. Where that would slow the garage or
    change its rhythm, put a driver behind the glass without the walk. Nobody may be in two places at once.
 5. `offers*` with four kinds, `income.mjs`, time to garage complete (idle player, within noise of before), film, one build.
-`guide` has changed how the player is led (`ctx.guide`, pin, trail): read TOWN.md 6a.8.
+6. Small ones found by `guide`: with no free lift the yellow hint still says "Drive to a free lift!" (`hud.js`), say what is true ("All lifts are busy") or say nothing; the first particle effect of a game costs about 12 ms once: build its sheet behind the title screen (`world/effects.js`, `warmup.js`); on a test drive the trail runs along
+   the kerb in places instead of the middle of the lane.
+`guide` is integrated: the player is led by `ctx.guide` (pin, zone, trail), read TOWN.md 6a.8. The star customer uses it for every step. The streets are new (same layout), the Platinum Club has its models (gameplay comes in G3, not now).

@@ -21,11 +21,11 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
 | `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
-| `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/guide.md` |
+| `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | **done**, integrated (27146f4). Report `reports/guide.md`, pictures `img/guide-*.jpg` |
 | `hotrod`: the Flame Rod with an open engine and real fire (user, 2026-12-25), reference `img/hotrod-reference.jpg` | Opus 5.6, xhigh | **done**, integrated (6ef3e67). Report `reports/hotrod.md`, pictures `img/hotrod-old-new.jpg`, `img/hotrod-stages.jpg` |
-| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | **running** (second session, 2026-12-25); the map layout stays as it is today. Before: `img/streets-before.jpg` |
+| `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | **done**, integrated (bf2b82c). Report `reports/world-streets.md`, pictures `img/streets-*.jpg` |
 | `cars-rest`: door part open at the lift, two-wheelers in the bench | Opus 5.6, high | **done**, integrated (dfc3da0). Report `reports/cars-rest.md`, picture `img/rest-door.jpg`. The menu pictures (its job 3) wait for the club |
-| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | **running** (2026-12-25), port 5219 |
+| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | **done**, integrated (a3aae0b). Report `reports/world-club.md`, pictures `img/club-hall-*.jpg` |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 **integrated**; the user has not listened yet |
@@ -48,7 +48,7 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 
 - The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
 - `wiring`: `docs/asset-remake/tools/people-test/moves.mjs` has 16 failures since compact, pickup and van are in (hand not on the handle, body in the door of the compact): fix `boarding.js` for all 22 car types and the truck before `enterCar` is used in the game.
-- `world-streets` also takes the back row of houses (`buildBackdrop` in `env-town.js`), still old. Town views have more draw calls than the old game (worst: the yard, 74 against 58): find out why in `finish`.
+- `world/fillers.js` still brings two meshes per block; moved into the town's shared layers (`town-kit.js`) it would save up to eight calls.
 - `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
 ## Decisions
