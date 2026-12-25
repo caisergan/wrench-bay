@@ -28,8 +28,8 @@ class Fitter extends Passer {
 }
 
 registerPropertySystem('quickfit', (ctx, prop) => {
-  const till = createTill(ctx, 'quickfit'), root = ctx.root, pl = ctx.player, bays = [], crew = [], board = M.createStopwatchBoard(), mat = M.createPitMat(Q.mat.size), mark = new Tag({ text: '', kind: 'job' }, 0), saved = (state.town.pit ||= { best: null });
-  mark.setJobs([{ type: 'tire', state: 'need' }]); mark.setVisible(false); mat.group.position.set(Q.mat.x, 0, Q.mat.z); root.add(mat.group); board.setRecord(saved.best);
+  const till = createTill(ctx, 'quickfit'), root = ctx.root, pl = ctx.player, bays = [], crew = [], board = M.createStopwatchBoard(), mat = M.createPitMat(Q.mat.size), mark = new Tag({ text: '', kind: 'job' }, 0), saved = (state.town.pit ||= {});
+  mark.setJobs([{ type: 'tire', state: 'need' }]); mark.setVisible(false); mat.group.position.set(Q.mat.x, 0, Q.mat.z); root.add(mat.group); board.setRecord(saved.best ?? null);
   let level = prop.level, G = null, live = false, comeT = 0, run = null, glow = 0, full = 0, showT = 0, next = 0; const counts = { cars: 0, runs: 0, gold: 0, silver: 0, bronze: 0, none: 0, left: 0, tips: 0, off: 0, swap: 0, on: 0 };
 
   function plan() {
@@ -131,7 +131,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
   }
   /** All four are on: the time stands. */
   function over(v) {
-    const t = Math.round(v.clock * 10) / 10, band = t <= Q.bands.gold ? 'gold' : t <= Q.bands.silver ? 'silver' : t <= Q.bands.bronze ? 'bronze' : 'none', record = saved.best === null || t < saved.best; run = null; act(pl, null); counts[band]++; v.band = band;
+    const t = Math.round(v.clock * 10) / 10, band = t <= Q.bands.gold ? 'gold' : t <= Q.bands.silver ? 'silver' : t <= Q.bands.bronze ? 'bronze' : 'none', record = !saved.best || t < saved.best; run = null; act(pl, null); counts[band]++; v.band = band;
     board.setTime(t); board.setBand(band === 'none' ? null : band); showT = 14; ctx.sfxAt('pit-done', pl.pos, true, { band: { gold: 3, silver: 2, bronze: 1, none: 1 }[band] });
     const at = { x: pl.pos.x, y: 2.5, z: pl.pos.z }; ui.floatText(at, band === 'none' ? `${t.toFixed(1)} s` : `${NAMES[band]}! ${t.toFixed(1)} s`, 'good');
     if (record) { saved.best = t; save(); board.setRecord(t); board.flash(); ctx.sfxAt('pit-record', pl.pos, true, null); if (counts.runs > 1 || band !== 'none') ctx.fx.confetti(pl.pos); }
@@ -167,7 +167,7 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     { key: 'on', say: 'And on with it. Then the other side!', done: seen('on'), at: at('back', 'tire', ZONES.spot) }] });
 
   const sys = {
-    till, counts, crew, bays, board, get live() { return live; }, get best() { return saved.best; }, get run() { return run && { t: run.v.clock, step: run.step, i: run.i }; },
+    till, counts, crew, bays, board, get live() { return live; }, get best() { return saved.best ?? null; }, get run() { return run && { t: run.v.clock, step: run.step, i: run.i }; },
     get goal() {
       if (!run) return bays[0].v?.state === 'offer' ? { key: 'mat', x: Q.mat.x, z: Q.mat.z, near: 0.3 } : null;
       if (run.step === 'rack') return { key: 'rack', x: Q.rack.x + 1.3, z: Q.rack.z - 0.1, near: 0.25 }; const i = target();
@@ -187,6 +187,6 @@ registerPropertySystem('quickfit', (ctx, prop) => {
     dispose() { if (run) leave(); live = false; till.dispose(); guide.dispose(); mark.remove(); board.dispose(); mat.dispose(); for (const b of bays) b.v?.car.remove(); for (const m of crew) { m.exit(); detach(m.group); } },
   };
   ctx.quickfit = sys;
-  if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.quickfit = () => ({ live, best: saved.best, ...counts, till: till.amount, bays: bays.map((b) => b.v && [b.v.state, +b.v.t.toFixed(1), [...b.v.left].join('')]), crew: crew.map((m) => m.state), run: sys.run, goal: sys.goal?.key }); });
+  if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.quickfit = () => ({ live, best: saved.best ?? null, ...counts, till: till.amount, bays: bays.map((b) => b.v && [b.v.state, +b.v.t.toFixed(1), [...b.v.left].join('')]), crew: crew.map((m) => m.state), run: sys.run, goal: sys.goal?.key }); });
   return sys;
 });

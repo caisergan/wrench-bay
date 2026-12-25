@@ -399,8 +399,8 @@ export function floatText(worldPos, text, kind = 'cash') {
   span.textContent = text;
   // several in one moment (a tip, "All served!", the till): one below the other, never on top of each other
   const now = performance.now(), w = text.length * 14 + 12; let y = s.y;
-  while (floats.length && now - floats[0].t > FT.stay) floats.shift();
-  for (let i = 0; i < floats.length; i++) { const f = floats[i]; if (Math.abs(f.x - s.x) < (f.w + w) / 2 && Math.abs(f.y - y) < FT.h) { y = f.y + FT.h; i = -1; } }
+  for (let i = floats.length - 1; i >= 0; i--) if (now - floats[i].t > FT.stay || floats.length > 12) floats.splice(i, 1);
+  floats.sort((a, b) => a.y - b.y); for (const f of floats) if (Math.abs(f.x - s.x) < (f.w + w) / 2 && Math.abs(f.y - y) < FT.h) y = f.y + FT.h;      // (from top to bottom, once)
   floats.push({ x: s.x, y, w, t: now });
   el.style.transform = `translate3d(${s.x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
   floatLayer.appendChild(el);
