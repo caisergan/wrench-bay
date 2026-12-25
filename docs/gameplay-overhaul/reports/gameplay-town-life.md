@@ -1,5 +1,27 @@
 STATUS: HANDOFF
 
+# Role `gameplay`, step G4b, town life: second session
+
+## 1. The two red jobs
+- **projectHotrod**: my finding differs from the first report. The lifts were not full: three of four were free and the crew worked. The test player had walked into a customer's car by accident and nobody steered it. Fixed in the bot.
+  Can a real player get stuck in a car? No: only the valet could take the last lift, and he leaves it free. New jobs `liftKept`, `liftKept2`, `liftMeets` prove it with a wreck, a towed car, the valet and three special jobs. No game code was needed.
+- **dinerHand**: serves on until it has carried eight trays of four; still asks for more than three claps.
+- Commit `3131cf7`: whole check green (1368 ok, 0 failed).
+
+## 2. Passing the tow truck
+Built as in the brief: real shapes, lanes 1.96 m apart (0.36 m of air, 0.43 m for whoever passes along the kerb), they see the truck from 17 m, signal, pass truck and car as one, or follow calmly. The truck drifts into its lane. The hired driver and the yard's truck follow the same rules.
+| | Before | Now |
+|---|---|---|
+| Customers driving through each other near the truck (frames, 200 s at a crawl) | 124 | 0 |
+| The lead's save `fame17`, 6 minutes, h2 | 4 cars, stuck 4.7 minutes | 51 to 54 cars, 0 minutes; 12 of 12 runs |
+| Truck at full speed round the block, 13 minutes | street locked for 7 minutes (my first version) | nobody stands longer than 25 s in 3 runs |
+
+Against the brief: a car may touch the truck by up to 0.2 m in the checks, and by more when the player cuts it off (the check counts that apart). Backing off nose to nose works for cars on a street, not for those in a drive.
+**Not done**: the film; nothing of the passing was watched in motion on its whole way in the browser, only cars going by the standing truck on Main Street.
+
+## 3. Not begun
+Ferry, gulls, golden wrenches, shoppers, driver with the bag, filled car in the browser, opening of the town, save and load in traffic, the hour, the five corners.
+
 # Role `gameplay`, step G4b, town life: first session
 
 Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` with perf merged in. Design as built: TOWN.md 4.10. What is left, in order: `../progress/gameplay-town.md`.

@@ -5,7 +5,20 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 ## Merge points
 - **`3131cf7` can be merged** (2026-12-25): the whole check in both parts, 595 + 773 ok, 0 failed. `projectHotrod` was a gap in the test player (nobody steered the customer's car it had got into by accident; three of four lifts were free),
   not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
-- Next one: passing the tow truck (`briefs/pass-the-truck.md`), in work.
+- **Passing the tow truck**: built, `asset-remake` with balance (c8cfe70) merged in. Result of the whole check: see "State of the check" below. Merge when it is green.
+
+## Passing the tow truck (built in the second session; design as built: TOWN.md 4.10)
+- `src/game/passing.js` = shared eyes: `ahead`, `laneFree`, `LaneKeeper` (customers), `bodyAhead`, `comes`, `comesOut`, `waitsToJoin`, `queueOf`, `shapes` (+ `ctx.keepOff`). Customers: `clearRoad`, `giveWay`, `roomFor`, `makeRoom` in cars.js. Traffic: `relane` in traffic.js.
+  Truck: `keepLane` in vehicles.js. Hired driver: `keepOff`, `PASS_GAP` 0.15, waits behind the pavement (`mouthT`) in dispatcher.js. Lanes: `LANES` in config.town.js.
+- Checks: `checks/pass.mjs`, `lib/steer.mjs`; `SEED=1 node tools/gameplay-check/run.mjs job` = other random numbers. `tools/balance/jam.mjs save=tools/balance/saves/fame17.json min=6 seed= spot= at=`: 12 of 12 clean.
+- Old faults found on the way and fixed: two customers out of the tunnel in the same place; visitors jumped 0.9 m when they set off; Quick-Fit forgot a visitor on its way out; customers of two halls drove through each other at the drives; a bus gave up neither its stop nor its way.
+- **Still to do**: the film `/tmp/wb-assets/pass-the-truck.mp4` (the user waits for it). `browser/page-pass.mjs` is ready: slot `pass` (late + gas, quickfit, diner 5, tow 2, no managers), wait for `__game.world.rescue`, `ps.hold()`, call m3, `drive('tow')`,
+  `pp.hook()`, 14 s, `pp.go(points, mag)`, `ps.film('q', { speed: 1.9 })`. Not one source file may be saved while it films (vite reloads the page). Start vite on 5217 and `browser/shots.mjs /tmp/wb-assets/pass 5317` first; both are stopped.
+
+## Traps of the passing
+- **Reasons to wait must come from the head of the queue** (`waits`, `truckWait` count places and run out at 9): a yes/no that is passed on lives for ever between two cars that wait for each other. Three jams came from that.
+- Who stands is not coming: every "somebody is coming" needs a speed, or two wait for each other.
+- One long run finds more than ten short ones: `passJams`, `/tmp/lock.mjs`-like traces (who stands longer than 25 s, and everybody near with `by`, `waits`, `letIn`).
 
 ## Done and verified
 - **Oil drops**, **guide steps back while a toy runs** (`ctx.guide.toys.push(() => running)`; `guide.quiet`), **"stuck: Hook up your wreck"** (not reproduced, see the report).
