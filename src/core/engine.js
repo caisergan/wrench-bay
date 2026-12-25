@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { LAYOUT } from '../config.js';
 import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
-import { reachOf } from './shadow-reach.js';
+import { reachOf, rowDepth } from './shadow-reach.js';
+import { gather } from '../models/crowd.js';
 
 export const root = document.getElementById('game-root');   // phone-shaped container (fills the window in the browser view)
 export const scene = new THREE.Scene();
@@ -41,7 +42,9 @@ const SUN_OFFSET = new THREE.Vector3(-8, 18, 10);
 const SUN_DIR = SUN_OFFSET.clone().normalize();
 /** Leaves casters out of the shadow pass whose shadow lands outside the picture. */
 export const sunReach = reachOf(sun, camera, SUN_DIR);
-scene.onBeforeRender = (r, s, cam) => { sunReach.camera = cam; };
+const inPicture = (ball) => sunReach.inPicture(ball), throwsIn = (ball) => sun.castShadow && sunReach.reaches(ball);
+/** Runs once per picture, when every matrix is fresh: whose picture it is, and equal things into one draw call (models/crowd.js). */
+scene.onBeforeRender = (r, s, cam) => { sunReach.camera = cam; sunReach.look(); gather(s, inPicture, throwsIn, rowDepth); };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).

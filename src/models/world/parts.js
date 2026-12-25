@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PALETTE as P, PAINT_COLORS } from '../../config.js';
 import { Sculpt, softMat } from './sculpt.js';
+import { crowd } from '../crowd.js';
 import { undersides, ground } from './shade.js';
 import { rectPts, ringPts } from './outline.js';
 import { TONE, darker, lighter } from './color.js';
@@ -14,7 +15,7 @@ export function shape(key, draw, shades = [undersides()]) {
   if (!g) { const k = new Sculpt({ shades }); draw(k); cache.set(key, g = k.geometry()); }
   return g;
 }
-export function solid(geo, { cast = true, receive = true } = {}) { const m = new THREE.Mesh(geo, softMat); m.castShadow = cast; m.receiveShadow = receive; return m; }
+export function solid(geo, { cast = true, receive = true } = {}) { const m = new THREE.Mesh(geo, softMat); m.castShadow = cast; m.receiveShadow = receive; return crowd(m); }
 
 /** A free-standing prop: Group with one mesh, plus plain hidden shapes that throw its shadow (cast(k)) when it has many triangles. */
 export function prop(key, draw, cast = null, { h = 0.6, k = 0.2 } = {}) {

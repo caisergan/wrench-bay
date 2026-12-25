@@ -19,6 +19,8 @@ class Reach extends THREE.Frustum {
     _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     this.sides = _f.planes.slice(0, 4).map((p) => ({ x: p.normal.x, y: p.normal.y, z: p.normal.z, w: p.constant, run: p.normal.dot(fall) }));
   }
+  /** Is this ball in the picture itself? (after aim) */
+  inPicture(ball) { for (const p of _f.planes) if (p.distanceToPoint(ball.center) < -ball.radius) return false; return true; }
   /** Does the shadow of this ball (world space) reach the picture? */
   reaches(ball) {
     if (!this.on) return true;
@@ -40,7 +42,7 @@ class Reach extends THREE.Frustum {
  */
 export function reachOf(light, camera, dir) {
   const reach = new Reach(), fall = dir.clone().negate(), sh = light.shadow;
-  reach.camera = camera;
+  reach.camera = camera; reach.look = () => reach.aim(reach.camera, fall);
   sh.getFrustum = () => { reach.copy(sh._frustum); reach.aim(reach.camera, fall); return reach; };
   return reach;
 }

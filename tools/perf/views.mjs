@@ -21,7 +21,7 @@ for (const [name, url] of [['old', OLD], ['new', NEW]]) {
       if (shots) keep(file(shots + '/' + name, v[0], 'png'), await p.run('__perf.png()'));
       if (against) { const d = await p.run(`__perf.diff('data:image/png;base64,${readFileSync(file(against + '/' + name, v[0], 'png')).toString('base64')}')`); if (d.mark) keep(file(against + '/diff', v[0], 'jpg'), d.mark); delete d.mark; r.diff = d; }
       if (over) { const o = await p.run('__perf.overdraw()'); keep(file(over, name + '-' + v[0], 'jpg'), o.jpg); r.layers = o.layers; r.top = o.top; }
-      if (census) { r.census = await p.run('__perf.census(false, 3)'); r.shadowCensus = await p.run('__perf.census(true, 3)'); }
+      if (census) { r.census = await p.run('__perf.census()'); r.twins = await p.run('[__perf.twins(), __perf.twins(true)]'); r.shadowCensus = await p.run('__perf.census(true)'); }
     }
     if (!fast) for (const v of [...VIEWS].reverse()) { if (want && !want.includes(v[0])) continue; await p.run(`(__perf.go(${v[1]}, ${v[2]}, 1), 0)`); Object.assign(rows[v[0]], await p.run('__perf.time(300)'), { gpu: await p.run('__perf.gpu()') }); }
     rows.errors = [...p.errors, ...(await p.run('__perf.errors'))];

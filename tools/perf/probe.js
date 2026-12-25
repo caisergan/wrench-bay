@@ -50,22 +50,26 @@
     for (const [o, m] of kept) o.material = m; for (const m of made.values()) m.dispose(); E.scene.background = bg; E.scene.fog = fog; R.toneMapping = tm; R.outputColorSpace = cs; R.setClearColor(cc, ca); R.shadowMap.autoUpdate = true;
     return { layers: +(sum / (d.length / 4)).toFixed(2), top, jpg };
   };
-  /** Who draws: every mesh the camera (or the sun) sees, by material and nearest name. [{ calls, tris, what }] */
-  P.census = (shadow = false, depth = 1) => {
-    const cam = shadow ? E.sun.shadow.camera : E.camera, pm = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), e = pm.elements, rows = new Map(), c = new V3(), planes = [[3, 0, 1], [3, 0, -1], [3, 1, 1], [3, 1, -1], [3, 2, 1], [3, 2, -1]].map(([w, r, s]) => { const q = [0, 1, 2, 3].map((i) => e[i * 4 + w] + s * e[i * 4 + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map((v) => v / l); });
-    const walk = (o, path) => {
-      if (!o.visible) return; const p = o.name ? [...path, o.name] : path;
+  /** Every mesh the camera (or the sun, whose shadow reaches the picture) sees: [mesh, triangles]. */
+  P.seen = (shadow = false) => {
+    const cam = shadow ? E.sun.shadow.camera : E.camera, f = shadow && E.sunReach ? E.sun.shadow.getFrustum() : null, out = [], c = new V3(), e = new M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+    const planes = [[3, 0, 1], [3, 0, -1], [3, 1, 1], [3, 1, -1], [3, 2, 1], [3, 2, -1]].map(([w, r, s]) => { const q = [0, 1, 2, 3].map((i) => e[i * 4 + w] + s * e[i * 4 + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map((v) => v / l); });
+    const walk = (o) => {
+      if (!o.visible) return;
       if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && (!shadow || o.castShadow) && o.layers.test(E.camera.layers)) {
-        const gm = o.geometry; let inside = true;
-        if (o.frustumCulled) { const s = o.boundingSphere ?? (gm.boundingSphere || (gm.computeBoundingSphere(), gm.boundingSphere)); c.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis(); inside = planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r); }
-        const n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
-        if (inside && cut > 0) { const m = Array.isArray(o.material) ? o.material[0] : o.material, key = `${P.by(o) || p.slice(1, 1 + depth).join('/') || '(root)'} | ${m.name || m.type}${m.transparent ? ' T' : ''}`; const r = rows.get(key) ?? { calls: 0, tris: 0 }; r.calls += Array.isArray(o.material) ? gm.groups.length : 1; r.tris += cut; rows.set(key, r); }
+        const gm = o.geometry, s = o.boundingSphere ?? (gm.boundingSphere || (gm.computeBoundingSphere(), gm.boundingSphere)); c.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
+        const inside = !o.frustumCulled || (o.intersectsFrustum && !Object.hasOwn(o, 'intersectsFrustum') && f ? f.intersectsObject(o) : planes.every((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] > -r)), n = (gm.index ? gm.index.count : gm.attributes.position?.count ?? 0), cut = Math.min(n, gm.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+        if (inside && cut > 0) out.push([o, cut]);
       }
-      for (const q of o.children) walk(q, p);
+      for (const q of o.children) walk(q);
     };
-    walk(E.scene, []);
-    return [...rows].map(([what, r]) => ({ what, calls: r.calls, tris: Math.round(r.tris) })).sort((x, y) => y.calls - x.calls);
+    walk(E.scene); return out;
   };
+  const key = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return `${P.by(o) || o.name || '(root)'} | ${m.name || m.type}${m.transparent ? ' T' : ''}`; };
+  /** Who draws, by maker and material. [{ calls, tris, what }] */
+  P.census = (shadow = false) => { const rows = new Map(); for (const [o, n] of P.seen(shadow)) { const k = key(o), r = rows.get(k) ?? { calls: 0, tris: 0 }; r.calls += Array.isArray(o.material) ? o.geometry.groups.length : 1; r.tris += n; rows.set(k, r); } return [...rows].map(([what, r]) => ({ what, calls: r.calls, tris: Math.round(r.tris) })).sort((x, y) => y.calls - x.calls); };
+  /** Meshes that show the same shape in the same material: [calls that rows of copies would save, by maker]. */
+  P.twins = (shadow = false) => { const g = new Map(), rows = new Map(); for (const [o] of P.seen(shadow)) { if (o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material)) continue; const k = `${o.geometry.id}/${o.material.id}/${o.castShadow}/${o.receiveShadow}/${o.renderOrder}`; if (g.has(k)) { const w = key(o); rows.set(w, (rows.get(w) || 0) + 1); } else g.set(k, 1); } return [...rows].sort((a, b) => b[1] - a[1]); };
   P.cast = () => { const c = E.camTarget, near = (p) => p && Math.abs(p.x - c.x) < 11 && p.z > c.z - 20 && p.z < c.z + 11; let cars = 0, people = 0; const q = new V3(); for (const k of g.world.allCars) if (k.mode !== 'gone' && near(k.pos)) cars++; E.scene.traverseVisible((o) => { if (o.isSkinnedMesh || /^(char|person|customer)/.test(o.name)) { o.getWorldPosition(q); if (near(q)) people++; } }); return { cars, people }; };
   return 'ready';
 })()
