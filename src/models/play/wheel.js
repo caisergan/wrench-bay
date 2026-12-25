@@ -45,10 +45,28 @@ function digit(g, ch, x, y, w, h, on, off) {
   g.restore();
 }
 /** "12.3" right-aligned at x (up to 99.9), digits w x h. */
-function time(g, s, x, y, w, h, on, off) {
+export function time(g, s, x, y, w, h, on, off) {
   const v = s == null ? null : Math.min(999, Math.round(Math.max(0, s) * 10)), txt = v == null ? ' --' : String(v).padStart(3, ' ').replace(/^( ?)( )(\d)$/, '$10$3'), gap = w * 0.24, dot = w * 0.3;
   [0, 1, 2].forEach((i) => digit(g, txt[i] ?? ' ', x - (3 - i) * w - (2 - i) * gap - (i < 2 ? dot : 0), y, w, h, on, off));
   g.fillStyle = v == null ? off : on; g.beginPath(); g.arc(x - w - gap / 2 - dot / 2 - w * 0.02, y + h - w * 0.11, w * 0.13, 0, 7); g.fill();
+}
+/** A medal with its ribbon, r = its half width; on = lit. */
+export function drawMedal(g, x, y, r, name, on) {
+  const INK = '#14242f', c = BANDS[name];
+  g.fillStyle = on ? css(c) : css(darker(c, 0.72)); g.beginPath(); g.moveTo(x - r * 0.75, y - r * 1.75); g.lineTo(x - r * 0.1, y - r * 1.75); g.lineTo(x + r * 0.45, y - r * 0.6); g.lineTo(x - r * 0.25, y - r * 0.6); g.fill(); g.beginPath(); g.moveTo(x + r * 0.75, y - r * 1.75); g.lineTo(x + r * 0.1, y - r * 1.75); g.lineTo(x - r * 0.45, y - r * 0.6); g.lineTo(x + r * 0.25, y - r * 0.6); g.fill();
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = r * 0.16; g.strokeStyle = on ? '#fffdf8' : INK; g.stroke();
+  g.fillStyle = on ? css(lighter(c, 0.45)) : css(darker(c, 0.6)); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.27 : r * 0.6; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill();
+}
+/** Navy frame, thin cream wall, one canvas inside (w x h m): the look all score boards share. Its foot is on y = 0, its back on z = -0.1. */
+export function boardFrame(w, h) {
+  const group = new THREE.Group(), k = new Sculpt(), canvas = document.createElement('canvas'), r0 = 0.12; canvas.width = Math.round(w * PX); canvas.height = Math.round(h * PX);
+  k.extrude(rectPts(w + 0.2, h + 0.2, 0.2, true), 0.12, TONE.navy, 0, 0, -0.1, { bevel: 0.03, n: 3, back: true, fade: 0 }); k.extrude(rectPts(w + 0.12, h + 0.12, 0.17, true), 0.03, TONE.cream, 0, 0.04, 0.012, { bevel: 0.01, n: 3, fade: 0 });
+  k.build(group, softMat, { still: false });
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const face = new THREE.Mesh(new THREE.ShapeGeometry(roundShape(w, h, r0), 4), new THREE.MeshBasicMaterial({ map: tex })); const uv = face.geometry.attributes.uv, ps = face.geometry.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / w + 0.5, ps.getY(i) / h + 0.5);
+  face.position.set(0, h / 2 + 0.1, 0.048); group.add(face);
+  return { group, canvas, tex, face };
 }
 /**
  * Big stopwatch for the wall, 2.5 x 1.2 m with its frame; origin = the middle of its lower edge, looking to +z (tilt it towards the camera).
@@ -57,21 +75,9 @@ function time(g, s, x, y, w, h, on, off) {
  *   flash()                    a new record: the frame hops and the digits blink for a second (update(dt))
  */
 export function createStopwatchBoard() {
-  const group = new THREE.Group(), k = new Sculpt(), canvas = document.createElement('canvas'), W = canvas.width = Math.round(BW * PX), H = canvas.height = Math.round(BH * PX);
-  k.extrude(rectPts(BW + 0.2, BH + 0.2, 0.2, true), 0.12, TONE.navy, 0, 0, -0.1, { bevel: 0.03, n: 3, back: true, fade: 0 }); k.extrude(rectPts(BW + 0.12, BH + 0.12, 0.17, true), 0.03, TONE.cream, 0, 0.04, 0.012, { bevel: 0.01, n: 3, fade: 0 });
-  k.build(group, softMat, { still: false });
-  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const face = new THREE.Mesh(new THREE.ShapeGeometry(roundShape(BW, BH, 0.12), 4), new THREE.MeshBasicMaterial({ map: tex })); const uv = face.geometry.attributes.uv, ps = face.geometry.attributes.position;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / BW + 0.5, ps.getY(i) / BH + 0.5);
-  face.position.set(0, BH / 2 + 0.1, 0.048); group.add(face);
+  const { group, canvas, tex, face } = boardFrame(BW, BH), W = canvas.width, H = canvas.height;
   const g = canvas.getContext('2d'), INK = '#14242f', OFF = '#1d3340';
   let t = null, rec = null, band = null, key = '', hop = 0, drawn = 0;
-  const medal = (x, y, r, name) => {
-    const on = band === name, c = BANDS[name];
-    g.fillStyle = on ? css(c) : css(darker(c, 0.72)); g.beginPath(); g.moveTo(x - r * 0.75, y - r * 1.75); g.lineTo(x - r * 0.1, y - r * 1.75); g.lineTo(x + r * 0.45, y - r * 0.6); g.lineTo(x - r * 0.25, y - r * 0.6); g.fill(); g.beginPath(); g.moveTo(x + r * 0.75, y - r * 1.75); g.lineTo(x + r * 0.1, y - r * 1.75); g.lineTo(x - r * 0.45, y - r * 0.6); g.lineTo(x + r * 0.25, y - r * 0.6); g.fill();
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = r * 0.16; g.strokeStyle = on ? '#fffdf8' : INK; g.stroke();
-    g.fillStyle = on ? css(lighter(c, 0.45)) : css(darker(c, 0.6)); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.27 : r * 0.6; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill();
-  };
   function draw() {
     const v = (s) => (s == null ? '-' : Math.round(s * 10)), n = `${v(t)}|${v(rec)}|${band}|${hop > 0 ? Math.floor(hop * 8) % 2 : 0}`; if (n === key) return; key = n; drawn++;
     g.fillStyle = INK; g.fillRect(0, 0, W, H);
@@ -82,7 +88,7 @@ export function createStopwatchBoard() {
     g.fillStyle = c; g.beginPath(); g.moveTo(x + 14, H * 0.17); g.lineTo(x + 50, H * 0.17); g.quadraticCurveTo(x + 50, H * 0.31, x + 36, H * 0.34); g.lineTo(x + 36, H * 0.385); g.lineTo(x + 46, H * 0.42); g.lineTo(x + 18, H * 0.42); g.lineTo(x + 28, H * 0.385); g.lineTo(x + 28, H * 0.34); g.quadraticCurveTo(x + 14, H * 0.31, x + 14, H * 0.17); g.fill();
     g.lineWidth = 5; g.strokeStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.arc(x + 32 + s * 19, H * 0.23, 9, 0, 7); g.stroke(); }
     time(g, rec, W * 0.968, H * 0.15, H * 0.122, H * 0.27, '#fff6e6', OFF);
-    ['bronze', 'silver', 'gold'].forEach((b, i) => medal(x + W * (0.072 + i * 0.118), H * 0.745, H * (band === b ? 0.13 : 0.105), b));
+    ['bronze', 'silver', 'gold'].forEach((b, i) => drawMedal(g, x + W * (0.072 + i * 0.118), H * 0.745, H * (band === b ? 0.13 : 0.105), b, band === b));
     tex.needsUpdate = true;
   }
   draw();
