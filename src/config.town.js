@@ -596,7 +596,11 @@ export const LUNCH = {
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
 export const VISITS = {
   gas:      { from: 'west', path: [{ x: -48.8, z: -2.0 }, { x: -53.0, z: 1.5 }, { x: -55.0, z: 4.0 }, { x: -55.0, z: 9.2 }, { x: -53.0, z: 12.8 }], stop: 2, wait: 6 },
-  quickfit: { from: 'harbor', path: [{ x: 53.0, z: 12.8 }, { x: 56.0, z: 9.0 }, { x: 56.0, z: 3.0 }, { x: 58.6, z: 6.0 }, { x: 58.6, z: 12.8 }], stop: 2, wait: 8 },
+quickfit: {
+    from: 'harbor', path: [{ x: 53.0, z: 12.8 }, { x: 56.0, z: 9.0 }, { x: 56.0, z: 3.0 }, { x: 58.6, z: 6.0 }, { x: 58.6, z: 12.8 }], stop: 2, wait: 8,
+    // off the lift they back out, tail to the west, and leave forwards on the east side
+    away: [{ back: true, pts: [{ x: 56.0, z: 3.0 }, { x: 56.0, z: 7.6 }, { x: 53.2, z: 7.6 }] }, { pts: [{ x: 53.2, z: 7.6 }, { x: 58.6, z: 7.6 }, { x: 58.6, z: 12.8 }] }],
+  },
 };
 
 // ---------------------------------------------------------------- project cars (junkyard -> restore -> showroom)
