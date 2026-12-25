@@ -2,6 +2,7 @@
 //   node tools/gameplay-check/run.mjs              every job, prints failures and totals
 //   node tools/gameplay-check/run.mjs saves lounge only these jobs
 //   WORKERS=3 node tools/gameplay-check/run.mjs     fewer processes at once (default 4)
+//   node tools/gameplay-check/run.mjs --two        two processes instead of four (a busy Mac)
 //   node tools/gameplay-check/run.mjs --table      also the table "what is sold -> measured effect" (Markdown)
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

@@ -109,7 +109,7 @@ See the ASCII map at the top of `src/config.town.js`. Facts every area must resp
 - `harbor` opens when `valet` and `mechanic0` are unlocked (checked on unlock and on load), and with it every
   `withTown` district (Main Street): the whole map is open from that moment. One-time moment:
   chain barriers at the lot edges drop, `gate` sfx, toast "The town is open!", fame badge + map button appear,
-  the guide arrow points to the tow shed pad.
+  the guide leads to the tow shed pad.
 - Until then nothing changes: legacy bounds, legacy camera clamp, legacy spawn points.
 - After: the player is clamped to `TOWN.bounds`; static obstacles are the hall walls and pillars (they used to be
   the bounds), every built building's walls, `TOWN.fillers`, `TOWN.water`, locked district `noGo` boxes, plus
@@ -378,7 +378,7 @@ No fail: a slow or scratched job simply pays less.
 - **Project cars (as built 2026-12-24, G2)**. Files: `game/project.js` (record, steps, what comes next), `project-car.js` (pushing, the car on a lift / in a
   booth, cars that move by themselves), `project-steps.js` (colour, polish, sale), `yard.js`, `showroom.js`, props in `models/special/` (`yard.js`, `tarp.js` = a real cloth, `smoke.js`), numbers in
   `CLASSICS` and `PROJECT`. One at a time, no clock, saved in `state.town.project` (fields at the top of `project.js`); a reload finds it at the last place.
-  A chip, an edge pointer and one arrow show the next step (`ctx.project.next()`).
+  A chip and the guide show the next step (`ctx.project.next()`).
   1. *Find.* Three stands, a tarp draped over the real model (outline), price, a star if it is missing in the collection. One of three is always missing, one is
      affordable (`chooseOffers`). The yard man comes to the stand you
      look at; paid, he pulls the tarp off with both hands and the board shows the name. Stands change every `refresh` s and after a sale, only off the screen.
@@ -450,8 +450,9 @@ As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays a
   place earned while you were away.
 - **Town map** (HUD button): districts, roads, properties (owned / for sale with price / locked with fame),
   tills, the player, the truck, the active call. Tapping a place sets the guide target there.
-- **Guide arrow** after the town opens: tow shed -> truck -> first call -> drop zone -> "explore" (then only
-  when the player sets a map target).
+- **The guide** (6a.8): one pin, one lit outline, one trail. In the garage it leads through the first steps until the third purchase, and any
+  time to a free lift while a car is driven there. After the town opens: tow pad -> truck -> first call -> drop zone, every hook-up and drop
+  while the player drives the truck, the project car's next step, the next gate of a test drive, a place chosen on the map.
 - First-time hint toasts per system (saved in `state.town.hints`).
 - Daily missions (`core/missions.js`, numbers in `MISSIONS`): five garage ones, and up to three town ones once the town is open (rescues, resprays, washes; perfect
   VIPs, tills and classics once those places work). Only missions that can be finished are given; one that became impossible is swapped, the others keep
@@ -748,7 +749,7 @@ registerFacility(PAINT_DEF);                                                    
 | `ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` | edge pointer, 6a.8 |
 | `ctx.cash` | cash piles: `new CashPile(ctx, x, 0, z, { radius })` from `cash.js` (`pile.add(value, fromV3, delay)`); every pile in `ctx.piles` is collected by walking past |
 | `ctx.extras` | garage props (scrap bin, coffee cart ...); `ctx.extras.dumpFrom(stack, from, bin)` flies parts into a bin |
-| `ctx.guide` / `ctx.town.setGuide({x,z} \| null)` | the bouncing guide arrow (+ an off-screen `goal` pointer) |
+| `ctx.guide` / `ctx.town.setGuide({x,z} \| null)` | the guide, 6a.8 (`setGuide` = a place as if chosen on the map) |
 | `ctx.addFacility(def)` / `ctx.removeFacility(id)` | normally done for you by `registerFacility` + the property |
 | `ctx.checkComplete()`, `ctx.applyUnlock(u, from)` | garage chain (legacy) |
 | `ctx.game.started` | false until PLAY (or `?autoplay` / a returning save) |
@@ -887,7 +888,7 @@ MAX, which next to the pads read as "maxed out").
 - The ferry: its terminal stands on the plot from the start (scenery); the ticket pad is locked until
   `ownsAllProperties()` + fame. Paid with no system registered for `ferry`: `ui.showFerry(() => nextShop())`. An
   endgame system with `onLevel` takes over instead.
-- Guide: after opening, the arrow points at the tow pad, then at the truck until it was driven once
+- Guide: after opening it leads to the tow pad, then to the truck until it was driven once
   (`state.town.hints.truckUsed`); a map tap (`ui:mapTarget { id }`) points at that place until you reach it.
 - Pointers made here: one `sale` pointer (cheapest affordable unlocked pad). The `alert` pointers ("Garage!",
   "Spray Bay!") belong to away.js.
@@ -926,11 +927,26 @@ chains), `drive:start / drive:end { facility }`, `vehicle:enter / vehicle:exit {
 `project:changed`, `townevent:*`. For the rescue agent (asked by `ui`): emit `rescue:call { spot, until }` with
 `spot` = a `RESCUE.spots` id; the map shows it.
 
-### 6a.8 Pointers
-`ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` -> `{ setPos(v3), setText(s), setIcon(name),
-setVisible(bool), remove() }`. One path: `ui.pointer` ranks (rescue > vehicle > sale > cash > alert > goal), caps at 3
+### 6a.8 The guide and the pointers
+**The guide** (`guide.js`) shows ONE place at a time: a pin with a picture of what to do there, the thing's own outline lit up, and a trail along the way one
+can really walk or drive. Systems say what they want, the guide chooses:
+`ctx.guide.show(id, { pos, icon, zone?, rank?, kind?, up?, yaw?, to?, tail?, ring?, mode?, key? })` as often as you like, `ctx.guide.hide(id, done?)`, `ctx.guide.target`.
+- `icon`: a name of `ui/icons.js`. `zone`: one of `ZONES` in `guide-steps.js` (exactly the size of the mat, pad or ring that is there: never a second ring) or
+  `{ w, d, r, y?, tone? }`; `ring`: a mesh whose pulse it follows; `entryOf(vehicle)` gives all of it for "get in". `key`: another key = another target.
+- `RANK` (lower first): bay and gate 5, rescue 10, special 15, project 20, first steps 30, town 35, map 40. Who is not shown keeps his edge pointer.
+- **Calm**: it stays until the target is done or something is clearly better for half a second (bays: 0.3 s); one second between two changes unless a step is
+  done. A target that jumps by more than 1.5 m is a new one: the old pin sinks, the new one grows. Nothing slides over the floor.
+- `guide-steps.js`: the first steps (nearest sensible one) and the free bays. `guide-show.js`: motion. The trail shows at once for the first two times of each
+  `kind` (saved as `state.town.hints.way_<kind>`), later after 1.5 s of standing still or going the wrong way, and fades to a third while one walks the right way.
+- `guide-way.js`: A* from the target on a 0.4 m grid, about half a millisecond a frame, 0.1 ms in all for most; round solids, standing cars and bays with a car;
+  cars keep to the streets and to their direction. The grid follows `ctx.obstacles` by itself. A self-opening door narrower than 1 m needs a line in `doors()`.
+- Two draw calls: `models/world/guide-pin.js` (looks B, C and D are only for the lab board `?set=guide`), `guide-floor.js`. `prefers-reduced-motion`: no hop, no flow.
+
+**Pointers** at the screen edge: `ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` -> `{ setPos(v3), setText(s), setIcon(name),
+setVisible(bool), remove() }`. One path: `ui.pointer` ranks (guide > rescue > vehicle > sale > cash > alert > goal), caps at 3
 and hides a pointer while its target is on screen; `ctx.pointers` only tracks the handles of the world (removed on
-rebuild). Keep one handle and toggle it; do not create one per frame.
+rebuild). Keep one handle and toggle it; do not create one per frame. When the guide's target leaves the screen its pin takes a seat among them (it counts as
+one of the three), and a pointer within 6 m of that target makes way for it.
 
 ### 6a.9 State helpers (`core/state.js`) as built
 Section 5 names exist with these extras: `ownsAllProperties()`, `fameNeed(L)`, `fameUnlocksAt(level)`,

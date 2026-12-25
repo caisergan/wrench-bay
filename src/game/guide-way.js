@@ -10,7 +10,7 @@
 //   ways.way                { n, x, z, s, yaw, length, partial }: partial = only the first REACH metres (then call again() on the way)
 //   ways.again(from) -> bool   a new way from here without a search; false = seek() it
 //   ways.state              'idle' | 'busy' | 'found' | 'none'          ways.stats   times for the check
-import { LAYOUT, TOWN } from '../config.js';
+import { LAYOUT, PAINT, TOWN } from '../config.js';
 
 export const CELL = 0.4;
 const FAR = 1.6, SLICE = 0.55, REACH = 34, PTS = 160;
@@ -21,6 +21,7 @@ const MODES = {
   truck: { r: 0.95, wide: 1.4, keep: 0.86, corner: 2.4 },
 };
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
+const LAB = PAINT.decor.colourLab;             // the one door narrower than the grid likes (doors())
 const now = () => performance.now();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -59,9 +60,16 @@ export function createWays(ctx) {
           if (d < clear[k]) clear[k] = d;
         }
       }
-      if ((boxI & 7) === 0 && now() > until) return false;
+      if ((boxI & 7) === 0 && now() > until) { if (boxI === boxN) doors(); return false; }
+      if (boxI === boxN) doors();
     }
     return true;
+  }
+  /** Doors that open by themselves for the player, and are narrower than the grid likes: a free line through the middle. */
+  function doors() {
+    const D = LAB, j = Math.round((D.doorZ - z0) / CELL);
+    if (D.minX < x0 || j < 0 || j >= H) return;                     // (the town is not open yet)
+    for (let i = Math.ceil((D.minX - 1 - x0) / CELL); i <= (D.minX + 0.9 - x0) / CELL; i++) { const k = j * W + i; clear[k] = Math.max(clear[k], 0.43); }      // (just enough, so nobody cuts the corner)
   }
   /** What a car drives on: 0 grass and pavements (dear), 1 paved, 2 to 5 a one-way street towards +x, -x, +z, -z. */
   function paved() {
@@ -78,9 +86,7 @@ export function createWays(ctx) {
   /** Distance from (x, z) to the nearest solid thing. */
   function gap(x, z) {
     const u = clamp((x - x0) / CELL, 0, W - 1.001), v = clamp((z - z0) / CELL, 0, H - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i;
-    let d = (clear[k] * (1 - a) + clear[k + 1] * a) * (1 - b) + (clear[k + W] * (1 - a) + clear[k + W + 1] * a) * b;
-    for (let q = 0; q < caps.length; q++) { const e = capDist(caps[q], x, z); if (e < d) d = e; }
-    return d;
+    return (at(k) * (1 - a) + at(k + 1) * a) * (1 - b) + (at(k + W) * (1 - a) + at(k + W + 1) * a) * b;
   }
   const at = (k) => (dynStamp[k] === id && dyn[k] < clear[k] ? dyn[k] : clear[k]);
   const cellOf = (x, z) => clamp(Math.round((z - z0) / CELL), 0, H - 1) * W + clamp(Math.round((x - x0) / CELL), 0, W - 1);
@@ -92,14 +98,13 @@ export function createWays(ctx) {
   const inside = (k) => { const x = x0 + (k % W) * CELL, z = z0 + ((k / W) | 0) * CELL; return x >= area.minX + M.r && x <= area.maxX - M.r && z >= area.minZ + M.r && z <= area.maxZ - M.r; };
   const open = (k) => at(k) >= M.r && inside(k);
 
-  /** Still things near the two ends, as distances on the grid. */
+  /** The things that stand still, as distances on the grid. */
   function stamps() {
     caps.length = 0;
     for (const c of ctx.capsules) {
       const o = c.owner;
       if (o === skip || !o || Math.abs(o.speed || 0) > 0.1 || o.mode === 'reversing') continue;
-      const near = Math.min(Math.hypot(c.ax - A.x, c.az - A.z), Math.hypot(c.ax - B.x, c.az - B.z));
-      if (near < 16) caps.push(c);
+      caps.push(c);
     }
     if (mode === 'car' && ctx.carObstacles[0]) { const b = ctx.carObstacles[0], z = (b.minZ + b.maxZ) / 2, r = (b.maxZ - b.minZ) / 2; caps.push({ ax: b.minX + r, az: z, bx: b.maxX, bz: z, r }); }      // the patio: owners stand there
     for (const c of caps) {
@@ -204,7 +209,7 @@ export function createWays(ctx) {
     if (shut[k] !== id) { if (shut[goal] !== id) return null; k = goal; }
     px[0] = p.x; pz[0] = p.z; n = 1;
     let len = 0;
-    while (k !== start && len < REACH && n < px.length - 1) { k = from[k]; px[n] = x0 + (k % W) * CELL; pz[n] = z0 + ((k / W) | 0) * CELL; len += Math.hypot(px[n] - px[n - 1], pz[n] - pz[n - 1]); n++; }
+    while (k !== start && len < REACH && n < px.length - 1) { k = from[k]; px[n] = x0 + (k % W) * CELL; pz[n] = z0 + ((k / W) | 0) * CELL; if (Math.abs(px[n] - LAB.minX) < 0.9 && Math.abs(pz[n] - LAB.doorZ) < 0.25) pz[n] = LAB.doorZ; len += Math.hypot(px[n] - px[n - 1], pz[n] - pz[n - 1]); n++; }
     const whole = k === start;
     if (whole) {      // the target itself, not the middle of its cell
       if (gap(B.x, B.z) > 0.3) { if (n > 1 && Math.hypot(px[n - 1] - B.x, pz[n - 1] - B.z) < CELL * 1.5) n--; px[n] = B.x; pz[n++] = B.z; }
