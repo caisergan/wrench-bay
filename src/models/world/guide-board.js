@@ -69,7 +69,6 @@ function scene(look, ink) {
     const p = t % 2.5;
     floor.trails[0].alpha = 1; floor.trails[1].alpha = 0.33; floor.trails[1].end = 1e3;
     for (const [i, z] of floor.zones.entries()) { z.alpha = 1; z.pulse = 0.5 + 0.5 * Math.sin(t * 3.9); z.ripple = i ? 0 : p > 0.62 && p < 1.5 ? (p - 0.62) / 0.88 : 0; }
-    floor.spot(0, cash.x, 0.17, cash.z, 0.42, 0.9); floor.spot(1, L.stations.oil.x, 0.06, L.stations.oil.z + L.stationPickupOffsetZ, 0.42, 0.9);
     floor.bays.alpha = 0.75; floor.bays.pulse = 0.4 + 0.4 * Math.sin(t * 2.4);
     floor.sync(t * 1.15);
   } };

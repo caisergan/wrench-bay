@@ -59,7 +59,7 @@ void main() {
     float rp = vC.z;                          // the ripple: a second line runs out and fades
     if (rp > 0.0) { float e = 1.0 - (1.0 - rp) * (1.0 - rp), l = (1.0 - smoothstep(0.012, 0.012 + 0.05, abs(d - e * 0.5))) * (1.0 - rp) * 0.8; c = mix(c, vec4(glow, 1.0), l * (1.0 - c.a)); }
     c = mix(c, vec4(line, bay ? 0.92 : 1.0), 1.0 - smoothstep(-w, w, abs(d + half1) - half1));
-  } else c = vec4(INK, 0.45 * (1.0 - smoothstep(0.1, 1.0, length(vP) / vB.y)));
+  } else c = vec4(INK, 0.22 * (1.0 - smoothstep(0.1, 1.0, length(vP) / vB.y)));
   c.a *= vA;
   if (c.a < 0.004) discard;
   gl_FragColor = c;

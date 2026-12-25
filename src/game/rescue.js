@@ -16,7 +16,7 @@
 //     (x (1 + tipFast) when fast) and a gem for a fast rescue when the repair pays out.
 // ctx.rescue (the contract with dispatcher.js, TOWN.md 4.5): calls, waitingCall(), claim(call, who), unclaim(call),
 // hookPose(call), hookRing(call), hook(truck, call, { onDone }), towOf(truck), dropPose(), drop(truck, { onDone }),
-// plus busy(truck), inDropZone(truck), hookFinalPose(call), guideTarget() (town.js guide) and syncTow(truck).
+// plus busy(truck), inDropZone(truck), hookFinalPose(call) and syncTow(truck).
 // Hauls: anything else that goes on the hook the same way, today the wreck of a project car (project.js). addHaul({ model, x, z, yaw,
 //   dropOk(truck, tow) -> bool, onHooked(truck), onDropped({ x, z, yaw }, truck) }) -> call with call.haul; no owner, no bonus, its own
 //   drop place, never saved here. A truck has one thing on the hook; while a haul is on it no new call comes in.
@@ -31,6 +31,7 @@ import { ui } from '../ui/index.js';
 import { registerSystem } from './registry.js';
 import { ease } from './tween.js';
 import { Tag, clamp, angleDiff, detach, rand } from './util.js';
+import { ZONES, entryOf } from './guide-steps.js';
 import { circleHitsBoxes } from './collision.js';
 import { Tow, hitchLocal, setBoom } from './towing.js';
 import {
@@ -688,6 +689,7 @@ function createRescue(ctx) {
       ptr ||= ctx.pointers.add({ kind: 'rescue', text: 'Rescue', worldPos: _w });
       ptr.setPos(_w).setText(tc ? 'Garage' : 'Rescue').setVisible(true);
     } else ptr?.setVisible(false);
+    guideOn(disp ? null : tc, disp ? null : wc);
     // "Truck" pointer while a call waits, the truck is parked and you are on foot
     if (truck) truck.setPointer((!!wc && wc.claimedBy !== 'dispatcher' || hauls.some((c) => c.state === 'waiting')) && truck.mode === 'parked' && ctx.player.onFoot, 'Truck');
     // hook ring: in front of the nearest waiting car while the player drives the truck
@@ -716,19 +718,23 @@ function createRescue(ctx) {
     zone?.setActive(!!tc && tc.state === 'towing');
   }
 
+  /** The guide (guide.js): at the wheel of the truck to the place to hook up, then to the drop zone. On foot to the truck only for the very
+   *  first rescue: later the player decides, the pointers are enough. */
+  const DZ = RESCUE.drop, dropAt = { x: (DZ.minX + DZ.maxX) / 2, z: (DZ.minZ + DZ.maxZ) / 2 }, dropZone = { w: DZ.maxX - DZ.minX, d: DZ.maxZ - DZ.minZ, r: 0.35 }, _g = {};
+  function guideOn(tc, wc) {
+    const g = ctx.guide, first = !state.town.hints.rescueDone; if (!g) return;
+    if (tc?.state === 'towing') g.show('rescue', { pos: dropAt, icon: 'flag', zone: dropZone, kind: 'drop', key: 'drop' });
+    else if (wc?.state === 'waiting' && truck?.driver === 'player' && truck.mode === 'driven') g.show('rescue', { pos: ringPos(wc, truck, _g), icon: 'tow', zone: ZONES.hook, kind: 'hook', key: 'hook' + wc.id });
+    else if (wc?.state === 'waiting' && first && truck?.mode === 'parked' && ctx.player.onFoot) { const e = entryOf(truck); g.show('rescue', { pos: e, icon: 'steer', zone: e.zone, ring: e.ring, kind: 'truck', key: 'truck' }); }
+    else g.hide('rescue', !!(tc || wc));
+  }
+
   // ---------------------------------------------------------------- the API (TOWN.md 4.5 contract)
   function findTruck() {
     const list = ctx.vehicles?.list;
     if (list) for (let i = 0; i < list.length; i++) if (list[i].id === 'tow') return list[i];
     return null;
   }
-  function guideTarget() {
-    if (state.town.hints.rescueDone) return null;
-    for (const c of calls) if (c.state === 'towing' || c.state === 'dropping') return c.state === 'towing' && c.claimedBy !== 'dispatcher' ? RESCUE.drop : null;
-    for (const c of calls) if ((c.state === 'waiting' || c.state === 'arriving') && c.claimedBy !== 'dispatcher') return c.carPos;
-    return null;
-  }
-
   const api = {
     calls,
     /** The oldest unclaimed call that is ready to be hooked, or null. */
@@ -770,7 +776,6 @@ function createRescue(ctx) {
     inDropZone: (T) => inDropZone(T) && dropHeadingOk(T),
     /** Re-run the trailer of a truck now (call after moving the truck outside ctx.vehicles.update). */
     syncTow(T, dt = 1 / 60) { const c = towOf(T); if (c && c.state === 'towing') c.tow.update(dt); },
-    guideTarget,
     update(dt) {
       truck = findTruck();
       if (truck && truck.rescueSys !== api) {

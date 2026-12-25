@@ -2,6 +2,7 @@
 // purchase, and at any time the nearest free bay while the player drives a customer's car (or a wreck) to one.
 // Both are lists of candidates; guide.js picks and keeps calm. A candidate is a record like the ones of ctx.guide.show():
 //   { key, kind, icon, pos, zone, cost, to?, tail?, mode, tone? }    cost: metres to walk, plus or minus what makes it more or less sensible
+import * as THREE from 'three';
 import { LAYOUT as L } from '../config.js';
 import { state } from '../core/state.js';
 
@@ -16,8 +17,15 @@ export const ZONES = {
   pad: { w: 1.62, d: 1.62, r: 0.25, y: 0.075 },
   car: { w: 1.8, d: 1.8, r: 0.342, y: 0.045 },       // createZoneRing(0.9)
   truck: { w: 1.5, d: 1.5, r: 0.285, y: 0.03 },      // createZoneRing(0.75)
+  hook: { w: 2, d: 2, r: 0.38, y: 0.045 },           // createZoneRing(1.0), where the tow truck backs in
+  feed: { w: 0.97, d: 1.32, r: 0.17, y: 0.058 },     // the mat at a booth's rack
+  body: { w: 1.9, d: 3.1, r: 0.6 },                  // round a car that stands lengthways (its yaw: `yaw`)
+  deck: { w: 4.1, d: 4.1, r: 2.05, y: 0.12 },        // a turntable
   spot: { w: 1.3, d: 1.3, r: 0.65 },                 // nothing of its own there: a circle
 };
+/** Where one gets into a parked vehicle, as the fields of a target: its own ring at the door lights up. */
+export function entryOf(v) { const p = v.ring ? v.doorSpot(_e) : v.pos; return { x: p.x, z: p.z, zone: ZONES.truck, ring: v.ring }; }
+const _e = new THREE.Vector3();
 /** The painted outline of a bay (garage: the frame on the hall floor; elsewhere the floor between posts or glass walls). */
 export function bayZone(bay) {
   if (bay.zone) return bay.zone;

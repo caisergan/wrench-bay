@@ -3,14 +3,14 @@
 // A facility with another sequence (paint: mask / spray / cure) subclasses Bay and overrides onSnapped(),
 // updateActive(dt), isWorkable(), finish() (see TOWN.md 6a).
 import * as THREE from 'three';
-import { scene, camera } from '../core/engine.js';
-import { createZoneRing, createFloorMat, LIFT_RISE, sparks, mist, confetti } from '../models/index.js';
+import { scene } from '../core/engine.js';
+import { createFloorMat, LIFT_RISE, sparks, mist, confetti } from '../models/index.js';
 import { ECONOMY, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn, hop } from './tween.js';
 import { dipFor, moveFor, playerAt } from './repair.js';
 import { hands, offerHighFive } from './moods.js';
-import { angleDiff, clamp, detach, fmt, makeArrow, onMat } from './util.js';
+import { angleDiff, clamp, detach, fmt, onMat } from './util.js';
 import { CashPile } from './cash.js';
 
 const _v = new THREE.Vector3(), _down = { x: 0, y: -1, z: 0 };
@@ -36,14 +36,6 @@ export class Bay {
     this.workMat.group.position.copy(this.workPos);
     this.workMat.group.visible = false;
     ctx.root.add(this.workMat.group);
-    // free-lift highlight while the player drives
-    this.freeRing = createZoneRing(1.35);
-    this.freeRing.position.x = cfg.x; this.freeRing.position.z = cfg.z;
-    this.freeRing.visible = false;
-    ctx.root.add(this.freeRing);
-    this.marker = makeArrow(0x5fd38d, 0x1f3b2e, 0.95);
-    this.marker.visible = false;
-    ctx.root.add(this.marker);
     this.pile = new CashPile(ctx, cfg.x + L.cashOffset.x, 0, cfg.z + L.cashOffset.z, { radius: 1.25 });
 
     this.car = null; this.reserved = null; this.outgoing = null;
@@ -197,7 +189,7 @@ export class Bay {
       car.pos.y = h * LIFT_RISE;
     }
     if (car) this.updateActive(dt);
-    this.updateHighlights(dt);
+    if (this.workMat.group.visible) this.updateWorkMat();
     if (this.outgoing && (this.outgoing.mode === 'gone' || this.outgoing.pos.z > this.z + 6)) this.outgoing = null;
   }
 
@@ -259,22 +251,6 @@ export class Bay {
     if (move === 'drain' || move === 'pour') mist(scene, at, move === 'drain' ? 0x3a2c1c : 0xe0a93a, _down);
     else if (move === 'touchUp') mist(scene, at, this.car.look.color ?? 0xffffff);
     else sparks(scene, at);
-  }
-
-  /** Free-bay highlight while the player drives a car of this facility. */
-  updateHighlights(dt) {
-    const pl = this.ctx.player;
-    const showFree = this.canCapture && ((pl.mode === 'driving' && pl.car && pl.car.fac === this.fac) || !!this.ctx.project?.wantsBay(this));
-    this.freeRing.visible = showFree;
-    this.marker.visible = showFree;
-    if (showFree) {
-      const b = Math.abs(Math.sin(this.t * 4.5));
-      this.marker.position.set(this.x, 1.3 + b * 0.5, this.z);
-      this.marker.quaternion.copy(camera.quaternion);
-      const s = 1 + 0.06 * Math.sin(this.t * 6);
-      this.freeRing.scale.set(s, s, s);
-    }
-    if (this.workMat.group.visible) this.updateWorkMat();
   }
 
   /** Work mat look: green while the player stands on it; yellow (pulsing) while they carry a part this car needs. */

@@ -30,18 +30,18 @@ export function createWays(ctx) {
   // ---- the grid
   let W = 0, H = 0, N = 0, x0 = 0, z0 = 0, clear = null, road = null, bounds = null;
   let boxI = -1, boxN = -1, boxV = -1;                       // filling: next box, and the state of ctx.obstacles it stands for
-  let g, stamp, shut, from, dyn, dynStamp;                   // per cell: cost, search id it is valid for, settled in search, neighbour nearer to the target, still things
+  let g, stamp, shut, from, dyn, dynStamp, busy;                   // per cell: cost, search id it is valid for, settled in search, neighbour nearer to the target, still things
   let id = 0;
   const heads = new Int32Array(128);
   let node = null, next = null, free = 0;
-  const caps = [];                                           // the still things of this search
+  const caps = [], work = [];                                // the still things of this search; bays with a car on them
   const stats = { searches: 0, slices: 0, worst: 0, last: 0, cells: 0, grid: 0 };
 
   function size() {
     const B = ctx.bounds; bounds = B;
     x0 = B.minX; z0 = B.minZ; W = Math.ceil((B.maxX - B.minX) / CELL) + 1; H = Math.ceil((B.maxZ - B.minZ) / CELL) + 1; N = W * H;
     clear = new Float32Array(N); road = null; g = new Int32Array(N); stamp = new Int32Array(N); shut = new Int32Array(N); from = new Int32Array(N);
-    dyn = new Float32Array(N); dynStamp = new Int32Array(N); node = new Int32Array(N * 3); next = new Int32Array(N * 3);
+    dyn = new Float32Array(N); dynStamp = new Int32Array(N); busy = new Int32Array(N); node = new Int32Array(N * 3); next = new Int32Array(N * 3);
     boxI = -1;
   }
   const stale = () => ctx.bounds !== bounds || boxN !== ctx.obstacles.length || boxV !== ctx.obstaclesVersion;
@@ -108,6 +108,18 @@ export function createWays(ctx) {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * W + i, d = capDist(c, x0 + i * CELL, z0 + j * CELL); if (dynStamp[k] !== id) { dynStamp[k] = id; dyn[k] = FAR; } if (d < dyn[k]) dyn[k] = d; }
     }
   }
+  /** A bay with a car on it is a work place: one goes round it, and through it only when it is where one is going. */
+  function works() {
+    work.length = 0;
+    for (const f of ctx.facilityList) for (const b of f.bays.list) {
+      if (!b?.car || b.car === skip) continue;
+      const w = { x0: b.x - 1.6, x1: b.x + 1.6, z0: b.z - 2.95, z1: b.z + 1.75 }, has = (p) => p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1;
+      if (has(A) || has(B)) continue;
+      work.push(w);
+      for (let j = Math.max(0, Math.ceil((w.z0 - z0) / CELL)); j <= Math.min(H - 1, (w.z1 - z0) / CELL); j++) for (let i = Math.max(0, Math.ceil((w.x0 - x0) / CELL)); i <= Math.min(W - 1, (w.x1 - x0) / CELL); i++) busy[j * W + i] = id;
+    }
+  }
+  const inWork = (x, z) => { for (let i = 0; i < work.length; i++) { const w = work[i]; if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return true; } return false; };
   /** The nearest open cell within 2.8 m. */
   function snap(p) {
     const c = cellOf(p.x, p.z);
@@ -124,7 +136,7 @@ export function createWays(ctx) {
 
   function begin() {
     id++; heads.fill(-1); free = 0; count = 0;
-    stamps();
+    stamps(); works();
     if (mode === 'truck' && !road) paved();
     goal = snap(A); start = snap(B);                    // it runs from the target (start) to the player (goal)
     if (goal < 0 || start < 0) return false;
@@ -152,7 +164,7 @@ export function createWays(ctx) {
         if (c < M.r || !inside(m)) continue;
         let cost = d < 4 ? 10 : 14;
         if (c < M.wide) cost = (cost * 3) >> 1;
-        if (mode === 'truck' && !road[m]) cost *= 2;
+        if (mode === 'truck' && !road[m] || busy[m] === id) cost *= 2;
         const ng = gk + cost;
         if (stamp[m] === id && g[m] <= ng) continue;
         stamp[m] = id; g[m] = ng; from[m] = k; push(m, ng + guess(m));
@@ -170,7 +182,8 @@ export function createWays(ctx) {
     const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2);
     for (let i = 1; i < n; i++) {
       const t = i / n, d = t * l, need = (endA && d < 0.7) || (endB && l - d < 0.7) ? 0.2 : M.r - 0.03;
-      if (gap(ax + (bx - ax) * t, az + (bz - az) * t) < need) return false;
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      if (gap(x, z) < need || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
     }
     return true;
   }

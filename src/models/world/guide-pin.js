@@ -9,7 +9,9 @@
 import * as THREE from 'three';
 import { ICON } from '../../ui/icons.js';
 
-export const PIN_TIP = 30;              // pixels from the middle of the head to the tip
+export const PIN_TIP = 27;              // pixels from the middle of the head to the tip
+/** The look the game uses. B, C and D are only on the lab board. */
+export const LOOK = 'A';
 const COUNT = 2, CELL = 128, GRID = 4;  // the pictures: 16 cells, the one not used for longest is drawn over
 
 /** An icon as an image. One-colour signs (the arrow) are teal here: they lie on cream. */
@@ -17,6 +19,20 @@ function picture(name) {
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((ICON[name] || ICON.flag).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${CELL}" height="${CELL}" `).replace(/var\(--ico,[^)]*\)/g, '#248c80').replace(/var\(--c,([^)]*)\)/g, '$1'));
   return img;
+}
+const BOX = 128, REACH_PX = 59.5, OPTICAL = 94;      // of the 64 pixels from the middle of a cell to its side; the size every picture seems to have
+const probe = () => { const c = document.createElement('canvas'); c.width = c.height = BOX; return c.getContext('2d', { willReadFrequently: true }); };
+let eye = null;
+/** Where the drawing lies in its field and how large it looks: { x, y (its middle), k (scale to the common size) }. */
+function measure(img) {
+  eye ||= probe(); eye.clearRect(0, 0, BOX, BOX); eye.drawImage(img, 0, 0, BOX, BOX);
+  const d = eye.getImageData(0, 0, BOX, BOX).data; let x0 = BOX, x1 = 0, y0 = BOX, y1 = 0, n = 0;
+  for (let y = 0; y < BOX; y++) for (let x = 0; x < BOX; x++) if (d[(y * BOX + x) * 4 + 3] > 90) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (!n) return { x: BOX / 2, y: BOX / 2, k: 1 };
+  const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2; let far = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (d[(y * BOX + x) * 4 + 3] > 90) far = Math.max(far, Math.hypot(x + 0.5 - cx, y + 0.5 - cy));
+  const looks = (Math.sqrt(n) + (x1 - x0 + y1 - y0 + 2) / 2) / 2;      // between how much there is of it and how far it spreads
+  return { x: cx, y: cy, k: Math.min(OPTICAL / looks, REACH_PX / far, 1.12) };
 }
 /** Pictures of the game's icon family on one texture. cell(name) -> its number. */
 export class IconSheet {
@@ -42,7 +58,7 @@ export class IconSheet {
   draw(i, img) {
     const x = (i % GRID) * CELL, y = Math.floor(i / GRID) * CELL;
     this.c.clearRect(x, y, CELL, CELL);
-    if (img.complete && img.naturalWidth) { if (this.cut) this.sticker(img, x, y); else this.c.drawImage(img, x, y, CELL, CELL); this.tex.needsUpdate = true; }
+    if (img.complete && img.naturalWidth) { if (this.cut) this.sticker(img, x, y); else { const m = measure(img), w = CELL * m.k, u = CELL / BOX; this.c.drawImage(img, x + CELL / 2 - m.x * u * m.k, y + CELL / 2 - m.y * u * m.k, w, w); } this.tex.needsUpdate = true; }
     else { const name = this.names[i]; img.addEventListener('load', () => { if (this.names[i] === name) this.draw(i, img); }, { once: true }); }
   }
   sticker(img, x, y) {
@@ -78,7 +94,7 @@ void main() {
 
 /** One look: its sizes in pixels at 430 x 932, and how it is painted. */
 const PAINT = /* glsl */`
-const vec3 INK = vec3(0.122, 0.2, 0.251), NAVY = vec3(0.184, 0.282, 0.345), NAVY_HI = vec3(0.302, 0.439, 0.514), CREAM = vec3(1.0, 0.992, 0.973), PAPER = vec3(1.0, 0.965, 0.902),
+const vec3 INK = vec3(0.122, 0.2, 0.251), NAVY = vec3(0.184, 0.282, 0.345), CREAM = vec3(1.0, 0.992, 0.973), PAPER = vec3(1.0, 0.965, 0.902),
   TAN = vec3(0.863, 0.773, 0.608), GOLD = vec3(0.965, 0.769, 0.325), GOLD_D = vec3(0.725, 0.494, 0.106);
 float cross2(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
 /** A drop: head of radius r round 0, tip of radius w at (0, t), and between them flanks that are arcs of radius q curving in. Exact. */
@@ -100,16 +116,14 @@ float on(float d) { return 1.0 - smoothstep(-0.6 * px, 0.6 * px, d); }
 void lay(inout vec4 c, vec3 col, float a) { float k = a + c.a * (1.0 - a); c.rgb = k > 0.0 ? (col * a + c.rgb * c.a * (1.0 - a)) / k : col; c.a = k; }`;
 
 const LOOKS = {
-  // A: slim navy drop, a cream face that nearly fills the head
-  A: { size: 26.6, head: 17.6, tip: 30, code: /* glsl */`
-    #define S(q) drop(q, 16.4, 28.6, 0.45, 19.0)
-    float d = S(p); vec2 low = p + up * 1.9 * (1.0 - smoothstep(10.0, 25.0, p.y));      // the wall runs out towards the tip
-    lay(c, INK, 0.30 * (1.0 - smoothstep(-3.0, 6.0, S(p + up * 3.2))));
-    lay(c, TAN, on(S(low) - 1.2)); lay(c, PAPER, on(d - 1.2)); lay(c, NAVY, on(d));
-    lay(c, NAVY_HI, on(abs(length(p) - 15.75) - 0.42) * smoothstep(0.35, 0.95, dot(normalize(p + 1e-4), normalize(up - right))));
-    lay(c, CREAM, on(length(p) - 14.35)); lay(c, INK, 0.11 * on(length(p) - 14.35) * on(13.75 - length(p + (up - right) * 0.55)));` },
+  // A: slim navy drop, a cream face that nearly fills the head (the one the game uses)
+  A: { size: 28.7, code: /* glsl */`
+    #define S(q) drop(q, 16.4, 25.0, 0.8, 25.0)
+    float d = S(p); vec2 low = p + up * 1.9 * (1.0 - smoothstep(8.0, 21.0, p.y));      // the wall runs out towards the tip
+    lay(c, INK, 0.24 * (1.0 - smoothstep(-3.0, 5.5, length(p + up * 3.0) - 16.6)));    // the head lies over the floor; nothing dark under the tip
+    lay(c, TAN, on(S(low) - 1.2)); lay(c, PAPER, on(d - 1.2)); lay(c, NAVY, on(d)); lay(c, CREAM, on(length(p) - 14.35));` },
   // B: cream drop, one fine line, a mustard point
-  B: { size: 28, head: 17.5, tip: 30, code: /* glsl */`
+  B: { size: 30, code: /* glsl */`
     #define S(q) drop(q, 16.2, 28.6, 0.5, 18.0)
     vec2 low = p + up * 2.0 * (1.0 - smoothstep(9.0, 21.0, p.y));
     float d = S(p), all = min(d, S(low));
@@ -117,13 +131,13 @@ const LOOKS = {
     lay(c, NAVY, on(all - 1.15)); lay(c, TAN, on(all)); lay(c, CREAM, on(d));
     lay(c, GOLD, on(max(d, 20.0 - length(p))));` },
   // C: token and tip
-  C: { size: 26.8, head: 17.4, tip: 28.6, code: /* glsl */`
+  C: { size: 28.7, code: /* glsl */`
     float r = length(p), t = tip(p - vec2(0.0, vFace.x), 20.6, 28.6, 11.0, 1.7), tw = tip(p + up * 1.4 - vec2(0.0, vFace.x), 20.6, 28.6, 11.0, 1.7);
     lay(c, INK, 0.30 * (1.0 - smoothstep(-3.0, 6.0, min(length(p + up * 3.4) - 17.0, tip(p + up * 2.6 - vec2(0.0, vFace.x), 20.6, 28.6, 11.0, 1.7)))));
     lay(c, GOLD_D, on(tw)); lay(c, GOLD, on(t));
     lay(c, TAN, on(length(p + up * 2.1) - 17.0)); lay(c, CREAM, on(r - 17.0)); lay(c, NAVY, on(abs(r - 15.0) - 0.62));` },
   // D: the picture itself, die-cut (outline, wall and shadow are baked into its cell)
-  D: { size: 43, head: 17, tip: 28.6, cut: true, code: /* glsl */`
+  D: { size: 43, cut: true, code: /* glsl */`
     float t = tip(p - vec2(0.0, vFace.x), 21.0, 28.8, 10.5, 1.7), tw = tip(p + up * 1.4 - vec2(0.0, vFace.x), 21.0, 28.8, 10.5, 1.7);
     lay(c, INK, 0.30 * (1.0 - smoothstep(-2.0, 5.0, tip(p + up * 2.6 - vec2(0.0, vFace.x), 21.0, 28.8, 10.5, 1.7))));
     lay(c, GOLD_D, on(tw)); lay(c, GOLD, on(t));` },
@@ -147,7 +161,7 @@ void main() {
   gl_FragColor = c;                 // the interface's own colours: no tone mapping, so it matches the pointers at the edge
 }`;
 
-export function createGuidePins({ look = 'A', count = COUNT, icons = new IconSheet(LOOKS[look].cut) } = {}) {
+export function createGuidePins({ look = LOOK, count = COUNT, icons = new IconSheet(LOOKS[look].cut) } = {}) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = count;
