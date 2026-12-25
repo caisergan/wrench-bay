@@ -69,7 +69,7 @@ export function createGuideShow(ctx) {
   function learnt(kind) { const h = state.town.hints, k = 'way_' + kind; h[k] = Math.min(9, (h[k] | 0) + 1); run.first = false; }
 
   function enter(a, t) {
-    a.phase = 'in'; a.age = 0; a.hop = 0; a.ripple = -1; a.kind = t.kind; a.icon = t.icon; a.zone = t.zone; a.ring = t.ring; a.here = false; a.sparkled = false; a.glow = 0;
+    a.phase = 'in'; a.age = 0; a.hop = 0; a.ripple = -1; a.kind = t.kind; a.icon = t.icon; a.zone = t.zone; a.yaw = t.yaw; a.ring = t.ring; a.here = false; a.sparkled = false; a.glow = 0;
     a.pos.x = t.pos.x; a.pos.y = t.pos.y; a.pos.z = t.pos.z; a.up = t.up;
     if (ghost) { ghost.setPos(v3.set(t.pos.x, t.up, t.pos.z)); ghost.setVisible(true); }
     place(a); a.edge = ghost && ghost.look() ? 1 : 0;
@@ -84,14 +84,14 @@ export function createGuideShow(ctx) {
   function place(a) {
     const z = a.zone; if (!z) return;
     const k = a.ring?.visible ? a.ring.scale.x : 1;
-    q.x = a.pos.x; q.y = a.pos.y + (z.y ?? 0.03); q.z = a.pos.z; q.w = z.w * k; q.d = z.d * k; q.r = z.r * k; q.yaw = z.yaw || 0; q.tone = z.tone || 0;
+    q.x = a.pos.x; q.y = a.pos.y + (z.y ?? 0.03); q.z = a.pos.z; q.w = z.w * k; q.d = z.d * k; q.r = z.r * k; q.yaw = a.yaw || 0; q.tone = z.tone || 0;
     floor.zone(a.i, q);
   }
   const q = { x: 0, y: 0, z: 0, w: 1, d: 1, r: 0.2, yaw: 0, tone: 0 };
 
   /** Does the player stand (or drive) on the target? */
   function arrived(a) {
-    const p = ctx.player.car?.pos || ctx.player.vehicle?.pos || ctx.player.pos, z = a.zone, c = Math.cos(z.yaw || 0), s = Math.sin(z.yaw || 0), dx = p.x - a.pos.x, dz = p.z - a.pos.z, m = a.here ? 0.35 : 0.1;
+    const p = ctx.player.car?.pos || ctx.player.vehicle?.pos || ctx.player.pos, z = a.zone, c = Math.cos(a.yaw || 0), s = Math.sin(a.yaw || 0), dx = p.x - a.pos.x, dz = p.z - a.pos.z, m = a.here ? 0.35 : 0.1;
     return Math.abs(c * dx - s * dz) < z.w / 2 + m && Math.abs(s * dx + c * dz) < z.d / 2 + m;
   }
 
@@ -134,7 +134,7 @@ export function createGuideShow(ctx) {
     if (a.phase === 'off') { p.alpha = 0; return; }
     a.age += dt;
     const R = scale(), m = PXM(), on = a.phase === 'in' || a.phase === 'on';
-    if (a === now && tgt) { a.pos.x = tgt.pos.x; a.pos.y = tgt.pos.y; a.pos.z = tgt.pos.z; a.up = tgt.up; a.icon = tgt.icon; a.zone = tgt.zone; a.ring = tgt.ring; }
+    if (a === now && tgt) { a.pos.x = tgt.pos.x; a.pos.y = tgt.pos.y; a.pos.z = tgt.pos.z; a.up = tgt.up; a.icon = tgt.icon; a.zone = tgt.zone; a.yaw = tgt.yaw; a.ring = tgt.ring; }
     place(a);
     // over the target or at the edge of the screen
     const out = a === now ? outside() : a.edge > 0.5;

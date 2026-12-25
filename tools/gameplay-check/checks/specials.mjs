@@ -19,18 +19,19 @@ const offers = (stage, n, skip = 0) => async (t) => {
   for (let i = 0; i < skip; i++) Math.random();                                       // the second half of a stage plays with other random numbers
   const { SPECIALS } = await src('config.js');
   SPECIALS.first = 4; SPECIALS.every = [4, 9]; SPECIALS.lot = 2;                       // the pauses are not what is tested here
-  const G = await bootGame(await stageSave(stage)), fac = () => G.ctx.facilities.garage, bot = createBot(G, { specials: true, work: true });
+  const G = await bootGame(await stageSave(stage), { env: true }), fac = () => G.ctx.facilities.garage, bot = createBot(G, { specials: true, work: true });
   const ends = {}, held = new Map(), log = { crew: 0, touched: 0, two: 0, far: 0, off: 0, dup: 0 };
   let cur = null, style = '', since = 0, began = 0, longest = 0, lastCar = 0, gap = 0, liftMax = 0, k = 0, stuck = null, pay = [];
   G.events.on('car:repaired', (e) => { if (e.facility !== 'garage') return; if (!e.car.special) { gap = Math.max(gap, G.time - lastCar); lastCar = G.time; } else pay.push([e.car.won, e.total, e.car.reward]); });
   lastCar = G.time;
   G.step(n * 170, 1 / 30, (dt) => {
     bot.step(dt);
-    const s = G.ctx.specials, c = s.current;
+    const s = G.ctx.specials, c = s.current, at = G.ctx.player;
+    if (!c && at.onFoot && (Math.abs(at.pos.x) > 9 || at.pos.z < -11.2) && !bot.opts.abandon) at.teleport(0, 2.4);      // a runner took the car in town: a person walks home, the bot only knows the lot
     if (c !== cur) {
       if (c) {
         k++; began = G.time; style = STYLES[k % STYLES.length];
-        Object.assign(bot.opts, { specials: style !== 'ignore', work: style === 'good', drive: style === 'good', late: style === 'slow', wrong: style === 'wrong', abandon: false });
+        Object.assign(bot.opts, { specials: style !== 'ignore', work: style === 'good', drive: style === 'good', late: style === 'slow', wrong: style === 'wrong', abandon: false, drv: { good: 'smooth', slow: 'rough', wrong: 'rough', alone: 'park', town: 'stop' }[style] || 'smooth' });
         if (!G.ctx.player.onFoot) log.off++;
         if (Math.abs(G.ctx.player.pos.x) > 11.6) log.far++;
       } else { ends[style] = (ends[style] || 0) + 1; longest = Math.max(longest, G.time - began); if (k >= n) { cur = null; return true; } }

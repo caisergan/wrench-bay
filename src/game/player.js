@@ -125,7 +125,7 @@ export function createPlayer(ctx) {
           drv.dSpeed = 0; drv.vYaw = car.yaw;
           follow(car.group);
           ui.sfx('engine');
-          events.emit('drive:start', { facility: car.fac.id });
+          events.emit('drive:start', { facility: car.fac.id, own: !!car.ownWay });
         },
       });
       return true;
@@ -144,6 +144,18 @@ export function createPlayer(ctx) {
       if (car.pushStart) { player.mode = 'foot'; runTo([beside(at, Math.PI, out.way[0][0], -1.6), ...way]); return; }     // on their feet already
       player.mode = 'exiting';
       getOut(player, car.model, { side: 'L', time: DOOR.playerOut, post, to: out.to && beside(at, Math.PI, ...out.to), onDone: () => { landed(); runTo(way); } });
+    },
+
+    /** Out of a car that stands somewhere without a bay (special jobs): by the door on `side`; onOut: on their feet beside it. */
+    stepOut(side = 'L', onOut = null) {
+      const car = player.car;
+      if (!car || player.mode !== 'driving') return false;
+      player.car = null; player.mode = 'exiting';
+      stayTag.setVisible(false); ctx.cam?.lead(0, 0, 1);
+      follow(group);
+      events.emit('drive:end', { facility: car.fac.id });
+      getOut(player, car.model, { side, time: DOOR.playerOut, onDone: () => { landed(); onOut?.(); } });
+      return true;
     },
 
     /** Get into a player vehicle (vehicles.js decides when). */
@@ -317,7 +329,7 @@ export function createPlayer(ctx) {
 
   function updateDriving(dt) {
     const car = player.car;
-    const area = car.fac.L.driveArea;
+    const area = car.ownWay?.area?.() || car.fac.L.driveArea;
     if (car.pushStep) {
       car.pushStep(dt, input.vector, group);
       yaw = group.rotation.y; realX = realZ = 0;
@@ -326,10 +338,13 @@ export function createPlayer(ctx) {
       return;
     }
     const maxS = ECONOMY.driveSpeed * (1 + (upgradeValue('speed') - 1) * 0.5) * (speedBoostActive() ? 1.25 : 1);
-    joystickDrive(dt, drv, maxS, car, (p) => resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car));
+    let push = 0;
+    joystickDrive(dt, drv, maxS, car, (p) => { const x = p.x, z = p.z; resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car); push = Math.hypot(p.x - x, p.z - z) / dt; });
     car.wheelSpeed = drv.dSpeed;
     car.speed = drv.dSpeed;
     follows(car.pos, dt);
+    // a special job on the road (specials.js): no lift takes it, the job looks after it; push = m/s something solid pushed back
+    if (car.ownWay) { ctx.cam?.lead(Math.sin(drv.vYaw) * drv.dSpeed * 0.5, Math.cos(drv.vYaw) * drv.dSpeed * 0.5, 1.15); car.ownWay.driven(dt, push); return; }
     // pushing against the edge of the facility's drive area once the town is open: explain why
     if (townOpen()) {
       const r = CAR.radius + 0.03, inp = input.vector;

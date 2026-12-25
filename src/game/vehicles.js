@@ -20,6 +20,8 @@ import { joystickDrive } from './player.js';
 import { resolveCircle, circleHitsBoxes } from './collision.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
+import { Walker } from './walker.js';
+import { getIn, getOut, shirtOf, DOOR } from './getin.js';
 import { manoeuvre, trackStep } from './roads.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
@@ -204,7 +206,7 @@ export class PlayerVehicle {
         this.bay = b.id;
         this.driver = null;
         ui.hint?.(null);
-        this.ctx.player.exitVehicle(() => { if (homeBay) this.backIntoShed(); });      // nobody moves it while the player is in the door
+        this.ctx.player.exitVehicle(() => { if (homeBay) this.handTakesOver(); });      // nobody moves it while the player is in the door
         this.emit('exit', { bay: b.id });
         if (homeBay) this.speed = 0;
         else { this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: b.id }); }
@@ -249,7 +251,7 @@ export class PlayerVehicle {
    */
   backIntoShed() {
     const legs = shedManoeuvre(this.pos.x, this.pos.z, this.yaw);
-    const done = () => { this.bay = 'shed'; this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: 'shed' }); };
+    const done = () => { this.bay = 'shed'; this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: 'shed' }); this.handLeaves(); };
     const blocked = (x, z) => {
       const pl = this.ctx.player;
       if (pl.onFoot && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.0) return true;
@@ -264,6 +266,26 @@ export class PlayerVehicle {
     this.mode = 'auto';
     this.speed = 0; this.vx = this.vz = 0;
     this.script = steps;
+  }
+
+  /** A yard hand comes out of the shed, gets in where the player got out, backs the truck in and walks off along the pavement. */
+  handTakesOver() {
+    const w = this.hand = new Walker(M.createCharacter(M.valetLook()), 3.6), H = this.home, front = PROPERTIES.tow.plot.maxZ, door = this.doorSpot(new THREE.Vector3());
+    w.pos.set(H.x, 0, H.z + this.length / 2 - 0.6); this.ctx.root.add(w.group);       // from between the shelves: the roof hides it
+    w.path = [{ x: H.x, z: front + 0.9 }, { x: door.x, z: front + 0.9 }, { x: door.x, z: door.z }];
+    const drive = () => { this.hand = null; w.group.visible = false; this.model.setDriver?.(shirtOf(w.ch.look)); this.backIntoShed(); this.handInside = w; };
+    w.t = 0; w.go = (dt) => {
+      if (w.gets) { w.ch.update(dt, 0); return; }
+      if (w.step(dt) || (w.t += dt) > 6) { w.gets = true; getIn(w, this.model, { side: this.doorAt(), time: DOOR.truckCrew, onDone: drive }); }
+    };
+  }
+  /** In the shed: out by the door and off. */
+  handLeaves() {
+    const w = this.handInside; if (!w) return;
+    this.handInside = null; this.hand = w; w.group.visible = true; w.gets = true;
+    const front = PROPERTIES.tow.plot.maxZ, H = this.home;
+    getOut(w, this.model, { side: 'L', time: DOOR.truckCrew, onDone: () => { w.path = [{ x: w.pos.x, z: front + 0.9 }, { x: H.x - 1.7, z: front + 1.6 }, { x: H.x - 1.7, z: 11.4 }, { x: H.x - 13, z: 11.4 }]; w.gets = false; } });
+    w.go = (dt) => { if (w.gets) w.ch.update(dt, 0); else if (w.step(dt)) { detach(w.group); if (this.hand === w) this.hand = null; } };
   }
 
   runScript(dt) {
@@ -331,6 +353,7 @@ export class PlayerVehicle {
 
   // ------------------------------------------------------------ per frame
   update(dt) {
+    this.hand?.go(dt);
     if (this.mode === 'auto') this.runScript(dt);
     else if (this.mode === 'parked') { this.wheelSpeed = 0; this.speed = 0; }
     this.syncTransform();

@@ -464,7 +464,7 @@ tech, host and detailer are hired; a facility only counts in full with its manag
 business tills fill up to their cap. Capped as before.
 
 ### 4.18 Special jobs: only the player can do them
-Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `honours.js`, props in `src/models/special/`,
+Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `special-drive.js`, `turn.js`, `honours.js`, props in `src/models/special/`,
 numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overhaul/ONLY-YOU.md`.
 - **Offer.** From the second mechanic on. The first after 60 s, then 85 to 125 s after the last one ended (about one every 2 to 3 minutes), only after 10 s on
   the garage lot. Never while the player tows a rescue or a tow is dropped, while a sheet or the upgrade board is open, or away from the lot. One at a time.
@@ -479,8 +479,17 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
 - **Mystery fault**: "?" on the bubble, four check spots round the lift. 0.8 s still at one shows what `SPECIALS.mystery.signs` says for the fault; for a wheel the lift
   lets the car down until it just turns, for the tail onto its wheels. In 60 % of the cars one sign keeps quiet ("fine"), so no single spot always tells. A part is
   tried by standing still on the work mat with it; a wrong one hops back and the job pays normally. Symptoms of solved cars go up on the board beside the roof sign.
+- **Test drive** (`special-drive.js`, numbers in `DRIVE`; once the town is open): off the boss spot, out of the lot, through the 6 or 7 gates of a course (west, east, main:
+  never the same twice in a row) and back. No clock. A mug of coffee on the roof and five sparks: a bump, a cone, a gate left out or a hard stop (from over 5.4 to under
+  1.3 m/s within 0.5 s, so: letting go of the stick at full speed) costs one, one always stays. Pay = 3.5 to 10 average cars x 1 / 0.85 / 0.7 / 0.55 / 0.45. 45 s without
+  moving: a runner comes, the player gets out, the car is driven home (`fetch.js`, `way.js`) and pays like a normal one. Other cars give way to it (`ctx.movers` ahead of it,
+  `car.holding`); while it crosses the lot no car backs off a lift for 8 s at most (`cars.clearWay`). A gate slides up to 4 m to where there is room; a course whose line is
+  closed by something solid is not offered (`passable`). The car never sees a lift: `car.ownWay` (contract at the top of `specials.js`).
 - **By your own hand** (`state.byHand`): cars in a row, finished in time, with at least one job mostly done by the player; a special job won counts 3; a late one by hand
   starts again; the crew's cars and special jobs never break it. 15 golden wrench, 25 sparkling boots, 40 gold frame round the roof sign, 60 and every 20 the crew applauds.
+- **Perfect turn** (`turn.js`, numbers in `TURN`; not a special job, on every repair of the player's): while they work a ring runs round them, 14 % of it golden, somewhere
+  in its second half. Setting off while its end is in the gold finishes the job at once and pays 0.3 average cars; after three in a row the gold is 10 % and pays 0.6. Standing
+  still works as ever, setting off elsewhere pauses the job as ever. No ring before the third purchase, on express jobs, project cars and jobs under 0.9 s.
 - **Another kind**: a file that calls `registerSpecial(id, def)` (contract at the top of `specials.js`), an import in `features.js`, its id in `SPECIALS.order`.
 
 ## 5. Core contract (state, events) — owner: `core` agent

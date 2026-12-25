@@ -10,7 +10,7 @@
 //   ways.way                { n, x, z, s, yaw, length, partial }: partial = only the first REACH metres (then call again() on the way)
 //   ways.again(from) -> bool   a new way from here without a search; false = seek() it
 //   ways.state              'idle' | 'busy' | 'found' | 'none'          ways.stats   times for the check
-import { TOWN } from '../config.js';
+import { LAYOUT, TOWN } from '../config.js';
 
 export const CELL = 0.4;
 const FAR = 1.6, SLICE = 0.55, REACH = 34, PTS = 160;
@@ -32,7 +32,7 @@ export function createWays(ctx) {
   let boxI = -1, boxN = -1, boxV = -1;                       // filling: next box, and the state of ctx.obstacles it stands for
   let g, stamp, shut, from, dyn, dynStamp, busy;                   // per cell: cost, search id it is valid for, settled in search, neighbour nearer to the target, still things
   let id = 0;
-  const heads = new Int32Array(128);
+  const heads = new Int32Array(256);
   let node = null, next = null, free = 0;
   const caps = [], work = [];                                // the still things of this search; bays with a car on them
   const stats = { searches: 0, slices: 0, worst: 0, last: 0, cells: 0, grid: 0 };
@@ -63,13 +63,12 @@ export function createWays(ctx) {
     }
     return true;
   }
-  /** Paved for cars: 1. Only the tow truck asks. */
+  /** What a car drives on: 0 grass and pavements (dear), 1 paved, 2 to 5 a one-way street towards +x, -x, +z, -z. */
   function paved() {
     road = new Uint8Array(N);
-    const put = (a, b, c, d) => { for (let j = Math.max(0, Math.ceil((c - z0) / CELL)); j <= Math.min(H - 1, Math.floor((d - z0) / CELL)); j++) for (let i = Math.max(0, Math.ceil((a - x0) / CELL)); i <= Math.min(W - 1, Math.floor((b - x0) / CELL)); i++) road[j * W + i] = 1; };
-    for (const k in TOWN.roads) { const r = TOWN.roads[k], h = r.halfWidth; if (r.axis === 'x') put(r.from, r.to, r.z - h, r.z + h); else put(r.x - h, r.x + h, r.from, r.to); }
-    for (const k in TOWN.alleys) { const a = TOWN.alleys[k]; put(a.minX, a.maxX, a.minZ, a.maxZ); }
-    const t = TOWN.towApron; put(t.minX, t.maxX, t.minZ, t.maxZ);
+    const put = (a, b, c, d, v) => { for (let j = Math.max(0, Math.ceil((c - z0) / CELL)); j <= Math.min(H - 1, Math.floor((d - z0) / CELL)); j++) for (let i = Math.max(0, Math.ceil((a - x0) / CELL)); i <= Math.min(W - 1, Math.floor((b - x0) / CELL)); i++) road[j * W + i] = v; };
+    for (const a of [...Object.values(TOWN.alleys), TOWN.towApron, LAYOUT.forecourt, { minX: 12.3, maxX: 14.7, minZ: 1.8, maxZ: 12 }, { minX: -13.2, maxX: -10.8, minZ: 4, maxZ: 12 }]) put(a.minX, a.maxX, a.minZ, a.maxZ, 1);      // (the last two: in and out of the lot)
+    for (const k in TOWN.roads) { const r = TOWN.roads[k], h = r.halfWidth; if (r.axis === 'x') put(r.from, r.to, r.z - h, r.z + h, r.dir > 0 ? 2 : 3); else put(r.x - h, r.x + h, r.from, r.to, r.dir > 0 ? 4 : 5); }
   }
 
   const capDist = (c, x, z) => {
@@ -132,7 +131,7 @@ export function createWays(ctx) {
     return best;
   }
   const guess = (k) => { const dx = Math.abs((k % W) - (goal % W)), dz = Math.abs(((k / W) | 0) - ((goal / W) | 0)); return dx > dz ? 10 * dx + 4 * dz : 10 * dz + 4 * dx; };
-  function push(k, f) { if (free >= node.length) return; const b = f & 127; node[free] = k; next[free] = heads[b]; heads[b] = free++; count++; }
+  function push(k, f) { if (free >= node.length) return; const b = f & 255; node[free] = k; next[free] = heads[b]; heads[b] = free++; count++; }
 
   function begin() {
     id++; heads.fill(-1); free = 0; count = 0;
@@ -147,9 +146,9 @@ export function createWays(ctx) {
   function run(until) {
     let n = 0;
     while (count > 0) {
-      let e = heads[f0 & 127];
-      while (e < 0) { f0++; e = heads[f0 & 127]; }
-      heads[f0 & 127] = next[e]; count--;
+      let e = heads[f0 & 255];
+      while (e < 0) { f0++; e = heads[f0 & 255]; }
+      heads[f0 & 255] = next[e]; count--;
       const k = node[e];
       if (shut[k] === id) continue;
       shut[k] = id; stats.cells++;
@@ -164,7 +163,11 @@ export function createWays(ctx) {
         if (c < M.r || !inside(m)) continue;
         let cost = d < 4 ? 10 : 14;
         if (c < M.wide) cost = (cost * 3) >> 1;
-        if (mode === 'truck' && !road[m] || busy[m] === id) cost *= 2;
+        if (busy[m] === id) cost *= 2;
+        else if (mode === 'truck') {                                   // one drives from m to k: against a one-way street is dearest
+          const v = road[m];
+          if (v === 0) cost *= 3; else if (v > 1 && (v === 2 ? DX[d] : v === 3 ? -DX[d] : v === 4 ? DZ[d] : -DZ[d]) > 0) cost *= 3;
+        }
         const ng = gk + cost;
         if (stamp[m] === id && g[m] <= ng) continue;
         stamp[m] = id; g[m] = ng; from[m] = k; push(m, ng + guess(m));
@@ -179,11 +182,11 @@ export function createWays(ctx) {
   const px = new Float32Array(Math.ceil(REACH / CELL) + 8), pz = new Float32Array(px.length), qx = new Float32Array(48), qz = new Float32Array(48);
   /** Is the straight line free? Near its two ends of the whole way it may be tighter: one stands at a wall, a mat lies at a shelf. */
   function sees(ax, az, bx, bz, endA, endB) {
-    const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2);
+    const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2), street = mode === 'truck' && road[cellOf(ax, az)] && road[cellOf(bx, bz)];      // no short cut over the grass
     for (let i = 1; i < n; i++) {
       const t = i / n, d = t * l, need = (endA && d < 0.7) || (endB && l - d < 0.7) ? 0.2 : M.r - 0.03;
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-      if (gap(x, z) < need || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
+      if (gap(x, z) < need || (street && !road[cellOf(x, z)]) || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
     }
     return true;
   }

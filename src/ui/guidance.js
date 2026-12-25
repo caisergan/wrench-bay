@@ -43,6 +43,12 @@ let seq = 0, guide = null;
 const DROP = 'M.09-1A1 1 0 1 0 .09 1C.62.93 .93.6 1.6.15A.17.17 0 0 0 1.6-.15C.93-.6 .62-.93 .09-1Z';
 const zones = { t: 0, hudBottom: 118, stackBottom: 0, leftColBottom: 0, rightColBottom: 0, leftColRight: 84, rightColLeft: 0, dockTop: 0 };
 
+const boxes = [];
+/** Adds them to the labels' boxes (ui.labelBoxes): the guide's pin leans out of their way too. */
+export function stackBoxes(out, n) {
+  for (let i = 0; i < boxes.length && (n + 2) * 4 <= out.length; i += 4, n++) for (let k = 0; k < 4; k++) out[n * 4 + k] = boxes[i + k];
+  return n;
+}
 function measure(W) {
   const rr = root.getBoundingClientRect();
   const q = (s) => { const e = root.querySelector(s); return e ? e.getBoundingClientRect() : null; };
@@ -52,6 +58,8 @@ function measure(W) {
   zones.hudBottom = hb || 118;
   const st = q('.stack');
   zones.stackBottom = st ? st.bottom - rr.top : 0;
+  boxes.length = 0;                          // what lies over the world below the card: streak, chips, hint
+  for (const e of root.querySelectorAll('.stack > *')) { const b = e.getBoundingClientRect(); if (b.width && b.height) boxes.push(b.left - rr.left, b.top - rr.top, b.right - rr.left, b.bottom - rr.top); }
   const lc = q('.col-left'), rc = q('.col-right');
   zones.leftColBottom = lc && lc.height ? lc.bottom - rr.top : 0;
   zones.rightColBottom = rc && rc.height ? rc.bottom - rr.top : 0;

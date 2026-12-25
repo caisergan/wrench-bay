@@ -22,7 +22,7 @@ export function createGuideBot(G, { react = 0.35, wobble = 0.08, buy = true } = 
     idle = 0;
     if (a.key !== key) { key = a.key; wait = react; bot.log.push(key); }        // sees it, thinks, goes
     if ((wait -= dt) > 0) { halt(); return; }
-    const z = a.zone, c = Math.cos(z.yaw || 0), s = Math.sin(z.yaw || 0), dx = p.x - a.pos.x, dz = p.z - a.pos.z, in1 = Math.abs(c * dx - s * dz) < z.w / 2 - 0.25 && Math.abs(s * dx + c * dz) < z.d / 2 - 0.25;
+    const z = a.zone, c = Math.cos(a.yaw || 0), s = Math.sin(a.yaw || 0), dx = p.x - a.pos.x, dz = p.z - a.pos.z, in1 = Math.abs(c * dx - s * dz) < z.w / 2 - 0.25 && Math.abs(s * dx + c * dz) < z.d / 2 - 0.25;
     if (in1 && !body) {
       halt(); buyT = 0.6;
       return;

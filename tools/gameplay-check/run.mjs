@@ -1,6 +1,7 @@
 // Gameplay check: nothing is sold that does not work. Runs the real game code in Node (lib/world.mjs), about half a minute.
 //   node tools/gameplay-check/run.mjs              every job, prints failures and totals
 //   node tools/gameplay-check/run.mjs saves lounge only these jobs
+//   WORKERS=3 node tools/gameplay-check/run.mjs     fewer processes at once (default 4)
 //   node tools/gameplay-check/run.mjs --table      also the table "what is sold -> measured effect" (Markdown)
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,7 @@ if (args[0] === '--job') {
       for (const b of bad) console.log(`     - ${b.name}: ${b.detail}`);
     }
   };
-  await Promise.all([1, 2, 3, 4].map(work));
+  await Promise.all(Array.from({ length: +process.env.WORKERS || 4 }, work));
   if (!names.length) {
     // every entry of every shop table must have been measured by some job
     const { forSale } = await import('./checks/index.mjs');

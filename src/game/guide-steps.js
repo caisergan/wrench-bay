@@ -20,6 +20,7 @@ export const ZONES = {
   hook: { w: 2, d: 2, r: 0.38, y: 0.045 },           // createZoneRing(1.0), where the tow truck backs in
   feed: { w: 0.97, d: 1.32, r: 0.17, y: 0.058 },     // the mat at a booth's rack
   body: { w: 1.9, d: 3.1, r: 0.6 },                  // round a car that stands lengthways (its yaw: `yaw`)
+  gate: { w: 2.1, d: 0.62, r: 0.12, y: 0.045 },      // the painted line of a test drive's gate
   deck: { w: 4.1, d: 4.1, r: 2.05, y: 0.12 },        // a turntable
   spot: { w: 1.3, d: 1.3, r: 0.65 },                 // nothing of its own there: a circle
 };

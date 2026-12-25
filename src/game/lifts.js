@@ -207,7 +207,8 @@ export class Bay {
       }
       const ready = this.phase === 'up' ? car.firstReady() : null;
       const works = !!ready && this.playerCanWork(inZone);
-      if (ready) {
+      if (this.repairs && ready && this.ctx.turn?.watch(this, ready, works)) this.jobFinished(ready, true, true);
+      else if (ready) {
         if (works) { rate += this.fac.h('playerRate'); pl.working = true; if (this.repairs) playerAt(pl, this, ready); }
         rate += this.mechanicRate();
       }
@@ -226,16 +227,20 @@ export class Bay {
           this.wrenchT -= dt;
           if (this.wrenchT <= 0) { this.wrenchT = 1 / 6; ui.sfx('wrench'); }
         }
-        if (ready.progress >= 1) {
-          if (ready.mine > 0.4) car.handJobs = (car.handJobs || 0) + 1;     // the player's own work (honours.js)
-          car.jobDone(ready);
-          this.ctx.sfxAt('fix', car.pos, works);
-          ui.floatText(car.nose(_w, 1.6), 'Fixed!', 'good');
-          sparks(scene, car.nose(_v, 0.8));
-        }
+        if (ready.progress >= 1) this.jobFinished(ready, works);
       }
       if (this.phase === 'up' && car.finished) this.finish();
     }
+  }
+
+  /** One job of the car is done. perfect: by a perfect turn (turn.js), which says so itself. */
+  jobFinished(job, works, perfect = false) {
+    const car = this.car;
+    if (job.mine > 0.4 || perfect) car.handJobs = (car.handJobs || 0) + 1;     // the player's own work (honours.js)
+    car.jobDone(job);
+    this.ctx.sfxAt('fix', car.pos, works);
+    if (!perfect) ui.floatText(car.nose(_w, 1.6), 'Fixed!', 'good');
+    sparks(scene, car.nose(_v, 0.8));
   }
 
   /** People do these jobs with their hands at the car (a spray booth has its own way). */

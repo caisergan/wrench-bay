@@ -3,6 +3,7 @@
 //
 //   ctx.guide.show(id, { pos, icon, zone?, rank?, kind?, up?, to?, tail?, ring?, mode?, skip? })     say (again) where to go; call it as often as you like
 //     pos   Vector3 or { x, y?, z }: the exact spot the tip points at      icon  a name of ui/icons.js: what to do there
+//     yaw   how the outline is turned
 //     zone  { w, d, r, y?, yaw?, dz?, tone? }: the outline that lights up, exactly on the thing's own mat, pad or ring (ZONES); none: a circle
 //     rank  who goes first when several want it (RANK, lower = first)      kind  the sort of step, for "the first two times" (default: id)
 //     to    where one walks or drives to, if that is not pos               ring  a mesh whose pulse the outline follows
@@ -21,7 +22,7 @@ const HOLD = 0.45, HOLD_BAY = 0.3, GAP = 1.0, BETTER = 1.5, JUMP = 1.5, THINK = 
 
 export function createGuide(ctx) {
   const recs = new Map(), steps = createSteps(ctx), show = createGuideShow(ctx);
-  const cur = { on: false, id: '', key: '', kind: '', icon: '', pos: { x: 0, y: 0, z: 0 }, to: null, zone: null, up: 0, tail: null, mode: 'foot', skip: null, bay: null, ring: null, bounds: null, rank: 0, cost: 0 };
+  const cur = { on: false, id: '', key: '', kind: '', icon: '', pos: { x: 0, y: 0, z: 0 }, to: null, zone: null, up: 0, yaw: 0, tail: null, mode: 'foot', skip: null, bay: null, ring: null, bounds: null, rank: 0, cost: 0 };
   let since = 9, rival = '', rivalT = 0, think = 0, clock = 0, done = false, bays = false;
   const wanted = [], log = [];                         // log: the changes, for the check
 
@@ -38,7 +39,7 @@ export function createGuide(ctx) {
     if (!r) recs.set(id, r = { id, key: id, turn: 0, pos: { x: NaN, y: 0, z: 0 } });
     if (!(Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < JUMP) || (o.key ?? '') !== r.sub) { r.turn++; r.sub = o.key ?? ''; r.key = id + ':' + r.turn; }
     r.pos.x = o.pos.x; r.pos.y = o.pos.y || 0; r.pos.z = o.pos.z;
-    r.icon = o.icon || 'flag'; r.kind = o.kind || id; r.zone = o.zone || ZONES.spot; r.rank = o.rank ?? RANK[id] ?? RANK.town; r.up = o.up || 0;
+    r.icon = o.icon || 'flag'; r.kind = o.kind || id; r.zone = o.zone || ZONES.spot; r.rank = o.rank ?? RANK[id] ?? RANK.town; r.up = o.up || 0; r.yaw = o.yaw ?? o.zone?.yaw ?? 0;
     r.to = o.to || null; r.tail = o.tail || null; r.ring = o.ring || null; r.mode = o.mode || null; r.skip = o.skip || null; r.bay = null; r.bounds = null; r.cost = 0;
   }
   function hide(id, isDone = false) {
@@ -49,7 +50,7 @@ export function createGuide(ctx) {
   /** Bays the thing the player drives (or pushes) can go to; empty = it is not on its way to one. */
   function drives() {
     const pl = ctx.player; wanted.length = 0;
-    const own = pl.mode === 'driving' && pl.car?.mode === 'driven' && !pl.car.pushStart ? pl.car.fac : null;       // (a bay that takes the car changes its mode)
+    const own = pl.mode === 'driving' && pl.car?.mode === 'driven' && !pl.car.pushStart && !pl.car.ownWay ? pl.car.fac : null;       // (a bay that takes the car changes its mode; on a test drive no bay is offered)
     if (!own && !ctx.project?.wantsBay) return null;
     for (const f of ctx.facilityList) for (const b of f.bays.list) if (b?.canCapture && (own ? f === own : ctx.project.wantsBay(b))) wanted.push(b);
     if (!wanted.length) return null;
@@ -81,8 +82,8 @@ export function createGuide(ctx) {
     cur.on = !!c;
     if (c) {
       for (const k of ['id', 'key', 'kind', 'icon', 'zone', 'tail', 'skip', 'bay', 'ring', 'rank', 'bounds']) cur[k] = c[k] ?? null;
-      cur.pos.x = c.pos.x; cur.pos.y = c.pos.y || 0; cur.pos.z = c.pos.z; cur.to = c.to || null; cur.up = c.up || 0;
-      cur.mode = c.mode || (ctx.player.vehicle ? 'truck' : 'foot');
+      cur.pos.x = c.pos.x; cur.pos.y = c.pos.y || 0; cur.pos.z = c.pos.z; cur.to = c.to || null; cur.up = c.up || 0; cur.yaw = c.yaw ?? c.zone?.yaw ?? 0;
+      cur.mode = c.mode || (ctx.player.vehicle || ctx.player.car?.ownWay ? 'truck' : ctx.player.car ? 'car' : 'foot');
     }
     if (was || c) log.push({ t: clock, key: c ? c.key : null, done });
     if (log.length > 400) log.splice(0, 200);

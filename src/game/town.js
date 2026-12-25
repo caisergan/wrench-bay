@@ -284,8 +284,10 @@ export function createTown(ctx) {
       bought(rec);
       return true;
     },
-    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z } : null; guideId = id; },
+    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z, yaw: target.yaw || 0 } : null; guideId = id; },
     get guideTarget() { return guideTarget; },
+    /** A place the player picked on the map (not the default guide): { x, z, id } or null, so a job can put it back. */
+    get picked() { return guideTarget && guideId ? { x: guideTarget.x, z: guideTarget.z, id: guideId } : null; },
     build, update, dispose,
   };
 
@@ -710,7 +712,10 @@ export function createTown(ctx) {
     if (pad) g.show('town', { pos: pad, icon: 'tow', zone: ZONES.pad, kind: 'towpad', key: 'pad' });
     else if (v) { const e = entryOf(v); g.show('town', { pos: e, icon: 'steer', zone: e.zone, ring: e.ring, kind: 'truck', key: 'truck' }); }
     else g.hide('town', true);
-    if (guideTarget) g.show('map', { pos: guideTarget, icon: 'flag', zone: guideZone(guideId), key: guideId }); else g.hide('map', true);
+    // the next gate of a test drive (special-drive.js) comes before everything else, a place from the map after everything else
+    const drive = guideId === 'drive';
+    if (guideTarget && drive) g.show('gate', { pos: guideTarget, icon: 'flag', zone: ZONES.gate, yaw: guideTarget.yaw, rank: g.RANK.bay }); else g.hide('gate', true);
+    if (guideTarget && !drive) g.show('map', { pos: guideTarget, icon: 'flag', zone: guideZone(guideId), key: guideId }); else g.hide('map', true);
   }
   function guideZone(id) {
     const bay = TOWN.parking.find((p) => p.id === id && !town.padPos(id));

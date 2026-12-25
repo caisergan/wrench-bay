@@ -245,7 +245,7 @@ export const SPECIALS = {
   wait: 40,                  // the driver waits this long for a yes, then drives off (nothing lost)
   away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
-  order: ['express', 'mystery'],
+  order: ['express', 'mystery', 'drive'],      // in turn; a kind that cannot come yet (no town, no wash ...) is passed over
   express: {
     mult: [4, 11],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
@@ -271,6 +271,59 @@ export const SPECIALS = {
       engine:  { nose: 'knock', wheel: 'fine',   tail: 'blackSmoke', below: 'fine' },
     },
   },
+};
+
+// Test drive (game/special-drive.js): out of the lot, through the gates of a course, back to the owner. No clock: five sparks and a cup
+// of coffee on the roof, every bump and every hard stop costs one.
+export const DRIVE = {
+  mult: [3.5, 10],           // pay in average cars of this garage with all five sparks (see SPECIALS.express.mult) ...
+  share: [0, 0.45, 0.55, 0.7, 0.85, 1],                // ... and the share of it with 0, 1 ... 5 left (one always stays)
+  cars: ['compact', 'sedan', 'hatch', 'suv', 'van', 'muscle', 'sports'],       // a flat roof, or the cup slides off
+  gate: 2.4,                 // metres between the two cones
+  bump: { push: 2.6, speed: 2.5, gap: 1.1 },           // pushed back by more m/s than push while faster than speed; seconds until the next one counts
+  stop: { from: 5.4, to: 1.3, time: 0.5 },             // from this fast to this slow within time seconds = everybody hits the belt
+  still: 45,                 // seconds without moving: a valet fetches the car, normal pay
+  home: { x: 1.25, z: 2.1 }, // this close to the boss spot the car rolls in by itself (half sizes)
+  // Gates { x, z, yaw = the way through }. Only where no other car drives or waits: the west alley, the back lane, the two avenues and
+  // Main St (not the east alley: washed cars come out of it, and it is one car wide). Never on a crossing (zebras below), a parking bay, a pad or a kerb a rescue needs. needs: district.
+  // Crates and skips stand in the alleys: a gate slides up to slide metres along the way to where there is room, or is left out.
+  slide: 4, least: 5,        // ... and a course with fewer gates than this is not offered
+  // via: the line the course follows. If something solid closes it (no 1.9 m free within 1.2 m of it), the course is not offered.
+  courses: [
+    { id: 'west', needs: 'harbor',                   // out by the tow yard, behind the Spray Bay, down West Ave, along the harbour
+      via: [[4.2, 4.2], [-15, 4.2], [-15, -15.4], [-47.2, -15.4], [-47.2, 13.2], [-12, 13.2], [-12, 4.9], [4.2, 4.9]],
+      gates: [{ x: -15.0, z: -6.5, yaw: Math.PI }, { x: -23.0, z: -15.4, yaw: -Math.PI / 2 }, { x: -30.0, z: -15.4, yaw: -Math.PI / 2 },
+        { x: -38.0, z: -15.4, yaw: -Math.PI / 2 }, { x: -47.2, z: -8.0, yaw: 0 }, { x: -47.2, z: 3.5, yaw: 0 }] },
+    { id: 'east', needs: 'harbor',                   // along the harbour, up East Ave, home by the back lane
+      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [47.2, 13.4], [47.2, -15.4], [-15, -15.4], [-15, 4.2], [4.2, 4.9]],
+      gates: [{ x: 47.2, z: 4.0, yaw: Math.PI }, { x: 47.2, z: -7.0, yaw: Math.PI }, { x: 36.0, z: -15.4, yaw: -Math.PI / 2 },
+        { x: 25.0, z: -15.2, yaw: -Math.PI / 2 }, { x: 10.5, z: -15.4, yaw: -Math.PI / 2 }, { x: -4.5, z: -15.2, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
+    { id: 'main', needs: 'main',                     // the big lap: East Ave, Main Street, the west alley
+      via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [47.2, 13.4], [47.2, -22], [-15, -22], [-15, 4.2], [4.2, 4.9]],
+      gates: [{ x: 47.2, z: 2.0, yaw: Math.PI }, { x: 47.2, z: -9.0, yaw: Math.PI }, { x: 34.0, z: -21.3, yaw: -Math.PI / 2 },
+        { x: 18.0, z: -22.3, yaw: -Math.PI / 2 }, { x: 6.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -6.0, z: -22.3, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
+  ],
+  // zebra crossings as painted by env-streets.js: { minX, maxX, minZ, maxZ }
+  zebras: [
+    { minX: -31.5, maxX: -28.9, minZ: 11.7, maxZ: 15.5 }, { minX: 2.2, maxX: 4.8, minZ: 11.7, maxZ: 15.5 }, { minX: 34.0, maxX: 36.6, minZ: 11.7, maxZ: 15.5 },
+    { minX: -16.3, maxX: -13.7, minZ: -23.9, maxZ: -20.1 }, { minX: 24.4, maxX: 27.0, minZ: -23.9, maxZ: -20.1 },
+    { minX: -49.9, maxX: -46.1, minZ: 8.6, maxZ: 10.6 }, { minX: -49.9, maxX: -46.1, minZ: -17.6, maxZ: -15.6 },
+    { minX: 46.1, maxX: 49.9, minZ: 8.6, maxZ: 10.6 }, { minX: 46.1, maxX: 49.9, minZ: -17.6, maxZ: -15.6 },
+  ],
+};
+
+// Perfect turn (game/turn.js): walk off the mat while the job's ring runs through its bright stretch and the job is done at once.
+export const TURN = {
+  after: 3,                  // not before this many things were bought: the first steps are lesson enough
+  arc: 0.14,                 // how long the stretch is, as a share of the ring; it lies somewhere in the second half ...
+  end: 0.95,                 // ... and is over by here
+  least: 0.15,               // seconds: with fast tools the stretch is never shorter than this
+  grace: 0.05,               // seconds after its end that still count: eye, thumb and screen are never quite on time
+  lead: 0.35,                // seconds of ring there must be before the second half begins
+  shortest: 0.9,             // jobs that take less than this have no stretch
+  tip: 0.3,                  // each pays this share of an average car on top (the time saved alone is worth about 1 % of income)
+  row: 3, narrow: 0.1, tipRow: 0.6,      // after this many in a row the stretches are this long and pay this much
+  bubble: 1.95,              // the job bubble moves up by this much, so the player shows inside the ring
 };
 
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.

@@ -43,3 +43,14 @@ As in G5a: one thumb, no buttons, always optional, one offer at a time, pay by m
 - One silent film of all three, under 6 MB, `/tmp/wb-assets/g5b.mp4`, not in the repo; pictures in `pictures/g5b-*.jpg`.
 
 Order: perfect turn, test drive, star customer, rest. Commit after each. Hand off at 55 % of your context: the star customer is a good place for a fresh session.
+
+## Second session (lead, 2026-12-25)
+Parts 1, 2 and 4 are integrated. Read `../progress/gameplay-5b.md` first, then build in this order:
+1. **The ring of the perfect turn, finer.** The user asked for "more refined" signs in the world the same day (pins of the guide: flat, thin navy line, no thick frames, `docs/asset-remake/img/guide-pins.jpg`). The ring is a thick white band with a heavy black outline and a clumsy badge for the stretch. Make it slim: a thin band, one navy hairline,
+   the stretch in the same width but bright, a small round head, small stars. It must still be readable under a thumb at 430x932.
+2. **Yes to one ring for all parts at the car** when each job alone is too short (late game): one ring for the whole bundle, one hit finishes the bundle, one tip. Goal: a ring on at least half of the player's visits to a mat at every stage, 5 to 8 % of the income early and in a finished garage, not less than 3 % late.
+3. **Star customer**, as in the brief and in your predecessor's plan.
+4. **Nobody drives an empty car** (answer to the question in the hand-off: yes). Cars that roll up in the lane and cars that back off a lift to the pick-up stop have somebody behind the glass: in the lane the owner stays in the car until it stands at the front; off the lift the valet or the mechanic who has just finished it. Where that would slow the garage or
+   change its rhythm, put a driver behind the glass without the walk. Nobody may be in two places at once.
+5. `offers*` with four kinds, `income.mjs`, time to garage complete (idle player, within noise of before), film, one build.
+`guide` has changed how the player is led (`ctx.guide`, pin, trail): read TOWN.md 6a.8.

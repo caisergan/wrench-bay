@@ -21,14 +21,15 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `world2`: the other stations, parts, pads, mats, garage extras, town props, fx | Opus 5.6, xhigh | **done**, integrated (44bd6ca). Report `reports/world2.md`, pictures `img/world2-*.jpg` |
 | `world-home`: tow shed, wash, lounge, Spray Bay, turntable, depot, academy | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-home.md`, pictures `img/world-home-*.jpg` |
 | `world-main`: junkyard, showroom, diner, gas station, quick-fit, ferry terminal, filler houses | Opus 5.6, xhigh | **done**, integrated. Report `reports/world-main.md`, pictures `img/world-main-*.jpg` |
-| `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | brief written, **next** |
+| `guide`: pin, zone and trail instead of the yellow arrow (user, 2026-12-25) | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/guide.md` |
+| `hotrod`: the Flame Rod with an open engine and real fire (user, 2026-12-25), reference `img/hotrod-reference.jpg` | Opus 5.6, xhigh | **running** (2026-12-25), brief `briefs/hotrod.md` |
 | `world-streets`: streets, terrain, harbour, plants, street life, back row | Opus 5.6, xhigh | started, paused for memory (baseline and plan done); the map layout stays as it is today. Before: `img/streets-before.jpg` |
-| `cars-rest`: door part open at the lift, two-wheelers in the bench (menu pictures: later, once) | Opus 5.6, high | **running** (2026-12-25) |
-| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | brief written, starts after `cars-rest` |
+| `cars-rest`: door part open at the lift, two-wheelers in the bench | Opus 5.6, high | **done**, integrated (dfc3da0). Report `reports/cars-rest.md`, picture `img/rest-door.jpg`. The menu pictures (its job 3) wait for the club |
+| `world-club`: models of the Platinum Club | Opus 5.6, xhigh | brief written, starts after `world-streets` |
 | `ui` 2: all panels, boards, labels, icons, menu pictures | Opus 5.6, xhigh | **done**, integrated (b5632b5). Report `reports/ui2.md`, pictures `img/ui2-*.jpg`. After new models: bake the menu pictures again (`src/ui/pics/README.md`) |
 | `gameplay`: overhaul of the weak points found in the user's review session | Opus 5.6, xhigh | own plan: `docs/gameplay-overhaul/PLAN.md`; G1, G5a **integrated**, G2 running (2026-12-24) |
 | `sound`: all sounds designed again (user, 2026-12-24) | Opus 5.6, xhigh | own plan: `docs/sound-overhaul/DESIGN.md`; S1 **integrated** (af8a183), S2 **integrated**; the user has not listened yet |
-| `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: `setDoor` with a partly open door (door tip cuts the lift's post), customers get in on the kerb side, rescued car without a driver |
+| `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: customers get in on the kerb side; rescued car without a driver (in G5b) |
 | `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
 
 At most 2 agents at once since 2026-12-25 (memory is tight and the disk is nearly full; see `progress/lead.md`).
@@ -48,7 +49,6 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 - The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
 - `wiring`: `docs/asset-remake/tools/people-test/moves.mjs` has 16 failures since compact, pickup and van are in (hand not on the handle, body in the door of the compact): fix `boarding.js` for all 22 car types and the truck before `enterCar` is used in the game.
 - `world-streets` also takes the back row of houses (`buildBackdrop` in `env-town.js`), still old. Town views have more draw calls than the old game (worst: the yard, 74 against 58): find out why in `finish`.
-- Bench: the scooter fails two `motion` checks written for cars (it must lean inwards): exempt two-wheelers.
 - `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
 ## Decisions

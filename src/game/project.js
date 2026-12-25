@@ -388,10 +388,10 @@ function createProject(ctx) {
       if (pl.vehicle === own) return { text: 'Hook up your wreck', x: KERB.x - 3.6, z: KERB.z, icon: 'tow', zone: ZONES.hook };
       return { text: 'Fetch it with the truck', ...entryOf(own), icon: 'steer', quiet: own.mode !== 'parked' };
     }
-    if (start) return start.t > FREE ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body } : { text: 'Will it start?' };
+    if (start) return start.t > FREE ? { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body, yaw: car.yaw } : { text: 'Will it start?' };
     if (car && car.fac === garage) {
       if (car.lift) { const n = car.jobs.filter((j) => j.state !== 'done').length; return { text: n === 1 ? 'Repair it: last part' : `Repair it: ${n} parts to go`, x: car.lift.workPos.x, z: car.lift.workPos.z, icon: 'wrench', zone: ZONES.work, quiet: car.lift.playerHere }; }
-      if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 0.9, icon: 'lift', zone: ZONES.body, quiet: car.beside };
+      if (!pushing) return { text: 'Push it onto a lift', x: car.pos.x, z: car.pos.z, up: 0.9, icon: 'lift', zone: ZONES.body, yaw: car.yaw, quiet: car.beside };
       let best = null, bd = 1e9;
       for (const l of garage.bays.list) if (l?.canCapture) { const d = Math.hypot(l.x - car.pos.x, l.z - car.pos.z); if (d < bd) { bd = d; best = l; } }
       if (way && car.pos.z > garage.cars.laneZ + 0.2) return { text: 'They let you through', x: way.x, z: garage.cars.laneZ, icon: 'flag' };
@@ -414,7 +414,7 @@ function createProject(ctx) {
         ptr.setPos(at).setVisible(true);
       } else ptr?.setVisible(false);
       // the guide leads there (guide.js); quiet = the player is at it already, or on the way to a bay (the guide knows those itself)
-      if (n && n.x !== undefined && !n.quiet) ctx.guide?.show('project', { pos: at, icon: n.icon || 'junk', up: n.up || 0, zone: n.zone, ring: n.ring, to: n.to, key: n.icon, kind: 'project-' + (n.icon || 'go') });
+      if (n && n.x !== undefined && !n.quiet) ctx.guide?.show('project', { pos: at, icon: n.icon || 'junk', up: n.up || 0, zone: n.zone, yaw: n.yaw, ring: n.ring, to: n.to, key: n.icon, kind: 'project-' + (n.icon || 'go') });
       else ctx.guide?.hide('project', !!n);
     }
   }

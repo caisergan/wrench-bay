@@ -1,0 +1,64 @@
+// Somebody brings a car home that the player left standing in town (special jobs): a runner from the garage comes along the road, the
+// player gets out, the runner takes the wheel and drives it back over the streets (way.js) to the boss spot, then walks off.
+//   const f = fetchCar(ctx, car, { onHome, onCancel }); f.update(dt); f.dispose()
+import { LAYOUT, PLAYER } from '../config.js';
+import { findWay } from './way.js';
+import { createCharacter, valetLook } from '../models/index.js';
+import { getIn, getOut, beside, DOOR } from './getin.js';
+import { Walker } from './walker.js';
+import { detach } from './util.js';
+
+const SPOT = LAYOUT.bossSpot;
+/** Home over the streets, round everything solid: the last metres straight up to the boss spot. */
+const wayHome = (ctx, from) => [...(findWay(ctx, from, { x: SPOT.x, z: SPOT.z + 3.6 }) || [{ x: SPOT.x, z: SPOT.z + 3.6 }]), { x: SPOT.x, z: SPOT.z + 1.6 }];
+/** The point `d` metres along a way and what comes before it, from there back to the start. */
+function backFrom(route, d) {
+  const out = []; let left = d;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1], b = route[i], l = Math.hypot(b.x - a.x, b.z - a.z);
+    out.unshift(a);
+    if (l >= left) { out.unshift({ x: a.x + (b.x - a.x) * left / l, z: a.z + (b.z - a.z) * left / l }); return out; }
+    left -= l;
+  }
+  out.unshift(route[route.length - 1]); return out;
+}
+
+export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null }) {
+  const pl = ctx.player, way = backFrom([{ x: car.pos.x, z: car.pos.z }, ...wayHome(ctx, car.pos)], 13), w = new Walker(createCharacter(valetLook()), 5.2), start = way.shift();
+  w.pos.set(start.x, 0, start.z); ctx.root.add(w.group);
+  const mover = { pos: w.pos, radius: 0.3, ped: true, ignore: car, hidden: false }; ctx.movers.push(mover);
+  let state = 'run', done = false;
+  const door = () => beside(car.pos, car.yaw, 1.15, 0);
+  w.path = [...way.slice(0, -1), door()];
+  function gone() { if (done) return; done = true; const i = ctx.movers.indexOf(mover); if (i >= 0) ctx.movers.splice(i, 1); detach(w.group); }
+  const self = {
+    get state() { return state; }, get done() { return done; },
+    update(dt) {
+      if (done) return;
+      if (state === 'seat' || state === 'out') { w.ch.update(dt, 0); return; }
+      if (state === 'drive') { w.pos.set(car.pos.x, 0, car.pos.z); return; }
+      const idle = w.step(dt), d = door(), near = Math.hypot(w.pos.x - d.x, w.pos.z - d.z);
+      mover.hidden = idle;
+      if (state === 'run') {
+        if (pl.car === car && car.speed > PLAYER.stillSpeed) { state = 'off'; w.speed = 2.6; w.path = [start]; onCancel?.(); return; }      // the player drives on after all
+        if (near < 1.6 && pl.car === car) pl.stepOut('R');
+        if (idle && pl.car !== car && pl.mode !== 'exiting') {
+          state = 'seat'; car.mode = 'boarding'; car.claim = 'valet'; onSeat?.();
+          getIn(w, car.model, { side: 'L', time: DOOR.staff, onDone: () => {
+            state = 'drive'; mover.hidden = true; w.group.visible = false; car.mode = 'valet';
+            car.setPath(wayHome(ctx, car.pos), { restYaw: Math.PI, maxSpeed: 7 });
+            car.onArrive = () => onHome(self);
+            ctx.sfxAt('engine', car.pos);
+          } });
+        }
+      } else if (state === 'off' && idle) gone();
+    },
+    /** The car stands: out by the right door and away along the pavement. */
+    alight() {
+      state = 'out'; w.group.visible = true;
+      getOut(w, car.model, { side: 'R', time: DOOR.staffOut, onDone: () => { state = 'off'; w.speed = 3; w.path = [{ x: 5.4, z: 3.9 }, { x: 10.2, z: 3.9 }, { x: 10.2, z: 11.4 }, { x: 21, z: 11.4 }]; } });
+    },
+    dispose: gone,
+  };
+  return self;
+}

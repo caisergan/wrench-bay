@@ -257,7 +257,7 @@ export class ProjectSteps {
     const { sys, ctx } = this, r = sys.rec, { v, car } = sys, pl = ctx.player;
     if (car) {                                              // in a booth
       const bay = car.lift;
-      if (this.ready) return { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body };
+      if (this.ready) return { text: 'Hop in!', x: car.pos.x, z: car.pos.z, icon: 'steer', up: 0.9, zone: ZONES.body, yaw: car.yaw };
       if (!bay || bay.phase === 'snap') return { text: 'Into the booth' };
       if (bay.phase === 'cure' || r.paint) return { text: 'Let it dry' };
       const need = car.jobs.filter((j) => j.state === 'need').length, left = car.jobs.filter((j) => j.state !== 'done').length;
@@ -275,7 +275,7 @@ export class ProjectSteps {
       return best ? { text: 'Into a free spray booth', x: best.x, z: best.z, quiet: true } : { text: 'Wait for a free booth', x: PAINT.bays[0].x, z: 1.5, quiet: true };
     }
     if (this.needsPolish()) {
-      if (this.polishing()) return { text: 'Polish all four sides', x: v.pos.x, z: v.pos.z, up: 0.9, icon: 'sparkle', zone: ZONES.body, quiet: this.side >= 0 };
+      if (this.polishing()) return { text: 'Polish all four sides', x: v.pos.x, z: v.pos.z, up: 0.9, icon: 'sparkle', zone: ZONES.body, yaw: v.yaw, quiet: this.side >= 0 };
       const b = this.polishBays()[0], tt = b !== LOT_BAY;
       if (!drives) return walk(tt ? 'Drive it to Bay Classics' : 'Bring it to its place');
       return { text: tt ? 'Onto a turntable' : 'Park it on its place', x: b.x, z: b.z, icon: tt ? 'showroom' : 'flag', zone: tt ? ZONES.deck : ZONES.spot };

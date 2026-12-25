@@ -63,6 +63,7 @@ export class Car {
     this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.honked = false;
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
+    this.tagUp = 0; this.turnUp = 0; this.tagHop = 0;      // the bubble makes room: for a look at the nose, for the ring round the player; a hop
     this.capsule = { ax: 0, az: 0, bx: 0, bz: 0, r: CAP_R, owner: this };
     this.tag = new Tag({ text: '', kind: 'job' }, 2.05);
     this.tag.setVip(this.vip);
@@ -328,11 +329,11 @@ export class Car {
 
   updateTag() {
     if (!this.tag.visible) return;
-    this.tag.place(this.pos.x, this.pos.y + (this.mode === 'lift' ? 0.15 : 0), this.pos.z);
+    this.tag.place(this.pos.x, this.pos.y + (this.mode === 'lift' ? 0.15 : 0) + this.tagUp + this.turnUp + this.tagHop, this.pos.z);
     if (this.jobsDirty) {
       this.jobsDirty = false;
-      // facilities may show jobs differently (paint: canister tiles in a colour; VIP: gold tiles)
-      this.tag.setJobs(this.fac.hooks.jobView ? this.jobs.map((j) => this.fac.h('jobView', j, this)) : this.jobs);
+      // facilities may show jobs differently (paint: canister tiles in a colour; VIP: gold tiles; special jobs: their own)
+      this.tag.setJobs(this.job?.tiles?.() ?? (this.fac.hooks.jobView ? this.jobs.map((j) => this.fac.h('jobView', j, this)) : this.jobs));
     }
     const r = this.firstReady();
     this.tag.setProgress(r ? r.progress : 0);
@@ -365,6 +366,8 @@ export function createCars(ctx, fac) {
   const sys = {
     ctx, fac, list, lane, laneZ: LANE_Z,
     get queued() { return lane; },
+    /** true = a test-drive car crosses the lot right now: for these seconds nobody backs off a lift and the valet waits (special-drive.js). */
+    clearWay: false,
     /** Paused spawner (e.g. a facility that is not built yet). */
     paused: false,
 
@@ -476,7 +479,7 @@ export function createCars(ctx, fac) {
         if (spawnT >= interval && sys.spawn()) spawnT = 0;
       }
       // ---- departures: one car every exitGap seconds, longest-waiting first (the driver of a special job gets in at the lift)
-      if (clock - lastDepart >= ECONOMY.exitGap) {
+      if (clock - lastDepart >= ECONOMY.exitGap && !sys.clearWay) {
         let best = null;
         for (const c of list) if (c.mode === 'ready' && c.readyT > 0.15 && (!c.special || c.ownerIn || c.readyT > 6) && (!best || c.readyT > best.readyT)) best = c;
         if (best) sys.depart(best);

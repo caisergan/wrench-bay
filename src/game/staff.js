@@ -311,6 +311,7 @@ export class Valet extends Walker {
 
   pickCar() {
     const cars = this.fac.cars;
+    if (cars.clearWay) return null;
     for (const car of cars.lane) {             // front-most first
       if (!cars.isWaiting(car)) continue;
       if (car.enterT > 0 || car.queuedT < ECONOMY.valetDelay) return null;
@@ -322,7 +323,7 @@ export class Valet extends Walker {
     const lifts = this.fac.bays;
     const pl = this.ctx.player;
     // leave one free bay for the player while they are driving one of this facility's cars
-    const need = (pl.driving && pl.car && pl.car.fac === this.fac) || this.ctx.project?.holdBay(this.fac) ? 2 : 1;
+    const need = (pl.driving && pl.car && pl.car.fac === this.fac && !pl.car.ownWay) || this.ctx.project?.holdBay(this.fac) ? 2 : 1;
     if (lifts.capturableCount() < need) return null;
     let best = null, bd = 1e9;
     for (const l of lifts.list) {
