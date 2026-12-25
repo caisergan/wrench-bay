@@ -4,7 +4,7 @@ Branch `mc/agent-world-2971029662677688`, not pushed. Everything was measured in
 
 **In short**: before, everything was bought two hours after the start of the game and the normal player then waited 38 minutes for fame, with $3.6M in hand. Now there is
 something to buy until 10 to 14 minutes before the ferry, and the money for the ferry arrives within ten minutes of the fame (idle player: 11 to 19). From fame 8 on one's own hands were worth 0 to 25 %; now
-most toys are worth 30 to 60 %. Two toys stay too weak, special jobs in the garage and (late) the club. That needs one line of code, not a number.
+most toys are worth 30 to 60 %. Two toys stay too weak, special jobs in the garage and (late) the club. For the special jobs no number in the config can mend that, only the code (point 3 below).
 
 Pictures: `../pictures/balance-before.svg`, `../pictures/balance-after.svg`.
 
