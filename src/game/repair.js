@@ -15,7 +15,7 @@ const JOB = {
 };
 /** The movement for a job right now: old oil out from below, then the car comes down and the new oil goes in at the top. */
 export function moveFor(job) {
-  switch (job.type) {
+  switch (job.kind || job.type) {                          // (club: one gold case for everything, job.kind says what is broken)
     case 'tire': return 'tyre';
     case 'oil': return job.progress < 0.5 ? 'drain' : 'pour';
     case 'battery': return 'battery';
