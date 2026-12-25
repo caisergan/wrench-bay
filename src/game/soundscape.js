@@ -12,7 +12,7 @@ import { registerSystem } from './registry.js';
 
 const ENGINES = 3, WORKS = 3, PLACES = 3, LOOPS = 9;   // most at once; LOOPS = all of them together (16 voices, the rest is for single sounds)
 const SPRAY = { type: 'spray' };
-const FRONT = /^(fault-|offer|siren|express-|applause|classic-|star-arrives|club-)/;      // not the player's doing, but what they are looking at
+const FRONT = /^(fault-|offer|siren|express-|applause|classic-|star-arrives|club-|flame-)/;      // not the player's doing, but what they are looking at
 const DRIVES = new Set(['arriving', 'valet', 'driven', 'reversing', 'toPickup', 'waitOwner', 'exiting', 'auto', 'parking']);
 const RESTS = new Set(['queued', 'boarding', 'snap', 'lift', 'ready', 'gone', 'parked']);
 const WORK = new Set(['tire', 'oil', 'battery', 'engine', 'paint']);
@@ -107,13 +107,16 @@ registerSystem('soundscape', (ctx) => {
     return Math.abs(c.speed || 0) > 0.25 || (s.on && clock - s.rest < 0.8);    // modes of other places (wash, rescue ...): while it moves
   }
   const wheel = () => { const pl = ctx.player; return pl.mode === 'driving' ? pl.car : pl.mode === 'vehicle' ? pl.vehicle : null; };      // what the player drives
+  // one model goes from hand to hand (a car on a lift, a parked vehicle, a ghost that drives away): the listener stays with it and asks who has it now
+  const holds = new WeakMap(); let gone = false;
+  function flame(model, e) { const c = holds.get(model), own = c === wheel(); if (gone) return; if (e === 'burst') ctx.sfxAt('flame-rev', c.pos, own); else ctx.sfxAt('flame-pop', c.pos, own); }
   function engines(dt) {
     const mine = wheel(), list = [];
     const each = (c) => {
       const s = memo(c), sp = Math.abs(c.speed || 0); s.seen = clock;
       if (s.show > 0) s.show -= dt;
       // fire out of open pipes tells itself when it is heard: 'burst' (gas) or 'pop'. Cars without it never call
-      if (s.model !== c.model) { s.model?.onFlame?.(null); s.model = c.model; c.model?.onFlame?.((e) => { const own = c === wheel(); if (e === 'burst') ctx.sfxAt('flame-rev', c.pos, own); else ctx.sfxAt('flame-pop', c.pos, own); }); }
+      const m = c.model; if (m?.onFlame && holds.get(m) !== c) { if (!holds.has(m)) m.onFlame((e) => flame(m, e)); holds.set(m, c); }
       if (sp > 0.25) s.rest = clock; else s.rest ??= clock;
       const on = runs(c, s); if (on && !s.on) { s.rpm = 0; s.gear = 0; s.v = sp; } s.on = on;
       if (!on) { if (s.h) { s.h.stop(0.22); s.h = null; } return; }
@@ -130,7 +133,7 @@ registerSystem('soundscape', (ctx) => {
     };
     ctx.allCars.forEach(each); ctx.vehicles.list.forEach(each);
     for (const m of ctx.movers) { const g = m.owner; if (g && !g.mode && g.mover === m && g.wheelSpeed !== undefined) { if (!ghosts.has(g)) ghosts.set(g, sold); each(g); } }      // a sold classic drives out of town
-    for (const [c, s] of cars) if (s.seen !== clock) { s.h?.stop(0.25); s.model?.onFlame?.(null); cars.delete(c); }      // the car is gone
+    for (const [c, s] of cars) if (s.seen !== clock) { s.h?.stop(0.25); cars.delete(c); }      // the car is gone
     list.sort((a, b) => b[1].score - a[1].score);
     list.forEach(([c, s], i) => { if (i >= ENGINES && s.h) { s.h.stop(0.3); s.h = null; } });
     for (const [c, s] of list.slice(0, ENGINES)) {
@@ -270,6 +273,6 @@ registerSystem('soundscape', (ctx) => {
     },
     /** For tests: what is running. */
     debug: () => ({ engines: [...cars].filter(([, s]) => s.h).map(([c, s]) => ({ type: typeOf(c), mode: c.mode, rpm: +s.rpm.toFixed(2), load: +s.load.toFixed(2), vol: +s.vol.toFixed(2) })), works: [...works.values()].map((o) => o.j.type), steps, places: [...spots.keys()], loops: audio.player ? [...audio.player.loops].map((h) => h.id || 'engine_' + h.kind) : [] }),
-    dispose() { offSold?.(); quiet(0.15); for (const s of cars.values()) s.model?.onFlame?.(null); cars.clear(); ctx.sfxAt = plain; audio.setResolver(null); },
+    dispose() { offSold?.(); quiet(0.15); gone = true; cars.clear(); ctx.sfxAt = plain; audio.setResolver(null); },
   };
 });
