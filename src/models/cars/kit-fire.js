@@ -2,7 +2,7 @@
 //
 // What burns is decided here from what the car already knows: its speed, its acceleration and whether its engine can run.
 //   engine starts     a crackle over a few pipes         gas given        long flames, every pipe at its own pace
-//   gas lifted fast   one or two pops                    rev()            a blip of the gas of 0.8 s
+//   gas lifted fast   two or three pops                   rev()            a blip of the gas of 0.8 s
 //   idling            heat shimmer in waves, now and then a tiny blue lick
 //   nobody in it      after a few seconds standing the engine is off: nothing
 // A car that is not finished yet (stages 1 and 2) coughs smoke instead.
@@ -176,7 +176,7 @@ export class Fire {
     this.t = Math.random() * 50; this.pipe = new Float32Array(32); this.mesh = null; this.smoke = null;
     this.level = new Float32Array(8); this.pop = new Float32Array(8); this.wait = new Float32Array(8); this.blue = new Float32Array(8);
     this.rate = Float32Array.from({ length: 8 }, (_, i) => 0.78 + 0.44 * ((i * 0.618) % 1));
-    this.run = 0; this.blip = 0; this.k = 1; this.gas = 0; this.glow = 0; this.wind = 0; this.heat = 0; this.wave = 0; this.nextWave = 1; this.nextBlue = 2; this.quiet = 0; this.lifted = 0; this.shake = 0;
+    this.run = 0; this.blip = 0; this.k = 1; this.gas = 0; this.glow = 0; this.wind = 0; this.heat = 0; this.wave = 0; this.nextWave = 1; this.nextBlue = 2; this.quiet = 0; this.lifted = 0; this.blown = false; this.shake = 0;
     /** Told about what is heard: 'burst' (gas), 'pop'. For sounds; may stay empty. */
     this.heard = null;
   }
@@ -212,7 +212,9 @@ export class Fire {
     if (before < 0.25 && this.gas >= 0.25) { if (burns) this.heard?.('burst'); if (!burns && o.stage < 3) this.cough(4); }
     // gas lifted at speed, or after a blip: it pops once or twice
     this.lifted -= dt;
-    if (this.lifted <= 0 && burns && ((push < -2.4 && av > 3.4) || (before > 0.3 && this.gas <= 0.3 && blip < 0.3 && this.blip < 0.25))) { this.lifted = 0.9; this.crackle(1 + (Math.random() < 0.6 ? 1 : 0), 0.16, 0.6); }
+    if (blip > 0.5) this.blown = true;
+    if (this.lifted <= 0 && burns && ((push < -2.4 && av > 3.4) || (this.blown && blip < 0.2))) { this.lifted = 0.9; this.crackle(2 + (Math.random() < 0.5 ? 1 : 0), 0.13, 0.85); }
+    if (blip < 0.2) this.blown = false;
     this.shake = blip * (0.75 * Math.sin(this.t * 47) + 0.35);
 
     // every pipe for itself
