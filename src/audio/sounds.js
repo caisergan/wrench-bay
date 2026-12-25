@@ -135,7 +135,7 @@ export const MADE = {
   'star-fill': (x) => { const n = Math.min(3, Math.max(1, x.n || 1)), s = [0, 2, 3][n - 1]; return { duck: n === 3 ? [-5, 1] : undefined, parts: [...tune('marimba', -2, [[s, 0]]), ...tune('glock', -6, [[s + 5, 0.05], [s + 10, 0.13, -4]]), ...(n === 3 ? [...tune('marimba', -4, [[0, 0.13], [5, 0.13]]), ...tune('bell', -8, [[5, 0.13]])] : [])] }; },
   'star-crack': () => ({ parts: [{ id: 'star_crack' }, ...tune('kalimba', -3, [[4, 0.3], [3, 0.47, -2]])] }),
   'polish-wipe': () => ({ parts: [{ id: 'wipe' }] }),
-  'polish-sweep': () => ({ duck: [-4, 0.9], parts: [{ id: 'wipe', db: 5, rate: 0.72 }, ...tune('kalimba', 0, [[3, 0.03], [5, 0.075], [6, 0.12], [8, 0.165]]), ...tune('glock', -7, [[10, 0.21], [12, 0.255, -1], [13, 0.3, -2]]), ...tune('bell', -9, [[7, 0.21]])] }),
+  'polish-sweep': (x) => { const w = x.wait || 0; return { duck: [-4, 0.9 + w], parts: [{ id: 'wipe', db: 5, rate: 0.72, at: w }, ...tune('kalimba', 0, [[3, w + 0.03], [5, w + 0.075], [6, w + 0.12], [8, w + 0.165]]), ...tune('glock', -7, [[10, w + 0.21], [12, w + 0.255, -1], [13, w + 0.3, -2]]), ...tune('bell', -9, [[7, w + 0.21]])] }; },
   'club-goodbye': () => ({ duck: [-6, 1.2], parts: [...tune('marimba', 0, [[0, 0], [3, 0.01, -3], [2, 0.2, -2], [3, 0.36, -1], [5, 0.56]]), ...tune('kalimba', 0, [[5, 0.57]]), ...tune('glock', -8, [[7, 0.62], [8, 0.72, -2]]), ...tune('bell', -6, [[3, 0.56], [5, 0.575]])] }),
 
   // an owner says something without words: who 0..5, mood hm oh yay tsk

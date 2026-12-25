@@ -57,5 +57,5 @@ export default {
   whisper: { rate: 24000, keep: 32, cls: 'voice', trim: -3, long: true, make: (_, r) => whisper(r), fout: 0.06 },
   star_crack: { cls: 'action', trim: -3, n: 2, make: (i, r) => crack(r, i), fout: 0.05 },
   wipe: { rate: 24000, keep: 28, cls: 'often', trim: -7, long: true, n: 7, make: (i, r) => wipe(r, i) },
-  club_room: { rate: 16000, keep: 34, cls: 'room', trim: 5, loop: true, make: (_, r) => clubRoom(r) },
+  'club-room': { rate: 16000, keep: 34, cls: 'room', trim: 5, loop: true, make: (_, r) => clubRoom(r) },
 };

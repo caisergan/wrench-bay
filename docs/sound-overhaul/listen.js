@@ -27,7 +27,7 @@ const GROUPS = [
     ['Kulübe araba geldi', 'Yumuşak iki nota', () => [[0, 'club-arrive']], true], ['Kulüpte flaş', '', () => row(2, 1.1, 'club-flash'), true],
     ['Üç yıldız', 'Tek bir akorun üç basamağı', () => row(3, 1.1, 'star-fill', (i) => ({ n: i + 1 })), true], ['Yıldız çatladı', 'Üzücü ama ceza değil', () => [[0, 'star-crack']], true],
     ['Bezle parlatmak', 'Gıcırdamaz', () => row(14, 0.28, 'polish-wipe'), true], ['Tek turda dört yan', 'Bezden sonra geniş bir parıltı', () => [...row(5, 0.28, 'polish-wipe'), [1.5, 'polish-sweep']], true],
-    ['Üç yıldızla uğurlama', '', () => [[0, 'club-goodbye']], true], ['Kulübün salonu', 'Uzak sesler, arada kadehler', () => [[0, '~club_room', { sec: 9 }]], true],
+    ['Üç yıldızla uğurlama', '', () => [[0, 'club-goodbye']], true], ['Kulübün salonu', 'Uzak sesler, arada kadehler', () => [[0, '~club-room', { sec: 9 }]], true],
   ]],
   ['Düğmeler', [
     ['Düğme', 'Basınca ve bırakınca', () => [[0, 'click'], [0.13, 'clickUp'], [0.7, 'click'], [0.83, 'clickUp']]],
@@ -160,7 +160,7 @@ async function playList(btn, side, list) {
     const end = () => h.forEach((l) => l?.stop(0.05)); run.stops.push(end); run.timers.push(setTimeout(end, x.sec * 1000));
   }, t * 1000));
 }
-const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', club_room: 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
+const BUS = { wash_water: 'world', wash_brush: 'world', wash_blow: 'world', booth_fan: 'world', murmur: 'ambience', 'club-room': 'ambience', quay: 'ambience', fountain: 'ambience', outside: 'ambience' };      // as loud as in the game
 const engineOf = (type, o) => { const k = kindOf(type); return player.engine(k.kind, { bus: 'player', tune: k.tune, tone: k.tone, valves: k.valves, ...o }); };
 /** An engine by itself for a while: idle, two pushes on the pedal, idle. x.revs: blips of 0.8 s at these seconds instead (as the game does for a fire car). */
 function motor(x, run) {

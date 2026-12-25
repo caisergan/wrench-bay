@@ -3,7 +3,7 @@
 // call site has to say it. Rule: every loop here has a visible cause and ends with it.
 import * as THREE from 'three';
 import { LAYOUT as L, WASH, LOUNGE } from '../config.js';
-import { TOWN, VIP } from '../config.town.js';
+import { TOWN } from '../config.town.js';
 import { state, propLevel, isUnlocked } from '../core/state.js';
 import { events } from '../core/events.js';
 import { audio } from '../audio/index.js';
@@ -86,7 +86,9 @@ registerSystem('soundscape', (ctx) => {
   about['gate-pass'] = () => { const j = job(); return { gate: (j.gate || 1) - 1, of: j.of }; };                          // (it counts the gate behind the car already)
   about['step-done'] = () => ({ step: (String(job().steps || '').match(/\+/g) || []).length });
   about['special-won'] = () => (/^(drive|star)$/.test(ctx.specials?.current?.id) ? false : {});                             // these two have an ending of their own
-  about['star-fill'] = (o) => ({ n: o?.n || count(at && carAt(at)?.stars) || 1 });
+  let starT = -9;                                                                                                       // the third star and the wide shine come at one moment: the shine answers
+  about['polish-sweep'] = () => ({ wait: clock === starT ? 0.32 : 0 });
+  about['star-fill'] = (o) => ({ n: o?.n || count(at && carAt(at)?.stars) || 1, at: (starT = clock) });
   about['flame-rev'] = () => { const c = at && carAt(at); if (!c) return {}; const moving = Math.abs(c.speed || 0) > 0.3; if (!moving) { memo(c).show = REV + SHOW; } return { moving }; };
   about['classic-crank'] = about['classic-bang'] = turn;
   about['classic-runs'] = () => { const c = at && carAt(at); if (c) { const s = memo(c); s.idling = true; s.start = clock; } return turn(); };
@@ -219,9 +221,9 @@ registerSystem('soundscape', (ctx) => {
     for (const o of ctx.facilities.garage?.owners.list || []) { if (o.sitting) seated++; else if (o.state === 'lounge' && Math.hypot(o.pos.x - C.x, o.pos.z - C.z) < 5) cart++; }
     const W = LOUNGE.walls, room = heard((W.minX + W.maxX) / 2, (W.minZ + W.maxZ) / 2);
     if (seated > 1) add('lounge', 'murmur', (W.minX + W.maxX) / 2, room * Math.min(1, 0.35 + 0.11 * seated), 0.9, 'ambience', 0.8);
-    // the Platinum Club: a grand room, fuller with every guest on its sofas
-    const V = VIP.walls, guests = (ctx.facilities.vip?.owners?.list || []).filter((o) => o.sitting).length;
-    if (guests) add('club', 'club_room', (V.minX + V.maxX) / 2, heard((V.minX + V.maxX) / 2, (V.minZ + V.maxZ) / 2) * Math.min(1, 0.4 + 0.2 * guests), 0.9, 'ambience', 1);
+    // the club's lounge: as many voices as guests on its sofas
+    let guests = 0; for (const o of ctx.facilities.vip?.owners.list || []) if (o.sitting) guests++;
+    if (guests) add('club', 'club-room', 41.1, heard(41.1, -6.8) * Math.min(1, 0.4 + 0.15 * guests), 0.9, 'ambience', 0.8);
     // the harbour begins at the quay; the fountain stands in the park beside the wash (models/world/street-life.js)
     const sea = TOWN.water[0], quay = heard(clamp(me.x, sea.minX, sea.maxX), sea.minZ);
     add('quay', 'quay', clamp(me.x, sea.minX, sea.maxX), quay, 0.8, 'ambience', 1.2);
