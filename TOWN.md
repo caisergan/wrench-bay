@@ -937,10 +937,13 @@ can really walk or drive. Systems say what they want, the guide chooses:
 - **Calm**: it stays until the target is done or something is clearly better for half a second (bays: 0.3 s); one second between two changes unless a step is
   done. A target that jumps by more than 1.5 m is a new one: the old pin sinks, the new one grows. Nothing slides over the floor.
 - `guide-steps.js`: the first steps (nearest sensible one) and the free bays. `guide-show.js`: motion. The trail shows at once for the first two times of each
-  `kind` (saved as `state.town.hints.way_<kind>`), later after 1.5 s of standing still or going the wrong way, and fades to a third while one walks the right way.
+  `kind` (saved as `state.town.hints.way_<kind>`), later after 1.5 s of standing still or going the wrong way, and fades to a third while one walks the right way (at the
+  wheel: 60 %, streets are dark and turn). Every change of the pin starts from the height and shape it has at that moment and runs on a curve or a spring: no jumps.
+- A target behind the top card, the chips or the keys at the sides counts as out of the picture: the pin sits beside them and points there (`behind()` in
+  `ui/guidance.js`). `zone.pin = { k, up }` makes the pin smaller or moves it by pixels (shelves: so their parts stay in view).
 - `guide-way.js`: A* from the target on a 0.4 m grid, about half a millisecond a frame, 0.1 ms in all for most; round solids, standing cars and bays with a car;
   cars keep to the streets and to their direction. The grid follows `ctx.obstacles` by itself. A self-opening door narrower than 1 m needs a line in `doors()`.
-- Two draw calls: `models/world/guide-pin.js` (looks B, C and D are only for the lab board `?set=guide`), `guide-floor.js`. `prefers-reduced-motion`: no hop, no flow.
+- Two draw calls: `models/world/guide-pin.js` (lab board `?set=guide&id=garage` or `large`), `guide-floor.js`. `prefers-reduced-motion`: no hop, no flow.
 
 **Pointers** at the screen edge: `ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` -> `{ setPos(v3), setText(s), setIcon(name),
 setVisible(bool), remove() }`. One path: `ui.pointer` ranks (guide > rescue > vehicle > sale > cash > alert > goal), caps at 3

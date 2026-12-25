@@ -1,7 +1,6 @@
-# Progress: `guide` (hand-off, 2026-12-25)
+# Progress: `guide` (done, 2026-12-25)
 
 Port 5225. Brief: `../briefs/guide.md`. The user chose **look A, the navy drop**, teal trail, thin cream zone line with a teal glow, a free bay's own painted line in green.
-**B, C and D stay switchable on the lab board until the last commit** (`LOOKS` in `guide-pin.js`, `/src/models/lab.html?set=guide&id=A | B-large ...`), then delete them: the user may still change their mind.
 
 ## Done
 | Part | Where | How it was checked |
@@ -14,20 +13,11 @@ Port 5225. Brief: `../briefs/guide.md`. The user chose **look A, the navy drop**
 | Labels: a full shelf is the quietest state, empty = red, last one = gold; streak chip small at the card's corner, words only 3.5 s | `labels.js/css`, `hud.js/css` | game, 430x932 |
 | TOWN.md 4.16, 6a.2, 6a.8; check README; merged `asset-remake` (e1b8f5e) | | |
 
-## Next, in this order
-1. **`driveRough` fails with the standard seed on this branch** (`main, stop`: the ride must take under 90 s, it takes 117 s), and `driveSmooth` (`nothing stays behind`). All other checks of the full run passed (836 of 838).
-   - `driveSmooth`: the plain `asset-remake` fails the same line with seed 20261. Depends on the dice (every new three.js object draws random numbers for its id).
-   - `driveRough`: long rides over 90 s: 1 of 34 seeds on plain `asset-remake` (127 s), 6 of 35 here. **Not settled whether that is chance.** What the trace of the standard seed shows: the check's own driving bot hangs
-     at the hall's east wall (x 8.3, z 0.3 to 1.4) for 50 s on its way OUT; the fetch after 45 s of standing and the pay are right. The bot ticks a corner off at 1.5 m and so cuts it.
-     Tried in `lib/bot.mjs` `testDrive`: a new route after being stuck (no help); that plus corners ticked off at 0.45 m for 5 s after being stuck: 2 long rides instead of 5 on the same 20 seeds, standard seed still too long. Reverted.
-   - Decide it first: the same seeds with `ctx.guide.update` switched off. Still long: it is the bot, fix it there (0.45 m always near `x > 7, z < 3`?). Gone: look for what the guide does to the ride. Do not raise the 90 s.
-2. In the game, 430x932, silent: a map target across the town, one project step (`page-project.mjs`), driving with 4, 1 and 0 free lifts, a test drive (gates), hook-up and drop zone; then 375x667 with safe areas (streak chip, labels, seats).
-   Questions: clear without a word? Ever in the way? Does the trail read on dark asphalt (teal was chosen on the light floor)?
-3. `prefers-reduced-motion` and the calm trail of the third time (`state.town.hints.way_*` = 2) are written, never looked at.
-4. Cost in the running game: draw calls (should be 2 for the guide), triangles, frame time.
-5. Film old beside new (25 to 40 s, silent, under 5 MB, `/tmp/wb-assets/guide.mp4`; the old game runs on 5209), pictures `../img/guide-*.jpg`, `reports/guide.md`. At the very end: full checks, one build, delete looks B, C, D.
+## Finished
+All points of the list are done, looks B, C and D are deleted. What was not looked at: `../reports/guide.md`, "Not checked".
 
 ## Traps
+- A long page-side run with many sheets can kill the tab when the Mac is short of memory: open a new one.
 - Port 5317 (picture receiver) belongs to gameplay agents. Mine: `node tools/gameplay-check/browser/shots.mjs /tmp/wb-assets/guide 5325`.
 - Page helper: inject `<script type=module>` that imports `/tools/gameplay-check/browser/page-guide.mjs` as `window.pg`, then `pg.ready()`, `pg.stopAt('part')`, `pg.go()`, `pg.state()`; `import()` inside the browser tool's js does not work.
   Save slots `guide3` (garage, one purchase) and `guidetown` (town open, tow truck) exist on 127.0.0.1:5225.
