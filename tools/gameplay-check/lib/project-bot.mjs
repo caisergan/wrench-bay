@@ -61,7 +61,7 @@ export function createProjectBot(G, garage, { buy = true, paint = 'red', sell = 
     last = W(q.x, q.z);
     if (!p || me.mode === 'entering' || me.mode === 'exiting') { halt(); return true; }
     if (think > 0) { think -= dt; halt(); return true; }
-    if (me.car && me.car !== p.car) return false;                      // sits in a customer's car: the garage bot parks it
+    if (me.car && me.car !== p.car) { garage.step(dt); return true; }   // in a customer's car (walked past it too slowly): onto a lift with it
     if (!r) {
       if (!bot.buy) return false;
       if (me.vehicle) return leaveVehicle();

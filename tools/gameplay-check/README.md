@@ -17,6 +17,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
 | atTheWheel | whoever moves on their own wheels has somebody behind the glass: a rescue to the lane, the truck into its shed |
+| liftKept (2), liftMeets | the player boards while one lift is left: it stays theirs with a valet, a wreck, a towed car, a special job waiting; a car backing off the only lift |
 | peopleDoors | the player drives off 0.6 s after stepping up to a car, is on the work mat a second after leaving the wheel, never hangs in a door |
 | peopleWork | every job has its own movement, the lift comes down for the bonnet, nobody walks through a car, the driver is who gets out, customers and crew pass the time |
 | projectBubble, Woody, Surfvan, Hotrod, Finback, Gt | each classic from the pad to the money with the stick, with and without truck, Spray Bay, crew and showroom; no lift or booth stays blocked |

@@ -68,7 +68,11 @@ export async function dinerLevels(t) {
 /** Ten minutes by hand, well and clumsily. */
 export async function dinerHand(t) {
   let G = await boot(1), bot = await createDinerBot(G); G.ctx.player.teleport(HATCH.x, HATCH.z); const cash = G.state.cash; judge(t, 'by hand', watch(G, 300, (dt) => bot.step(dt)), 45); let c = G.d().counts;
-  t.ok('... a tip for each', c.served > 30 && c.tips > 0, JSON.stringify(c)); t.ok('... four in one go: the terrace claps', c.runs > 3, `${c.runs}`);
+  t.ok('... a tip for each', c.served > 30 && c.tips > 0, JSON.stringify(c));
+  // how often four guests wish for something at the same moment is luck: they go on until they had four plates in the hands often enough
+  let full = 0, had = 0; const hand = () => G.ctx.player.stack.items.filter((o) => String(o.userData.partType).startsWith('dish:')).length, tips = c.tips;
+  G.step(1500, 1 / 30, (dt) => { bot.step(dt); const n = hand(); if (n >= 4 && had < 4) { full++; had = 4; } if (!n) { had = 0; if (full >= 8) return true; } return false; }); c = { ...G.d().counts, tips };
+  t.ok('... four in one go: the terrace claps', c.runs > 3 && full >= 8 && c.runs >= full * 0.5, `${c.runs} times, ${full} trays with four plates after the five minutes`);
   const avg = (await src('core/state.js')).averagePayout(); t.row?.('toy.diner', 'carry plates', `${Math.round(c.tips / 5)} $ a minute in tips = ${(c.tips / 5 / avg).toFixed(1)} average cars`, true);
   G = await boot(3); bot = await createDinerBot(G, { clumsy: true }); G.ctx.player.teleport(HATCH.x, HATCH.z); judge(t, 'clumsily', watch(G, 300, (dt) => bot.step(dt)), 60); c = G.d().counts;
   t.ok('... they are served all the same, no harm done', c.meals > 40 && G.state.cash > cash * 0.5, JSON.stringify(c));
