@@ -24,6 +24,7 @@ export function createGate(width = 2.5) {
   const line = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: LINE.after, transparent: true, depthWrite: false }));
   under.position.y = 0.03; line.position.y = 0.036; under.renderOrder = 1; line.renderOrder = 2; group.add(under, line);
   let state = 'after', t = 0, gone = -1, size = 0.01;
+  group.name = 'drive-gate';
   return {
     group, cones,
     set(s) { state = s; },
@@ -132,7 +133,7 @@ export function createMug(parent, roof, root) {
       coffee.rotation.set(S.z * 0.8, 0, -S.x * 0.8); coffee.visible = tip < 0.6;
       pop = Math.max(0, pop - dt * 2.4);
       row.visible = show > 0.01;
-      base.getWorldPosition(row.position); row.position.y += 1.25; row.quaternion.copy(camera.quaternion); row.scale.setScalar(show * (1 + 0.22 * Math.sin(pop * Math.PI)));
+      base.getWorldPosition(row.position); row.position.y += 1.55; row.quaternion.copy(camera.quaternion); row.scale.setScalar(show * (1 + 0.22 * Math.sin(pop * Math.PI)));
       gold.geometry.setDrawRange(0, left * 30);
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i]; d.age += dt; d.v.y -= 12 * dt; d.m.position.addScaledVector(d.v, dt);

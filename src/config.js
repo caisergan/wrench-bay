@@ -301,7 +301,7 @@ export const DRIVE = {
     { id: 'main', needs: 'main',                     // the big lap: East Ave, Main Street, the west alley
       via: [[4.2, 3], [13.5, 3], [13.5, 13.4], [47.2, 13.4], [47.2, -22], [-15, -22], [-15, 4.2], [4.2, 4.9]],
       gates: [{ x: 47.2, z: 2.0, yaw: Math.PI }, { x: 47.2, z: -9.0, yaw: Math.PI }, { x: 34.0, z: -21.3, yaw: -Math.PI / 2 },
-        { x: 18.0, z: -22.7, yaw: -Math.PI / 2 }, { x: 6.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -6.0, z: -22.7, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
+        { x: 18.0, z: -22.3, yaw: -Math.PI / 2 }, { x: 6.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -6.0, z: -22.3, yaw: -Math.PI / 2 }, { x: -15.0, z: -6.0, yaw: 0 }] },
   ],
   // zebra crossings as painted by env-streets.js: { minX, maxX, minZ, maxZ }
   zebras: [

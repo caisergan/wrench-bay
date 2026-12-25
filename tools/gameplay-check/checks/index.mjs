@@ -4,10 +4,11 @@ import { garage, paint, upgrades, wash, lounge, paintAndFerry, managers, dispatc
 import { offersCrew, offersGarage, offersTown, offersTown2, offersLate, offersLate2, specialRules, specialJobs } from './specials.mjs';
 import { projectBubble, projectWoody, projectSurfvan, projectHotrod, projectFinback, projectGt, projectReload, projectRules, projectShare } from './projects.mjs';
 import { peopleDoors, peopleWork } from './people.mjs';
+import { driveCourses, driveSmooth, driveRough, driveRules } from './drive.mjs';
 import { perfectTurn, perfectPay } from './turn.mjs';
 
 // long ones first, so four workers finish at about the same time
-export const JOBS = { projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersGarage, offersCrew, offersTown, offersTown2, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay };
+export const JOBS = { driveRough, driveRules, projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersGarage, offersCrew, offersTown, offersTown2, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay, driveSmooth, driveCourses };
 
 /** 'TABLE.id' of everything a player can buy with cash or start as a boost (places that open soon and what they sell left out). */
 export async function forSale() {
