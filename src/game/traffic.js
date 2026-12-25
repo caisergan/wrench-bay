@@ -140,7 +140,8 @@ class TrafficCar {
     return false;
   }
   meets(o, r, ax, u, v, sec, speed) {
-    if (o === this) return false; const p = o.pos, q = ax ? p.x : p.z, w = ax ? p.z : p.x; if (Math.abs(w - v) > 1.25) return false;
+    if (o === this || (this.wait > 8 && Math.abs(speed || 0) < 0.3)) return false;      // (one of us has to go first: whoever stands is not coming)
+    const p = o.pos, q = ax ? p.x : p.z, w = ax ? p.z : p.x; if (Math.abs(w - v) > 1.25) return false;
     const d = (u - q) * r.dir, vel = Math.max(0, speed * (ax ? Math.sin(o.yaw) : Math.cos(o.yaw)) * r.dir); return d > -2.8 && d < 3.4 + vel * sec;      // (from a standstill round the bend: that long until we are as fast as they are)
   }
 

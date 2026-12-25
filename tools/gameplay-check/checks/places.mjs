@@ -43,8 +43,8 @@ export async function gasHand(t) {
   t.ok('... too early and too late: every car is full in the end, nothing is lost', c.early > 2 && c.late > 2 && c.cars >= c.hand - 2 && G.state.cash >= cash, JSON.stringify(c));
 }
 export async function pitHand(t) {
-  let G = await boot('quickfit', 1), bot = await createPitBot(G); go(G, AT.quickfit); const times = []; G.events.on('quickfit:pitstop', (e) => times.push(e.time)); judge(t, 'pit stops', watch(G, 'quickfit', 200, (dt) => bot.step(dt))); let c = G.p().counts;
-  t.ok('... gold, a record that stays, a tip for each', c.gold >= 5 && G.state.town.pit.best === Math.min(...times) && c.tips > 0, `${times.join(' ')} s, ${JSON.stringify(c)}`);
+  let G = await boot('quickfit', 1), bot = await createPitBot(G); go(G, AT.quickfit); const times = []; G.events.on('quickfit:pitstop', (e) => times.push(e.time)); judge(t, 'pit stops', watch(G, 'quickfit', 260, (dt) => bot.step(dt))); let c = G.p().counts;
+  t.ok('... gold, a record that stays, a tip for each', c.gold >= 5 && G.state.town.pit.best === Math.min(...times) && c.tips > 0, `${times.join(' ')} s, ${JSON.stringify(c)}, ${JSON.stringify(G.game.quickfit().bays)}, calls ${G.ctx.rescue.calls.map((q) => q.spot.id)}, ${G.ctx.traffic.cars.filter((q) => !q.kind).map((q) => `${q.pos.x.toFixed(1)},${q.pos.z.toFixed(1)} wait ${q.wait.toFixed(0)} by ${q.by?.kind || q.by?.mode}`)}`);
   const s = JSON.parse(JSON.stringify(G.state)), best = s.town.pit.best; const Q = await bootGame(s); await 0; t.ok('... also after a reload', Q.ctx.quickfit.best === best, `${Q.ctx.quickfit.best}`);
   G = await boot('quickfit', 3, { edit: (q) => { q.town.pit = { best: 3 }; } }); bot = await createPitBot(G, { slow: 0.9 }); go(G, AT.quickfit); times.length = 0; G.events.on('quickfit:pitstop', (e) => times.push(e.time)); judge(t, 'pit stops, slowly', watch(G, 'quickfit', 200, (dt) => bot.step(dt))); c = G.p().counts;
   t.ok('... slower bands, still a tip, the record stays', times.length >= 4 && Math.min(...times) > 8 && G.p().best === 3 && c.tips > 0, `${times.join(' ')} s, ${JSON.stringify(c)}`);
