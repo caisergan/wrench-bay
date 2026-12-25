@@ -208,19 +208,21 @@ const hot = (f) => role('fire', 1, Math.round(smooth(0.02, 0.62, f) * 6) / 6, 'h
  */
 export function licks(k, on, dir, { from, list, cuts = [], line = 0.0125, off = 0.0075, step = 0.0045, tip = 0.045, lead = 0, filter = null }) {
   const top = dir === 'top', reach = Math.max(...list.map((l) => (l[5] ?? 0) + l[2])), put = (z, v, d) => { const h = top ? on.hit(dir, v, z, filter) : on.hit(dir, z, v, filter); return h && h.surf === 'paint' ? { p: h.p.map((e, i) => e + h.n[i] * d), n: h.n, part: h.part } : null; };
-  list.forEach(([v, w, len, hook, swing, start = 0], n) => {
+  list.forEach(([v, w, len, hook, swing, start = 0]) => {
     const root = from - start, mid = (t) => v + hook * t * t * (0.4 + 0.6 * t) + swing * Math.sin(t * Math.PI * 1.7), half = (t) => { const e = Math.max(0, t); for (let i = 1; i < SHARP.length; i++) if (e <= SHARP[i][0]) { const [a, b] = [SHARP[i - 1], SHARP[i]]; return w * lerp(a[1], b[1], (e - a[0]) / (b[0] - a[0])); } return 0; };
     for (const pale of [true, false]) {
       // the line runs on a little past the point of the colour
       const L = len + (pale ? tip : 0), U = (t) => Math.min(1.02, t * L / len), T = SHARP.map(([t]) => (pale ? t * len / L : t)).filter((t) => !start || t === 0 || t > 0.1);
-      if (pale) T.push(1); if (lead && !pale && !start) T.push(-lead / L);
+      if (pale) T.push(1); if (lead && !pale && !start) T.push(-lead / L, -lead / L / 2);
       for (const c of cuts) for (const e of [0.0095, -0.0095]) { const t = (root - c - e) / L; if (t > 0 && t < 1) T.push(t); }
       T.sort((a, b) => a - b);
-      const wide = (t) => half(U(t)) + (pale ? line * (1 - smooth(0.7, 1, t)) : 0), d = off + (pale ? 0 : step + (n % 3) * 0.0006);
+      const wide = (t) => half(U(t)) + (pale ? line * (1 - smooth(0.7, 1, t)) : 0), d = off + (pale ? 0 : step + (start ? 0.0045 : 0));
+      // where the panel ends before the lick does, the lick ends with it
+      const edge = (z, t, side) => { for (let g = 1; g > 0.5; g -= 0.08) { const h = put(z, mid(U(t)) + side * g * wide(t), d); if (h) return h; } return null; };
       for (let i = 0; i + 1 < T.length; i++) {
         const [a, b] = [T[i], T[i + 1]], za = root - a * L, zb = root - b * L;
         if (b - a < 1e-4 || cuts.some((c) => Math.abs((za + zb) / 2 - c) < 0.007)) continue;
-        const q = [put(za, mid(U(a)) - wide(a), d), put(zb, mid(U(b)) - wide(b), d), put(zb, mid(U(b)) + wide(b), d), put(za, mid(U(a)) + wide(a), d)];
+        const q = [edge(za, a, -1), edge(zb, b, -1), edge(zb, b, 1), edge(za, a, 1)];
         if (q.some((h) => !h)) continue;
         if (dir !== 'left') q.reverse();
         const col = pale ? 'line' : q.map((h) => hot((from - h.p[2]) / reach)), part = q[1].part;
