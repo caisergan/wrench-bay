@@ -6,18 +6,21 @@
 //     is open or you tow a rescue (it waits), and after MAX_UNANSWERED calls you didn't come back for only the chip
 //     and the pointer remain until you are within earshot again (the shop doesn't nag);
 //   - coming home: the first pile you collect at a place after TRIP s away plays the `homecoming` cascade.
+//   - the Platinum Club has no Speedy bonus and no countdown: it only says, without a bell, that the last side of a car waits for your cloth
+//     (fac.wants), at most every WISH_GAP s, and not again after MAX_UNANSWERED times;
 // Nothing here shows what a place earned while you were away.
 //   ctx.away.homecoming(pile) -> true once per trip for that place's piles (cash.js asks when a pile is collected)
 import { registerSystem } from './registry.js';
 import { ui } from '../ui/index.js';
 import { ECONOMY } from '../config.js';
 
-const NAMES = { garage: 'Garage', paint: 'Spray Bay', vip: 'VIP Club' };
+const NAMES = { garage: 'Garage', paint: 'Spray Bay', vip: 'Platinum Club' };
 const AUDIBLE = 0.02;      // ctx.hearing() below this plays nothing (ui/audio.js sfx): the place is out of earshot
 const LOW = 0.25;          // patience share under which a customer needs you
 const LEAVE_GRACE = 10;    // s out of earshot before a place may call (you just saw the line)
 const CALL_GAP = 45;       // s between two calls of the same place
 const MAX_UNANSWERED = 2;  // calls without you coming back; then chip + pointer only, until you are in earshot again
+const WISH_GAP = 90;       // s between two wishes of a place (fac.wants)
 const PTR_BOOST = 8;       // s the pointer stays first in line after a call
 const TRIP = 30;           // s out of earshot that make the next pile you collect there a homecoming
 
@@ -63,6 +66,16 @@ export function createAway(ctx) {
     p.ptr ||= ctx.pointers?.add({ kind: 'alert', text: p.name + '!', worldPos: car.pos });
     p.ptr?.setPos(car.pos).setVisible(true);
   }
+  /** A quiet word: chip and pointer, no bell, no time. */
+  function wish(p, car) {
+    if (!car) { hideNeed(p); return; }
+    if (p.chipCar === car) return;
+    if (p.away < LEAVE_GRACE || clock - p.lastCall < WISH_GAP || p.unanswered >= MAX_UNANSWERED || ui.anyModalOpen?.() || towing()) return;
+    p.lastCall = clock; p.unanswered++; p.chipCar = car;
+    ui.chip(p.chipId, { icon: 'sparkle', text: `${p.name}: ${p.fac.wantText}` });
+    p.ptr ||= ctx.pointers?.add({ kind: 'alert', text: p.name, worldPos: car.pos });
+    p.ptr?.setPos(car.pos).setVisible(true);
+  }
   function hideNeed(p) {
     if (p.chipCar) { ui.chip(p.chipId, null); p.chipCar = null; }
     p.ptr?.setVisible(false);
@@ -91,6 +104,7 @@ export function createAway(ctx) {
         }
         p.away += dt;
         if (p.away >= TRIP) p.trip = true;
+        if (fac.wants) { wish(p, fac.wants()); continue; }
         const car = lowCar(fac);
         if (!car) { hideNeed(p); continue; }
         showNeed(p, car);

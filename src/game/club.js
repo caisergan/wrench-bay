@@ -25,6 +25,7 @@ import { Owner } from './owners.js';
 import { CashPile } from './cash.js';
 import { createTable } from './club-table.js';
 import { Host, MasterTech, Detailer, Barista } from './club-staff.js';
+import { createClubGuide } from './club-guide.js';
 import { roundCar } from './polish.js';
 import { popIn } from './tween.js';
 import { act, hands } from './moods.js';
@@ -271,7 +272,7 @@ function furnish(fac, u, from) {
 
 export const CLUB_DEF = {
   id: 'vip', property: 'vip', layout: { ...VIP, loungeSpots: VIP.loungeSpots.map((s) => ({ ...s, yaw: -R90, sit: true })) },
-  stayText: "The guests' cars stay at the club", noFreeText: 'Both gold lifts are busy',
+  stayText: "The guests' cars stay at the club", noFreeText: 'No free gold lift',
   initial: { stations: [KIT], bays: [0] },
   unlocks: townChain(VIP_UNLOCKS),
   classes: { Car: ClubCar, Bay: GoldLift, Owner: ClubOwner, Mechanic: MasterTech, Valet: Host },
@@ -334,15 +335,17 @@ export const CLUB_DEF = {
     // only the first car of the lane is offered: nobody gets into the second one while they polish beside it
     const waits = fac.cars.isWaiting; fac.cars.isWaiting = (car) => car === fac.cars.lane[0] && waits(car);
     fac.owners.overflowSpot = (k) => ({ x: 39.4 + (k % 3) * 0.7, z: -3.6 + Math.floor(k / 3) * 0.7, yaw: 0 });
-    fac.table = createTable(fac);
+    fac.table = createTable(fac); fac.guide = createClubGuide(fac);
+    /** away.js: the one thing that is worth coming over for: three sides shine, the last one is the boss's. */
+    fac.wants = () => (fac.table.waits ? fac.table.car : null); fac.wantText = 'the last side is yours';
     queueMicrotask(debug);                                // (window.__game exists once the first world is up)
     const staff = fac.staff.update;
     fac.staff.update = (dt, t) => {
-      staff(dt, t); fac.table.update(dt); fac.detailer?.update(dt); fac.barista?.update(dt); fac.wall?.update(dt, 0);
+      staff(dt, t); fac.table.update(dt); fac.guide.update(dt); fac.detailer?.update(dt); fac.barista?.update(dt); fac.wall?.update(dt, 0);
       state.town.safes.tray = Math.round(fac.tray.amount + fac.tray.incoming);
     };
   },
-  teardown(fac) { fac.table.dispose(); for (const b of fac.solids) fac.ctx.solids.remove(b); },
+  teardown(fac) { fac.table.dispose(); fac.guide.dispose(); for (const b of fac.solids) fac.ctx.solids.remove(b); },
 };
 registerFacility(CLUB_DEF);
 

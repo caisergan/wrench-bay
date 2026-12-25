@@ -27,7 +27,7 @@ export function createTable(fac) {
   const { ctx } = fac, deck = M.createTurntable(), arcs = createPolishArcs(), glints = new Glints(ctx);
   deck.group.position.set(T.x, 0, T.z); ctx.root.add(deck.group);
   arcs.group.position.set(T.x, 0, T.z); arcs.group.rotation.y = Math.PI; arcs.fade(0); ctx.root.add(arcs.group);
-  let car = null, phase = 'free', t = 0, clock = 0, idle = 0, arcK = 0, side = -1, sfxT = 0, cloth = false, sweep = null, sweepT = -1, turn = null, lap = null, waited = 0, late = 0;
+  let car = null, phase = 'free', t = 0, clock = 0, idle = 0, arcK = 0, side = -1, sfxT = 0, cloth = false, sweep = null, sweepT = -1, turn = null, lap = null, waited = 0, wasIn = false;
 
   const sys = {
     get car() { return car; }, get phase() { return phase; },
@@ -55,7 +55,7 @@ export function createTable(fac) {
   }
   function arrived(c) {
     if (phase !== 'back') return;
-    c.mode = 'table'; c.speed = 0; c.wheelSpeed = 0; phase = 'polish'; t = 0; waited = 0; late = 0; sys.bossT = 99; lap = null;
+    c.mode = 'table'; c.speed = 0; c.wheelSpeed = 0; phase = 'polish'; t = 0; waited = 0; sys.bossT = 99; lap = null;
     doorman.alight(c);
   }
 
@@ -201,7 +201,8 @@ export function createTable(fac) {
       byPlayer(dt);
       if (phase === 'polish') {
         const pl = ctx.player, F = VIP.forecourt, inClub = pl.pos.x > F.minX && pl.pos.x < F.maxX && pl.pos.z > VIP.walls.minZ && pl.pos.z < F.maxZ;
-        waited += dt; late += dt;
+        if (inClub && !wasIn) waited = 0;                                  // they have just come over: the car is theirs again
+        wasIn = inClub; waited += dt;
         // (a detailer who is on her way does not count as waiting)
         const W = VIP.finishWait, next = fac.bays.active.some((b) => b.car && b.car !== car && b.car.finished);
         if (sys.waits ? waited > (inClub ? W.near : next ? W.busy : W.away) && sys.bossT > 2 : waited > (inClub ? VIP.polishWait.near : fac.detailer ? 30 : next ? VIP.polishWait.busy : VIP.polishWait.away)) judge();

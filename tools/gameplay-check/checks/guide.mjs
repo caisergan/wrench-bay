@@ -39,9 +39,10 @@ const lot = (G) => {
 
 export async function guide(t) {
   const G = await bootGame(null); G.onWay = (await src('game/guide-way.js')).onWay;
-  const bot = createGuideBot(G), g = G.ctx.guide; let at = 0;
-  G.step(400, 1 / 30, (dt) => { bot.step(dt); if (G.state.stats.unlocks >= 3) { at = G.time; return true; } });
+  const bot = createGuideBot(G), g = G.ctx.guide; let at = 0, over = 0, most = 0;
+  G.step(400, 1 / 30, (dt) => { bot.step(dt); over = g.target?.kind === 'work' && G.ctx.player.working && g.view.pins.list.some((p) => p.alpha > 0.05) ? over + dt : 0; most = Math.max(most, over); if (G.state.stats.unlocks >= 3) { at = G.time; return true; } });
   t.ok('following only the guide leads to the third purchase', at > 0 && at < 260, `after ${at.toFixed(0)} s`);
+  t.ok('no pin over the mat while the player works on it', most < 0.7, `${most.toFixed(2)} s`);
   t.ok('never without a target for long', bot.lost < 9, `${bot.lost.toFixed(1)} s (the first car needs 8 to arrive)`);
   t.ok('a way for every target', bot.noWay < 0.1, `${bot.noWay.toFixed(1)} s without`);
   const quick = g.log.filter((c, i) => i && c.key && g.log[i - 1].key && !c.done && c.t - g.log[i - 1].t < 1);

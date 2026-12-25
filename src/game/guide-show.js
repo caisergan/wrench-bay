@@ -148,9 +148,10 @@ export function createGuideShow(ctx) {
     // arrived: it dips and pops, the outline stays lit; it comes back when the player leaves without having done it
     if (a === now) {
       const here = arrived(a);
-      if (here && !a.here && on && a.age > 0.1) { a.here = true; go(a, 'dip'); }
+      if (here && !a.here && on) {                          // (already there when the target came up, on the mat with the work before them: no pin at all, only the outline)
+        if (a.phase === 'in' && a.age < 0.1) { a.here = true; a.phase = 'away'; a.age = 0; } else { a.here = true; go(a, 'dip'); }
+      }
       else if (!here && a.here && a.phase === 'away' && a.age > 0.6) { a.here = false; a.phase = 'in'; a.age = 0; a.sparkled = false; a.tilt = a.want = choose(a, true); a.vel = 0; }
-      else if (here) a.here = true;
     }
 
     let k = 1, gap = 0.36 * m, sx = 1, sy = 1, alpha = 1;

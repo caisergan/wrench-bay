@@ -19,6 +19,24 @@ function visit({ G, f, done, bot }, { jobs = 3, type = null, away = false, each 
 }
 const say = (r) => `${r.e ? r.e.stars + ' stars, $' + r.e.total : 'never paid'}, ${JSON.stringify(r.stars)}, ${r.time.toFixed(0)} s, ${r.gone ? 'left' : 'STILL ' + r.car.mode}`;
 
+/** Guests sit on the sofas, get up before they walk, and nobody shares a seat. */
+export async function clubSeats(t) {
+  const B = await boot([]), { G, f, bot } = B, sat = new Set(), slid = [], twice = []; let most = 0;
+  Object.assign(bot.opts, { fix: false, polish: false });                       // the car stays on the lift: its owner has time
+  G.ctx.player.teleport(38.4, 1.6); f().cars.spawn({ jobs: 2 }, true); f().cars.spawn({ jobs: 2 }, true);
+  const was = new Map(), look = () => {
+    const l = f().owners.list, up = l.filter((o) => o.sitting); most = Math.max(most, up.length);
+    for (const o of up) { sat.add(o); if (o.path.length) slid.push(`${o.state} walks sitting`); if (up.some((q) => q !== o && q.spot === o.spot)) twice.push(o.spot?.i); }
+    for (const o of l) { const p = was.get(o); if (p && p.sit && !o.sitting && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) > 0.12) slid.push(`${o.state} left the seat in one jump`); was.set(o, { sit: o.sitting, x: o.pos.x, z: o.pos.z }); }
+    return false;
+  };
+  G.step(60, 1 / 30, (dt) => { bot.step(dt); return look(); });
+  t.ok('guests sit down on the sofas', most >= 2, `${most} seated at once`);
+  Object.assign(bot.opts, { fix: true, polish: true });
+  G.step(150, 1 / 30, (dt) => { bot.step(dt); look(); return !f().cars.list.length && !f().owners.list.length; });
+  t.ok('both sat, got up and drove off', sat.size === 2 && B.done.length === 2 && !f().owners.list.length, `${sat.size} sat, ${B.done.length} done, ${f().owners.list.map((o) => o.state).join()}`);
+  t.ok('nobody walks while sitting or shares a seat', !slid.length && !twice.length, [...new Set([...slid, ...twice])].join(' | '));
+}
 /** By hand: three stars, none, one at a time; the pay grows with them. */
 export async function clubStars(t) {
   const B = await boot([]), { G, f, bot } = B, tray = () => f().tray.amount, cash = () => G.state.cash;
