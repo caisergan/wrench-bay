@@ -324,7 +324,7 @@ export const TURN = {
   tip: 0.3,                  // each pays this share of an average car on top (the time saved alone is worth about 1 % of income)
   row: 3, narrow: 0.1, tipRow: 0.6,      // after this many in a row the stretches are this long and pay this much
   tipJobs: 2.5,              // one ring for several jobs pays for each of them, up to this many
-  bubble: 1.95,              // the job bubble moves up by this much, so the player shows inside the ring
+  bubble: 2.5,               // the job bubble moves up by this much, so the player shows inside the ring
 };
 
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.

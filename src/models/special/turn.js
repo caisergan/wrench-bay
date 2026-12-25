@@ -45,8 +45,8 @@ void main() {
   lay(c, NAVY, on(d - W - LINE)); lay(c, vec3(0.42, 0.51, 0.565), on(d - W));
   if (uRun > 0.0) lay(c, CREAM, on(arc(p, 0.0, uRun) - W));
   float z = arc(p, uZone.x + cap, uZone.y - cap);
-  lay(c, GLOW, uHot * 0.55 * (1.0 - smoothstep(W, W + 8.0, z)));
-  lay(c, NAVY, on(z - W - LINE)); lay(c, mix(mix(GOLD, GLOW, uHot * 0.7), GREY, uLost), on(z - W));
+  lay(c, GLOW, uHot * 0.75 * (1.0 - smoothstep(W, W + 9.0, z)));
+  lay(c, NAVY, on(z - W - LINE)); lay(c, mix(mix(GOLD, GLOW, uHot * 0.3), GREY, uLost), on(z - W));
   float h = length(p - at(uRun) * vR), r = 4.7 + 1.5 * uHot;
   lay(c, NAVY, on(h - r - LINE)); lay(c, CREAM, on(h - r));
   for (int i = 0; i < 3; i++) if (float(i) < uStars) {
