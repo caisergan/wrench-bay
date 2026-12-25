@@ -39,8 +39,8 @@ const MIN_GAP = 62;         // pointers closer than this are pushed apart along 
 
 const all = [];
 let seq = 0, guide = null;
-// the outline of guide-pin.js with a head of 1: tip at (1.7, 0), so turning it by the angle points it at the target
-const DROP = 'M.09-1A1 1 0 1 0 .09 1C.62.93 .93.6 1.6.15A.17.17 0 0 0 1.6-.15C.93-.6 .62-.93 .09-1Z';
+// the outline of guide-pin.js (look A) in its own pixels, tip towards +x: turning it by the angle points it at the target
+const DROP = 'M13.26-9.65A16.4 16.4 0 1 0 13.26 9.65A25 25 0 0 1 25.26 .76A.8 .8 0 0 0 25.26-.76A25 25 0 0 1 13.26-9.65Z';
 const zones = { t: 0, hudBottom: 118, stackBottom: 0, leftColBottom: 0, rightColBottom: 0, leftColRight: 84, rightColLeft: 0, dockTop: 0 };
 
 const boxes = [];
@@ -58,8 +58,8 @@ function measure(W) {
   zones.hudBottom = hb || 118;
   const st = q('.stack');
   zones.stackBottom = st ? st.bottom - rr.top : 0;
-  boxes.length = 0;                          // what lies over the world below the card: streak, chips, hint
-  for (const e of root.querySelectorAll('.stack > *')) { const b = e.getBoundingClientRect(); if (b.width && b.height) boxes.push(b.left - rr.left, b.top - rr.top, b.right - rr.left, b.bottom - rr.top); }
+  boxes.length = 0;                          // what lies over the world: streak, chips, hint, the keys at the sides
+  for (const e of root.querySelectorAll('.stack > *, .col-left > *, .col-right > *')) { const b = e.getBoundingClientRect(); if (b.width && b.height) boxes.push(b.left - rr.left, b.top - rr.top, b.right - rr.left, b.bottom - rr.top); }
   const lc = q('.col-left'), rc = q('.col-right');
   zones.leftColBottom = lc && lc.height ? lc.bottom - rr.top : 0;
   zones.rightColBottom = rc && rc.height ? rc.bottom - rr.top : 0;
@@ -73,7 +73,7 @@ function measure(W) {
 export function pointer(opts = {}) {
   ensureLayer();
   const kind = KINDS[opts.kind] ? opts.kind : 'goal';
-  const el = html(`<div class="pt"><svg class="pt-drop" viewBox="-1.3 -1.3 3.3 2.6" aria-hidden="true"><path class="pr" d="${DROP}"/><path class="pb" d="${DROP}"/></svg><div class="pt-chip"><s></s></div><div class="pt-text"></div></div>`);
+  const el = html(`<div class="pt"><svg class="pt-drop pt-wall" viewBox="-20 -20 50 40" aria-hidden="true"><path d="${DROP}"/></svg><svg class="pt-drop" viewBox="-20 -20 50 40" aria-hidden="true"><path class="pr" d="${DROP}"/></svg><div class="pt-chip"><s></s></div><div class="pt-text"></div></div>`);
   el.dataset.k = kind;
   const iconEl = el.querySelector('.pt-chip s'), textEl = el.querySelector('.pt-text');
   if (kind !== 'guide') layer.appendChild(el);
@@ -118,7 +118,7 @@ function updatePointers(dt) {
   const hud = root.querySelector('.hud');
   const hudAway = !hud || hud.classList.contains('away');
   const L = SIDE, R = W - SIDE, B = zones.dockTop ? Math.min(H - BOTTOM, zones.dockTop - 34) : H - BOTTOM;
-  const T = Math.max(zones.hudBottom + 18, zones.stackBottom + 12);
+  const T = Math.max(zones.hudBottom + 32, zones.stackBottom + 30);      // (room for the tip)
   const topX0 = Math.max(zones.leftColRight, 0) + 30, topX1 = Math.min(zones.rightColLeft, W) - 30;
   const cx = W / 2, cy = H * 0.5;
 

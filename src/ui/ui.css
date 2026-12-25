@@ -100,26 +100,26 @@ button:disabled { cursor: default; }
 
 /* ---------- edge pointers ---------- */
 #ui .layer.pointers { z-index: 1; }
-.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell-hi); --c2: var(--k-shell-d); }
+.pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
-.pt[data-k='rescue'] { --c1: #f26b5b; --c2: #b9402f; }
-.pt[data-k='vehicle'] { --c1: #35b3a3; --c2: #1c7468; }
-.pt[data-k='sale'] { --c1: #ffd98a; --c2: #c98f2e; }
-.pt[data-k='cash'] { --c1: #67c872; --c2: #38843f; }
-.pt[data-k='alert'] { --c1: #e5402f; --c2: #8f2d20; }
-/* the drop: turns with the way; the head on top of it stays upright, so light and picture do too */
-.pt-drop { position: absolute; left: -22.1px; top: -22.1px; width: 56.1px; height: 44.2px; transform-origin: 22.1px 22.1px; transform: rotate(var(--a, 0deg)); overflow: visible; }
-.pt-drop .pr { fill: var(--k-paper); stroke: var(--k-paper); stroke-width: .34; stroke-linejoin: round; }
-.pt-drop .pb { fill: var(--c1); }
-.pt::before { content: ''; position: absolute; left: -19px; top: -16px; width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 2px 9px 2px rgba(31,51,64,.42); }
-.pt-chip {
-  position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; --ico: var(--k-ink);
-  background: radial-gradient(circle at 50% 50%, var(--k-paper-hi) 0 11.9px, var(--c2) 12.5px 12.9px, transparent 13.5px), radial-gradient(circle at 34% 26%, rgba(255,255,255,.55), transparent 46%), radial-gradient(circle at 38% 32%, transparent 52%, var(--c2) 108%);
-}
+/* the ring says what it is about, in calm tones; only a customer who is about to lose patience is loud */
+.pt[data-k='rescue'] { --c1: #bf6353; }
+.pt[data-k='vehicle'] { --c1: #2c7f77; }
+.pt[data-k='sale'] { --c1: #b88a3c; }
+.pt[data-k='cash'] { --c1: #4b8f5b; }
+.pt[data-k='alert'] { --c1: #e03c2b; }
+/* the drop turns with the way; the wall below it, face and picture stay upright */
+.pt::before { content: ''; position: absolute; left: -16px; top: -13px; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 1px 8px 1px rgba(31,51,64,.34); }
+.pt-drop { position: absolute; left: -20px; top: -20px; width: 50px; height: 40px; transform-origin: 20px 20px; transform: rotate(var(--a, 0deg)); overflow: visible; }
+.pt-drop path { stroke-width: 2.4; stroke-linejoin: round; fill: var(--c1); stroke: var(--k-paper); }
+.pt-wall { transform: translateY(1.9px) rotate(var(--a, 0deg)); }
+.pt-wall path { fill: var(--k-paper-edge); stroke: var(--k-paper-edge); }
+.pt-chip { position: absolute; left: -14.35px; top: -14.35px; width: 28.7px; height: 28.7px; border-radius: 50%; display: grid; place-items: center; background: var(--k-paper-hi); --ico: var(--k-go); }
 .pt-chip s { display: contents; }
-#ui .pt-chip svg.ico { width: 21px; height: 21px; }
+#ui .pt-chip svg.ico { width: 25px; height: 25px; }
+.pt[data-k='alert'] .pt-chip { background: #ffd9d0; }
 .pt.on[data-k='alert'] .pt-chip { animation: ptAlert 1s ease-in-out infinite; }
-@keyframes ptAlert { 50% { transform: scale(1.1); } }
+@keyframes ptAlert { 50% { transform: scale(1.12); } }
 .pt-text {
   position: absolute; display: none; max-width: 124px; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--k-shell); color: var(--k-shell-ink);
   font-size: 13.5px; font-weight: 700; line-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--k-low);
@@ -131,4 +131,5 @@ button:disabled { cursor: default; }
 .pt[data-e='b'] .pt-text { display: block; bottom: 25px; left: 0; translate: -50% 0; }
 .pt-text[hidden] { display: none !important; }
 
-@media (prefers-reduced-motion: reduce) { .pt.on[data-k='alert'] .pt-chip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pt[data-k='alert'] .pt-chip { background: #ffd9d0; }
+.pt.on[data-k='alert'] .pt-chip { animation: none; } }
