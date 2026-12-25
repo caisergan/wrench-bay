@@ -262,6 +262,21 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   positions in `UNLOCKS`, `upgradePad`, `scrapBin`, `mechanicIdle`, `coffeeCart`, `valetStand`, `billboard`
   (those props are spawned by gameplay). Called once from `main.js`.
 
+## 4a. Things to play with: `src/models/play/*` (agent `play-props`), all exported by `src/models/index.js`
+Lab: `lab.html?set=play&id=diner | pump | pit | wheels | crew | tray-held | dishes ...`; the scenes in `src/models/lab/play.js` are the shortest worked examples of every call below.
+- **Diner.** `createDish('burger' | 'pie' | 'shake', { eaten })` -> Mesh (origin = foot, inside `DISH.r` 0.17 m, `DISH.h[kind]`), `.setEaten(on)`. `createServingTray()` -> `{ group, slots[8], arrange(n, now), update(dt), count }`: put dish i on
+  `slots[i]`, then `arrange(n)`; the slots glide, the tray has three lengths and only grows until `arrange(0)`. In the hands: `ch.setCarrying(true, { grip: 'tray' }); ch.carryAnchor.add(tray.group)`. `play('serve', { height: 0.68 })`: a dish goes from tray to table
+  with the right hand (hang it on `sockets.handR` from `touch` to `release`). `createDinerTable(color, seats)` -> Mesh group with `.top` 0.68, `.seatAt(i)`, `.dishAt(i)` (`{ x, z, yaw }`, own frame): no parasol, the dishes stay visible. `setActivity('wipeTable', { height: 0.68 })`. Clapping on a seat: `applaud`.
+- **Pumps.** `createFuelHose({ length })` -> `{ mesh, nozzle, set(from, to, dt), stretch, reset(), dispose() }`: add `mesh` to the scene (world space, no transform), call `set(pump.outlet, nozzle.hoseEnd, dt)` every frame it is seen; `stretch` = 1 means fully out. `nozzle` goes at 0, 0, 0 into
+  `ch.sockets.handR` (walking: activity `nozzle`; in the car: `fuel`, `{ height: flap.height }`), `flap.seat` or `pump.rest`. `createFlap(car, side = 'R')` -> `{ seat, side, height, spot(out) (out.yaw = the way to face), open(on), update(dt), remove() }`. The car's **right** (local -x) is the side of the
+  pumps at Pump & Go; `'L'` works as well; hot rod and open tourer have it at the tail (`side` says `'tail'`). `createGasStation(l)`: `setDial(0..1)`, `setZone(a, b | null)`, `setGlobe(on)`, `update(dt)`, `pumps[i] = { z, outlet, rest, take(on) }`; `take(true)` hides the idle hose. The pump of the stop is the one with `z === 4`.
+- **Pit stop.** Every car: `setWheel(i, on)` (0 front right, 1 front left, 2 rear right, 3 rear left; off = disc, hub and studs), `wheelSpot(i, out)`, `wheelLook(i)`. `createLooseWheel(car, i, { worn })` (or `{ r, w, rim, hub }`) -> `{ group, r, carry(anchor), stand(x, z, yaw), roll(m), lean(x, z, yaw, tilt), lie(x, y, z), setWorn(on) }`.
+  Off: `setCarrying(true, { grip: 'wheel', wide: wheel.r })` and `play('wheelOff', { height, wide })` together, at `touch` `setWheel(i, false)` and `wheel.carry(ch.carryAnchor)`; the hub is `WHEEL_REACH` (0.44 m) ahead of the person. On: `play('wheelOn', ...)`, at `release` `setWheel(i, true)`, wheel away, `setCarrying(false)`. Step back 0.4 m
+  before turning with a wheel in the arms. Nuts: activity `tyre`. `play('capToss')`: everybody with a hat.
+  `createStopwatchBoard()` -> `{ group, setTime(s | null), setRecord(s | null), setBand('bronze' | 'silver' | 'gold' | null), flash(), update(dt) }`: draws only when a shown digit changes. `createPitMat(size)` -> `{ group, setGlow(0..1) }`.
+  `createQuickFit(l)`: `setBusy(i, on, { rise, car, gun })` (`car` frees its wheels, `rise` 0.35 puts the hub at chest height, `gun` null / 0..3 = sparks off / at one wheel), `setGun(i, wheel)`, `board` (Object3D for the stopwatch), `tyres` `{ x, z }`. The car stands at `LIFT_DECK + liftHeight(i)` as before.
+- **Looks**: `cookLook()`, `waitressLook(0 | 1)`, `attendantLook()`, `pitCrewLook(0 | 1)`. **Grips** (`people/grips.js`): `setCarrying(on, { grip: 'under' | 'tray' | 'wheel', wide, heavy })`.
+
 ## 5. UI API: `src/ui/index.js` (UI agent)
 `initUI()` builds everything inside `#ui` (over the canvas, `pointer-events: none` except interactive elements,
 which carry `data-ui`). Exports `ui`:

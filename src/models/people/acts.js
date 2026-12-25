@@ -9,6 +9,7 @@ import { lerp, ramp } from './util.js';
 import { add, handsZ, low, mix, posture, stance } from './pose.js';
 import { WORK } from './acts-work.js';
 import { SOCIAL } from './acts-social.js';
+import { PLAY } from './acts-play.js';
 
 const WR = 0.2;                                          // fist to bolt along the wrench
 export const ACTS = {
@@ -74,6 +75,7 @@ export const ACTS = {
   wave(r, T, c) { sample(LOOPS.wave, T, r.pose, 1, 1, c.legs); },
   ...WORK,
   ...SOCIAL,
+  ...PLAY,
 };
 
 /** Both hands under the stack on the carry anchor at (x, y, z); one = 1: the left hand alone, under its middle. */

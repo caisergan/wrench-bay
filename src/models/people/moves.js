@@ -46,6 +46,10 @@ export const MOVES = {
   petCat: loop(1.35, 'strokes the cat, hand on its back for 0.9 s', { height: [0.18, 0.24, 0.35] }),
   feedCat: loop(2.42, 'holds out a bowl 13 cm above the floor'),
   holdUp: loop(1.7, "something won, right hand up; prop 'trophy' (default), 'goldWrench' or false"),
+  // ---- diner, pumps
+  nozzle: loop(3.9, 'fuel nozzle in the right hand (hang it on sockets.handR), on the way to the car', { walk: true }),
+  fuel: loop(6.2, 'holds the nozzle in the tank flap; stand at createFlap(car).spot(), height = its .height', { height: [0.44, 0.6, 0.8] }),
+  wipeTable: loop(3.6, 'clears a table: wide circles with the cloth', { height: [0.6, 0.68, 0.8] }),
   // ---- handling things
   pick: once('pick', 'take from a shelf or a pile', { height: [0.15, 0.8, 1.2], walk: true }),
   putDown: once('putDown', 'set the stack down', { height: [0.2, 0.5, 1.0] }),
@@ -53,6 +57,9 @@ export const MOVES = {
   throwBin: once('throwBin', 'heave into the scrap bin'),
   grabCash: once('grabCash', 'money off the pile and into the pocket', { height: [0.15, 0.35, 1.0], walk: true }),
   pushDoor: once('pushDoor', "push a door open and walk on; opts.side 'L' = left hand", { walk: true }),
+  serve: once('serve', 'a dish from the tray to the table with the right hand; it is in the hand (sockets.handR) from touch to release', { height: [0.6, 0.68, 0.9] }),
+  wheelOff: once('wheelOff', "wheel off its hub, WHEEL_REACH (0.44 m) ahead; with setCarrying(true, { grip: 'wheel', wide: radius }), wheel on the carry anchor at touch", { height: [0.25, 0.8, 1.25] }),
+  wheelOn: once('wheelOn', 'the new wheel onto the hub; it leaves the carry anchor at release, then setCarrying(false)', { height: [0.25, 0.8, 1.25] }),
   // ---- gestures
   checkWatch: once('checkWatch', 'looks at the watch, sighs', { walk: true, sit: true }),
   delighted: once('delighted', 'my car is ready!'),
@@ -67,6 +74,7 @@ export const MOVES = {
   highFive: once('highFive', 'two people at the same moment, face to face, each 0.62 m ahead and 0.4 m to the right of the other'),
   tired: once('tired', 'end of a long shift'),
   cast: once('cast', 'throws the line out, over fishWait'),
+  capToss: once('capToss', 'cap off, up into the air, caught, back on: the mechanics after a golden pit stop'),
   cheer: once('cheer', 'jump with both arms up'),
   nod: once('nod', 'yes', { walk: true, sit: true }), shakeHead: once('shakeHead', 'no', { walk: true, sit: true }), lookAround: once('lookAround', 'fidget', { sit: true }), stretch: once('stretch', 'fidget'), tapFoot: once('tapFoot', 'fidget'), scratch: once('scratch', 'fidget', { sit: true }),
 };

@@ -53,7 +53,11 @@ opens), then `BUSINESS`, `LUNCH`, `VISITS`, `PROPERTIES.diner/gas/quickfit` in `
 
 ## Models that are being made for you
 The role `play-props` (branch `mc/agent-people-2184531450597340`) has made: dishes full and eaten, a serving tray with gliding slots, hose and nozzle with the tank flap of every car, movements (`nozzle`, `fuel`, `wipeTable`, `serve`, `wheelOff`, `wheelOn`, `capToss`), cook, waitress, attendant, pit crew, `setWheel` on cars, loose wheel, stopwatch board, chequered mat, dial and globe of the gas station.
-The lead merges its first half into `asset-remake` soon; merge `asset-remake` before you need them (see its section in CONTRACTS.md and `docs/asset-remake/progress/play-props.md`). Do not build your own.
+**It is in `asset-remake` since be4dddd**: merge that before you need them (API: CONTRACTS.md 4a, report `docs/asset-remake/reports/play-props.md`). Do not build your own. From its report, for you:
+1. The terrace's parasols hide guests and dishes from the camera: use `createDinerTable` where guests are served, or take those parasols away.
+2. Only 0.70 m between pump island and car, exactly one player wide: visitors stop 0.2 to 0.3 m further east, the painted lane moves with it.
+3. `quickfitSolids(1 | 2)` has a new box for the tyre rack.
+4. After `wheelOff` the player steps back about 0.4 m before turning, or the wheel passes through the car.
 
 ## Check
 - New jobs: till with and without the player, cap, offline; ten minutes of each toy by a bot (perfect and clumsy); player leaves in every phase; save and load in every phase; level-up while a car stands at the pump or on the lift and while guests sit; lunch while a VIP, an express job or a star is in the garage; every place at levels 1 and 5; a rescue tow passing a visitor who turns in.

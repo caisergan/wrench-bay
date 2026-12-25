@@ -13,7 +13,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`pics` integrated, a7e6c20) | 5211 | polish of the Flame Rod if the user wants it |
 | `mc-agent-sound-2792774610211050` | free (`sound-3` integrated, ffbdeaa) | 5213 | sounds of G4, G4b, G5c |
-| `mc-agent-people-2184531450597340` | **`play-props`** (brief `briefs/play-props.md`: first half for G4, second half for G5c) | 5219 | second half |
+| `mc-agent-people-2184531450597340` | **`play-props2`** (second half of `briefs/play-props.md`: cat, fishing, time trial; first half integrated be4dddd) | 5219 | - |
 
 Waiting for the user, nothing stops for it: listening page of the sounds (style, engines, music A or B or none).
 

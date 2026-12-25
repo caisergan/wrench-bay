@@ -165,6 +165,15 @@ export function wheelGeo(r, w, style, hub, side, { worn = false, white = false }
 export function rimGeo(r, w, style, hub, side) {
   return skin(`rim|${r}|${w}|${style}`, side, (k) => rim(k, r, w, style)).geometry({ hub }, ['body']);
 }
+/** What is left on the car when a wheel is off: brake disc with its caliper, the hub and five studs; same place and axis as the wheel. */
+export function hubGeo(r, w, side) {
+  return skin(`bare-hub|${r}|${w}`, side, (k) => {
+    const h = w / 2, d = r * 0.6;
+    k.with({ surf: 'satin' }, () => { k.lathe([[d * 0.4, -h * 0.75], [d, -h * 0.75], [d, -h * 0.35], [d * 0.5, -h * 0.35]], 0x9aa3ab, 0, 0, 0, 'x', 14); k.lathe([[d * 0.52, -h * 0.35], [d * 0.5, h * 0.12], [d * 0.24, h * 0.14], [d * 0.22, h * 0.42], [0, h * 0.42]], 0x59636d, 0, 0, 0, 'x', 9); });
+    k.with({ surf: 'chrome' }, () => { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; k.lathe([[r * 0.042, h * 0.12], [r * 0.042, h * 0.62], [0, h * 0.62]], 0xe2e6ea, 0, Math.cos(a) * d * 0.37, Math.sin(a) * d * 0.37, 'x', 4); } });
+    k.with({ surf: 'satin' }, () => k.box(w * 0.44, d * 0.62, d * 0.42, 0xd8483c, -h * 0.55, d * 0.72, 0));
+  }).geometry({}, ['body']);
+}
 /** The rubber of a flat wheel, finer than a round one; clone it per wheel, squashTyre rewrites its vertices. */
 export function flatTyreGeo(r, w, side, white, own = null) {
   return skin(`flat|${r}|${w}|${white}|${own?.rim}`, side, (k) => {
