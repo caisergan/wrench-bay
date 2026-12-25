@@ -37,6 +37,9 @@ export const THINGS = {
   // ---- signs
   tag: S(tok('M3.6 5.4a1.8 1.8 0 0 1 1.8-1.8h6.1c.5 0 .9.2 1.2.5l7.6 7.3a1.7 1.7 0 0 1 0 2.5l-5.3 5.3a1.7 1.7 0 0 1-2.4 0l-8.5-8.2a1.7 1.7 0 0 1-.5-1.2z', C.mustard, 1) + dot(7.9, 7.9, 1.9, C.mustard[1]) + line('M11.4 13.4l3-3M13.9 15.8l2-2', C.mustard[1], 1.5)),
   lock: S(line('M7.7 11V7.5a4.3 4.3 0 0 1 8.6 0V11', GREY[1], 2.7) + box(4.2, 9.4, 15.6, 10.4, 3, GREY) + dot(12, 13.5, 1.9, C.navy[1]) + line('M12 14v2.5', C.navy[1], 1.8) + hi('M6.3 13.4v-1.1a1 1 0 0 1 1-1', GREY[2])),
+  // a steering wheel: "drive this" (the guide, game/guide.js)
+  steer: S(`<path fill-rule="evenodd" d="M12 3.9a8.9 8.9 0 1 0 0 17.8 8.9 8.9 0 0 0 0-17.8zm0 3.3a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2z" fill="${C.rubber[1]}"/>` + line('M4.9 12.6h14.2M12 13v7', C.rubber[1], 3) +
+    `<path fill-rule="evenodd" d="M12 2.3a8.9 8.9 0 1 0 0 17.8 8.9 8.9 0 0 0 0-17.8zm0 3.3a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2z" fill="${C.rubber[0]}"/>` + line('M5 11h14M12 11.5v6.5', C.rubber[0], 3) + disc(12, 11.2, 2.9, C.coral, 0.9) + hi('M5.6 8.2a7.3 7.3 0 0 1 4-3.9', C.rubber[2])),
   flag: S(line('M5.8 3.4v17.4', GREY[1], 2.5) + tok('M7.7 4.1c3-1.6 5 1.4 8 .4 1.5-.5 2.8-.6 3.9-.2v7.8c-1.1-.4-2.4-.3-3.9.2-3 1-5-2-8-.4z', C.coral, 1) + hi('M9 5.7c1.3-.4 2.3-.2 3.4.2', C.coral[2])),
   mapPin: S(tok('M12 19.9c-3.7-4.5-6.7-7.3-6.7-10.9a6.7 6.7 0 0 1 13.4 0c0 3.6-3 6.4-6.7 10.9z', C.coral, 1) + dot(12, 9, 2.7, '#fff6e6') + hi('M7.1 8.4a5 5 0 0 1 2.3-3.5', C.coral[2])),
   // a hole in the card where the star will be; a star you lost
