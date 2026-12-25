@@ -89,3 +89,5 @@ As in parts 3 and 4. Look at the visitors' cars in the browser, that has not hap
 - From the finished garage to the ferry it stays at 2.5 to 3.5 hours (your sum as in `gameplay-3.md`, now with club, diner, gas and Quick-Fit in it).
 - By hand: each toy without pause brings 1.3 to 1.7 x the idle income of that stage, like special jobs. Say what it is for plates, pump and pit stop.
 Put one table of the whole town into the report: place, level, price, income, pay-back, by staff and with you. It is the start for the step `balance`.
+
+**Sounds**: the names for the pumps, the pit stop and everything after it are fixed in `docs/sound-overhaul/briefs/sound-4.md` (table). Call those, with the events named there; `sound-4` makes them right now. An unknown name is silent and no error.
