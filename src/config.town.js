@@ -207,7 +207,7 @@ export const PROPERTIES = {
     levels: [{ price: 12000, fame: 3, label: 'Spray Bay paint shop open!' }],
   },
   vip: {
-    name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown', soon: true,
+    name: 'Platinum Club', kind: 'facility', district: 'harbor', icon: 'crown',
     blurb: 'VIP area: luxury cars, white-glove service, big money',
     plot: { minX: 27.6, maxX: 44.6, minZ: -12.5, maxZ: 11.0 }, pad: { x: 36.0, z: 5.0 },
     levels: [{ price: 60000, fame: 8, label: 'Platinum Club open! VIPs have their own entrance' }],
@@ -527,6 +527,12 @@ export const VIP = {
   valetStand: { x: 41.6, z: 9.7 },                              // host
   staffIdle: [{ x: 29.3, z: -7.6 }, { x: 29.3, z: -6.4 }],      // master tech, detailer
   driveArea: { minX: 27.6, maxX: 44.6, minZ: -10.9, maxZ: 11.0 },
+  // ---- people and things of the game (game/club*.js)
+  doorman: { x: 39.3, z: -2.6 },                                // there from the start: greets, and drives the cars from the lift onto the turntable
+  host: { x: 41.55, z: 9.15 },                                  // behind his desk
+  tray: { x: 39.7, z: -1.0 },                                   // where an owner leaves the money when the boss is not at the car
+  look: { x: 37.95, z: 2.45 },                                  // where the owner stands to look at the car on the turntable
+  polishWait: { near: 45, away: 12 },                           // seconds a car waits on the turntable for the cloth while the boss is in the club / somewhere else
 
   // economy
   spawnInterval: 45, paparazziMult: 0.6,
