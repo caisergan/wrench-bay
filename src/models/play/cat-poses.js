@@ -112,7 +112,8 @@ export function go(p, ph, v, w, t) {
   for (let i = 0; i < 4; i++) {
     const u = (((ph + offs[i]) % 1) + 1) % 1, s = STAND[i], k = FOOT[i], hind = i > 1; let q, y = 0, toe = 0, m = 0;
     if (u < duty) { q = u / duty - 0.5; const late = ramp(q, 0.18, 0.5); m = hind ? 0.45 * late : 0; toe = 0.0; }
-    else { const a = (u - duty) / (1 - duty), e = a - (sin(a * TAU) / TAU) * 0.75; q = 0.5 - e; y = lift * (hind ? 0.5 : 1) * sin(Math.PI * a) ** 0.9 * (1 - 0.25 * a); toe = (hind ? 0.55 : 1) * sin(Math.PI * Math.min(1, a * 1.25)) - 0.35 * sin(Math.PI * clamp(a * 2 - 1, 0, 1)); m = hind ? 0.45 * (1 - ramp(a, 0.2, 0.7)) : 0; }
+    else { const a = (u - duty) / (1 - duty), e = a - (sin(a * TAU) / TAU) * (hind ? lerp(0.9, 1.3, tr) : 1.3); q = 0.5 - e; y = lift * (hind ? 0.5 : 1) * sin(Math.PI * a) ** 0.9 * (1 - 0.25 * a); toe = (hind ? 0.55 : 1) * sin(Math.PI * Math.min(1, a * 1.25)) - 0.35 * sin(Math.PI * clamp(a * 2 - 1, 0, 1)); m = hind ? 0.45 * (1 - ramp(a, 0.2, 0.7)) : 0; }
+    // (the swing overshoots a little and draws the paw back before it touches down, so it does not land at the speed of the body)
     // through the stance the paw stays put while the body moves on (v) and turns (w)
     const tau = q * Ts, a = w * tau, c = Math.cos(a), n = sin(a), X = s[0] * (1 - 0.3 * Math.min(1, v / 1.2)) - 0.5 * v * w * tau * tau, Z = s[2] + ga * (hind ? 0.03 : 0.05) - v * tau * (1 - (a * a) / 6);
     p[k] = X * c - Z * n; p[k + 1] = y; p[k + 2] = Z * c + X * n; p[k + 3] = toe; p[k + 4] = m;

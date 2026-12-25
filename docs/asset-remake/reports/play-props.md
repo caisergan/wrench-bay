@@ -4,13 +4,13 @@
 
 # Second half: the garage cat, fishing, the time trial
 
-Pictures, game camera beside close ups: `img/play-cat.jpg`, `play-fishing.jpg`, `play-trial.jpg`. Film of the cat: `/tmp/wb-assets/cat.mp4` (31.5 s, 2.96 MB, no sound track). Lab scenes: `cat`, `cat-moves`, `fishing`, `trial`, `ghosts`, `catches`.
+Pictures, game camera beside close ups: `img/play-cat.jpg`, `play-fishing.jpg`, `play-trial.jpg`. Film of the cat: `/tmp/wb-assets/cat.mp4` (31.5 s, 2.96 MB, no sound track; recorded just before the last small change to the swing of its paws). Lab scenes: `cat`, `cat-moves`, `fishing`, `trial`, `ghosts`, `catches`.
 
 ## What there is
 | | Triangles (budget) | Note |
 |---|---|---|
 | Cat, 3 coats (ginger, tuxedo, calico) | up to 1,398 (1,400) | 1 draw call, 2 with the coin; 31 bones, collar and tag in the same mesh |
-| Bowl | about 300 (none given) | 2 draw calls |
+| Bowl | 248 (none given) | 2 draw calls |
 | 14 catches | 172 to 250 (250) | 1 draw call each; 9 fish of different outline, the golden koi is the rare one |
 | Rod, line, float, rings and drops, bucket, rest with a fish sign | none given | rings and drops cost 2 draw calls while they are seen, none otherwise |
 | Catch board | 172 (300) | 2 draw calls; its pictures are drawn from the catches themselves |
@@ -21,9 +21,9 @@ Pictures, game camera beside close ups: `img/play-cat.jpg`, `play-fishing.jpg`, 
 The cat: walk, trot and run in one gait (0 to 4.8 m/s measured), sit, look up, lick a paw, eat, being stroked, sleep curled up, stretch, lay down a coin, rub round somebody's legs, jump up and down. Slow blink, ear twitch, breath and a tail that speaks run on top of every state.
 
 ## Checks
-- `run.mjs`, everything: 395 assets, 0 failures, 462 warnings. After it only the cat's jump down, `cat-spot.js` and two lab scenes changed; set `play` run again on the final code: 52 assets, 0 failures.
+- `run.mjs`, everything: 395 assets, 0 failures, 462 warnings. After it only the cat changed (`cat.js`, `cat-poses.js`, `cat-spot.js`: jump down, swing of the paws) and two lab scenes; set `play` run again on the final code: 52 assets, 0 failures. `leaks` was not run again.
 - `selftest.mjs` passed. `moves.mjs lift`: fine. Production build works, on the final code.
-- `play-test/cat.mjs` (new), on the final code: no failures. No state goes below the floor by more than 1.2 cm, no jerk from frame to frame, planted paws slide under 4 cm/s on average, single frames up to 30 cm/s. Rubbing stays 0.2 cm clear of the outline of legs and hands. Leaps up from three sides and down again, on all 22 car looks with a place to lie: at most 4.5 cm (up) and 7 cm (down) in the metal, seen from above.
+- `play-test/cat.mjs` (new), on the final code: no failures. No state goes below the floor by more than 1.2 cm, no jerk from frame to frame, planted paws slide 0.1 to 2.4 cm/s on average (0 to 4.8 m/s, straight and turning); in the frame of touching down they move 3 to 8 mm. Rubbing stays 1.9 cm clear of the outline of legs and hands. Leaps up from three sides and down again, on all 22 car looks with a place to lie: at most 4.5 cm (up) and 7 cm (down) in the metal, seen from above.
 - `play-test/trial.mjs` (new): 35 vehicles pass under the arch and beside its post; 26 ghosts fine.
 - **Found by these checks and repaired**: knees that flipped in the swing, a paw drawn through its own shoulder, hindquarters that swept through the wing when it jumped down, a ghost flickering inside the player's car at the start.
 - **Not seen**: the running game (as the brief asks), a phone. Fishing and time trial were looked at as still pictures, only the cat as a film (I looked at frames of it).
