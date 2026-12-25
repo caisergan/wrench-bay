@@ -92,6 +92,26 @@ export function createWays(ctx) {
     return (at(k) * (1 - a) + at(k + 1) * a) * (1 - b) + (at(k + W) * (1 - a) + at(k + W + 1) * a) * b;
   }
   const at = (k) => (dynStamp[k] === id && dyn[k] < clear[k] ? dyn[k] : clear[k]);
+  /** The same, measured and not read from the grid: for the first and last metre, where one may stand tight beside something. */
+  const close = [];
+  function near(p, more) {
+    if (!more) close.length = 0;
+    for (const b of ctx.obstacles) if (p.x > b.minX - 3.2 && p.x < b.maxX + 3.2 && p.z > b.minZ - 3.2 && p.z < b.maxZ + 3.2 && !close.includes(b)) close.push(b);
+  }
+  function real(x, z) {
+    let d = FAR;
+    for (const b of close) { const dx = x < b.minX ? b.minX - x : x > b.maxX ? x - b.maxX : 0, dz = z < b.minZ ? b.minZ - z : z > b.maxZ ? z - b.maxZ : 0, e = dx === 0 ? dz : dz === 0 ? dx : Math.sqrt(dx * dx + dz * dz); if (e < d) d = e; }
+    for (const c of caps) { const e = capDist(c, x, z); if (e < d) d = e; }
+    if (Math.abs(z - LAB.doorZ) < 0.3 && Math.abs(x - LAB.minX) < 1.1) d = Math.max(d, 0.43);        // (the door that slides open)
+    return d;
+  }
+  /** Can a person squeeze straight from a to b? */
+  const TIGHT = 0.26;
+  function fits(ax, az, bx, bz) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12), lim = Math.min(TIGHT, real(ax, az) - 0.02);
+    for (let i = 1; i <= n; i++) if (real(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) < lim) return false;
+    return true;
+  }
   const cellOf = (x, z) => clamp(Math.round((z - z0) / CELL), 0, H - 1) * W + clamp(Math.round((x - x0) / CELL), 0, W - 1);
 
   // ---- the search
@@ -127,17 +147,45 @@ export function createWays(ctx) {
     }
   }
   const inWork = (x, z) => { for (let i = 0; i < work.length; i++) { const w = work[i]; if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return true; } return false; };
-  /** The nearest open cell within 2.8 m. */
+  /** The nearest open cell within 2.8 m, one that can be reached in a straight line before any other. */
   function snap(p) {
     const c = cellOf(p.x, p.z);
     if (open(c)) return c;
-    const ci = c % W, cj = (c / W) | 0; let best = -1, bd = 7.84;
+    near(p);
+    const ci = c % W, cj = (c / W) | 0; let best = -1, bd = 1e4;
     for (let j = Math.max(0, cj - 7); j <= Math.min(H - 1, cj + 7); j++) for (let i = Math.max(0, ci - 7); i <= Math.min(W - 1, ci + 7); i++) {
       const dx = x0 + i * CELL - p.x, dz = z0 + j * CELL - p.z, d = dx * dx + dz * dz;
-      if (d < bd && open(j * W + i)) { bd = d; best = j * W + i; }
+      if (d > 7.84 || d >= bd || !open(j * W + i)) continue;
+      const e = fits(p.x, p.z, x0 + i * CELL, z0 + j * CELL) ? d : d + 100;
+      if (e < bd) { bd = e; best = j * W + i; }
     }
     return best;
   }
+  /** The player stands where the grid is too coarse (between a shelf and a wall): the way out on a grid of 12 cm to the first cell that is `ok`.
+   *  -> that cell or -1; the way is in ex, ez (outN points, without the one they stand on and without the cell). */
+  const FINE = 0.12, FN = 53, fine = new Int16Array(FN * FN), line2 = new Int16Array(FN * FN), ex = new Float32Array(48), ez = new Float32Array(48); let outN = 0;
+  function escape(p, ok) {
+    outN = 0; const c = cellOf(p.x, p.z);
+    if (ok(c) && fits(p.x, p.z, x0 + (c % W) * CELL, z0 + ((c / W) | 0) * CELL)) return c;
+    const mid = FN >> 1, lim = Math.min(0.33, real(p.x, p.z) - 0.02); let head = 0, tail = 1;
+    fine.fill(-1); line2[0] = mid * FN + mid; fine[line2[0]] = line2[0];
+    while (head < tail) {
+      const k = line2[head++], i = k % FN, j = (k / FN) | 0, x = p.x + (i - mid) * FINE, z = p.z + (j - mid) * FINE, m = cellOf(x, z), mx = x0 + (m % W) * CELL, mz = z0 + ((m / W) | 0) * CELL;
+      if (ok(m) && fits(x, z, mx, mz)) {
+        let n = 0; for (let q = k; fine[q] !== q; q = fine[q]) n++;
+        const each = Math.max(1, Math.ceil(n / 40)); outN = Math.floor(n / each);
+        for (let q = k, a = n; a > 0; a--, q = fine[q]) if (a % each === 0 && a / each <= outN) { ex[a / each - 1] = p.x + ((q % FN) - mid) * FINE; ez[a / each - 1] = p.z + (((q / FN) | 0) - mid) * FINE; }
+        return m;
+      }
+      for (let d = 0; d < 4; d++) {
+        const a = i + DX[d], b = j + DZ[d], q = b * FN + a;
+        if (a < 0 || b < 0 || a >= FN || b >= FN || fine[q] >= 0 || real(p.x + (a - mid) * FINE, p.z + (b - mid) * FINE) < lim) continue;
+        fine[q] = k; line2[tail++] = q;
+      }
+    }
+    return -1;
+  }
+  const settled = (k) => shut[k] === id;
   const guess = (k) => { const dx = Math.abs((k % W) - (goal % W)), dz = Math.abs(((k / W) | 0) - ((goal / W) | 0)); return dx > dz ? 10 * dx + 4 * dz : 10 * dz + 4 * dx; };
   function push(k, f) { if (free >= node.length) return; const b = f & 255; node[free] = k; next[free] = heads[b]; heads[b] = free++; count++; }
 
@@ -145,7 +193,8 @@ export function createWays(ctx) {
     id++; heads.fill(-1); free = 0; count = 0;
     stamps(); works();
     if (mode === 'truck' && !road) paved();
-    goal = snap(A); start = snap(B);                    // it runs from the target (start) to the player (goal)
+    start = snap(B);                    // it runs from the target (start) to the player (goal)
+    near(A); goal = escape(A, open);
     if (goal < 0 || start < 0) return false;
     g[start] = 0; stamp[start] = id; from[start] = start; f0 = guess(start); push(start, f0);
     return true;
@@ -183,19 +232,22 @@ export function createWays(ctx) {
       }
       if ((++n & 31) === 0 && now() > until) return false;
     }
+    // all that can be reached is settled and the player's cell is not: they stand in a pocket of the grid. By the fine way out of it, then
+    near(A); const k = escape(A, settled);
+    if (k >= 0) { goal = k; return true; }
     phase = 'none';
     return false;
   }
 
   // ---- from cells to a line
-  const px = new Float32Array(Math.ceil(REACH / CELL) + 8), pz = new Float32Array(px.length), qx = new Float32Array(48), qz = new Float32Array(48);
+  const px = new Float32Array(Math.ceil(REACH / CELL) + 60), pz = new Float32Array(px.length), qx = new Float32Array(48), qz = new Float32Array(48);
   /** Is the straight line free? Near its two ends of the whole way it may be tighter: one stands at a wall, a mat lies at a shelf. */
   function sees(ax, az, bx, bz, endA, endB) {
     const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2), ka = cellOf(ax, az), kb = cellOf(bx, bz), street = mode === 'truck' && road[ka] && road[kb], mid = street && !edge[ka] && !edge[kb];      // no short cut over the grass or along the kerb
     for (let i = 1; i < n; i++) {
-      const t = i / n, d = t * l, need = (endA && d < 0.7) || (endB && l - d < 0.7) ? 0.2 : M.r - 0.03;
+      const t = i / n, d = t * l, tight = (endA && d < 0.7) || (endB && l - d < 0.7);
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-      if (gap(x, z) < need || (street && !road[cellOf(x, z)]) || (mid && edge[cellOf(x, z)]) || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
+      if ((tight ? real(x, z) < TIGHT : gap(x, z) < M.r - 0.03) || (street && !road[cellOf(x, z)]) || (mid && edge[cellOf(x, z)]) || (work.length && inWork(x, z) && !(inWork(ax, az) && inWork(bx, bz)))) return false;
     }
     return true;
   }
@@ -210,8 +262,12 @@ export function createWays(ctx) {
   function line(p) {
     // the cells, from the player's on
     let n = 0, k = cellOf(p.x, p.z);
-    if (shut[k] !== id) { if (shut[goal] !== id) return null; k = goal; }
+    near(p); near(B, true);
+    k = escape(p, settled); if (k < 0) return null;
     px[0] = p.x; pz[0] = p.z; n = 1;
+    for (let e = 0; e < outN; e++) { px[n] = ex[e]; pz[n++] = ez[e]; }
+    const out = n;                                               // up to here (and one further) it is measured, not read from the grid
+    if (out > 1) { px[n] = x0 + (k % W) * CELL; pz[n++] = z0 + ((k / W) | 0) * CELL; }
     let len = 0;
     while (k !== start && len < REACH && n < px.length - 1) { k = from[k]; px[n] = x0 + (k % W) * CELL; pz[n] = z0 + ((k / W) | 0) * CELL; if (Math.abs(px[n] - LAB.minX) < 0.9 && Math.abs(pz[n] - LAB.doorZ) < 0.25) pz[n] = LAB.doorZ; len += Math.hypot(px[n] - px[n - 1], pz[n] - pz[n - 1]); n++; }
     const whole = k === start;
@@ -219,12 +275,14 @@ export function createWays(ctx) {
       if (gap(B.x, B.z) > 0.3) { if (n > 1 && Math.hypot(px[n - 1] - B.x, pz[n - 1] - B.z) < CELL * 1.5) n--; px[n] = B.x; pz[n++] = B.z; }
     }
     // pull it taut
-    let q = 1, i = 0; qx[0] = px[0]; qz[0] = pz[0];
+    let q = 1, i = 0, tightQ = 1; qx[0] = px[0]; qz[0] = pz[0];
+    while (out > 1 && i < out && q < 40) { let j = out; while (j > i + 1 && !fits(px[i], pz[i], px[j], pz[j])) j--; i = j; qx[q] = px[i]; qz[q++] = pz[i]; tightQ = q; }
+    const from0 = i;
     while (i < n - 1 && q < 40) {
       let lo = i + 1, hi = Math.min(n - 1, i + 40), step = 2;
       while (lo < hi) {                                              // as far as one can see: big steps first, then the last one exactly
         const j = Math.min(hi, lo + step);
-        if (sees(px[i], pz[i], px[j], pz[j], i === 0, j === n - 1 && whole)) { lo = j; step *= 2; } else { hi = j - 1; step = 1; if (hi <= lo) break; }
+        if (sees(px[i], pz[i], px[j], pz[j], i === from0, j === n - 1 && whole)) { lo = j; step *= 2; } else { hi = j - 1; step = 1; if (hi <= lo) break; }
       }
       i = lo; qx[q] = px[i]; qz[q++] = pz[i];
     }
@@ -245,7 +303,7 @@ export function createWays(ctx) {
       let r = Math.min(M.corner, l1 * 0.95, l2 * 0.5);
       for (let t = 0; t < 4; t++) {        // a corner may not cut into what it goes round
         const mx = bx + (ux + vx) * r * 0.25, mz = bz + (uz + vz) * r * 0.25;
-        if (gap(mx, mz) >= M.keep) break;
+        if ((c <= tightQ && l1 < 3) || (c === m - 2 && l2 < 1.2) ? real(mx, mz) >= TIGHT : gap(mx, mz) >= M.keep) break;
         r *= 0.55;
       }
       const y1 = Math.atan2(-ux, -uz); let dy = Math.atan2(vx, vz) - y1; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
