@@ -47,10 +47,11 @@ export function createWorld(game) {
   /** A sound effect at pos (x, z) in the world. Full volume on screen; past the screen edge it gets quieter and duller
    *  over about half a screen width and comes from its side, so a place you walk away from fades out behind you.
    *  mine = the player caused it (their delivery, repair, parking ...): only then may the phone vibrate. Staff,
-   *  customers, traffic and cash landing on a pile are sound only. */
-  ctx.sfxAt = (name, pos, mine = false) => {
+   *  customers, traffic and cash landing on a pile are sound only.
+   *  extra = what the sound is about, e.g. { n: 2 } for the second star (it arrives as o.n where the sound is made). */
+  ctx.sfxAt = (name, pos, mine = false, extra = null) => {
     const pan = Math.max(-1, Math.min(1, (pos.x - camTarget.x) / (2 * viewReach.x))) * 0.6;
-    ui.sfx(name, { vol: ctx.hearing(pos), pan, haptic: !!mine });
+    ui.sfx(name, { ...extra, vol: ctx.hearing(pos), pan, haptic: !!mine });
   };
   /** How loud a sound at pos (x, z) plays (ctx.sfxAt): 1 on screen, 0 from half a screen width past the edge.
    *  Below ~0.02 nothing plays: that is where a place is out of earshot (away.js). */

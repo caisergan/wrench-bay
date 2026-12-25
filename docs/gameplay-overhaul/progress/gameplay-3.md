@@ -10,3 +10,8 @@ Order: 1 arrival and leaving with one lift, 2 three stars, 3 chain, 4 staff, 5 e
 - **Money**: into the player's hand when he is near the car, else on a small tray at the carpet, on the owner's way.
 - **One sign**: three stars in the head strip of the job bubble; below it the gold cases only while the car is on the lift.
 - Only the first car of the lane can be taken, so nobody gets into the second one while polishing beside it.
+
+## From the lead while working (bind)
+- Sounds, exactly these names, through `ctx.sfxAt`: `club-arrive` (car reaches the carpet), `club-flash` (photographers), `star-fill` with n = 1..3 in the event, `star-crack` (bump), `polish-wipe` (repeats while polishing), `polish-side` (one side is mirror), `polish-sweep` (all four in one round), `club-goodbye` (leaves with three stars), loop `club-room` with the number of guests, like the lounge murmur. Other new names: list them in the report. `sound-3` may add a line or two in `project-car.js`.
+- Menu pictures are integrated on `asset-remake` (a7e6c20) and found by the English card name (`BY_NAME` in `src/ui/pics/index.js`): renaming an entry of `VIP_UNLOCKS` means changing it there too. I rename none.
+- A game tab can eat 4 GB of disk through swap: keep it short.

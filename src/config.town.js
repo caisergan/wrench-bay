@@ -532,6 +532,11 @@ export const VIP = {
   host: { x: 41.55, z: 9.15 },                                  // behind his desk
   tray: { x: 39.7, z: -1.0 },                                   // where an owner leaves the money when the boss is not at the car
   look: { x: 37.95, z: 2.45 },                                  // where the owner stands to look at the car on the turntable
+  detailer: { x: 30.3, z: 3.75 },                               // beside her trolley
+  hostDelay: 3.5,                                               // seconds a guest's car stands before the host takes it: the boss may be faster
+  techPace: 0.55,                                               // the master tech's share of a mechanic's pace: careful rather than quick
+  detailerPace: 4,                                              // times VIP.polishTime she needs for a side
+  finishWait: 9,                                                // seconds the last side is left to the boss
   polishWait: { near: 45, away: 12 },                           // seconds a car waits on the turntable for the cloth while the boss is in the club / somewhere else
 
   // economy
@@ -543,7 +548,8 @@ export const VIP = {
   // 3 stars: careful (no bump while you drive it), fast (patience left), spotless (all 4 sides polished).
   starBonus: 0.2,               // each star: +20%
   bumpSpeed: 1.5,               // an impact faster than this while driving a VIP car costs the "careful" star
-  polishTime: 0.9,              // seconds near one side to polish it
+  polishTime: 0.9,              // seconds to polish one side while walking along it (standing still: twice that)
+  polishReach: 1.6, polishSpeed: 3.2,   // how close to the paint (m), and nobody runs with a cloth in the hand (m/s)
   gems: 1, gemsPerfect: 2,
 };
 // type: 'bar' | 'tech' | 'host' | 'bay' (index) | 'detailer' | 'paparazzi'

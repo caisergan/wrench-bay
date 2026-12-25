@@ -16,6 +16,7 @@ const FRONT = /^(fault-|offer|siren|express-|applause|classic-)/;      // not th
 const DRIVES = new Set(['arriving', 'valet', 'driven', 'reversing', 'toPickup', 'waitOwner', 'exiting', 'auto', 'parking']);
 const RESTS = new Set(['queued', 'boarding', 'snap', 'lift', 'ready', 'gone', 'parked']);
 const WORK = new Set(['tire', 'oil', 'battery', 'engine', 'paint']);
+const what = (j) => j.kind || j.type;                 // (the club: a gold case for every fault, the work is the fault's own)
 const GEARS = [3.7, 9];                               // m/s at the end of each gear of a toy gearbox
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -40,7 +41,7 @@ registerSystem('soundscape', (ctx) => {
 
   // ---- one-shots: remember where sfxAt() plays, so the resolver knows whose sound it is
   const plain = ctx.sfxAt;
-  ctx.sfxAt = (name, pos, mine) => { at = pos; try { plain(name, pos, mine); } finally { at = null; } };
+  ctx.sfxAt = (name, pos, mine, extra) => { at = pos; try { plain(name, pos, mine, extra); } finally { at = null; } };
 
   const about = {
     pickup() {
@@ -75,7 +76,7 @@ registerSystem('soundscape', (ctx) => {
       memo(c).start = clock; return k;
     },
     // six ticks a second while the player repairs: the repair has its own sound now
-    wrench() { for (const w of works.values()) if (w.mine) return false; return WORK.has(ctx.player.workLift?.car?.firstReady?.()?.type) ? false : null; },
+    wrench() { for (const w of works.values()) if (w.mine) return false; const j = ctx.player.workLift?.car?.firstReady?.(); return j && WORK.has(what(j)) ? false : null; },
   };
   const turn = () => { const c = at && carAt(at); return c ? { turn: Math.sqrt(soundOf(c).tune) } : {}; };      // a small engine turns faster than a big one
   about['classic-crank'] = about['classic-bang'] = turn;
@@ -139,7 +140,7 @@ registerSystem('soundscape', (ctx) => {
     const list = [];
     for (const f of ctx.facilityList) for (const b of f.bays?.list || []) {
       if (b?.sprayHex != null) { list.push({ b, j: SPRAY, mine: f.playerSpray != null && !!b.playerHere, seen: clock }); continue; }      // spray booth: a gun is on
-      const j = b && b.car && b.phase === 'up' ? b.car.firstReady?.() : null; if (!j || !WORK.has(j.type)) continue;
+      const j = b && b.car && b.phase === 'up' ? b.car.firstReady?.() : null; if (!j || !WORK.has(what(j))) continue;
       const moved = j.progress > (grown.get(j) ?? 0); grown.set(j, j.progress); const w = works.get(b);
       if (moved) list.push({ b, j, mine: !!b.playerHere && ctx.player.working, seen: clock }); else if (w && w.j === j && clock - w.seen < 0.12) list.push({ ...w, h: undefined });
     }
@@ -148,7 +149,7 @@ registerSystem('soundscape', (ctx) => {
     for (const w of list.slice(0, WORKS)) {
       if (w.vol < 0.03) continue; keep.add(w.b); let o = works.get(w.b);
       if (o && o.j !== w.j) { o.h?.stop(0.04); o = null; }
-      if (!o) { const bus = w.mine ? 'player' : 'world'; works.set(w.b, o = { ...w, h: audio.player.loop('work_' + w.j.type, { bus, vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos), rate: w.mine ? 1 : 0.95 + 0.03 * (w.b.index % 4), key: w.mine ? 'player' : 'crew' }) }); }
+      if (!o) { const bus = w.mine ? 'player' : 'world'; works.set(w.b, o = { ...w, h: audio.player.loop('work_' + what(w.j), { bus, vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos), rate: w.mine ? 1 : 0.95 + 0.03 * (w.b.index % 4), key: w.mine ? 'player' : 'crew' }) }); }
       o.seen = w.seen; o.mine = w.mine; o.h?.set({ vol: w.vol, pan: w.mine ? 0 : pan(w.b.workPos) });
     }
     for (const [b, o] of works) if (!keep.has(b)) { o.h?.stop(0.05); works.delete(b); }
@@ -200,6 +201,9 @@ registerSystem('soundscape', (ctx) => {
     for (const o of ctx.facilities.garage?.owners.list || []) { if (o.sitting) seated++; else if (o.state === 'lounge' && Math.hypot(o.pos.x - C.x, o.pos.z - C.z) < 5) cart++; }
     const W = LOUNGE.walls, room = heard((W.minX + W.maxX) / 2, (W.minZ + W.maxZ) / 2);
     if (seated > 1) add('lounge', 'murmur', (W.minX + W.maxX) / 2, room * Math.min(1, 0.35 + 0.11 * seated), 0.9, 'ambience', 0.8);
+    // the club's lounge: as many voices as guests on its sofas
+    let guests = 0; for (const o of ctx.facilities.vip?.owners.list || []) if (o.sitting) guests++;
+    if (guests) add('club', 'club-room', 41.1, heard(41.1, -6.8) * Math.min(1, 0.4 + 0.15 * guests), 0.9, 'ambience', 0.8);
     // the harbour begins at the quay; the fountain stands in the park beside the wash (models/world/street-life.js)
     const sea = TOWN.water[0], quay = heard(clamp(me.x, sea.minX, sea.maxX), sea.minZ);
     add('quay', 'quay', clamp(me.x, sea.minX, sea.maxX), quay, 0.8, 'ambience', 1.2);

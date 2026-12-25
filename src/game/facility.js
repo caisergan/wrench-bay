@@ -294,6 +294,7 @@ export function createFacility(ctx, def) {
   fac.staff = createStaff(ctx, fac);
 
   fac.applyUnlock = (u, from) => fac.h('applyUnlock', u, from);
+  def.prepare?.(fac);                       // what the bays and the saved pieces need to be there first
   const init = def.initial || {};
   for (const k of init.stations || []) fac.stations.add(k, false);
   for (const i of init.bays || []) fac.bays.add(i, false);

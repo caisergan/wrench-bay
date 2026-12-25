@@ -46,6 +46,9 @@ export const THINGS = {
   mapPin: S(tok('M12 19.9c-3.7-4.5-6.7-7.3-6.7-10.9a6.7 6.7 0 0 1 13.4 0c0 3.6-3 6.4-6.7 10.9z', C.coral, 1) + dot(12, 9, 2.7, '#fff6e6') + hi('M7.1 8.4a5 5 0 0 1 2.3-3.5', C.coral[2])),
   // a hole in the card where the star will be; a star you lost
   starEmpty: S(`<path d="${STAR}" transform="translate(0 .8)" fill="#e6d5b1" stroke="#e6d5b1" stroke-width="2.2" stroke-linejoin="round"/>` + line('M4.3 9.5l5.4-.8L12 3.7l2.3 5 5.4.8', '#cdb88c', 1.5)),
+  // the three stars of a club car (label-job.js): its place, thin; one with a crack
+  starOut: S(`<path d="${STAR}" transform="translate(0 .8)" fill="rgba(255,250,240,.1)" stroke="#8fa9b8" stroke-width="1.3" stroke-linejoin="round"/>`),
+  starCrack: S(`<path d="${STAR}" transform="translate(0 .8)" fill="#8fa3af" stroke="#8fa3af" stroke-width="2" stroke-linejoin="round"/>` + line('M12.6 2.6l-2 5 3 2.6-3.2 3.6 1.9 3.4', '#2f4858', 1.9)),
   starLost: S(tok(STAR, GREY, 2.2) + line('M9.3 8.5l5.4 5.4M14.7 8.5l-5.4 5.4', '#fff6e6', 2.2)),
   trophy: S(line('M7 5.6H4c0 3.6 1.5 5.3 4 5.5M17 5.6h3c0 3.6-1.5 5.3-4 5.5', C.mustard[1], 2) + `<path d="M10.6 12h2.8v5h-2.8z" fill="${C.mustard[1]}"/>` + tok('M7 3.3h10V9a5 5 0 0 1-10 0z', C.mustard, 1.2) + box(7, 16.4, 10, 3.4, 1.4, C.navy) + hi('M8.5 5v3.4', C.mustard[2])),
   sparkle: S(tok('M10.6 3.8l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', ['#ffe27a', '#c79021'], 1.2) + tok('M18.9 2.6l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z', ['#ffe27a', '#c79021'], .8, .8)),

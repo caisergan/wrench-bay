@@ -63,6 +63,24 @@
 .wl-job .bubble.vip .jb[data-s='done'] { background: #bfe8e0; }
 .wl-job .bubble.vip .jb u { border-color: var(--k-gold); }
 
+/* ---- a car of the Platinum Club: three stars in the head, the gold cases below only while they are needed ---- */
+.wl-job .jstars { position: relative; z-index: 1; display: flex; justify-content: center; gap: 3px; padding: 3px 9px; border-radius: 13px; background: var(--k-shell); }
+.wl-job .jstars[hidden] { display: none; }
+.wl-job .jstars i { position: relative; display: block; width: 23px; height: 23px; }
+#ui .wl-job .jstars svg.ico { position: absolute; inset: 0; width: 23px; height: 23px; }
+.wl-job .jstars u { position: absolute; inset: 0; }
+#ui .wl-job .jstars i > svg.ico + svg.ico { visibility: hidden; }
+#ui .wl-job .jstars i[data-s='no'] > svg.ico { visibility: hidden; }
+#ui .wl-job .jstars i[data-s='no'] > svg.ico + svg.ico { visibility: visible; }
+.wl-job .jstars i.pop { animation: starPop .6s var(--k-pop); }
+.wl-job .jstars i.lose { animation: starLose .45s ease-out; }
+.wl-job:not([data-n='0']) .jstars { border-radius: 13px 13px 0 0; }
+.wl-job:not([data-n='0']) .jstars ~ .jobs { border-radius: 0 0 13px 13px; }
+.wl-job[data-n='0'] .club .jobs { display: none; }
+.wl-job .bubble.club { background: var(--k-shell); box-shadow: 0 2px 0 var(--k-shell-d), 0 6px 11px rgba(31,51,64,.28); }
+.wl-job .bubble.club::after { background: var(--k-shell-d); width: 11px; height: 11px; margin-left: -5.5px; bottom: -6px; box-shadow: none; }
+.wl-job:not([data-n='0']) .bubble.club::after { background: var(--k-paper-edge); }
+
 /* ---- bonus ribbon ---- */
 .wl-job .ribbon {
   position: absolute; left: 50%; bottom: 100%; z-index: 3; margin-bottom: -4px; transform: translateX(-50%) rotate(-2deg); padding: 2px 9px 3px; border-radius: 9px; border: 2px solid var(--k-paper);

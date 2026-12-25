@@ -46,8 +46,9 @@ class Manager extends Walker {
   }
 
   /** Along the staff lane between the back wall and the bays, like the mechanics. */
-  goTo(x, z) {
+  goTo(x, z, way = null) {
     const lane = this.fac.L.staffLaneZ, p = this.pos;
+    if (way && p.z > lane + 1) { this.path = [...way.slice(0, -1).reverse().map((q) => ({ ...q })), { x, z: lane }, { x, z }]; return; }      // back from the club's tray
     this.path = [{ x: p.x, z: lane }, { x, z: lane }, { x, z }];
   }
   hasCash(b) { return b && b.pile.amount > 0 && !b.pile.flying; }
@@ -56,13 +57,13 @@ class Manager extends Walker {
       const b = this.todo.shift();
       if (!this.hasCash(b)) continue;             // the player was faster
       this.target = b;
-      this.goTo(b.pile.trigger.x, b.pile.trigger.z - PILE_GAP);
+      if (b.pile.reach) this.path = [{ x: this.pos.x, z: this.fac.L.staffLaneZ }, ...b.pile.reach.map((p) => ({ ...p }))]; else this.goTo(b.pile.trigger.x, b.pile.trigger.z - PILE_GAP);
       this.idleYaw = 0;
       this.state = 'toPile';
       return;
     }
-    this.target = null;
-    this.goTo(this.home.x, this.home.z);
+    const way = this.target?.pile.reach; this.target = null;
+    this.goTo(this.home.x, this.home.z, way);
     this.idleYaw = this.carried ? Math.PI / 2 : 0;
     this.state = 'toSafe';
   }

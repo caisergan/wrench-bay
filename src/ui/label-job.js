@@ -8,6 +8,8 @@
 //   setExpress(timeLeft 0..1, '#beacon colour')   the head turns into a beacon, the bar is the time left for the job
 //   setMystery(['tick', 'fine', ...])             parts still needed show "?", next to them up to four signs of what was
 //                                                 seen, in the order given; names: SIGNS in icons-job.js; [] = only the "?"
+//   setStars([a, b, c])                           a car of the Platinum Club: the head shows its three stars instead of the owner's face: true = earned,
+//                                                 false = cracked, 0..1 = filled that far, null = still to come; without jobs only the stars show
 // Every setter returns early when nothing changed: they are called each frame. None of them reads the layout.
 import { html } from './format.js';
 import { ICON } from './icons.js';
@@ -19,7 +21,7 @@ export const MOODS = { hi: ICON.moodHi, mid: ICON.moodMid, low: ICON.moodLow, ze
 
 // tile = work-fill (rises while the job is worked on) + part icon + done tick
 export const jobHtml = () => `<div class="wl wl-job"><div class="bubble"><s class="ribbon" hidden></s>` +
-  `<div class="mood"><span class="face"></span><div class="pat"><i></i></div></div><s class="vstar">${ICON.star}</s><div class="jobs">` +
+  `<div class="mood"><span class="face"></span><div class="pat"><i></i></div></div><div class="jstars" hidden><i><u></u></i><i><u></u></i><i><u></u></i></div><s class="vstar">${ICON.star}</s><div class="jobs">` +
   `<span class="jb" data-s="need"><span class="jb-w"><i></i></span><span class="jb-i"></span><u>${ICON.check}</u></span>`.repeat(MAX_JOBS) + '</div></div></div>';
 
 // a tile is a part type, a paint canister in a given colour ({ type: 'spray', color }) or a gold premium kit ({ gold: true })
@@ -34,6 +36,7 @@ export function addJobApi(L, el) {
   const fills = chips.map((c) => c.querySelector('.jb-w i'));
   const mood = el.querySelector('.mood'), face = mood.querySelector('.face'), patI = mood.querySelector('.pat i');
   const ribbon = bubble.querySelector('.ribbon');
+  const starBox = bubble.querySelector('.jstars'), stars = [...starBox.children].map((el) => ({ el, sand: el.firstChild, v: undefined }));
   let signs = null;                                    // built with the first mystery: most bubbles never need them
   const cur = chips.map(() => ({ key: null, state: null }));
   let list = [], count = 0, vip = false, act = -1, work = 0, bonus = null;
@@ -73,6 +76,7 @@ export function addJobApi(L, el) {
   }
   // the head strip: the owner's patience, or the time left while an express job runs
   function drawHead() {
+    if (!starBox.hidden) { if (!mood.hidden) mood.hidden = true; return; }
     const p = express !== null ? express : patience;
     if (Math.abs(p - shownP) >= 0.004 || (p > 0) !== (shownP > 0)) {
       if (mood.hidden !== (p < 0)) mood.hidden = p < 0;
@@ -139,12 +143,31 @@ export function addJobApi(L, el) {
     drawTiles();
     return L;
   };
+  L.setStars = (arr) => {
+    if (starBox.hidden !== !arr) { el.dataset.n = count; starBox.hidden = !arr; bubble.classList.toggle('club', !!arr); if (arr) mood.hidden = true; else { shownP = -2; shownFace = ''; drawHead(); } }
+    stars.forEach((s, i) => {
+      let v = arr ? arr[i] ?? null : undefined;
+      if (typeof v === 'number') v = Math.round(clamp(v) * 50) / 50;
+      if (v === s.v) return;
+      const was = s.v, kind = v === true ? 'yes' : v === false ? 'no' : 'wait';
+      s.v = v;
+      if (s.el.dataset.s !== kind) {
+        s.el.dataset.s = kind;
+        s.el.classList.remove('pop', 'lose');
+        if (was !== undefined && kind !== 'wait') { void s.el.offsetWidth; s.el.classList.add(kind === 'yes' ? 'pop' : 'lose'); }
+      }
+      s.sand.style.clipPath = typeof v === 'number' ? `inset(${Math.round(88 - v * 76)}% 0 0 0)` : kind === 'yes' ? 'none' : 'inset(100% 0 0 0)';
+    });
+    return L;
+  };
   L.resetJob = () => {
+    L.setStars(null);
     L.setMystery(null); L.setExpress(null); L.setJobs([]); L.setVip(false); L.setBonus(null);
     for (let i = 0; i < MAX_JOBS; i++) setFill(i, 0);
     act = -1; work = 0;
     L.setPatience(-1);
   };
   chips.forEach((c) => { c.hidden = true; });
+  for (const s of stars) { s.sand.innerHTML = ICON.starGold; s.el.insertAdjacentHTML('afterbegin', ICON.starOut + ICON.starCrack); }
   mood.hidden = true;
 }

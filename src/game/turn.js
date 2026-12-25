@@ -71,8 +71,11 @@ registerSystem('turn', (ctx) => {
     ui.floatText({ x: at.x, y: 2.3, z: at.z }, 'Perfect!', 'good');
     const tip = Math.max(1, Math.round(averagePayout() * (zone.hard ? TURN.tipRow : TURN.tip) * Math.min(TURN.tipJobs, zone.jobs.length)));
     counts.tips++; counts.tipped += tip;
-    bay.pile.add(tip, car.nose(p, 1.2));
-    ui.floatText({ x: bay.pile.trigger.x, y: 0.6, z: bay.pile.trigger.z }, '+$' + fmt(tip), 'cash');      // where the money lands
+    if (bay.addTip) { bay.addTip(tip); ui.floatText({ x: at.x, y: 1.7, z: at.z }, '+$' + fmt(tip), 'cash'); }      // the club: it goes on the bill
+    else {
+      bay.pile.add(tip, car.nose(p, 1.2));
+      ui.floatText({ x: bay.pile.trigger.x, y: 0.6, z: bay.pile.trigger.z }, '+$' + fmt(tip), 'cash');      // where the money lands
+    }
     events.emit('turn:perfect', { row, tip, jobs: zone.jobs.length });
     return zone.jobs.filter((j) => j.state === 'ready');
   }
