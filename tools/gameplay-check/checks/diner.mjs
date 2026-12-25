@@ -111,3 +111,22 @@ export async function dinerGuide(t) {
   const got = ['plates', 'serve', 'box', 'table'].filter((k) => kinds.includes('diner-' + k)); t.ok('plates, guest, box, table: each step is shown', got.length === 4, kinds.join(' > ')); t.ok('the waiting rescue call does not lead away while plates are carried', !away.length, `${away.length}`);
   G.ctx.player.teleport(HATCH.x, HATCH.z); kinds.length = 0; G.step(6, 1 / 30, () => { G.stick.mag = 0; look(); return false; }); t.ok('and never again', !kinds.some((k) => k.startsWith('diner-')), kinds.join(' > '));
 }
+/** Ten minutes of a busy town, twice with other random numbers (townHour1, townHour2): the player goes from place to place, visitors come and go. */
+async function town(t, seed) {
+  const s = await presetSave('late'); Object.assign(s.town.props, { diner: 5, gas: 1, quickfit: 1 }); for (let i = 0; i < seed; i++) Math.random();
+  const G = await bootGame(s, { env: true }); await 0; G.d = () => G.ctx.diner; const bot = await createDinerBot(G), T = G.ctx.traffic, STOPS = [['diner', HATCH], ['gas', { x: -52.6, z: 6.4 }], ['garage', FAR], ['diner', { x: 4.4, z: -24.6 }], ['quickfit', { x: 54, z: 5 }]];
+  let at = -1, left = 0, next = 0; const born = new Map(), stuck = [], over = []; let trips = 0, cars = 0;
+  const r = watch(G, 600, (dt) => {
+    if ((left -= dt) <= 0) { at = (at + 1) % STOPS.length; left = 45; G.ctx.player.teleport(STOPS[at][1].x, STOPS[at][1].z); trips++; }
+    const id = STOPS[at][0]; if (id === 'diner' && at === 0) bot.step(dt); else G.stick.mag = 0;
+    if ((id === 'gas' || id === 'quickfit') && (next -= dt) <= 0) { const c = T.visit(id, { onStop: (q) => { q.leaveT = 5; } }); next = c ? (id === 'gas' ? 9 : 22) : 1; if (c) { born.set(c, G.time); cars++; } }
+    for (const c of T.cars) {
+      if (c.stopped && !((c.leaveT = (c.leaveT || 0) - dt) > 0)) c.go(); if (G.time - (born.get(c) ?? G.time) > 80) { stuck.push(`${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`); born.set(c, 1e9); }
+      for (const o of [...G.ctx.allCars, ...T.cars]) if (o !== c && o.mode !== 'gone' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 1.15) over.push(`${o.constructor.name} ${o.mode || ''} at ${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`);
+    }
+  });
+  judge(t, '10 minutes', r, 90); t.ok(`${cars} visitors, ${trips} trips: nobody stuck`, !stuck.length && cars > 9, some(stuck)); t.ok('no car in another', !over.length, some(over));
+  const c = G.d().counts, l = G.d().guests; t.ok('no guests pile up', l.length <= 18, `${l.length}, ${JSON.stringify(c)}`);
+}
+export const townHour1 = (t) => town(t, 1);
+export const townHour2 = (t) => town(t, 77);

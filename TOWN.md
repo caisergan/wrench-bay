@@ -415,14 +415,28 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
 - **Ferry**: the project and the showroom's cars come along and wait until the next town has a yard / a showroom.
 
 ### 4.12 Side businesses and the lunch run
-- Diner, gas station, Quick-Fit (`BUSINESS`): once bought they earn `income` per minute into a till (a growing
-  cash pile at `till`, label with amount and a bar towards the cap). Walk past to collect. Five levels each,
-  every level visibly changes the building (bigger sign, terrace, more pumps, second bay).
-- They must look busy: pedestrians eat at the diner, traffic cars pull in at the pumps and at Quick-Fit
-  (`VISITS`), where a lift goes up and sparks fly.
-- Gas station also raises the garage's customer rate (`spawnBonusPerLevel`).
-- **Lunch run** (diner): lunch boxes restock at the diner window (`LUNCH`). Carry them to the crew table in the
-  garage: the crew eats (sitting, short animation) and works x`buff` for `duration` s. HUD buff chip.
+Each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player**. Built: the common part and the diner
+(G4, first session). Pump & Go and Quick-Fit are still `soon`; design of both in `docs/gameplay-overhaul/briefs/gameplay-4.md`.
+- **Till** (`game/business.js`, `createTill(ctx, id)`): `BUSINESS[id].income` a minute x shopMult x fame (`tillRate`), at most `capMinutes` of it, saved in
+  `state.town.tills`. The rate never depends on who is watching: while guests are simulated it is held back and hops onto the heap when one pays (`till.pay(from)`), else it
+  simply grows. The heap is a cash pile (walking past takes it) as high as the till is full; amount and bar show within 6 m, never as an alarm. Closed or in the background: `fillTills` in
+  `state.js`, no screen of its own.
+- **The Greasy Spoon** (`game/diner.js`, `diner-people.js`, `diner-guide.js`, numbers in `DINER`): guests exist only within `live` m of the hatch. They come in pairs from outside the
+  picture, wait on the pavement until their table has been cleared, sit, think of a burger, a pie or a shake (one big picture), eat, one of them pays, both leave their plates. The
+  cook puts orders on the hatch. Waitresses take one plate after the other and clear the tables on their way; while the player is there they leave a plate alone for `leave` s.
+  Nobody gets angry, nobody leaves hungry; plates always equal wishes.
+  Tables: two on the pavement (level 1), then the terrace; `DINER.tables` a level; the roof terrace of level 5 is only to look at. The terrace is walked on, its way in is beside the door.
+- **Carry plates**: on the mat in front of the hatch plates hop onto a tray (`stack.layout` and `stack.grip`: any other thing in the hands rides on it too), up to the normal carry limit, at
+  most 8. Walking past a guest (`reach`) gives them the plate with their picture, never a wrong one; the bubbles of those who can be served have a gold rim. A tip each (`tip` average
+  cars), as one number for those that come together. `run` in one go without stopping at a table one has nothing for: everybody claps, `runTip` more. Whoever walks off gives the plates back.
+- **Lunch run** (`game/lunch.js`, `LUNCH`): three boxes on the hatch, one more every 30 s. They ride like parts, in the truck too. On the crew table in the garage (there once
+  the diner is owned) they wait until somebody is hungry: mechanics **and valet** come one after the other when they have finished, nobody leaves a customer's car alone for it before `wait` s.
+  Fed for 180 s they work and walk x 1.4 under a steaming cup; one chip in the HUD. The valet has to be among them: with four lifts the others wait for him, faster mechanics alone bring no car more.
+- **Other people's cars** (`game/traffic.js`, `ctx.traffic`): both axles run on a line, only the speed is decided. They keep their distance to everything on their line, wait at the kerb before they
+  join a street, signal, stop for people, and come and go where nobody looks. `visit(id)` = to a place's post and away again (`VISITS`, `away` = legs of the way out, `back` = reversing);
+  `drive({ legs })` = any other way (ordinary traffic, 4.10, comes on the same rails). Somebody is always at the wheel. Customers' cars see them as people (`ped`): they wait, they do not honk.
+- **Solids** of all three places come from the model's file and change with the level; whoever stands where something new is put up is moved aside in a small step first (`addSolidsFor` in `town.js`).
+- Gas station also raises the garage's customer rate (`spawnBonusPerLevel`); not built yet.
 
 ### 4.13 Depot and academy
 - **Harbor Parts Co.**: teal pad in front opens the **Pro Gear** sheet (`PRO_UPGRADES`), same sheet UI as the
@@ -972,9 +986,10 @@ can really walk or drive. Systems say what they want, the guide chooses:
 `ctx.guide.show(id, { pos, icon, zone?, rank?, kind?, up?, yaw?, to?, tail?, ring?, mode?, key? })` as often as you like, `ctx.guide.hide(id, done?)`, `ctx.guide.target`.
 - `icon`: a name of `ui/icons.js`. `zone`: one of `ZONES` in `guide-steps.js` (exactly the size of the mat, pad or ring that is there: never a second ring) or
   `{ w, d, r, y?, tone? }`; `ring`: a mesh whose pulse it follows; `entryOf(vehicle)` gives all of it for "get in". `key`: another key = another target.
-- `RANK` (lower first): bay and gate 5, rescue 10, special 15, project 20, first steps 30, town 35, map 40. Who is not shown keeps his edge pointer.
+- `RANK` (lower first): bay and gate 5, first steps of the place one is in 8 (`place`), rescue 10, special 15, project 20, first steps 30, town 35, map 40. Who is not shown keeps his edge pointer.
 - **Calm**: it stays until the target is done or something is clearly better for half a second (bays: 0.3 s); one second between two changes unless a step is
   done. A target that jumps by more than 1.5 m is a new one: the old pin sinks, the new one grows. Nothing slides over the floor.
+- `stay(id, on)`: the player is in the middle of a first visit (club, diner): only its own steps are shown, also in the pauses between two; a call that waits keeps its chip and its edge pointer.
 - `guide-steps.js`: the first steps (nearest sensible one) and the free bays. `guide-show.js`: motion. The trail shows at once for the first two times of each
   `kind` (saved as `state.town.hints.way_<kind>`), later after 1.5 s of standing still or going the wrong way, and fades to a third while one walks the right way (at the
   wheel: 60 %, streets are dark and turn). Every change of the pin starts from the height and shape it has at that moment and runs on a curve or a spring: no jumps.

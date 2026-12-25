@@ -28,6 +28,12 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | clubSeats, clubLeave, clubReload, clubOpens | guests sit and get up; the player leaves, or the game is saved and loaded, in each of 8 phases; a gold VIP on the lot when the club opens |
 | clubBar, clubCrew, clubMore, clubManager | what each piece of its chain, the place itself and its manager change |
 | clubHour1, 2, 3 | an hour of a busy club: nobody stuck, no car in another, nobody walks through a car or is in two places |
+| till | the diner's till: the same money with and without the player, the cap, offline, walking past; a place that opens soon earns nothing |
+| dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
+| dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
+| townHour1, 2 | ten minutes of a busy town each: diner, gas station, Quick-Fit, garage in turn; nobody stuck, no car in another, nobody in two places |
+| lunchRun, lunchWorth | one after the other, valet too, not hungry = the box waits, save, truck; cars a minute with and without |
+| trafficGas, trafficQuickfit, trafficTow | visitors' cars: come and go unseen, touch nothing, stop for the player, let a tow pass |
 | guide, guideTown | a player who only follows the guide gets to the third purchase; targets change calmly; the trail from 200 places to every target never goes through anything, and what a search costs |
 
 `project-income.mjs [stage:car ...]` measures what a project brings a minute against an active player without one (half a minute).
@@ -39,6 +45,8 @@ itself (half a minute a run). `lib/club-bot.mjs` plays there, `browser/page-club
 
 `thumb.mjs` and `thumb-drop.mjs`: the same with a person's stick (late, a few degrees off) for pushing the wreck and putting it down, 10 to 20 seconds each.
 The bot hides what is hard for a thumb: use these before you believe that something is easy. A second `bootGame()` in the same process loads its save into the world that is there (one world a process).
+
+`lib/diner-bot.mjs` carries plates (`createWalker` in it walks anywhere along the guide's own way finder), `browser/page-diner.mjs` lets it play in the page.
 
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 
