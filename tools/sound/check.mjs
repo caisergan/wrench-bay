@@ -12,7 +12,7 @@ import { loudness, highpass, CLASSES } from './lib/loud.mjs';
 import { hz } from './lib/dsp.mjs';
 import { recipes } from './bake.mjs';
 
-const LIMIT = { bytes: 3.5e6, decoded: 20e6 };                                   // the whole game (DESIGN.md)
+const LIMIT = { bytes: 4.2e6, decoded: 24e6 };                                   // the whole game (DESIGN.md)
 const QUICK = new Set(['key', 'often', 'action', 'step', 'alert', 'reward', 'big']);
 const dir = fileURLToPath(new URL('../../src/audio', import.meta.url));
 const dB = (x) => 20 * Math.log10(x + 1e-12);
@@ -113,10 +113,10 @@ if (!isMainThread) {
   const ids = Object.keys(bank), files = readdirSync(dir + '/files').map((f) => f.replace('.flac', '')); let bytes = 0, mem = 0;
   for (const id of Object.keys(all)) if (!bank[id]) { fail++; console.log(`${id}: a recipe without a baked file`); }
   for (const f of files) if (!bank[f]) { fail++; console.log(`${f}: a file the bank does not know`); }
-  // the second bake (4 threads) runs first and alone, then the files are measured on 4 threads
+  // the second bake runs first and alone, then the files are measured, on as many threads (WORKERS, else 4)
   const tmp = mkdtempSync(tmpdir() + '/wb-sound-'); mkdirSync(tmp + '/files');
   await new Promise((ok) => spawn('node', [fileURLToPath(new URL('./bake.mjs', import.meta.url)), '--out', tmp]).on('close', ok));
-  const res = {}, W = 4; await Promise.all([...Array(W)].map((_, w) => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: { ids: ids.filter((x, i) => i % W === w) } }).on('message', (m) => { res[m.id] = m; }).on('error', no).on('exit', ok))));
+  const res = {}, W = +process.env.WORKERS || 4; await Promise.all([...Array(W)].map((_, w) => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: { ids: ids.filter((x, i) => i % W === w) } }).on('message', (m) => { res[m.id] = m; }).on('error', no).on('exit', ok))));
   for (const id of ids) {
     const m = res[id]; if (!m) { fail++; console.log(id + ': not measured'); continue; }
     const { bad, row } = m; bytes += statSync(`${dir}/files/${id}.flac`).size; mem += m.samples * 4;

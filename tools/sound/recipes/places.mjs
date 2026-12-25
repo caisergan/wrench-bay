@@ -57,7 +57,7 @@ function murmur(r) {
   V.forEach((f0, v) => { let t = r() * L; const end = t + L - 0.7; while (t < end) { const words = 2 + Math.floor(r() * 5); for (let w = 0; w < words && t < end; w++) { mix(b, syllable(f0 * r.pick([1, 1, 1.12, 0.89]), r.in(0.09, 0.2), r.in(330, 720), r.in(850, 1900), r), t, r.in(0.35, 1) * (v > 4 ? 0.8 : 1), true); t += r.in(0.12, 0.24); } t += r.in(0.25, 1.1); } });
   return lap(b, (w) => room(eq(w, 'lp', 1700), { wet: 0.6, rt: 0.5, dark: 1500 }), 2);
 }
-function syllable(f, d, f1, f2, r) {
+export function syllable(f, d, f1, f2, r) {
   const b = buf(d); let p = r(); const down = r.in(-0.08, 0.05);
   for (let i = 0; i < b.length; i++) { const u = i / b.length; p += f * (1 + down * u) / SR; b[i] = ((p % 1) * 2 - 1) * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.8; }
   const a = eq(Float64Array.from(b), 'bp', f1, 4), c = eq(b, 'bp', f2, 5); for (let i = 0; i < a.length; i++) a[i] += c[i] * 0.45; return a;

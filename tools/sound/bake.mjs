@@ -1,5 +1,5 @@
 // Writes every sound of the game: recipes (tools/sound/recipes/*.mjs) -> src/audio/files/*.flac + src/audio/bank.json.
-//   node tools/sound/bake.mjs               everything (4 workers)
+//   node tools/sound/bake.mjs               everything (4 workers; WORKERS=2 before the command uses fewer)
 //   node tools/sound/bake.mjs --only click,cash
 //   node tools/sound/bake.mjs --out <dir>   somewhere else (check.mjs bakes twice and compares)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -68,7 +68,7 @@ if (!isMainThread && workerData?.dir) {
   mkdirSync(dir + '/files', { recursive: true });
   const bankFile = dir + '/bank.json', bank = only && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, 'utf8')) : {};
   const t0 = performance.now(), todo = ids.slice(), times = []; let bad = 0;
-  await Promise.all([...Array(Math.min(4, ids.length))].map(() => new Promise((done) => {
+  await Promise.all([...Array(Math.min(+process.env.WORKERS || 4, ids.length))].map(() => new Promise((done) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { dir } }), next = () => w.postMessage(todo.shift() || null);      // null = write the files
     w.on('message', (m) => { if (m.written) { w.terminate(); done(); return; } if (m.entry) { bank[m.id] = m.entry; times.push([m.ms, m.id]); } next(); });
     w.on('error', (e) => { bad++; console.error(e); done(); });
