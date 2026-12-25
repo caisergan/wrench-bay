@@ -1,5 +1,7 @@
 # Lead: how to go on (kept current; last change 2026-12-25)
 
+**PAUSED by the user on 2026-12-25 (evening): the running agents (`gameplay-town3`, `gameplay-5c`) finish their current task, then no new agent is started until the user says so.** The lead may still review and merge what they finish. Next when it goes on: rest of town life (ferry, gulls, golden wrenches, shoppers), fishing and time trial, `finish` (iPhone).
+
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
 **Per finished agent**: read its report, `git cherry-pick $(git rev-list --reverse --no-merges <base>..<branch>)` here (or `git merge --no-ff` if the agent merged `asset-remake` itself), run side by side: `asset-check` for its types or
