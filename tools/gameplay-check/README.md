@@ -14,6 +14,9 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
 | specialJobs | the clues never lie and always solve the fault, every check spot can be reached between full lifts, the express time against a real way, honours |
 | starShops, starAlone, starAlone2, starRules, starReload, starPhotos | star customer: every shop in turn and with one of them missing, left alone in every phase, a place kept free, a reload in every phase, the twelve photos |
+| catBusy, catLate, catCrew | six or seven minutes of a busy garage with a player who works and drives: the cat is never under a car, in a wall, in a person or on a lift, a car it lies on never moves |
+| catComes, catPlayer, catReload, catWorth | its three visits, bowl, tin and lunch box; stroking, rub, present, golden wrench, a car the player wants; a save in every act; as many cars a minute with it as without |
+| openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
 | atTheWheel | whoever moves on their own wheels has somebody behind the glass: a rescue to the lane, the truck into its shed |
@@ -56,6 +59,8 @@ itself (half a minute a run). `lib/club-bot.mjs` plays there, `browser/page-club
 The bot hides what is hard for a thumb: use these before you believe that something is easy. A second `bootGame()` in the same process loads its save into the world that is there (one world a process).
 
 `lib/diner-bot.mjs` carries plates (`createWalker` in it walks anywhere along the guide's own way finder), `browser/page-diner.mjs` lets it play in the page.
+
+`browser/page-cat.mjs` films the cat's scenes in the page.
 
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 

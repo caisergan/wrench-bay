@@ -519,8 +519,10 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
   beside the car for 40 s; standing at the car gets the player in. Nobody comes: a shrug, the car leaves by the exit lane, nothing is lost.
 - **On the lift** crew and valet leave it alone (`car.bossOnly`, `Bay.isWorkable`); an idle mechanic watches with folded arms. 45 s without the player near it, or
   100 s without anything happening, or time over: it becomes a normal car and the crew finishes it for normal pay. It can never block a lift.
-- **Pay** is `mult` average cars (`averagePayout()`), 4 to 11 for express and 3 to 9 for mystery, growing from the second mechanic to the complete garage. The bubble
-  shows the sum, and exactly that is paid (`car.reward`).
+- **Pay** (`rewardFor`) is `mult` average cars (`averagePayout()`), 4 to 11 for express and 3 to 9 for mystery, growing from the second mechanic to the complete garage, and on top
+  `SPECIALS.minutes` (2.1, the other kinds in proportion to their `mult`) of what the town brings beyond the garage's own 12 cars a minute. So the garage is worth coming home to at every fame, and the first
+  hour is as it was. What the town brings is `townIncome()` (core/missions.js): measured while playing, without the boost and without special jobs and sold classics (`countLump`), so the pay
+  cannot feed itself. The bubble shows the sum, and exactly that is paid (`car.reward`).
 - **Express job**: a service car (`look.service`), 2 or 3 different parts, a ring on the floor that runs out. Time = the shortest way at the player's upgrade level
   (`needTime`) x 1.7 x 1.35, 18 to 45 s. In time: the sum, a salute, lights and siren on the way out. Late: a normal car.
 - **Mystery fault**: "?" on the bubble, four check spots round the lift. 0.8 s still at one shows what `SPECIALS.mystery.signs` says for the fault; for a wheel the lift
@@ -547,6 +549,22 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
   still works as ever, setting off elsewhere pauses the job as ever. A ring is never shorter than 0.8 s: when a job is quicker than that, one ring runs over everything that lies at
   the car, one hit finishes all of it and pays for up to 2.5 jobs. No ring before the third purchase, on express jobs and project cars.
 - **Another kind**: a file that calls `registerSpecial(id, def)` (contract at the top of `specials.js`), an import in `features.js`, its id in `SPECIALS.order`.
+
+### 4.19 Pastimes: the garage cat
+Files: `src/game/cat.js` (visits, bowl, tag, save), `cat-acts.js` (what it does), `cat-walk.js` (how it gets about), model `src/models/play/cat.js`, numbers in `CAT_LIFE` (config.js). Nothing depends on it, nothing
+announces it, it costs a tin now and then.
+- **It comes** 150 s of quiet play on the lot after the second mechanic: sits at the south-east corner and looks, runs off when somebody is within 2.4 m. 90 s later it sits in front of the hall, 70 s after that by the
+  empty bowl at the west pillar, and stays. Standing at the bowl fills it: a lunch box from the hatch, else a tin for 0.1 average cars. It eats, and is the player's. One line of text, once. Coat (three) and first name are chance;
+  a tap on the bowl's tag gives the next of ten names. Save: `state.cat` `{ stage 0..4, t, coat, name, fed, bowl, gift }`, outside `state.town`: it comes along on the ferry.
+- **Acts**, one at a time: rest (sits, washes, sleeps in the sun by the door, stretches), follow, bonnet, bench (south bench of the crew table, when nobody eats), eat, ask (hungry: comes over, leads the way to the bowl, 40 to 70 s apart),
+  gift (once a real day: a gem, or half a minute of the town's income; the coin stays on the floor until somebody steps up to it), tell (sits down and looks towards the nearest golden wrench nobody has found). Standing beside it
+  strokes it, standing still for 4 s with room round the legs gets a rub. While it is stroked (`ctx.cat.cosy`) no special job is offered.
+- **Bonnet**: a car that has just pulled up at the front of the lane, no VIP, special or rescued one, none with a dead battery (its bonnet stands open) or a sick engine (it smokes), and only where `createCatSpot` finds a place. The cat
+  claims it (`car.claim = 'cat'`), so valet and player leave it alone, its sand stands still, the owner smiles; the valet takes the next one. 20 to 32 s, or until the player steps up to it: down in about 3 s, then the car is theirs.
+  A car that wants to roll up waits (`maxSpeed` 0). No line in `cars.js` is needed; `ctx.cat.on(car)` tells whether it lies there.
+- **Getting about** (`cat-walk.js`): A* on a 0.3 m grid round everything solid, lifts, standing cars and standing people. Every frame it looks 1.15 s ahead along the ways of cars and people (`path`), and goes where it stays clear; from a car
+  the player drives it keeps further away. Caught out all the same it leaps aside. It never blocks anybody; asleep on the floor it is a small capsule nobody steps on.
+- For checks and the dev console: `__game.world.cat.state()`, `.come(stage)`, `.want('rest' | 'follow' | 'bonnet' | ...)`, `.hungry()`. Film: `tools/gameplay-check/browser/page-cat.mjs`. **Another act**: one entry in `ACTS` of `cat-acts.js`, chosen in `next()`.
 
 ## 5. Core contract (state, events) — owner: `core` agent
 `state.town = { open, districts[], props{id: level}, unlocked[], fameXp, wrenches[], classics[], tills{id: $},
