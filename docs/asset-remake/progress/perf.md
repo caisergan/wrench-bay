@@ -13,8 +13,11 @@ the pixel: seeded random, a clock that only moves with pumped frames, timers on 
 7. Old code out: box cars, dead helpers.
 Switch: `__game.engine.perf.savings = false` draws the old way (1 to 4) for a comparison.
 
+## Done too
+8. Building the world 3 to 4 times faster (car shapes, sea). 9. Perf tab: this view as a line. 10. docs/performance.md, checks, report: `../reports/perf.md`.
+
 ## Next
-Loading (tools/perf/load.mjs), dev tab with the numbers for the phone, docs/performance.md, checks, report.
+Nothing open. Waiting for the lead's decisions and the phone.
 
 ## Decisions for the lead
 - Floors painted at 80 px/m instead of 95 to 110: 20 MB less on the card, 15 MB less canvas; picture `img/perf-floor-80.jpg` (one line in `ground.js`).
