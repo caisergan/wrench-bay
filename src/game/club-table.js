@@ -122,7 +122,8 @@ export function createTable(fac) {
   const bossNear = () => !!car && ctx.player.onFoot && Math.hypot(ctx.player.pos.x - car.pos.x, ctx.player.pos.z - car.pos.z) < HAND_REACH;
 
   // ------------------------------------------------------------ money: never on the floor
-  const due = () => { const p = fac.h('payout', car); return { ...p, left: Math.max(0, p.total - (car.paid || 0)) }; };
+  const due = () => { const p = car.bill || fac.h('payout', car);          // (bill: written once they have seen the car; streak and fame go up after that)
+    return { ...p, left: Math.max(0, p.total - (car.paid || 0)) }; };
   /** The owner stops at the tray and leaves what the visit costs so far. */
   function atTray(o) {
     const p = due();
@@ -159,7 +160,7 @@ export function createTable(fac) {
   /** They stand before the car: one gesture says it, then the money, then the door. */
   function react(o) {
     const p = due(), perfect = car.count === 3, face = car.pos;
-    phase = 'bye'; t = 0;
+    car.bill = p; phase = 'bye'; t = 0;
     const gems = onGoodbye(fac, car, p);
     ui.floatText({ x: car.pos.x, y: 2.5, z: car.pos.z }, '+' + gems, 'gem');
     car.tag.setVisible(false);

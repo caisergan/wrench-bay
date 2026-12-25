@@ -51,8 +51,8 @@ export const DEFAULT_HOOKS = {
   /** Look of a new customer car: { type, color, vip }. opts = spawn options ({ vip, type, problems }). */
   rollLook(fac, opts) {
     const vipChance = ECONOMY.vipChance * (isUnlocked('billboard') ? ECONOMY.billboardVipMult : 1);
-    // VIPs are events: never two on the lot at once
-    const vip = opts.vip ?? (!fac.cars.list.some((c) => c.vip) && Math.random() < vipChance);
+    // VIPs are events: never two on the lot at once. With the Platinum Club built they have their own entrance (whoever is on the lot then finishes here)
+    const vip = opts.vip ?? (!fac.ctx.facilities.vip && !fac.cars.list.some((c) => c.vip) && Math.random() < vipChance);
     const look = randomCarLook({ vip });
     if (!look.vip) {
       const types = carTypesAvailable();
