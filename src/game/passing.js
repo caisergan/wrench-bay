@@ -148,7 +148,8 @@ export function bodyAhead(ctx, self, point, half, hw, far, squeeze = 0) {
   for (let d = half - hw; d <= far + half; d += 0.4) {
     point(d, _p);
     for (const c of ctx.capsules) {
-      const o = c.owner; if (o === self || !solid(o) || (o.driver !== undefined && o.mode === 'parked')) continue; const wide = c !== o.capsule && o.vx !== undefined && Math.abs(Math.sin((o.yaw || 0) - self.yaw)) > 0.25 && Math.hypot(o.vx, o.vz) > 1 && d > half ? SWING : 0; if (dist(_p, c.ax, c.az, c.bx, c.bz) < c.r + w + wide) { if (behind(c, _p)) continue; done(o, d); return _r; }
+      const o = c.owner; if (o === self || !solid(o) || (o.driver !== undefined && o.mode === 'parked')) continue; const wide = c !== o.capsule && o.vx !== undefined && Math.abs(Math.sin((o.yaw || 0) - self.yaw)) > 0.25 && Math.hypot(o.vx, o.vz) > 1 && d > half ? SWING : 0; const m = c.r + (dist(_q, c.ax, c.az, c.bx, c.bz) < c.r + hw + 0.4 ? hw - 0.06 : w + wide);      // (already alongside, it leans on us: only what is really in front counts)
+      if (dist(_p, c.ax, c.az, c.bx, c.bz) < m) { if (behind(c, _p)) continue; done(o, d); return _r; }
       // it crosses our way: seen where it will be in a moment
       const vx = c.vx ?? o.vx ?? 0, vz = c.vz ?? o.vz ?? 0, v2 = vx * vx + vz * vz; if (v2 > 1) { const ux = _p.x - _q.x, uz = _p.z - _q.z, l = Math.hypot(ux, uz) || 1, side = Math.abs(ux * vz - uz * vx) / (l * Math.sqrt(v2)); if (side > 0.35 && d > half + 0.3 && dist(_p, c.ax + vx * 0.7, c.az + vz * 0.7, c.bx + vx * 0.7, c.bz + vz * 0.7) < c.r + w) { done(o, d); return _r; } }
     }

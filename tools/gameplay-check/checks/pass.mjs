@@ -51,7 +51,7 @@ export function watchTruck(G, T, towOf) {
 }
 /** Round the block; the outer lane is left before every corner: only the inner one turns, as painted. */
 const on = (G, p) => Object.values(G.C.TOWN.roads).find((r) => { const v = r.axis === 'x' ? p.z - r.z : p.x - r.x; return Math.abs(v) > 0.7 && Math.abs(v) < 1.25; }), inLane = (G, a, b) => { const r = on(G, a); return !!r && !!b && on(G, b) === r; };
-const RING = (G, k) => {
+export const RING = (G, k) => {
   const R = G.C.TOWN.roads, h = R.harbor.lanes, m = R.main.lanes, e = R.east.lanes[0], w = R.west.lanes[0]; if (!k) return [[w, h[0]], [e, h[0]], [e, m[0]], [w, m[0]]];
   return [[w, h[0]], [w + 6, h[0]], [w + 15, h[1]], [e - 17, h[1]], [e - 8, h[0]], [e, h[0]], [e, m[0]], [e - 6, m[0]], [e - 15, m[1]], [w + 17, m[1]], [w + 8, m[0]], [w, m[0]]];
 };
@@ -113,10 +113,14 @@ export async function passDriver(t) {
   t.ok('the tow driver brings the cars home through the traffic', done >= 1, `${done} brought, ${T.mode} ${T.pos.x.toFixed(0)},${T.pos.z.toFixed(0)}`); w.judge(t, 'the tow driver'); t.ok('nothing stuck', !S.bad.stuck.length, some(S.bad.stuck));
 }
 /** Cars a minute at the garage with the truck and a car on its hook going round the block all the time, and without it. */
+export async function garageRate(plan, seconds = 780) {
+  const G = await boot('late', (s) => { s.town.props.tow = 2; s.town.managers = []; delete s.town.props.gas; delete s.town.props.quickfit; }), hk = await hookNow(G); if (!hk) return { n: 0 }; G.C.TRAFFIC.tow = 9; const { T } = hk, go = steerer(G, RING(G, 1), true); let n = 0; G.events.on('car:repaired', () => n++); if (!plan) T.pos.set(-15, 0, -8);
+  const ride = () => { if (plan) go(plan(G.time)); else G.stick.mag = 0; G.engine.camTarget.set(plan ? T.pos.x : 9, 0, plan ? T.pos.z : 9.8); return false; }; G.step(40, 1 / 30, ride); n = 0; const held = {}, was = new Map();
+  G.step(seconds, 1 / 30, (dt) => { ride(); for (const c of G.ctx.facilities.garage.cars.list) if (c.speed < 0.3 && (c.mode === 'arriving' || c.mode === 'exiting' || c.mode === 'toPickup' || c.mode === 'reversing')) { const k = `${c.mode} ${Math.round(c.pos.x / 6) * 6} ${c.bodyT > 0 ? 'truck' : c.giveT > 0 ? 'gives way' : c.blockedBy ? 'behind ' + c.blockedBy.mode : 'traffic'}`; held[k] = (held[k] || 0) + dt; } return false; });
+  void was; return { n: (n / seconds) * 60, held: Object.entries(held).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k}: ${v.toFixed(0)} s`).join(', ') };
+}
+export const PLANS = { full: () => 1, half: () => 0.45, stops };
 export async function passRate(t) {
-  const run = async (on) => {
-    const G = await boot('late', (s) => { s.town.props.tow = 2; s.town.managers = []; delete s.town.props.gas; delete s.town.props.quickfit; }), hk = await hookNow(G); if (!hk) return 0; G.C.TRAFFIC.tow = 9; const { T } = hk, go = steerer(G, RING(G, 1), true); let n = 0; G.events.on('car:repaired', () => n++); if (!on) T.pos.set(-15, 0, -8);
-    const ride = () => { if (on) go(stops(G.time)); else G.stick.mag = 0; G.engine.camTarget.set(on ? T.pos.x : 9, 0, on ? T.pos.z : 9.8); return false; }; G.step(40, 1 / 30, ride); n = 0; G.step(780, 1 / 30, ride); return n / 13;
-  };
-  const off = await run(false), on = await run(true); t.ok('customers are not kept from the garage by the truck on tour', on > off * 0.95, `${off.toFixed(2)} cars a minute without, ${on.toFixed(2)} with it (${((on / off - 1) * 100).toFixed(1)} %)`);
+  const off = await garageRate(null), on = await garageRate(PLANS.half);
+  t.ok('customers are not kept from the garage by the truck on tour', on.n > off.n * 0.97, `${off.n.toFixed(2)} cars a minute without, ${on.n.toFixed(2)} with it (${((on.n / off.n - 1) * 100).toFixed(1)} %)`);
 }
