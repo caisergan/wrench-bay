@@ -25,7 +25,7 @@ registerSystem('turn', (ctx) => {
 
   /** The first things are still being bought: one lesson at a time. */
   const teaching = () => state.stats.unlocks < TURN.after && state.unlocked.length < TURN.after;
-  const allowed = (bay) => !teaching() && !bay.car.onBayDone && bay.car.special !== 'express';
+  const allowed = (bay) => !teaching() && !bay.car.project && bay.car.special !== 'express';
   const work = (bay, job) => bay.fac.h('workTime', job);
   /** How far the ring is: one job, or everything it stands for. */
   const done = (zone) => { let sum = 0; zone.jobs.forEach((j, i) => { sum += zone.work[i] * (j.state === 'done' ? 1 : j.progress); }); return sum / zone.all; };

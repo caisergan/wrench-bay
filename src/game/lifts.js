@@ -51,7 +51,7 @@ export class Bay {
   get canCapture() {
     if (!this.free) return false;
     const o = this.outgoing;
-    if (o && o.mode !== 'gone' && o.mode === 'reversing' && o.pos.z < this.z + 4.6) return false;
+    if (o && (o.mode === 'reversing' || o.mode === 'ride') && o.pos.z < this.z + 4.6) return false;
     return true;
   }
   inCapture(p) {

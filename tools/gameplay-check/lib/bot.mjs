@@ -58,6 +58,7 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
     const pl = ctx().player, car = cur.car, o = bot.opts, sp = SPOT(cur);
     if (cur.phase === 'waiting') { walk(sp.x, sp.z, 0.25); return true; }
     if (cur.id === 'drive') return false;
+    if (cur.id === 'star') return starOnFoot(cur);
     if (cur.phase !== 'lift' || !car.bossOnly) return false;
     if (o.abandon) { walk(home.x, 9.5); return true; }
     if (cur.id === 'express') { if (o.late) { walk(cur.bay.x + 0.3, cur.bay.z - 3.1, 0.2); return true; } return serve(cur.bay); }
@@ -79,6 +80,32 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
     const next = ['tail', 'nose', 'wheel', 'below'].find((k) => !j.seen[k]), q = M.spots[next];
     if (walk(cur.bay.x + q.x, cur.bay.z + q.z, 0.2)) halt();
     return true;
+  }
+  /** Star customer on foot: the repair as ever, then in again; in the Spray Bay cans to the rack and to the mat (it steps from place to place there). */
+  function starOnFoot(cur) {
+    const pl = ctx().player, car = cur.car, j = car.job.state(), o = bot.opts, paint = ctx().facilities.paint, bay = car.lift;
+    if (o.abandon) { walk(home.x, 9.5); return true; }
+    if (j.phase === 'offer' || j.phase === 'over') return false;
+    if (j.phase === 'work' && bay?.fac === fac()) return car.bossOnly ? serve(bay) : false;
+    if (j.phase === 'work' && bay?.fac === paint && bay.phase === 'up') {
+      const t = 'spray:' + j.key, open = car.jobs.filter((q) => q.state === 'need' && !q.incoming).length, hold = pl.stack.countOf(t), st = paint.stations.map[j.key], go = (p) => { if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) > 0.3) pl.teleport(p.x, p.z); };
+      if (open && (hold >= open || pl.stack.count >= pl.capacity())) go(bay.feedPos); else if (open) go(st.zonePos); else go(bay.workPos);
+    }
+    halt(); return true;
+  }
+  /** ... and at the wheel: round everything solid to the next shop. */
+  function starDrive(dt, car) {
+    const j = car.job.state(), p = car.pos;
+    if (j.phase !== 'road' || bot.opts.drv === 'park') { halt(); route = null; return; }
+    if (!route || rf !== j.next || lost > 5) {
+      rf = j.next; lost = 0; nearest = 1e9; const paint = ctx().facilities.paint, b = paint?.bays.active.find((q) => q.canCapture) || paint?.bays.active[0], K = C.WASH.kioskStop, sp = L.bossSpot;
+      const ends = j.next === 'paint' ? [{ x: b.x, z: 2.8 }, { x: b.x, z: b.z }] : j.next === 'wash' ? [{ x: 12.6, z: 3.2 }, { x: K.x, z: K.z }] : [{ x: sp.x, z: sp.z + 3.6 }, { x: sp.x, z: sp.z }];
+      route = [...(G.findWay(ctx(), p, ends[0]) || [ends[0]]), ends[1]];
+    }
+    while (route.length > 1 && Math.hypot(route[0].x - p.x, route[0].z - p.z) < 1) { route.shift(); nearest = 1e9; }
+    const w = route[0], d = Math.hypot(w.x - p.x, w.z - p.z) || 1; if (d < nearest - 0.3) { nearest = d; lost = 0; } else lost += dt;
+    const dx = (w.x - p.x) / d, dz = (w.z - p.z) / d, v = look(p, dx, dz, Math.min(d, 2.4), car) || look(p, dx, dz, 0.8, car);
+    stick.x = v && dodge ? v.x : dx; stick.z = v && dodge ? v.z : dz; stick.mag = Math.min(1, 0.4 + d * 0.2);
   }
   const SPOT = (cur) => ({ x: cur.car.pos.x - 1.2, z: cur.car.pos.z + 1.2 });
 
@@ -155,6 +182,7 @@ export function createBot(G, { work = false, specials = false, drive = work, rea
     if (pl.mode === 'driving') {
       const cur = ctx().specials?.current, d = (b) => Math.abs(b.x - p.x), b = fac().bays.active.filter((l) => l.canCapture).sort((m, n) => d(m) - d(n))[0];
       if (pl.car.ownWay && pl.car.special === 'drive') testDrive(dt, pl.car);
+      else if (pl.car.ownWay && pl.car.special === 'star') starDrive(dt, pl.car);
       else if (b) driveTo(b); else if (cur?.car === pl.car) steer(p.x, Math.max(1.5, p.z)); else halt();
       return;
     }

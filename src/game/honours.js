@@ -4,17 +4,18 @@
 // Shown in the world as long as the count holds: 15 a golden wrench in the hand, 25 sparkling boots, 40 a gold frame round the
 // garage's sign, 60 (and every 20 after) the crew stops and applauds. Also here: the board with the learnt symptoms.
 import { BY_HAND, SPECIALS } from '../config.js';
-import { state, save, setByHand, mechanicCount } from '../core/state.js';
+import { state, save, setByHand, mechanicCount, propLevel } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { createGoldInHand } from '../models/special/people.js';
 import { createFaultBoard, createGoldFrame } from '../models/special/wall.js';
+import { STARS, createPhotoWall, createSignStar } from '../models/special/star.js';
 import { registerSystem } from './registry.js';
 import { popIn } from './tween.js';
 
 registerSystem('honours', (ctx) => {
   const pl = ctx.player, gold = createGoldInHand(pl.ch), offs = [];
-  let frame = null, board = null, boots = 0, clapT = 0;
+  let frame = null, board = null, photos = null, signStar = null, boots = 0, clapT = 0;
   const n = () => state.byHand.count;
 
   function setFrame(on, animate) {
@@ -50,15 +51,22 @@ registerSystem('honours', (ctx) => {
     if (n() >= 5 && n() % 5 === 0) ui.floatText({ x: car.pos.x, y: car.pos.y + 3.9, z: car.pos.z }, `${n()} by hand`, 'good');
   }));
 
+  const allStars = () => STARS.every((s) => state.specials.photos.includes(s.id));
+  function showStar(animate) { if (signStar) return; signStar = createSignStar(); ctx.root.add(signStar.group); if (animate) popIn(signStar.group, 1, 0.6); }
   setFrame(n() >= BY_HAND.frame, false);
+  if (allStars()) showStar(false);
   if (typeof window !== 'undefined' && window.__game) window.__game.setByHand = setByHand;
   else if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.setByHand = setByHand; });
 
   return {
     /** A new symptom was learnt: draw it on the board. */
     learnt() { board?.set(state.specials.learnt); board?.jump(); },
+    /** A new signed photo: up on the lounge's wall (as soon as there is a lounge); the twelfth puts the golden star on the sign. */
+    photo() { photos?.set(state.specials.photos); photos?.jump(); if (allStars()) showStar(true); },
     applaud,
     update(dt) {
+      if (!photos && propLevel('lounge') > 0 && state.specials.photos.length) { photos = createPhotoWall(); photos.set(state.specials.photos); ctx.root.add(photos.group); }
+      photos?.update(dt);
       if (!board && mechanicCount() >= SPECIALS.crew) { board = createFaultBoard(); board.set(state.specials.learnt); ctx.root.add(board.group); }
       board?.update(dt);
       gold.set(n() >= BY_HAND.wrench, !pl.onFoot || pl.stack.count > 0 || pl.working);
@@ -68,6 +76,6 @@ registerSystem('honours', (ctx) => {
       }
       if (clapT > 0) clapT -= dt;
     },
-    dispose() { for (const f of offs) f(); gold.dispose(); board?.dispose(); frame?.dispose(); },
+    dispose() { for (const f of offs) f(); gold.dispose(); board?.dispose(); frame?.dispose(); photos?.dispose(); signStar?.dispose(); },
   };
 });

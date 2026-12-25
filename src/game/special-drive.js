@@ -9,6 +9,7 @@ import { randomCarLook } from '../models/index.js';
 import { createGate, createMug, roofOf } from '../models/special/drive.js';
 import { registerSpecial, rewardFor } from './specials.js';
 import { fetchCar } from './fetch.js';
+import { rightOfWay } from './special-road.js';
 import { corridor, roomFor } from './way.js';
 import { clamp, damp } from './util.js';
 
@@ -53,17 +54,7 @@ registerSpecial('drive', {
     state.specials.course = C.id;
     car.model.setProblems([]); car.washDirt = 0;                     // it has just been repaired and cleaned (wash.js rolls no mud for it)
     const reward = rewardFor(D.mult); car.promise(reward);
-    // it has the right of way: others wait for where it will be in a moment (as for people on a crossing: no horn, never through it)
-    const ahead = [2.6, 5.2, 7.8].map((m) => ({ m, pos: { x: 0, y: 0, z: 0 }, radius: 0.75, ped: true, ignore: car, hidden: true }));
-    ctx.movers.push(...ahead);
-    let lotT = 0;
-    function announce(on, dt) {
-      const p = car.pos, lot = on && p.z < 11 && Math.abs(p.x) < 12;
-      lotT = lot ? lotT + dt : 0; car.sys.clearWay = lot && lotT < 8;
-
-      const v = Math.max(0, car.speed), s = Math.sin(car.yaw), c = Math.cos(car.yaw);
-      ahead.forEach((a, i) => { a.hidden = !on || v < 1 + i * 1.8; a.pos.x = car.pos.x + s * a.m; a.pos.z = car.pos.z + c * a.m; });
-    }
+    const road = rightOfWay(ctx, car);
     const pl = ctx.player, gates = [], past = [], log = [];
     let mug = null, idx = 0, phase = 'offer', still = 0, bumpT = 0, hitT = 9, fetch = null, guide = null, show = 0, px = 0, pz = 0, vx = 0, vz = 0, missed = 0, bumps = 0, stops = 0, before = null;
     const put = (i) => { const g = C.gates[i]; if (!g || gates.some((q) => q.i === i)) return; const m = createGate(D.gate); m.group.position.set(g.x, 0, g.z); m.group.rotation.y = g.yaw; ctx.root.add(m.group); gates.push({ i, g, m, along: 0, hit: false }); };
@@ -168,13 +159,13 @@ registerSpecial('drive', {
         if (phase === 'drive' && !ctx.town.guideTarget && guide) aim();
         show += ((phase === 'drive' || phase === 'home' || phase === 'fetch' ? 1 : 0) - show) * damp(7, dt);
         if (mug) { if (phase !== 'drive') mug.push(0, 0, dt); mug.update(dt, camera, show); if (sys.current?.driver?.state === 'boarding') { phase = 'over'; mug.hide(); } }
-        announce(phase === 'drive' && car.mode === 'driven', dt);
+        road.update(dt, phase === 'drive' && car.mode === 'driven');
         fetch?.update(dt); if (fetch?.done) fetch = null;
       },
       leave() {},
       finished() { car.holding = false; },
       state: () => ({ course: C.id, phase, gate: idx, of: C.gates.length, left: mug?.left ?? 5, still: +still.toFixed(1), missed, bumps, stops, log: log.join(), fetch: fetch?.state || null, reward, next: C.gates[idx] || null }),
-      dispose() { car.sys.clearWay = false; for (const a of ahead) { const i = ctx.movers.indexOf(a); if (i >= 0) ctx.movers.splice(i, 1); } if (guide) ctx.town.setGuide(before, before?.id ?? null); for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; mug?.dispose(); mug = null; fetch?.dispose(); fetch = null; },
+      dispose() { road.dispose(); if (guide) ctx.town.setGuide(before, before?.id ?? null); for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; mug?.dispose(); mug = null; fetch?.dispose(); fetch = null; },
     };
   },
 });

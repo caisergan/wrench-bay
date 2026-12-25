@@ -46,7 +46,7 @@ function fresh() {
     income: { rate: 0, t: 0, from: 0 },   // measured $ per minute of play (core/missions.js)
     streak: 0,                   // consecutive speedy repairs
     byHand: { count: 0, best: 0 },   // cars in a row finished in time with the player's own hand on them (BY_HAND)
-    specials: { turn: 0, hints: {}, learnt: [], won: 0 },   // special jobs: which kind is next, hint lines shown, symptoms on the board
+    specials: { turn: 0, hints: {}, learnt: [], won: 0, photos: [] },   // special jobs: which kind is next, hint lines shown, symptoms on the board, signed photos (ids of STARS)
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)
@@ -71,7 +71,7 @@ export function load() {
       state.byHand = { ...base.byHand, ...data.byHand };
       state.specials = { ...base.specials, ...data.specials };
       state.specials.hints = { ...state.specials.hints };
-      if (!Array.isArray(state.specials.learnt)) state.specials.learnt = [];
+      for (const k of ['learnt', 'photos']) if (!Array.isArray(state.specials[k])) state.specials[k] = [];
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;
       state.town = {

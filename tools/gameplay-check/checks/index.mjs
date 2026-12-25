@@ -7,10 +7,11 @@ import { guide, guideTown } from './guide.mjs';
 import { peopleDoors, peopleWork } from './people.mjs';
 import { driveCourses, driveSmooth, driveRough, driveRules } from './drive.mjs';
 import { atTheWheel } from './wheel.mjs';
+import { starShops, starAlone, starAlone2, starRules, starPhotos } from './star.mjs';
 import { perfectTurn, perfectPay, perfectPayGarage, perfectPayLate } from './turn.mjs';
 
 // long ones first, so four workers finish at about the same time
-export const JOBS = { driveRough, driveRules, projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersGarage, offersCrew, offersTown, offersTown2, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay, perfectPayGarage, perfectPayLate, driveSmooth, driveCourses, atTheWheel, guide, guideTown };
+export const JOBS = { starRules, starPhotos, starAlone2, starAlone, starShops, driveRough, driveRules, projectRules, projectShare, projectReload, projectWoody, projectBubble, projectSurfvan, projectFinback, projectGt, projectHotrod, offersLate, offersLate2, offersGarage, offersCrew, offersTown, offersTown2, specialJobs, specialRules, managers, lounge, paint, upgrades, dispatcher, wash, garage, saves, places, paintAndFerry, goals, missions, peopleDoors, peopleWork, perfectTurn, perfectPay, perfectPayGarage, perfectPayLate, driveSmooth, driveCourses, atTheWheel, guide, guideTown };
 
 /** 'TABLE.id' of everything a player can buy with cash or start as a boost (places that open soon and what they sell left out). */
 export async function forSale() {

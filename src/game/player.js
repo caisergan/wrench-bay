@@ -105,8 +105,8 @@ export function createPlayer(ctx) {
       return v.mag < 0.1 || v.x * dx + v.z * dz > 0.87 * Math.hypot(v.x, v.z) * Math.hypot(dx, dz) ? PLAYER.enterCarDelay - (DOOR.player - 0.3) : PLAYER.enterCarDelay;
     },
 
-    /** Get into a waiting customer car (cars.js decides when). */
-    enterCar(car) {
+    /** Get into a waiting customer car (cars.js decides when). bay: it stands on this one, mind its posts. */
+    enterCar(car, bay = null) {
       if (player.mode !== 'foot') return false;
       if (car.pushStart) return grab(car);
       player.mode = 'entering';
@@ -118,7 +118,7 @@ export function createPlayer(ctx) {
       setWorking(false);
       ui.sfx('pickup');
       getIn(player, car.model, {
-        side: nearDoor(group.position, car.pos, car.yaw), time: DOOR.player,
+        side: nearDoor(group.position, car.pos, car.yaw), time: DOOR.player, post: postOf(bay),
         onSeated: () => {
           player.mode = 'driving';
           car.mode = 'driven';
@@ -337,6 +337,8 @@ export function createPlayer(ctx) {
       car.fac.bays.tryCapture(car);
       return;
     }
+    // it moves by itself for a moment (off a lift, through the wash): the player sits in it, the stick rests
+    if (car.ownWay?.rides) { drv.dSpeed = car.speed; drv.vYaw = car.yaw; follows(car.pos, dt); ctx.cam?.lead(0, 0, 1.15); return; }
     const maxS = ECONOMY.driveSpeed * (1 + (upgradeValue('speed') - 1) * 0.5) * (speedBoostActive() ? 1.25 : 1);
     let push = 0;
     joystickDrive(dt, drv, maxS, car, (p) => { const x = p.x, z = p.z; resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car); push = Math.hypot(p.x - x, p.z - z) / dt; });

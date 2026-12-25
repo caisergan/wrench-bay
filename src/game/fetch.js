@@ -1,6 +1,7 @@
 // Somebody brings a car home that the player left standing in town (special jobs): a runner from the garage comes along the road, the
 // player gets out, the runner takes the wheel and drives it back over the streets (way.js) to the boss spot, then walks off.
-//   const f = fetchCar(ctx, car, { onHome, onCancel }); f.update(dt); f.dispose()
+//   seated: somebody sits in it already (it has just been backed out of a bay): only the way home
+//   const f = fetchCar(ctx, car, { onHome, onCancel, seated }); f.update(dt); f.dispose()
 import { LAYOUT, PLAYER } from '../config.js';
 import { findWay } from './way.js';
 import { createCharacter, valetLook } from '../models/index.js';
@@ -23,7 +24,7 @@ function backFrom(route, d) {
   out.unshift(route[route.length - 1]); return out;
 }
 
-export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null }) {
+export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null, seated = false }) {
   const pl = ctx.player, way = backFrom([{ x: car.pos.x, z: car.pos.z }, ...wayHome(ctx, car.pos)], 13), w = new Walker(createCharacter(valetLook()), 5.2), start = way.shift();
   w.pos.set(start.x, 0, start.z); ctx.root.add(w.group);
   const mover = { pos: w.pos, radius: 0.3, ped: true, ignore: car, hidden: false }; ctx.movers.push(mover);
@@ -31,6 +32,12 @@ export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null }) {
   const door = () => beside(car.pos, car.yaw, 1.15, 0);
   w.path = [...way.slice(0, -1), door()];
   function gone() { if (done) return; done = true; const i = ctx.movers.indexOf(mover); if (i >= 0) ctx.movers.splice(i, 1); detach(w.group); }
+  function drive() {
+    state = 'drive'; mover.hidden = true; w.group.visible = false; car.mode = 'valet';
+    car.setPath(wayHome(ctx, car.pos), { restYaw: Math.PI, maxSpeed: 7 });
+    car.onArrive = () => onHome(self);
+    ctx.sfxAt('engine', car.pos);
+  }
   const self = {
     get state() { return state; }, get done() { return done; },
     update(dt) {
@@ -44,12 +51,7 @@ export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null }) {
         if (near < 1.6 && pl.car === car) pl.stepOut('R');
         if (idle && pl.car !== car && pl.mode !== 'exiting') {
           state = 'seat'; car.mode = 'boarding'; car.claim = 'valet'; onSeat?.();
-          getIn(w, car.model, { side: 'L', time: DOOR.staff, onDone: () => {
-            state = 'drive'; mover.hidden = true; w.group.visible = false; car.mode = 'valet';
-            car.setPath(wayHome(ctx, car.pos), { restYaw: Math.PI, maxSpeed: 7 });
-            car.onArrive = () => onHome(self);
-            ctx.sfxAt('engine', car.pos);
-          } });
+          getIn(w, car.model, { side: 'L', time: DOOR.staff, onDone: drive });
         }
       } else if (state === 'off' && idle) gone();
     },
@@ -60,5 +62,6 @@ export function fetchCar(ctx, car, { onSeat = null, onHome, onCancel = null }) {
     },
     dispose: gone,
   };
+  if (seated) drive();
   return self;
 }

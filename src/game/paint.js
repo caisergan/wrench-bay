@@ -105,6 +105,22 @@ class PaintCar extends Car {
   }
 }
 
+/** A car of another facility is painted here (star customer): it works like a customer's car of the shop until `back()`. */
+export function lendToPaint(car, paint, key, cans) {
+  const was = { sys: car.sys, fac: car.fac, types: car.types, jobs: car.jobs, remaining: car.remaining }, move = (a, b) => { const i = a.list.indexOf(car); if (i >= 0) a.list.splice(i, 1); b.list.push(car); };
+  move(car.sys, paint.cars);
+  car.sys = paint.cars; car.fac = paint; car.types = Array.from({ length: cans }, () => can(key)); car.remaining = car.types.slice();
+  car.jobs = car.types.map((type) => ({ type, state: 'need', progress: 0, claim: null, incoming: false }));
+  car.paint = { body: key, stripe: null, premium: !!PAINT_COLORS[key]?.premium, bodyCans: cans };
+  for (const f of ['firstReady', 'allLoaded', 'updateTag']) car[f] = PaintCar.prototype[f];
+  car.markJobsDirty();
+  return function back() {
+    move(paint.cars, was.sys); Object.assign(car, was); car.docked = car.dockHid = false;
+    for (const f of ['firstReady', 'allLoaded', 'updateTag']) delete car[f];
+    car.markJobsDirty();
+  };
+}
+
 // ---------------------------------------------------------------- spray booth (bay)
 // Phases: empty -> snap -> up (masked; deliver + spray) -> cure -> lower (done: doors folding open) -> done -> empty
 class SprayBooth extends Bay {
@@ -345,7 +361,7 @@ class SprayBooth extends Bay {
 
   setLamp(s) { if (s !== this.lamp) { this.lamp = s; this.model.setLamp?.(s); } }
 
-  isWorkable() { return !!this.car && this.phase === 'up' && !this.car.finished; }
+  isWorkable() { return !!this.car && this.phase === 'up' && !this.car.finished && !this.car.bossOnly; }
   /** The next canister to spray (first job not done). */
   activeJob() { if (this.car) for (const j of this.car.jobs) if (j.state !== 'done') return j; return null; }
   /** Colour of the next canister (painters fill their gun cup with it). */

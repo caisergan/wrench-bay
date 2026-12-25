@@ -245,7 +245,7 @@ export const SPECIALS = {
   wait: 40,                  // the driver waits this long for a yes, then drives off (nothing lost)
   away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
-  order: ['express', 'mystery', 'drive'],      // in turn; a kind that cannot come yet (no town, no wash ...) is passed over
+  order: ['express', 'mystery', 'drive', 'star'],      // in turn; a kind that cannot come yet (no town, no wash ...) is passed over
   express: {
     mult: [4, 11],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
@@ -310,6 +310,21 @@ export const DRIVE = {
     { minX: -49.9, maxX: -46.1, minZ: 8.6, maxZ: 10.6 }, { minX: -49.9, maxX: -46.1, minZ: -17.6, maxZ: -15.6 },
     { minX: 46.1, maxX: 49.9, minZ: 8.6, maxZ: 10.6 }, { minX: 46.1, maxX: 49.9, minZ: -17.6, maxZ: -15.6 },
   ],
+};
+
+// Star customer (game/special-star.js): a celebrity's car gets everything, the player drives it from shop to shop. No clock.
+export const STAR = {
+  mult: [2, 4.5],            // pay in average cars of this garage for each shop it goes through (see SPECIALS.express.mult)
+  fame: 12,                  // fame points for each shop
+  jobs: 2, cans: 2,          // different repairs; cans of paint
+  away: 60,                  // nobody near it for this long, or it stands still on the road: the crew finishes it, normal pay
+  gems: 40,                  // all twelve signed photos
+  near: 24,                  // this close to the next shop a place is kept free for it ...
+  hold: 25,                  // ... for this many seconds at most: nobody waits longer than one car takes
+  fans: 3,
+  // where the star meets the fans while the car is away, and where they stand; the kerb at the way out of the wash, and where the car stops there
+  kerb: { x: 5.3, z: 9.7, fans: [{ x: 4.1, z: 10.6 }, { x: 5.5, z: 11.0 }, { x: 6.8, z: 10.5 }] },
+  out: { x: 24.2, z: 8.0, car: { x: 25.7, z: 7.2 }, pile: { x: 24.2, z: 5.6 }, fans: [{ x: 22.9, z: 7.5 }, { x: 22.7, z: 8.7 }, { x: 23.7, z: 6.7 }] },
 };
 
 // Perfect turn (game/turn.js): walk off the mat while the job's ring runs through its bright stretch and the job is done at once.

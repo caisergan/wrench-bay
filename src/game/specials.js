@@ -11,7 +11,9 @@
 // A car that never sees a lift (test drive): car.ownWay = { area() -> where it may be driven, driven(dt, push) every frame at the wheel }; the job then
 // moves things on itself: sys.phase(name), sys.dock(car, then) = the last metre onto the boss spot, sys.settle(car, pay, how) = the owner nods
 // (how = a gesture), pays on the spot and drives off. sys.callDriver(car, home) = somebody fetches a car that was left standing.
-// SpecialCar modes on top of cars.js: offerIn (drives to the boss spot), offer (waits there). ctx.specials: current, start(id), release(),
+// ownWay.rides = true: it moves by itself (mode 'ride': along its path, then car.onRide()) while the player sits in it. car.wayOut = [{ x, z }]: from
+// where it stands at the end straight off to the street. K.away: seconds alone on the lift (default SPECIALS.away). job.holds(place) -> keep one free there.
+// SpecialCar modes on top of cars.js: offerIn (drives to the boss spot), offer (waits there), ride. ctx.specials: current, start(id), release(),
 // watchSpot(mechanic), state(). Debug: __game.special(id), __game.specialState().
 import * as THREE from 'three';
 import { LAYOUT, SPECIALS, CAR, PLAYER, UNLOCKS } from '../config.js';
@@ -61,6 +63,7 @@ export class SpecialCar extends Car {
   update(dt) {
     if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
     else if (this.mode === 'offer') this.coast(dt);
+    else if (this.mode === 'ride' && this.drive(dt)) this.onRide?.();
     super.update(dt);
     if (this.mode === 'gone') return;
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.4); this.group.rotation.y = this.yaw + 0.13 * Math.sin(this.shake * Math.PI * 4) * Math.min(1, this.shake * 2); }
@@ -91,6 +94,8 @@ class Driver extends Owner {
     this.idleYaw = Math.atan2(bay.x - x, bay.z + 0.35);
     this.state = 'lounge';
   }
+  /** Off to somewhere on foot, looking to `yaw` there (star customer: to the fans, to the wash). */
+  stroll(path, yaw) { this.ch.setWaving(false); this.waved = true; this.pointTo = null; this.watchBay = null; this.path = path; this.idleYaw = yaw; this.state = 'lounge'; }
   /** Between two waves the finger goes to a place on the car: "listen to this". at = { x, z } in the world. */
   showAt(at) { this.pointTo = at; this.pointT = 1.2; }
   /** The job is done without a lift: one gesture says it, then they get in. */
@@ -113,6 +118,7 @@ class Driver extends Owner {
     const c = this.car; if (!c) return;
     const s = this.pos.x < c.pos.x ? -1 : 1;
     this.state = 'goIn'; this.idleYaw = null;
+    if (Math.abs(angleDiff(c.yaw, Math.PI)) > 0.5) { this.path = [this.doorOf(c)]; return; }      // (not on the boss spot or a lift)
     this.path = [{ x: c.pos.x + s * 1.2, z: Math.max(c.pos.z + 1.7, this.pos.z) }, { x: c.pos.x + s * 1.15, z: c.pos.z + 0.75 }];
   }
   update(dt) {
@@ -230,6 +236,7 @@ function createSpecials(ctx) {
     car.tag.setVisible(false);
   }
   function driveOff(car) {
+    if (car.wayOut) { car.mode = 'exiting'; car.holding = false; car.setPath(car.wayOut); ctx.sfxAt('engine', car.pos); return; }
     car.mode = 'reversing';
     car.setPath([{ x: SPOT.x, z: LAYOUT.exitLaneZ }], { reverse: true, restYaw: Math.PI });
     ctx.sfxAt('engine', car.pos);
@@ -289,11 +296,11 @@ function createSpecials(ctx) {
     let done = car.job.progress?.() || 0;
     for (const j of car.jobs) done += j.state === 'done' ? 3 : j.state === 'ready' ? 1 + j.progress : j.incoming ? 0.5 : 0;
     if (done !== cur.seen) { cur.seen = done; cur.still = 0; } else cur.still += dt;
-    if (cur.away >= SPECIALS.away || cur.still >= SPECIALS.stuck) release();
+    if (cur.away >= (cur.K.away ?? SPECIALS.away) || cur.still >= SPECIALS.stuck) release();
   }
 
   // ---------------------------------------------------------------- without a lift (car.ownWay)
-  let pile = null;
+  const piles = {};
   /** The last metre: the car rolls onto the boss spot by itself, straightens, and whoever drives gets out on the way. */
   function dock(car, then) {
     const x = car.pos.x, z = car.pos.z, y = car.yaw, dy = angleDiff(y, Math.PI), d = Math.hypot(SPOT.x - x, SPOT.z - z);
@@ -302,13 +309,13 @@ function createSpecials(ctx) {
       onUpdate: (e, k) => { car.pos.x = x + (SPOT.x - x) * e; car.pos.z = z + (SPOT.z - z) * e; car.yaw = y + dy * e; car.wheelSpeed = (1 - k) * 4; },
       onComplete: () => { car.wheelSpeed = 0; car.mode = 'offer'; car.restYaw = Math.PI; then?.(); } });
   }
-  /** The owner says it with one gesture, pays on the spot and drives off. pay = { total, won }: won = by the player's own hand. */
-  function settle(car, pay, how = 'nod') {
+  /** The owner says it with one gesture, pays on the spot and drives off. pay = { total, won }: won = by the player's own hand. at: where the money lands. */
+  function settle(car, pay, how = 'nod', at = null) {
     if (!cur || cur.car !== car) return;
     if (!pay.won) { car.promise(0); counts.released++; } else { car.won = true; car.reward = pay.total; }
     car.bossOnly = false;
     cur.driver.verdict(how);
-    pile ||= new CashPile(ctx, SPOT.x, 0, SPOT.z - 2.2, { radius: 1.35 });
+    const p = at || { x: SPOT.x, z: SPOT.z - 2.2 }, pile = piles[p.x + ',' + p.z] ||= new CashPile(ctx, p.x, 0, p.z, { radius: 1.35 });
     const n = clamp(Math.round(4 + car.types.length * 2), 3, 10), each = Math.floor(pay.total / n), from = new THREE.Vector3(cur.driver.pos.x, 1.1, cur.driver.pos.z);
     for (let i = 0; i < n; i++) pile.add(i === n - 1 ? pay.total - each * (n - 1) : each, from, 0.25 + i * 0.06);
     ui.floatText({ x: car.pos.x, y: car.pos.y + 2.6, z: car.pos.z }, '+$' + fmt(pay.total), 'cash');
@@ -319,6 +326,8 @@ function createSpecials(ctx) {
 
   const sys = {
     start, release, hint, counts, dock, settle, nextKind,
+    /** Is a place kept free for the car on its way there? place: a facility or 'wash'. */
+    holdBay: (place) => !!cur?.car.job?.holds?.(place),
     phase(name) { if (cur) { cur.phase = name; cur.t = 0; } },
     get current() { return cur; },
     /** A mechanic with nothing to do stands by, arms folded, a step back from the boss's car: { x, z, yaw } or null. */
