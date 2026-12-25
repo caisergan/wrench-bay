@@ -64,14 +64,13 @@ function scene(shape, pattern) {
   floor.trail(1, wayThrough([[-0.4, 2.6], [-0.6, 4], [0.2, 6]]));
   floor.zone(0, { x: cash.x, z: cash.z, w: 1.75, d: 1.35, r: 0.4 });
   floor.zone(1, { x: L.stations.oil.x, y: 0.055, z: L.stations.oil.z + L.stationPickupOffsetZ, w: 1.36, d: 1.01, r: 0.2 });
-  L.lifts.forEach((q, i) => { if (i !== 1) floor.bay(i, { x: q.x, z: q.z, w: 3.0, d: 3.6, r: 0.3 }); });
+  L.lifts.forEach((q, i) => { if (i !== 1) floor.bay(i, { x: q.x, z: q.z - 0.615, w: 3.1, d: 4.67, r: 0.32 }); });
   // needs the camera of the page: placed when the floor is drawn
-  const v = new THREE.Vector3(), size = new THREE.Vector2(); let t = 0;
-  const px = (cam, w, h, x, y, z) => { v.set(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * h]; };
+  const size = new THREE.Vector2(); let t = 0;
   floor.mesh.onBeforeRender = (renderer, _s, cam) => {
     renderer.getSize(size);
     const w = size.x, h = size.y, hop = Math.max(0, Math.sin((t % 2.5) * 4.6)) * (t % 2.5 < 0.68 ? 1 : 0);
-    const put = (p, icon, x, z, up, tilt = 0) => { const [ax, ay] = px(cam, w, h, x, up, z); p.r = 19; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = ax - Math.cos(p.dir) * PIN_TIP * p.r; p.y = ay - Math.sin(p.dir) * PIN_TIP * p.r; };
+    const put = (p, icon, x, z, up, tilt = 0) => { p.r = 19; p.dir = Math.PI / 2 + tilt; p.icon = icon; p.alpha = 1; p.x = x; p.y = up; p.z = z; p.ox = -Math.cos(p.dir) * PIN_TIP * p.r; p.oy = -Math.sin(p.dir) * PIN_TIP * p.r; };
     put(pins.list[0], 'cash', cash.x, cash.z, 0.55 + 0.1 * Math.sin(t * 3.9) + hop * 0.35);
     put(pins.list[1], 'oil', L.stations.oil.x, L.stations.oil.z + L.stationPickupOffsetZ, 0.5);
     pins.sync(w, h);

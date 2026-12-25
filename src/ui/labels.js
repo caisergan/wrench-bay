@@ -87,8 +87,13 @@ function makeLabel(kind) {
       if (kind === 'max' || kind === 'job' || kind === 'stars' || kind === 'tag') return L;
       if (kind === 'call') { txt.textContent = s || 'Rescue call'; return L; }
       if (kind === 'emote') { bubbleEl.innerHTML = EMOTES[s] || EMOTES.happy; bubbleEl.dataset.e = EMOTES[s] ? s : 'happy'; return L; }
+      if (kind === 'station') {      // a full shelf is good news: the quietest state; an empty one says so
+        const full = s.toUpperCase() === 'FULL', n = full ? 9 : parseInt(s, 10);
+        txt.textContent = full ? 'Full' : s;
+        el.classList.toggle('full', full); el.classList.toggle('none', n === 0); el.classList.toggle('low', n === 1);
+        return L;
+      }
       txt.textContent = s;
-      if (kind === 'station') el.classList.toggle('full', s.toUpperCase() === 'FULL');
       return L;
     },
     setIcon(name) {
@@ -127,7 +132,7 @@ function makeLabel(kind) {
       if (bar) bar.style.transform = 'scaleX(0)';
       if (kind === 'job') L.resetJob();
       if (L.resetKind) L.resetKind();
-      if (kind === 'station') { el.classList.remove('full'); stIcon.innerHTML = ''; }
+      if (kind === 'station') { el.classList.remove('full', 'none', 'low'); stIcon.innerHTML = ''; }
       if (kind === 'timer' || kind === 'till' || kind === 'call') {
         el.querySelector(kind === 'timer' ? '.tr-i' : kind === 'till' ? '.tl-i' : '.ci').innerHTML = kind === 'till' ? ICON.coins : kind === 'call' ? ICON.phone : '';
         el.classList.remove('has-i', 'full'); delete el.dataset.b;
@@ -145,15 +150,16 @@ function makeLabel(kind) {
   // every label answers every setter, so a caller never has to know which kind it holds (unknown kinds must not throw)
   for (const m of ['setJobs', 'setPatience', 'setVip', 'setBonus', 'setStars', 'setInfo', 'setWork', 'setNear', 'setSolid', 'setCan', 'setTint', 'setMood', 'setExpress', 'setMystery']) if (!L[m]) L[m] = () => L;
   layer.appendChild(el);
+  // box size (see-through test, labelBoxes): measured by a ResizeObserver, so nothing here ever forces a layout
+  L.w = 0; L.h = 0;
+  L.ay = L.anchor.includes('-100%') ? 1 : 0.5;   // how much of the box sits above the anchor point
+  byEl.set(el, L);
+  sizes.observe(el);
   if (SEE_KINDS.has(kind)) {
-    // box size for the see-through test: measured by a ResizeObserver, so the per-frame test never forces a layout
-    L.w = 0; L.h = 0; L.see = false;
+    L.see = false;
     // solid: stays opaque even over the player (a job bubble while that car is being repaired: watch the progress)
     L.solid = false;
     L.setSolid = (v) => { L.solid = !!v; return L; };
-    L.ay = L.anchor.includes('-100%') ? 1 : 0.5;   // how much of the box sits above the anchor point
-    byEl.set(el, L);
-    sizes.observe(el);
   }
   return L;
 }
@@ -330,6 +336,21 @@ function update() {
       if (see !== L.see) { L.see = see; L.el.classList.toggle('see', see); }
     }
   }
+}
+
+/**
+ * The labels on screen near (x, y), in pixels: the guide's pin leans out of their way (game/guide-show.js). Writes x0, y0, x1, y1 of
+ * each into `out` and returns how many.
+ */
+export function labelBoxes(x, y, reach, out) {
+  let n = 0;
+  for (const L of active) {
+    if (!L.shown || !L.w || (n + 2) * 4 > out.length || (L.kind === 'station' && L.el.classList.contains('full'))) continue;
+    const x0 = L.lx - L.w / 2, y0 = L.ly - L.h * L.ay;
+    if (x0 > x + reach || x0 + L.w < x - reach || y0 > y + reach || y0 + L.h < y - reach) continue;
+    out[n * 4] = x0; out[n * 4 + 1] = y0; out[n * 4 + 2] = x0 + L.w; out[n * 4 + 3] = y0 + L.h; n++;
+  }
+  return n;
 }
 
 // ---- floating texts ----

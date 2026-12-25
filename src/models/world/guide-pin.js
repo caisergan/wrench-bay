@@ -1,10 +1,11 @@
 // The guide's pin (game/guide.js): a plump drop, tip down, with a picture of what to do there. Both pins there can be at a time
-// (one comes, one goes) are one instanced draw call of two quads. Position and size are screen pixels: over a target the caller
-// projects the spot, at the screen edge it gives the seat. The shape is an exact distance function: the edge is clean at any
+// (one comes, one goes) are one instanced draw call of two quads. Size and offsets are screen pixels. Over a target the shader projects
+// the spot itself, so the pin never lags behind the camera; at the edge of the screen it sits on the seat it is given. The shape is an exact distance function: the edge is clean at any
 // size and the light on it is that of a round body (its outline from the front is the same however it is turned, only the
 // round face with the picture travels: `turn`).
-//   const pins = createGuidePins();  pins.list[0]: { x, y (middle of the head, px), dir (where the tip points, rad, y down),
-//     r (head radius, px), sx, sy (squash), turn (-1..1), alpha, icon };  pins.sync(w, h) once a frame
+//   const pins = createGuidePins();  pins.list[0]: { x, y, z (the spot in the world), ox, oy (middle of the head from there, px),
+//     edge (0 over the spot .. 1 on the seat), ex, ey (the seat, px), dir (where the tip points, rad, y down), r (head radius, px),
+//     sx, sy (squash), turn (-1..1), alpha, icon };  pins.sync(w, h) once a frame
 import * as THREE from 'three';
 import { iconImage } from '../mat-face.js';
 
@@ -40,17 +41,20 @@ export class IconSheet {
 }
 
 const VERT = /* glsl */`
-attribute vec4 aSeat;    // x, y, r, alpha
+attribute vec4 aSpot;    // x, y, z in the world, edge
+attribute vec4 aSeat;    // head from the spot x, y; seat x, y (px)
 attribute vec4 aPose;    // cos, sin of the tip's direction, squash x, y
-attribute vec4 aFace;    // turn, icon, tone, -
+attribute vec4 aFace;    // turn, icon + 32 * tone, r, alpha
 uniform vec2 uView;
 varying vec2 vP; varying vec4 vFace; varying float vAlpha, vPx; varying vec2 vUp;
 void main() {
   // the quad in head radii: x across, y towards the tip
   vec2 q = vec2(position.x * 1.75, mix(-1.75, 2.55, position.y));
-  vP = q; vFace = aFace; vAlpha = aSeat.w; vPx = 1.0 / max(1.0, aSeat.z);
+  vP = q; vFace = vec4(aFace.x, mod(aFace.y, 32.0), floor(aFace.y / 32.0), 0.0); vAlpha = aFace.w; vPx = 1.0 / max(1.0, aFace.z);
+  vec4 c = projectionMatrix * viewMatrix * vec4(aSpot.xyz, 1.0);
+  vec2 over = (c.xy / max(c.w, 0.01) * vec2(0.5, -0.5) + 0.5) * uView + aSeat.xy;
   vec2 d = aPose.xy, s = vec2(-d.y, d.x);
-  vec2 px = aSeat.xy + (s * q.x * aPose.z + d * q.y * aPose.w) * aSeat.z;
+  vec2 px = mix(over, aSeat.zw, aSpot.w) + (s * q.x * aPose.z + d * q.y * aPose.w) * aFace.z;
   vUp = vec2(dot(vec2(0.0, -1.0), s), dot(vec2(0.0, -1.0), d));      // up on the screen, in the pin's own frame: light and picture stay upright
   gl_Position = vec4(px.x / uView.x * 2.0 - 1.0, 1.0 - px.y / uView.y * 2.0, 0.0, 1.0);
 }`;
@@ -129,7 +133,7 @@ export function createGuidePins({ shape = SHAPE, icons = new IconSheet() } = {})
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = COUNT;
   const attr = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(COUNT * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
-  const seat = attr('aSeat'), pose = attr('aPose'), face = attr('aFace');
+  const spot = attr('aSpot'), seat = attr('aSeat'), pose = attr('aPose'), face = attr('aFace');
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: pinFrag(shape), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     uniforms: { uView: { value: new THREE.Vector2(430, 932) }, uIcons: { value: icons.tex },
@@ -137,7 +141,7 @@ export function createGuidePins({ shape = SHAPE, icons = new IconSheet() } = {})
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 40; mesh.visible = false; mesh.name = 'guide-pin';
-  const list = Array.from({ length: COUNT }, () => ({ x: 0, y: 0, dir: Math.PI / 2, r: 19, sx: 1, sy: 1, turn: 0, alpha: 0, icon: 'flag', tone: 0 }));
+  const list = Array.from({ length: COUNT }, () => ({ x: 0, y: 0, z: 0, ox: 0, oy: 0, edge: 0, ex: 0, ey: 0, dir: Math.PI / 2, r: 19, sx: 1, sy: 1, turn: 0, alpha: 0, icon: 'flag', tone: 0 }));
   return {
     mesh, list, icons,
     /** Write the pins for this frame. w, h: the view in the same pixels as x, y. */
@@ -145,12 +149,12 @@ export function createGuidePins({ shape = SHAPE, icons = new IconSheet() } = {})
       let any = false;
       for (let i = 0; i < COUNT; i++) {
         const p = list[i], on = p.alpha > 0.004 && p.r > 0.2; any ||= on;
-        seat.setXYZW(i, p.x, p.y, on ? p.r : 0, on ? p.alpha : 0);
+        spot.setXYZW(i, p.x, p.y, p.z, p.edge); seat.setXYZW(i, p.ox, p.oy, p.ex, p.ey);
         pose.setXYZW(i, Math.cos(p.dir), Math.sin(p.dir), p.sx, p.sy);
-        face.setXYZW(i, p.turn, on ? icons.cell(p.icon) : 0, p.tone, 0);
+        face.setXYZW(i, p.turn, (on ? icons.cell(p.icon) : 0) + 32 * p.tone, on ? p.r : 0, on ? p.alpha : 0);
       }
       mesh.visible = any;
-      if (any) { seat.needsUpdate = pose.needsUpdate = face.needsUpdate = true; mat.uniforms.uView.value.set(w, h); }
+      if (any) { spot.needsUpdate = seat.needsUpdate = pose.needsUpdate = face.needsUpdate = true; mat.uniforms.uView.value.set(w, h); }
     },
     dispose() { mesh.removeFromParent(); g.dispose(); mat.dispose(); icons.dispose(); },
   };

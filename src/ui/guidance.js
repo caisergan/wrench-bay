@@ -4,6 +4,9 @@
 // stay out of the way: they sit on an inner rectangle that avoids the HUD (top card, fame / map buttons, the two side
 // button columns, the hint / chip stack) and the lower part of the screen where the thumb rests, glide instead of
 // jumping, never overlap each other, and vanish as soon as their target is on screen. At most 3 show at once.
+// They are the small sisters of the guide's pin (models/world/guide-pin.js): the same drop, tip outwards, in the colour of
+// their kind. The pin itself comes here for its seat too (kind 'guide': no element, only a place), first in line; another
+// pointer to the same thing makes way for it.
 import * as THREE from 'three';
 import { onUpdate, worldToScreen, root, viewSize } from '../core/engine.js';
 import { ICON } from './icons.js';
@@ -26,14 +29,18 @@ const KINDS = {
   cash: { icon: 'coins', prio: 3 },
   alert: { icon: 'bell', prio: 4 },
   goal: { icon: 'flag', prio: 5 },
+  guide: { icon: 'flag', prio: -1 },
 };
+const SAME = 2.8;           // metres: a pointer this close to the guide's target says the same thing
 const MAX_SHOWN = 3;
 const SIDE = 36;            // distance of a pointer chip from the left / right screen edge
 const BOTTOM = 118;         // lowest y a pointer may sit at, measured from the bottom (thumb zone + safe area)
 const MIN_GAP = 62;         // pointers closer than this are pushed apart along their edge
 
 const all = [];
-let seq = 0;
+let seq = 0, guide = null;
+// the outline of guide-pin.js with a head of 1: tip at (1.7, 0), so turning it by the angle points it at the target
+const DROP = 'M.09-1A1 1 0 1 0 .09 1C.62.93 .93.6 1.6.15A.17.17 0 0 0 1.6-.15C.93-.6 .62-.93 .09-1Z';
 const zones = { t: 0, hudBottom: 118, stackBottom: 0, leftColBottom: 0, rightColBottom: 0, leftColRight: 84, rightColLeft: 0, dockTop: 0 };
 
 function measure(W) {
@@ -58,10 +65,10 @@ function measure(W) {
 export function pointer(opts = {}) {
   ensureLayer();
   const kind = KINDS[opts.kind] ? opts.kind : 'goal';
-  const el = html('<div class="pt"><div class="pt-arrow"><i></i></div><div class="pt-chip"><s></s></div><div class="pt-text"></div></div>');
+  const el = html(`<div class="pt"><svg class="pt-drop" viewBox="-1.3 -1.3 3.3 2.6" aria-hidden="true"><path class="pr" d="${DROP}"/><path class="pb" d="${DROP}"/></svg><div class="pt-chip"><s></s></div><div class="pt-text"></div></div>`);
   el.dataset.k = kind;
   const iconEl = el.querySelector('.pt-chip s'), textEl = el.querySelector('.pt-text');
-  layer.appendChild(el);
+  if (kind !== 'guide') layer.appendChild(el);
   const P = {
     el, kind, prio: KINDS[kind].prio, seq: seq++,
     pos: new THREE.Vector3(), has: false, want: true, off: false, shown: false,
@@ -70,19 +77,30 @@ export function pointer(opts = {}) {
     setText(t) { t = t ? String(t) : ''; if (t !== P.text) { P.text = t; textEl.textContent = t; textEl.hidden = !t; } return P; },
     setIcon(name) { name = name || KINDS[kind].icon; if (name !== P.icon) { P.icon = name; iconEl.innerHTML = ICON[name] || ''; } return P; },
     setVisible(b) { P.want = !!b; return P; },
+    /** Look now whether the target is off the screen (the guide asks when it gets a new one). */
+    look() { P.off = false; return away(P, viewSize.w, viewSize.h); },
     remove() {
       const i = all.indexOf(P);
       if (i >= 0) all.splice(i, 1);
+      if (guide === P) guide = null;
       el.remove();
     },
   };
+  if (kind === 'guide') guide = P;
   P.setIcon(opts.icon); P.setText(opts.text);
   if (opts.worldPos) P.setPos(opts.worldPos);
   all.push(P);
   return P;
 }
 
-const _s = { x: 0, y: 0 };
+/** Is its target outside the screen (below the HUD)? A little hysteresis, so a target on the border does not flicker. */
+function away(P, W, H) {
+  const s = worldToScreen(P.pos);
+  P.sx = s.visible ? s.x : W - s.x; P.sy = s.visible ? s.y : H - s.y;
+  const m = P.off ? 28 : -4;
+  P.off = !(s.visible && P.sx >= m && P.sx <= W - m && P.sy >= zones.hudBottom + m && P.sy <= H - m);
+  return P.off;
+}
 let tMeasure = 0;
 function updatePointers(dt) {
   if (!all.length) return;
@@ -98,17 +116,10 @@ function updatePointers(dt) {
 
   const cands = [];
   for (const P of all) {
-    if (!P.want || !P.has || hudAway) { P.cand = false; continue; }
-    const s = worldToScreen(P.pos);
-    _s.x = s.x; _s.y = s.y;
-    if (!s.visible) { _s.x = W - s.x; _s.y = H - s.y; }
-    P.sx = _s.x; P.sy = _s.y;
-    // on screen = inside the screen below the HUD; a little hysteresis so a target on the border does not flicker
-    const m = P.off ? 28 : -4;
-    const inside = s.visible && P.sx >= m && P.sx <= W - m && P.sy >= zones.hudBottom + m && P.sy <= H - m;
-    P.off = !inside;
-    P.cand = P.off;
-    if (P.off) cands.push(P);
+    const same = guide && P !== guide && guide.want && guide.has && Math.hypot(P.pos.x - guide.pos.x, P.pos.z - guide.pos.z) < SAME;
+    if (!P.want || !P.has || hudAway || same) { P.cand = false; continue; }
+    P.cand = away(P, W, H);
+    if (P.cand) cands.push(P);
   }
   cands.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
   const shownSet = new Set(cands.slice(0, MAX_SHOWN));
