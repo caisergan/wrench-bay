@@ -16,7 +16,7 @@ const PEOPLE = [
 ];
 const VOWEL = { m: [[300, 1], [1050, 0.3], [2200, 0.12], [3200, 0.04]], o: [[470, 1], [860, 0.7], [2450, 0.14], [3300, 0.06]], u: [[340, 1], [760, 0.4], [2300, 0.08], [3300, 0.04]], i: [[330, 1], [2150, 0.6], [2850, 0.3], [3500, 0.12]], e: [[500, 1], [1800, 0.55], [2500, 0.28], [3500, 0.1]], a: [[740, 1], [1220, 0.75], [2550, 0.22], [3500, 0.1]] };
 /** Something said: d seconds, notes = [[at 0..1, step above the root], ...], mouth = [[at 0..1, vowel], ...], env = [[at 0..1, level], ...]. */
-function say(who, d, notes, mouth, env, r) {
+export function say(who, d, notes, mouth, env, r) {
   const p = PEOPLE[who], src = buf(d), at = (list, u) => { let i = 0; while (i < list.length - 2 && u >= list[i + 1][0]) i++; const [a, x] = list[i], [b, y] = list[Math.min(i + 1, list.length - 1)], k = b > a ? Math.min(1, Math.max(0, (u - a) / (b - a))) : 1; return [x, y, k * k * (3 - 2 * k)]; };
   let ph = 0, j = 0, want = 0; const air = white(d, r);
   for (let i = 0; i < src.length; i++) {
@@ -35,7 +35,7 @@ function say(who, d, notes, mouth, env, r) {
   }
   return room(shape(toPeak(out), env.map(([t, l]) => [t * d, l])), { wet: 0.1, rt: 0.22 });
 }
-const SOFT = [[0, 0], [0.12, 1], [0.6, 0.85], [1, 0]], QUICK = [[0, 0], [0.07, 1], [0.45, 0.8], [1, 0]];
+export const SOFT = [[0, 0], [0.12, 1], [0.6, 0.85], [1, 0]], QUICK = [[0, 0], [0.07, 1], [0.45, 0.8], [1, 0]];
 const MOOD = {
   hm: [(w, r) => say(w, 0.34, [[0, 0], [0.4, 0], [0.9, 1]], [[0, 'm'], [1, 'm']], SOFT, r), (w, r) => say(w, 0.4, [[0, 1], [0.35, 1], [0.85, 0]], [[0, 'm'], [0.5, 'm'], [0.75, 'u'], [1, 'm']], SOFT, r)],
   oh: [(w, r) => say(w, 0.3, [[0, 2], [0.3, 3], [1, 1]], [[0, 'o'], [0.6, 'o'], [1, 'u']], QUICK, r), (w, r) => say(w, 0.42, [[0, 1], [0.35, 3], [0.7, 3], [1, 2]], [[0, 'u'], [0.35, 'o'], [1, 'o']], SOFT, r)],

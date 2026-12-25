@@ -47,6 +47,16 @@ function floor(p) {
 }
 
 // ---------------------------------------------------------------- the six pictures
+/** A flame with three points out of a pipe at x, y: lean = to the right of upright, l = its length. */
+function flame(g, x, y, lean, l) {
+  g.save(); g.translate(x, y); g.rotate(lean); g.lineJoin = 'round';
+  for (const [c, k, w] of [['#cf2a08', 1, 3], ['#ff8412', 1, 0], ['#ffe67a', 0.58, 0]]) {
+    g.beginPath(); g.moveTo(-3.5 * k, 0); g.bezierCurveTo(-9 * k, -0.34 * l * k, -3 * k, -0.5 * l * k, -7 * k, -0.76 * l * k); g.quadraticCurveTo(-1 * k, -0.68 * l * k, 0, -0.55 * l * k); g.quadraticCurveTo(3 * k, -0.76 * l * k, 0, -l * k);
+    g.quadraticCurveTo(8 * k, -0.72 * l * k, 5 * k, -0.42 * l * k); g.quadraticCurveTo(9 * k, -0.48 * l * k, 9 * k, -0.62 * l * k); g.quadraticCurveTo(11 * k, -0.24 * l * k, 3.5 * k, 0); g.closePath();
+    if (w) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } g.fillStyle = c; g.fill();
+  }
+  g.restore();
+}
 /** Side views on a 336 x 168 card, ground at y = 128, nose to the left. body(g) fills the shape; the rest is only drawn on a lit card. */
 const CARS = {
   bubble: { hex: 0x63b7b0, wheels: [[128, 17], [212, 17]], body: (g) => { g.moveTo(98, 122); g.bezierCurveTo(88, 84, 118, 82, 130, 78); g.bezierCurveTo(146, 40, 206, 42, 222, 84); g.bezierCurveTo(240, 88, 246, 108, 240, 122); }, glass: (g) => { g.moveTo(140, 82); g.bezierCurveTo(152, 54, 172, 54, 174, 54); g.lineTo(174, 82); g.closePath(); g.moveTo(182, 54); g.bezierCurveTo(200, 56, 208, 72, 210, 82); g.lineTo(182, 82); } },
@@ -57,8 +67,8 @@ const CARS = {
       const box = (c, ...r) => { g.fillStyle = c; g.fillRect(...r); };
       box('#3a4048', 100, 62, 64, 46); box('#2a2e34', 80, 104, 90, 7); box('#b23a2a', 104, 88, 56, 16); box('#ccd5da', 102, 70, 60, 14); box('#3a4048', 108, 74, 48, 5); box('#ccd5da', 84, 62, 14, 44); box('#e3a02f', 89, 50, 4, 12);
       g.fillStyle = '#d12a1e'; g.beginPath(); g.moveTo(104, 68); g.lineTo(108, 46); g.quadraticCurveTo(150, 42, 158, 68); g.fill();
-      for (let i = 0; i < 4; i++) { const x = 104 + i * 14; g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = '#dfe5e9'; g.beginPath(); g.moveTo(x, 98); g.lineTo(x + 12, 84); g.stroke(); for (const [c, w, l] of [['#ff6a12', 9, 24], ['#ffe152', 5, 14]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x + 13 - w / 2, 80); g.quadraticCurveTo(x + 14, 72, x + 12 + l, 80 - l * 1.1); g.quadraticCurveTo(x + 17 + w / 2, 78, x + 13 + w / 2, 84); g.fill(); } }
-      g.fillStyle = '#ffb00c'; g.beginPath(); g.moveTo(164, 114); g.lineTo(164, 86); g.lineTo(176, 86); g.quadraticCurveTo(200, 92, 222, 88); g.quadraticCurveTo(196, 98, 186, 97); g.quadraticCurveTo(204, 104, 220, 102); g.quadraticCurveTo(196, 114, 178, 114); g.fill();
+      for (let i = 0; i < 4; i++) { const x = 104 + i * 14; g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = '#dfe5e9'; g.beginPath(); g.moveTo(x, 98); g.lineTo(x + 12, 84); g.stroke(); } for (let i = 0; i < 4; i++) flame(g, 117 + i * 14, 83, 0.5 + i * 0.09, [27, 35, 32, 43][i]);
+      g.lineJoin = 'round'; g.beginPath(); g.moveTo(164, 114); g.lineTo(164, 86); g.lineTo(176, 86); g.quadraticCurveTo(206, 93, 234, 87); g.quadraticCurveTo(204, 98, 190, 97); g.quadraticCurveTo(214, 104, 230, 100); g.quadraticCurveTo(204, 114, 178, 114); g.closePath(); g.strokeStyle = '#fff4cc'; g.lineWidth = 4; g.stroke(); { const c = g.createLinearGradient(164, 0, 232, 0); c.addColorStop(0, '#ffb60c'); c.addColorStop(1, '#ee3f08'); g.fillStyle = c; } g.fill();
     } },
   finback: { hex: 0xe79aa8, wheels: [[96, 19], [236, 19]], body: (g) => { g.moveTo(30, 116); g.lineTo(32, 92); g.quadraticCurveTo(60, 80, 118, 80); g.lineTo(140, 54); g.lineTo(206, 54); g.lineTo(228, 80); g.lineTo(306, 58); g.lineTo(300, 86); g.lineTo(304, 116); }, glass: (g) => { g.moveTo(132, 79); g.lineTo(147, 61); g.lineTo(170, 61); g.lineTo(170, 79); g.closePath(); g.moveTo(178, 61); g.lineTo(201, 61); g.lineTo(215, 79); g.lineTo(178, 79); }, extra: (g) => { g.fillStyle = '#e6ecef'; g.fillRect(34, 96, 264, 6); g.fillStyle = '#d4503f'; g.fillRect(292, 74, 10, 14); } },
   gt: { hex: 0x3f79b8, wheels: [[92, 20], [242, 20]], body: (g) => { g.moveTo(36, 118); g.quadraticCurveTo(34, 98, 60, 92); g.quadraticCurveTo(104, 82, 136, 84); g.quadraticCurveTo(170, 56, 204, 58); g.quadraticCurveTo(246, 64, 292, 88); g.lineTo(298, 118); }, glass: (g) => { g.moveTo(148, 84); g.quadraticCurveTo(172, 66, 188, 66); g.lineTo(188, 84); g.closePath(); g.moveTo(196, 66); g.quadraticCurveTo(222, 68, 240, 84); g.lineTo(196, 84); }, extra: (g) => { g.fillStyle = '#fff6e4'; g.fillRect(40, 102, 256, 7); } },

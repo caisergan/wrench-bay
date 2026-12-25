@@ -6,9 +6,9 @@ import { rub } from './yard.mjs';
 
 const TAU = Math.PI * 2;
 /** One puff out of an exhaust: a push of air through a pipe that rings at f. */
-const chuff = (r, d, f, { rough = 0.4, dark = 1800 } = {}) => { const n = eq(white(d, r), 'bp', f * 2.6, 0.7), p = strike(d, [[f, d * 0.5, 0.5], [f * 2.1, d * 0.42, 1], [f * 3.3, d * 0.3, 0.9], [f * 5.2, d * 0.2, 0.5]], { contact: 0.0019, grit: rough, r }); return eq(layers(d, [[toPeak(p), 0, 1], [decay(toPeak(n), 0.004, d * 0.6), 0, 0.5 + rough * 0.6]]), 'lp', dark); };
+export const chuff = (r, d, f, { rough = 0.4, dark = 1800 } = {}) => { const n = eq(white(d, r), 'bp', f * 2.6, 0.7), p = strike(d, [[f, d * 0.5, 0.5], [f * 2.1, d * 0.42, 1], [f * 3.3, d * 0.3, 0.9], [f * 5.2, d * 0.2, 0.5]], { contact: 0.0019, grit: rough, r }); return eq(layers(d, [[toPeak(p), 0, 1], [decay(toPeak(n), 0.004, d * 0.6), 0, 0.5 + rough * 0.6]]), 'lp', dark); };
 /** One pair of hands. */
-const clap = (r, f) => layers(0.05, [[decay(eq(eq(white(0.05, r), 'bp', f, 1.3), 'hp', 500), 0.0008, 0.03 * r.pm(0.3)), 0, 1], [decay(eq(white(0.02, r), 'bp', f * 2.3, 1), 0.0005, 0.01), 0, 0.35]]);
+export const clap = (r, f) => layers(0.05, [[decay(eq(eq(white(0.05, r), 'bp', f, 1.3), 'hp', 500), 0.0008, 0.03 * r.pm(0.3)), 0, 1], [decay(eq(white(0.02, r), 'bp', f * 2.3, 1), 0.0005, 0.01), 0, 0.35]]);
 
 /** The tired starter of a wreck: it drags, sags at every compression, nearly stops. */
 function crank(r, i) {

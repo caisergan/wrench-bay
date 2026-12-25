@@ -56,7 +56,7 @@ export const SHOTS = [
   // the collection wall: restored cars (as an outline until you have them)
   ...Object.entries({ bubble: 0x8fd9c4, woody: 0x35719e, surfvan: 0x5aa9e6, finback: 0xf2a3b8, gt: 0xe63946 }).map(([id, color]) => ({ id, size: CAR, build: car(id, color) })),
   // the hot rod in the middle of a blip of the gas
-  { id: 'hotrod', size: CAR, yaw: 40, build: (M) => { const c = M.createCar({ type: 'hotrod', color: 0x3b82c4 }); c.rev(); for (let i = 0; i < 20; i++) c.update(1 / 60, 0); return c.group; } },
+  { id: 'hotrod', size: CAR, yaw: 40, build: (M) => { const c = M.createCar({ type: 'hotrod', color: 0x3b82c4 }); c.rev(); for (let i = 0; i < 27; i++) c.update(1 / 60, 0); c.group.traverse((o) => { if (o.userData.fire) o.userData.fire.lamp = 0; }); return c.group; } },
 
   // the crew (Upgrades board, Academy)
   person('mechanic', (M) => M.mechanicLook(0), (c) => c.setActivity('attention')),

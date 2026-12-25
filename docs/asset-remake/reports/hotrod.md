@@ -54,3 +54,51 @@ on lime; the lamps throw no light. In close-up the four flames of a side partly 
 ## Files
 `types/hotrod.js`, new `kit-rod.js` (engine, pipes, grille, paint flames) and `kit-fire.js`; small optional additions in `build.js`, `kit-skin.js`, `kit-wheel.js`.
 Tools in `cars-test/`: `rod-sheet.js`, `rod-film.js`, `rod-when.mjs`.
+
+---
+
+# Second session: the flames as fiery as the showcase
+
+Look first at `img/hotrod-fire-2.jpg` (reference, before, now; close and at game size on three floors), `img/hotrod-paint-2.jpg` (ten body colours) and the silent film
+`/tmp/wb-assets/hotrod2.mp4` (12.9 s, 1.6 MB: close, then on Harbor Street from the game camera).
+
+## Built
+- **Flames fork.** Each is a tongue with an S-curve. Two smaller tongues peel off its sides, climb, tear off and die as drops. Pale yellow at the pipe, orange body, red-orange rim.
+- **Four stay four.** The pipes of a side differ in length, lean and time (about 0.4 m at the front, 0.7 m at the back, calculated). The flames are drawn from far to near, so the rim of the near one always parts it from the next.
+- **The show:** quick lick on two pipes, then all eight, then two pops, each with a small round puff.
+- **Paint flames:** new longer licks with round gaps, S-curves, sharp points and a thin line, less glossy than the body so the light does not wash them out. Lime, gold and yellow get red to crimson, mint gets orange to red.
+- **Lamps:** two soft cones painted on the ground and a glow on the glass while it burns.
+- New menu picture and collection wall card.
+
+| Stage 3 | Before | Now | Limit |
+|---|---|---|---|
+| Triangles at rest | 6,418 | 6,702 | 7,000 |
+| Triangles while it burns | about 7,700 | 7,370 | 8,200 |
+| Of these, the fire | about 1,300 | 636 | |
+
+At rest 5 draw calls, the fire adds one. Stages 0 to 2 have the same triangle counts as before.
+
+## Checks, all repeated after the last change
+- `asset-check`: all 395 assets, 0 failures (462 warnings, none of them stops the bench).
+- `fingerprint.mjs`: the other cars are identical, only `hotrod` changed (189 hashes).
+- `rod-when.mjs` 19 of 19, `tarp` and `wash-roller` pass, `gameplay-check projectHotrod projectRules` 27 of 27, Vite build passes.
+- `check-steer` and `pads` passed before the last changes, which touched only the flame shader and the pictures.
+
+## Compared with the reference, three rounds
+1. Flames forked but were thin and frilly, and the four ran together: fatter bodies, two tongues instead of three, the pipes lean apart.
+2. From behind they folded into a clump: seen from their end they now lean out from the car. Thin red hairs at the tips removed.
+3. Too much red: brighter hearts, thinner rim, sharper points.
+
+**Still weaker:** from the side the third flame is partly hidden by the second. The licks on the door are straighter than the reference's zigzag. The lamp light is faint on bright concrete.
+
+## Decisions
+- **A flame is no longer a solid shell.** It is a band that always faces the camera, with its shape drawn in the shader. That is what makes real forks and drops possible, with half the triangles.
+- The game has no night, so the lamps light the ground only while it burns.
+- After a blip there are always two pops (before: two or three), as the brief asks. When it burns, `onFlame` and `rev` are otherwise unchanged. The fire mesh stays visible a little longer, until lamps and puffs have faded.
+- Mint and yellow are not in the paint shop. They fill up the shop's eight colours to ten.
+
+## Not verified
+- Nothing was seen or measured on an iPhone, and no frame rate was measured.
+- In the film and in my look at the game I placed the car on the street and moved it by script, with the player hidden. I did not play the restoration in the browser again; `projectHotrod` covers its rules.
+
+Tool: `cars-test/rod-fire.js` (same moment of a blip on three floors, a strip of moments, ten body colours).

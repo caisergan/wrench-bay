@@ -6,6 +6,9 @@
 const tune = (id, db, list) => list.map(([note, at, more = 0]) => ({ id, note, at, db: db + more }));
 const LAMP = [1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0];        // how the tail lamps stutter (models/special/fx.js flicker)
 const up = (n, from, top) => Math.min(top, from + n);
+// bronze, silver, gold (x.band 1..3): the same chord of D, wider each time; and the people who saw it
+const band = (x) => Math.min(3, Math.max(1, x.band || 1)), CHORD = [null, [0, 3], [0, 2, 3], [0, 2, 3, 5]], SHINE = [null, [5], [5, 8], [5, 8, 10, 12]];
+const CHEER = (at) => [{ id: 'hey', at, db: -3 }, { id: 'voice_yay', v: [6, 2], at: at + 0.22, db: -5 }, { id: 'clapping', at: at + 0.1, db: -9 }];
 
 export const MADE = {
   click: () => ({ bus: 'ui', parts: [{ id: 'click' }] }),
@@ -138,15 +141,76 @@ export const MADE = {
   'polish-sweep': (x) => { const w = x.wait || 0; return { duck: [-4, 0.9 + w], parts: [{ id: 'wipe', db: 5, rate: 0.72, at: w }, ...tune('kalimba', 0, [[3, w + 0.03], [5, w + 0.075], [6, w + 0.12], [8, w + 0.165]]), ...tune('glock', -7, [[10, w + 0.21], [12, w + 0.255, -1], [13, w + 0.3, -2]]), ...tune('bell', -9, [[7, w + 0.21]])] }; },
   'club-goodbye': () => ({ duck: [-6, 1.2], parts: [...tune('marimba', 0, [[0, 0], [3, 0.01, -3], [2, 0.2, -2], [3, 0.36, -1], [5, 0.56]]), ...tune('kalimba', 0, [[5, 0.57]]), ...tune('glock', -8, [[7, 0.62], [8, 0.72, -2]]), ...tune('bell', -6, [[3, 0.56], [5, 0.575]])] }),
 
+  // ---- The Greasy Spoon and the lunch run. row = plates in one go: the note climbs with them, up on the tray and down again on the tables
+  'plate-up': () => ({ prio: 5, parts: [{ id: 'ting' }] }),
+  'plate-take': (x) => ({ parts: [{ id: 'plate_tin' }, { id: 'kalimba', note: up((x.row || 1) - 1, 2, 10), db: -5, at: 0.014 }] }),
+  'plate-down': (x) => ({ parts: [{ id: 'plate_wood' }, ...(x.row ? [{ id: 'kalimba', note: up(x.row - 1, 3, 11), db: -5, at: 0.014 }] : [])] }),
+  tip: (x) => ({ parts: tune('coin', -6, [[up(x.run, 6, 10), 0], [up(x.run, 8, 12), 0.075, -2]]) }),
+  'terrace-clap': () => ({ bus: 'player', prio: 7, duck: [-4, 1.1], parts: [{ id: 'clapping' }, { id: 'hey', at: 0.16 }, ...tune('kalimba', -2, [[5, 0.02], [7, 0.1], [8, 0.18]])] }),
+  'lunch-open': () => ({ parts: [{ id: 'tin_latch' }] }),
+  'lunch-table': (x) => ({ parts: [{ id: 'tin_wood' }, { id: 'kalimba', note: up(x.run, 0, 5), db: -6, at: 0.02 }] }),
+  'lunch-done': () => ({ parts: [{ id: 'mmh' }, { id: 'mug', db: -6, at: 0.56 }] }),
+
+  // ---- Pump & Go. The flow is a loop (soundscape, live.js); its gulps are single
+  'pump-nozzle': () => ({ parts: [{ id: 'nozzle' }] }),
+  'pump-flow': () => null,
+  'pump-glug': (x) => ({ prio: 5, parts: [{ id: 'glug', rate: 0.86 * 2 ** (x.fill || 0), db: -1.5 * (x.fill || 0) }] }),
+  // the same steps as a perfect turn, up to eight in a row, rung on steel bars
+  'pump-perfect': (x) => { const n = 2 + Math.min(8, Math.max(1, x.row || 1)); return { bus: 'player', prio: 8, duck: [-5, 0.4], parts: [{ id: 'clack' }, { id: 'kalimba', note: n, db: 3, at: 0.05 }, { id: 'glock', note: n + 2, db: -8, at: 0.13 }] }; },
+  'pump-stop': () => ({ prio: 7, parts: [{ id: 'clack', db: -2 }] }),
+  'globe-on': () => ({ bus: 'player', prio: 8, duck: [-5, 1.2], parts: [{ id: 'globe' }, ...tune('glock', -12, [[5, 0.42], [7, 0.54], [8, 0.66, -1]])] }),
+
+  // ---- Quick-Fit: the pit stop
+  'pit-ready': () => ({ bus: 'player', prio: 7, parts: tune('beep', -3, [[3, 0], [3, 0.19]]) }),
+  'pit-go': () => ({ bus: 'player', prio: 8, parts: [...tune('beep', 1, [[5, 0]]), ...tune('glock', -11, [[10, 0.01]])] }),
+  'wheel-off': () => ({ parts: [{ id: 'wheel_off' }] }), 'wheel-on': () => ({ parts: [{ id: 'wheel_on' }] }), 'wheel-drop': () => ({ parts: [{ id: 'wheel_drop' }] }),
+  'pit-gun': () => ({ parts: [{ id: 'pit_gun' }] }),
+  // the clock is stopped, then one chord: two notes for bronze, three for silver; gold spreads over three octaves and the pit cheers
+  'pit-done': (x) => { const b = band(x); return { bus: 'player', prio: 9, duck: [-3 - b, 0.5 + 0.35 * b], parts: [{ id: 'latch', db: 2 }, ...tune('marimba', -3, CHORD[b].map((n, i) => [n, 0.06 + i * 0.012])), ...tune('glock', -11 + b, SHINE[b].map((n, i) => [n, 0.09 + i * 0.05, -i])), ...(b === 3 ? CHEER(0.3) : [])] }; },
+  // comes with the chord and answers it
+  'pit-record': () => ({ bus: 'player', prio: 9, duck: [-6, 1.6], parts: [...tune('kalimba', 3, [[5, 0.62], [7, 0.7], [8, 0.78], [10, 0.9]]), ...tune('glock', -6, [[5, 0.62, -3], [7, 0.7, -3], [8, 0.78, -2], [10, 0.9]]), ...tune('bell', -9, [[7, 0.9]])] }),
+
+  // ---- the street and the ferry's quay
+  'bus-stop': () => ({ parts: [{ id: 'bus_stop' }] }), 'bus-go': () => ({ parts: [{ id: 'bus_go' }] }),
+  'car-by': () => null,                                                  // a loop that follows the car (soundscape)
+  'ferry-in': () => ({ parts: [{ id: 'ferry', db: -14 }, { id: 'dock', at: 0.5 }] }),
+
+  // ---- fishing. The bite is the one sound here nobody may miss: always in front, twice quickly. shy = it only nibbles: once, far softer
+  'rod-cast': () => ({ parts: [{ id: 'rod_cast' }] }),
+  'float-plop': () => ({ parts: [{ id: 'plop' }] }),
+  'float-dip': (x) => (x.shy ? { bus: 'player', parts: [{ id: 'dip', db: -9, rate: 0.84 }] } : { bus: 'player', prio: 8, duck: [-3, 0.3], parts: [{ id: 'dip', db: 1 }, { id: 'dip', at: 0.135, rate: 1.12, db: 2 }] }),
+  'rod-strike': () => ({ bus: 'player', prio: 7, duck: [-4, 0.4], parts: [{ id: 'strike', db: 3 }] }),
+  reel: () => null,
+  'fish-out': () => ({ parts: [{ id: 'splash' }] }),
+  'fish-away': () => ({ parts: [{ id: 'plop', db: 2, rate: 0.86 }, ...tune('kalimba', -1, [[4, 0.24], [2, 0.42, -2]])] }),
+  'catch-new': () => ({ duck: [-4, 0.7], parts: [{ id: 'paper', db: 1, rate: 1.15 }, { id: 'riffle', db: -5, rate: 1.3, at: 0.03 }, ...tune('kalimba', 2, [[5, 0.2], [8, 0.29]]), ...tune('glock', -7, [[10, 0.38]])] }),
+  'catch-gold': () => ({ bus: 'player', prio: 9, duck: [-7, 1.6], parts: [...tune('kalimba', 2, [[3, 0], [5, 0.07], [6, 0.14], [8, 0.21]]), ...tune('marimba', -3, [[3, 0.32], [5, 0.33]]), ...tune('glock', -5, [[8, 0.3], [10, 0.38, -1], [11, 0.46, -2], [13, 0.54, -3], [12, 0.68, -6], [13, 0.8, -8]]), ...tune('bell', -6, [[5, 0.34], [8, 0.36, -2]])] }),
+  'catch-odd': () => ({ parts: [{ id: 'bonk' }] }),
+
+  // ---- the time trial: the pit's clock out in the street, its medals are metal
+  'trial-light': () => ({ bus: 'player', prio: 8, parts: tune('beep', 0, [[0, 0]]) }),
+  'trial-go': () => ({ bus: 'player', prio: 9, duck: [-3, 0.5], parts: tune('beep_long', 0, [[5, 0]]) }),
+  'trial-lap': () => ({ bus: 'player', prio: 7, parts: [{ id: 'whoosh' }, { id: 'latch', db: 3, at: 0.2 }] }),
+  'trial-medal': (x) => { const b = band(x); return { bus: 'player', prio: 9, duck: [-3 - b, 0.5 + 0.35 * b], parts: [...tune('bell', -3, CHORD[b].filter((n) => n < 9).map((n, i) => [n + (n < 3 ? 5 : 0), 0.02 + i * 0.03, -i])), ...tune('coin', -3, SHINE[b].map((n, i) => [n, 0.08 + i * 0.06, -i])), ...(b === 3 ? CHEER(0.34) : [])] }; },
+  'trial-record': () => ({ bus: 'player', prio: 9, duck: [-6, 1.6], parts: [...tune('coin', 2, [[5, 0.62], [7, 0.7], [8, 0.78], [10, 0.9]]), ...tune('bell', -5, [[5, 0.62, -3], [7, 0.7, -3], [8, 0.78, -2], [10, 0.9]])] }),
+  'ghost-by': () => ({ bus: 'player', parts: [{ id: 'ghost' }] }),
+
+  // ---- the garage cat
+  'cat-meow': () => ({ parts: [{ id: 'meow' }] }), 'cat-chirp': () => ({ parts: [{ id: 'chirp' }] }),
+  'cat-purr': () => null,
+  'cat-eat': () => ({ parts: [{ id: 'munch' }] }), 'cat-yawn': () => ({ parts: [{ id: 'yawn' }] }),
+  'cat-jump': () => ({ parts: [{ id: 'cat_up' }] }), 'cat-land': () => ({ parts: [{ id: 'cat_down' }] }),
+  'cat-coin': () => ({ parts: [{ id: 'tok', db: -9, rate: 1.3 }, ...tune('coin', -4, [[7, 0], [7, 0.11, -7], [7, 0.19, -12]]), { id: 'chirp', at: 0.42, db: -2 }] }),
+
   // an owner says something without words: who 0..5, mood hm oh yay tsk
   voice: (x) => ({ parts: [{ id: 'voice_' + x.mood, v: x.mood === 'tsk' ? undefined : [x.who * 2, 2], at: x.wait || 0 }] }),
 };
 /** Shortest time between two of the same name (ms), as before. */
-// Stand-ins for the diner (gameplay G4) until the sound role has made its own: the nearest thing there is, so nothing is silent.
-for (const [name, like] of Object.entries({ 'plate-up': 'step-done', 'plate-take': 'pickup', 'plate-down': 'drop', tip: 'coin', 'terrace-clap': 'applause', 'lunch-open': 'drop', 'lunch-table': 'drop', 'lunch-done': 'done' })) MADE[name] ||= MADE[like];
-export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500, 'perfect-turn': 120, 'gate-pass': 150, cone: 180, 'flame-rev': 700, 'flame-pop': 60, 'polish-wipe': 120, 'club-flash': 250, 'star-fill': 250, 'star-crack': 400 };
+export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500, 'perfect-turn': 120, 'gate-pass': 150, cone: 180, 'flame-rev': 700, 'flame-pop': 60, 'polish-wipe': 120, 'club-flash': 250, 'star-fill': 250, 'star-crack': 400,
+  'plate-up': 400, 'plate-take': 60, 'plate-down': 50, tip: 60, 'terrace-clap': 1500, 'lunch-open': 200, 'lunch-table': 80, 'lunch-done': 400, 'pump-nozzle': 200, 'pump-perfect': 200, 'pump-stop': 200, 'globe-on': 1500, 'pit-ready': 600, 'pit-go': 500, 'wheel-off': 90, 'wheel-on': 90, 'wheel-drop': 90, 'pit-gun': 120, 'pit-done': 900, 'pit-record': 1500,
+  'bus-stop': 900, 'bus-go': 900, 'ferry-in': 2000, 'rod-cast': 300, 'float-plop': 200, 'float-dip': 300, 'rod-strike': 250, 'fish-out': 300, 'fish-away': 400, 'catch-new': 500, 'catch-gold': 900, 'catch-odd': 300, 'trial-light': 200, 'trial-go': 500, 'trial-lap': 500, 'trial-medal': 900, 'trial-record': 1500, 'ghost-by': 900, 'cat-meow': 500, 'cat-chirp': 400, 'cat-eat': 120, 'cat-jump': 200, 'cat-land': 150, 'cat-coin': 600, 'cat-yawn': 1200 };
 /** Two of the same name closer than this (ms) count as a run. */
-export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300, 'flame-pop': 400 };
+export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300, 'flame-pop': 400, tip: 1500, 'lunch-table': 900 };
 
 /** Seconds the starter turns before the engine catches (tools/sound/recipes/cars.mjs): the running loop comes in after it. */
 export const CRANK = { compact: 0.3, sedan: 0.32, van: 0.42, sports: 0.24, air: 0.36, v8: 0.34 };

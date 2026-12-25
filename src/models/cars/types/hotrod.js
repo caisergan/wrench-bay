@@ -19,10 +19,11 @@ const DOOR = [-0.035, -0.4], ROOT = 0.08, STEEL = 0x8b929a;
 /** What the flames are painted in, by the colour of the body: [root, tip, the line round them, wheels]. */
 function flameOf(c) {
   const r = c >> 16, g = (c >> 8) & 255, b = c & 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffb70a, 0xffe08a, 0xfff6de, 0xf6c453];      // red to orange: yellow and cream
-  if (r === hi && lo > 0xb0) return [0xffac14, 0xe8481a, 0xc23a1a, 0xe8641c];                                // cream, white
-  if (r === hi && g > 0xa0 && b < 0x90) return [0xec4d18, 0xc4281e, 0xfff3d0, 0xd8432c];                     // yellow: red flames
-  return [0xffb00c, 0xf2520c, 0xfff0c4, 0xe8641c];                                                            // blue, green, grey ...
+  if (r === hi && r > 0xc0 && b < 0x90 && g < 0x98) return [0xffb400, 0xffe352, 0xfffbe6, 0xf6c453];      // red to orange: yellow and cream
+  if (r === hi && lo > 0xb0) return [0xffa010, 0xe03a10, 0x8f1d12, 0xe8641c];                                // cream, white: a dark line
+  if ((r === hi || g - r < 0x50) && g > 0x98 && b < 0x90) return [0xf0480e, 0xa51626, 0xfff6cc, 0xd8432c];   // yellow, gold, lime: red to crimson
+  if (g === hi && lo > 0x80) return [0xff7a12, 0xcf2814, 0xfffbe0, 0xe8641c];                                // mint and other pale greens: orange to red
+  return [0xffb60c, 0xee3f08, 0xfff4cc, 0xe8641c];                                                            // blue, teal, black, purple ...
 }
 
 export default {
@@ -98,7 +99,7 @@ export default {
   pipe: [0.5, 0.84, 0.5],
   damage: { hood: [0, 0.18], roof: [0, -0.42], deck: null, doors: 0.56, size: 0.35, lift: 0.015 },
   glints: [[0.18, 1.22, 0.7], [-0.18, 1.2, 0.82], [0.28, 1.17, -0.2], [-0.28, 1.17, -0.6], [0, 1.24, -0.4], [0.62, 0.86, -0.84], [-0.62, 0.86, -0.84], [0.28, 0.76, 0.6], [-0.28, 0.76, 0.75], [0.36, 0.82, 1.1], [-0.36, 0.82, 1.1], [0, 0.9, 1.1]],
-  fire: { mouths: R.MOUTHS, stubs: R.STUBS, intakes: R.INTAKES, cut: [[[0.3, 0.42], [0.3, 0.77], [-0.12, 1.16], [-0.5, 1.16], [-0.5, 0.42]], [[0.92, 0.95], [0.92, 1.19], [0.4, 1.19], [0.4, 0.95]]] },      // what the flames light up: z, y on the cab's side and on the scoop
+  fire: { mouths: R.MOUTHS, stubs: R.STUBS, intakes: R.INTAKES, lamp: [0.352, 0.705, 1.095], cut: [[[0.3, 0.42], [0.3, 0.77], [-0.12, 1.16], [-0.5, 1.16], [-0.5, 0.42]], [[0.92, 0.95], [0.92, 1.19], [0.4, 1.19], [0.4, 0.95]]] },      // what the flames light up: z, y on the cab's side and on the scoop
   smoke: { y: 0.95, z: 0.6 }, sump: 0.6, foamMin: 0.22, foamZ: [-1.235, 0.27], foamSeed: 2,
   shadow(k) {
     k.box(0.42, 0.5, 0.52, 0, 0, 0.62, ENG); k.box(0.38, 0.2, 0.44, 0, 0, 1.04, ENG + 0.02); k.box(0.38, 0.44, 0.07, 0, 0, 0.6, 1.095); k.box(0.3, 0.12, 0.9, 0, 0, 0.4, 0.75);
@@ -203,16 +204,23 @@ export default {
       puff(0.06, 1.08, z + 0.03, 0.155, 0x6b9a3f); puff(-0.14, 1.0, z - 0.07, 0.11, 0x4f7f35); puff(0.1, 0.97, z - 0.12, 0.1, 0x7fae4b);
     });
   },
-  /** Flames: long licks from the yellow front of cab, roof and fenders. The wreck still shows their ghost. */
+  /** Flames: long licks from the yellow front of cab, roof and fenders. The wreck still shows the ghost of older, plainer ones. */
   paintJob(k, on) {
-    const { stage } = K, all = () => {
+    const { stage } = K, ghost = () => {
       for (const dir of ['left', 'right']) R.flames(k, on, dir, { from: ROOT, cuts: DOOR, lead: 0.02, filter: (t) => Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.45, licks: [[0.4, 0.066, 0.56, 0.05, -0.2], [0.53, 0.07, 0.85, 0.04, -0.5], [0.665, 0.068, 0.62, 0.02, -1]] });
       // the roof and the fenders are what the player sees from above
       R.flames(k, on, 'top', { from: -0.17, lead: 0.05, licks: [[-0.25, 0.06, 0.3, 0.05], [-0.135, 0.066, 0.53, 0.04, -0.3], [0, 0.074, 0.42, -0.03, -0.5], [0.135, 0.066, 0.56, -0.04, -0.4], [0.25, 0.06, 0.33, -0.05]] });
       const z = this.axR + Math.cos(lerp(0.06, 2.62, 0.3)) * (this.r + 0.12);
       for (const s of [-1, 1]) R.flames(k, on, 'top', { from: z - 0.045, lead: 0.07, licks: [[s * 0.455, 0.06, 0.32, s * 0.03], [s * 0.558, 0.062, 0.54, s * 0.01, 2], [s * 0.664, 0.058, 0.4, s * -0.01]] });
+    }, fresh = () => {
+      const skin = (t) => Math.max(...t.p.map((p) => Math.abs(p[0]))) < 0.45;
+      for (const dir of ['left', 'right']) R.licks(k, on, dir, { from: ROOT, cuts: DOOR, lead: 0.02, off: 0.0095, filter: skin, list: [[0.392, 0.062, 0.58, 0.02, -0.008], [0.525, 0.072, 1.0, 0.05, -0.02], [0.657, 0.062, 0.74, -0.03, 0.012], [0.53, 0.026, 0.4, 0.08, 0.004, 0.2]] });
+      // the roof and the fenders are what the player sees from above
+      R.licks(k, on, 'top', { from: -0.17, lead: 0.05, list: [[-0.255, 0.058, 0.36, 0.05, 0.012], [-0.135, 0.064, 0.565, -0.035, 0.024], [0, 0.072, 0.45, 0.03, -0.024], [0.135, 0.064, 0.585, 0.03, -0.026], [0.255, 0.058, 0.42, -0.045, -0.012]] });
+      const z = this.axR + Math.cos(lerp(0.06, 2.62, 0.3)) * (this.r + 0.12);
+      for (const s of [-1, 1]) R.licks(k, on, 'top', { from: z - 0.045, lead: 0.07, off: 0.0095, list: [[s * 0.474, 0.046, 0.38, s * 0.02, s * -0.006], [s * 0.558, 0.05, 0.6, s * -0.015, s * 0.014], [s * 0.637, 0.041, 0.45, s * -0.02, s * -0.006]] });
     };
-    stage(k, '3', all); stage(k, '0', all);
+    stage(k, '3', fresh); stage(k, '0', ghost);
   },
   /** The years in the field. */
   years(k, on) {
