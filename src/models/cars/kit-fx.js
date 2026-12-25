@@ -1,6 +1,7 @@
 // Small shared effects of the new cars: smoke, zaps, sparkles, the battery's warning lamp. Geometry and materials are made
 // once; each car only owns transforms.
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 import { Kit } from './kit-mesh.js';
 import { lampMat } from './kit-mat.js';
 
@@ -21,7 +22,7 @@ const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternio
 export class Smoke {
   constructor(n) {
     const m = this.mesh = new THREE.InstancedMesh(puffGeo, smokeMat, n);
-    m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.castShadow = m.receiveShadow = false; rowSeen(m); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) m.setColorAt(i, AGE[0]);
     m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.name = 'car-smoke';

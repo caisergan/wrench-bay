@@ -300,9 +300,12 @@ export const townMat = new THREE.ShaderMaterial({
   lights: true, fog: true, vertexColors: true,
 });
 
+/** The same for a car's wheels in one draw call (models/crowd.js). */
+townMat.userData.row = () => { const m = townMat.clone(); m.uniforms.uNoise = townMat.uniforms.uNoise; m.userData = {}; return m; };
+
 export const warm = { done: false };
 function feed(renderer, scene, camera, geometry, m) {
-  if (m !== townMat) return;
+  if (!m.uniforms?.uKind) return;
   const u = m.uniforms, { town: t, kind } = this.userData;
   u.uKind.value = kind;
   u.uDirt.value = t.dirt; u.uMask.value = t.mask; u.uWear.value = t.wear; u.uSweep.value = t.sweep; u.uStriped.value = t.striped; u.uDeep.value = t.deep;

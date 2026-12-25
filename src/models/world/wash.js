@@ -4,6 +4,7 @@
 // Everything over the lane stays above 1.86 m (the camper is 1.82 m tall); the side brushes just touch a car's flanks. Only the top roller comes
 // lower: it rides over a car's own outline (wash-roof.js) on two slides, if setCars gets the cars and not just their positions.
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 import { WASH, PROPERTIES } from '../../config.js';
 import { TONE, css, darker, lighter, mix } from './color.js';
 import { Sculpt } from './sculpt.js';
@@ -261,7 +262,7 @@ export function createWashArches(tier = 1) {
   }
   const turbo = tier >= 3, fans = (turbo ? [-0.75, 0.75] : [0]).map((z) => add(fanGeo(turbo ? 0.38 : 0.25), undefined, {}, X.dryer, H + 0.005, Z + z));
   const drops = new THREE.InstancedMesh(dropGeo(), dropMat, 12), D = Array.from({ length: 12 }, () => ({ t: Math.random(), z: 0, y: 0 })), m4 = new THREE.Matrix4();
-  drops.frustumCulled = false; drops.visible = false; drops.renderOrder = 4; group.add(drops);
+  rowSeen(drops); drops.visible = false; drops.renderOrder = 4; group.add(drops);
 
   let running = true, signal = true, t = 0, brushSpin = 0, fanSpin = 0, close = 0, push = 0;
   const cars = [], pool = [];                                                  // { x, ride }: reused, nothing is allocated per frame

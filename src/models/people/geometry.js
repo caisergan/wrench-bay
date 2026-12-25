@@ -73,5 +73,4 @@ export function hatGeometry(l, p = buildOf(l)) {
     return m.build();
   });
 }
-export const cacheSize = () => cache.size + hats.size;
 export { B };

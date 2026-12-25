@@ -8,6 +8,8 @@
 //   driver, inside, door            as for cars; without `door` nothing opens
 // A vehicle is 1 draw call for the body plus 1 per wheel; an open door is one more while it is open.
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
+import { figure } from '../sleep.js';
 import { Kit, shadowMesh } from '../cars/kit-mesh.js';
 import { Shape } from '../cars/kit-body.js';
 import { Sampler } from '../cars/kit-skin.js';
@@ -45,7 +47,7 @@ const _roll = new THREE.Vector3();
 export function createRig(spec, { pal = {} } = {}) {
   const s = spec, T = vehicleKit(s), M = new Motion(s);
   let colours = { ...s.palette, ...PEOPLE, ...pal };
-  const group = new THREE.Group(), chassis = new THREE.Group();
+  const group = figure(new THREE.Group(), 8), chassis = new THREE.Group();
   group.add(chassis);
   const add = (parent, geo, cast = false) => { const m = new THREE.Mesh(geo, carMat); m.castShadow = cast; parent.add(m); return m; };
   const body = shadowMesh(add(chassis, T.skin.geometry(colours, ['body']), true));
@@ -55,7 +57,7 @@ export function createRig(spec, { pal = {} } = {}) {
   const wheels = (s.wheels ?? [1, -1].flatMap((sx) => [{ x: sx * (s.wxf ?? s.wx), z: s.ax, front: true }, { x: sx * s.wx, z: s.axR }])).map((w) => {
     const r = w.r ?? s.r, pivot = new THREE.Group(), side = w.x < 0 ? -1 : 1;
     pivot.position.set(w.x, r, w.z); group.add(pivot);
-    const spin = add(pivot, w.geo ?? wheelGeo(r, w.w ?? s.wr, w.rim ?? s.rim, w.hub ?? s.hub, side, { white: s.white }));
+    const spin = crowd(add(pivot, w.geo ?? wheelGeo(r, w.w ?? s.wr, w.rim ?? s.rim, w.hub ?? s.hub, side, { white: s.white })));
     return { pivot, spin, r, front: !!w.front };
   });
 

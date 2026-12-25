@@ -20,7 +20,8 @@ export const MAIN = {
   ...Object.fromEntries(FILLERS.map((id) => [`filler-${id}`, [() => createFiller(id), 3319, 2, 3319, TOWN.fillers.find((f) => (id.length === 2 ? f.maxZ < -24 : f.minZ > -20) && (/w/.test(id) ? f.maxX < 0 : f.minX > 0))]])),      // old numbers: a quarter of all four together (13,276, shadow 12,136)
   ferry: [(I) => I.createFerryTerminal(), 1046, 10, 968, PROPERTIES.ferry.plot],
 };
-export const mainBudget = (id) => { const [, tris, calls, shadow] = MAIN[id]; return { tris: Math.round(tris * 1.5), calls, shadow }; };
+// The diner has more than the old one had: tables to serve at and an open terrace (G4). Its view with all guests still draws 112 calls, the old one without any 294 (reports/perf.md).
+export const mainBudget = (id) => { const [, tris, calls, shadow] = MAIN[id], d = id.startsWith('diner'); return { tris: Math.round(tris * (d ? 1.9 : 1.5)), calls: calls + (d ? 4 : 0), shadow: Math.round(shadow * (d ? 1.7 : 1)) }; };
 export function makeMain(M, id) {
   const [f, , , , p] = MAIN[id], r = f(M.BM), o = r.group ?? r, group = new M.THREE.Group();
   o.position.set(-(p.minX + p.maxX) / 2, 0, -(p.minZ + p.maxZ) / 2); group.add(o);

@@ -9,7 +9,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
 | `mc-agent-gameplay-1564524633482209` | **`gameplay-town`** (G4b, brief `docs/gameplay-overhaul/briefs/gameplay-4b.md`); G4 integrated 27952bb | 5217 | G5c, `balance` |
-| `mc-agent-world-2971029662677688` | **`perf`** (brief `briefs/perf.md`) | 5214 | - |
+| `mc-agent-world-2971029662677688` | **`balance`** (brief `docs/gameplay-overhaul/briefs/balance.md`, Node only); `perf` integrated d80a42b | - | - |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`hotrod2` integrated, 7552037, its menu picture is baked) | 5211 | - |
 | `mc-agent-sound-2792774610211050` | free (`sound-4` integrated, 78fe97d) | 5213 | mix on a real iPhone with `finish` |

@@ -62,7 +62,7 @@ export function createSplashes() {
   const RINGS = 7, SEG = 18, DROPS = 16, group = new THREE.Group(), geo = new THREE.BufferGeometry(), pos = new Float32Array(RINGS * SEG * 6), col = new Float32Array(RINGS * SEG * 8).fill(1), ix = [];
   for (let r = 0; r < RINGS; r++) for (let j = 0; j < SEG; j++) { const p = (r * SEG + j) * 2, q = (r * SEG + ((j + 1) % SEG)) * 2; ix.push(p, q, p + 1, p + 1, q, q + 1); }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(ix); geo.boundingSphere = new THREE.Sphere(V(), 1e4);
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), rings = new THREE.Mesh(geo, mat); rings.visible = false; rings.renderOrder = 3; rings.name = 'rings';
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), rings = new THREE.Mesh(geo, mat); rings.visible = false; rings.renderOrder = 3; rings.name = 'rings';
   const dm = new Mesher({ skinned: false }); dm.blob([0, 0, 0], 0.5, 0.62, 0.5, 0xeafaf8, 0, { seg: 5, rings: 3 }); const dg = dm.build(), drops = new THREE.InstancedMesh(dg, vinylMat, DROPS); drops.visible = false; drops.frustumCulled = false; drops.name = 'drops'; group.add(rings, drops);
   const R = Array.from({ length: RINGS }, () => ({ t: 9, x: 0, z: 0, size: 1, life: 1 })), D = Array.from({ length: DROPS }, () => ({ t: 9, life: 0, p: V(), v: V(), r: 0.04 })); let nr = 0, nd = 0;
   const self = {

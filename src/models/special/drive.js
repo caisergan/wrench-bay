@@ -69,7 +69,7 @@ function sparkRow() {
   const geo = (q, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(i); return g; };
   return [geo(p, idx), geo(P, I)];
 }
-const flat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+const flat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, forceSinglePass: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
 
 /** The highest flat place on a car's roof, in the car's frame: { y, z }. */
 export function roofOf(model) {

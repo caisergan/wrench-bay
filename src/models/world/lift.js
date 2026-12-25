@@ -2,6 +2,7 @@
 // centimetres of travel they turn under the car and their rubber pads meet its sills, then car and arms rise together.
 // Two looks, one machine: `red` for the garage, `gold` for the Platinum Club (navy posts, gold caps and arms, its lamp is a ring of light in the floor).
 import * as THREE from 'three';
+import { crowd } from '../crowd.js';
 import { LAYOUT as L } from '../../config.js';
 import { Sculpt, softMat } from './sculpt.js';
 import { undersides, ground, contact } from './shade.js';
@@ -117,12 +118,12 @@ const GLOW = { idle: new THREE.Color(0xf6dfb0), amber: new THREE.Color(0xffb21e)
 
 export function createLift(look = 'red') {
   const group = new THREE.Group(), gold = look === 'gold';
-  const body = new THREE.Mesh(gold ? goldGeo() : baseGeo(), softMat); body.receiveShadow = true;
-  const caster = new THREE.Mesh(castGeo(), softMat); caster.castShadow = true;
+  const body = new THREE.Mesh(gold ? goldGeo() : baseGeo(), softMat); crowd(body).receiveShadow = true;
+  const caster = new THREE.Mesh(castGeo(), softMat); crowd(caster).castShadow = true;
   const arms = new THREE.InstancedMesh(armGeo(look), softMat, 4); arms.receiveShadow = true;
   arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   arms.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.8); arms.boundingBox = new THREE.Box3(new THREE.Vector3(-1.1, 0, -0.8), new THREE.Vector3(1.1, 0.4 + LIFT_RISE, 0.8));
-  const lamp = gold ? new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: GLOW.idle })) : new THREE.Mesh(domeGeo(), LAMP.idle); if (!gold) lamp.position.set(X, 0.19 + H, 0);
+  const lamp = gold ? new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: GLOW.idle })) : new THREE.Mesh(domeGeo(), LAMP.idle); if (!gold) crowd(lamp); if (!gold) lamp.position.set(X, 0.19 + H, 0);
   const platform = new THREE.Object3D();
   group.add(body, caster, arms, lamp, platform);
   let state = 'idle', t = 0, last = -1, sill = LIFT_PAD.y, lastSill = 0;

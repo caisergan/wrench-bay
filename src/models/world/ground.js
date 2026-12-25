@@ -106,7 +106,7 @@ export class Painter {
  * overlap). Returns the mesh (receives shadows).
  */
 export function floorSheet({ x0, x1, z0, z1, y = 0, ppm = 90, max = 2048, parts = null }, draw) {
-  const w = x1 - x0, d = z1 - z0, k = Math.min(ppm, max / w, max / d), c = canvas(Math.round(w * k), Math.round(d * k)), g = c.getContext('2d');
+  const w = x1 - x0, d = z1 - z0, k = Math.min(ppm, 80, max / w, max / d), c = canvas(Math.round(w * k), Math.round(d * k)), g = c.getContext('2d');
   draw(new Painter(g, x0, z0, k, c.width, c.height), mulberry32(12));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;

@@ -1,6 +1,7 @@
 // Little pictures that always face the camera: one draw call for everything that puffs, sprays, sparkles and flutters.
 // The pictures (soft-shaded balls, clouds, bubbles ...) are computed once into a small texture; no image file, no canvas.
 import * as THREE from 'three';
+import { rowSeen } from '../crowd.js';
 
 const PX = 64, COLS = 4, ROWS = 2;
 /** Which picture: number of its cell in the texture. */
@@ -51,7 +52,7 @@ function atlas() {
 let mat = null;
 function material() {
   if (mat) return mat;
-  mat = new THREE.MeshBasicMaterial({ map: atlas(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  mat = new THREE.MeshBasicMaterial({ map: atlas(), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx;\nvarying float vFade;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = aFx.xy + uv * vec2(' + (1 / COLS).toFixed(4) + ', ' + (1 / ROWS).toFixed(4) + ');\nvFade = aFx.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade;');
@@ -67,7 +68,7 @@ export class Sprites {
     this.fx = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aFx', this.fx);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
     for (const a of [this.fx, m.instanceColor, m.instanceMatrix]) a.setUsage(THREE.DynamicDrawUsage);
-    m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 4; m.count = 0; m.visible = false; m.name = name;
+    m.castShadow = m.receiveShadow = false; rowSeen(m); m.matrixAutoUpdate = false; m.renderOrder = 4; m.count = 0; m.visible = false; m.name = name;
     this.n = n;
   }
   /** matrix: a Matrix4 (the picture lies in its xy plane, 1 x 1 m); r g b linear. */
