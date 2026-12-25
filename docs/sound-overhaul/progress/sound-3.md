@@ -1,11 +1,9 @@
 # Progress: sound, step S3
 
-Brief `../briefs/sound-3.md`. Plan, in this order (ticked = committed):
-- [ ] limits 4.2 MB / 24 MB, two workers at most in bake and check
-- [ ] recipes `tools/sound/recipes/s3.mjs`: only what no baked note can do (cup, cone, squeal, spill, whisper, shutter, flash, roar, pop, crack, cloth, club room)
-- [ ] names in `src/audio/sounds.js`; causes (row, gate, star) in `src/game/soundscape.js`
-- [ ] Flame Rod: `onFlame` in the soundscape, where every car gets its engine
-- [ ] voices: fewer sounds cut off in the busiest garage
-- [ ] `tools/sound/play.mjs`: the real game in Node with the real player on a silent clock -> logs without a browser
-- [ ] listening page "New in S3", mixes of a test drive and a star customer
-- [ ] checks, build, report
+Done, report `../reports/sound-3.md`. Next is the user's listening session, then S4: the mix on a real iPhone.
+
+For whoever continues:
+- Read `tools/sound/README.md`, then `src/audio/sounds.js`. Try a change with `tools/sound/play.mjs` first: it needs no browser and little memory.
+- zsh does not split `$variable` into words: pass scene and seconds as two arguments.
+- One car model goes from hand to hand (customer's car, parked vehicle, ghost). Anything that listens to a model must ask who has it now.
+- Room left: 0.5 MB and 2.5 MB decoded.
