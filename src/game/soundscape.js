@@ -3,20 +3,21 @@
 // call site has to say it. Rule: every loop here has a visible cause and ends with it.
 import * as THREE from 'three';
 import { LAYOUT as L, WASH, LOUNGE } from '../config.js';
-import { TOWN } from '../config.town.js';
+import { TOWN, VIP } from '../config.town.js';
 import { state, propLevel, isUnlocked } from '../core/state.js';
 import { events } from '../core/events.js';
 import { audio } from '../audio/index.js';
 import { kindOf, CRANK } from '../audio/sounds.js';
 import { registerSystem } from './registry.js';
 
-const ENGINES = 4, WORKS = 3, PLACES = 3, LOOPS = 10;  // most at once; LOOPS = all of them together (16 voices, the rest is for single sounds)
+const ENGINES = 3, WORKS = 3, PLACES = 3, LOOPS = 9;   // most at once; LOOPS = all of them together (16 voices, the rest is for single sounds)
 const SPRAY = { type: 'spray' };
-const FRONT = /^(fault-|offer|siren|express-|applause|classic-)/;      // not the player's doing, but what they are looking at
+const FRONT = /^(fault-|offer|siren|express-|applause|classic-|star-arrives|club-)/;      // not the player's doing, but what they are looking at
 const DRIVES = new Set(['arriving', 'valet', 'driven', 'reversing', 'toPickup', 'waitOwner', 'exiting', 'auto', 'parking']);
 const RESTS = new Set(['queued', 'boarding', 'snap', 'lift', 'ready', 'gone', 'parked']);
 const WORK = new Set(['tire', 'oil', 'battery', 'engine', 'paint']);
 const GEARS = [3.7, 9];                               // m/s at the end of each gear of a toy gearbox
+const REV = 0.8, SHOW = 2.6;                          // a blip of the gas (models/cars/kit-fire.js) and how long the engine idles after it
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const inBox = (p, b, m = 0) => p.x > b.minX - m && p.x < b.maxX + m && p.z > b.minZ - m && p.z < b.maxZ + m;
@@ -60,7 +61,7 @@ registerSystem('soundscape', (ctx) => {
       for (const f of ctx.facilityList) for (const p of f.pads?.list || []) if (p.playerOn && p.price > 0 && Math.abs(p.pos.x - pl.x) < 2) return { progress: clamp(p.paid / p.price, 0, 1) };
       return {};
     },
-    fix() { const c = at && carAt(at); return { job: c?.jobs ? c.jobs.filter((j) => j.state === 'done').length - 1 : 0 }; },
+    fix() { if (clock === hit) return { quiet: true }; const c = at && carAt(at); return { job: c?.jobs ? c.jobs.filter((j) => j.state === 'done').length - 1 : 0 }; },
     done() { const c = at && carAt(at); return { streak: c && c.patience > 0 ? Math.min(10, state.streak + 1) : 0 }; },
     lift() { return { down: at?.phase === 'lower' }; },
     honk() { const c = (at && carAt(at)) || ctx.allCars.find((o) => o.honked && o.blockT > 0.3 && o.blockT < 0.5); return c ? { kind: soundOf(c).horn } : {}; },
@@ -78,6 +79,15 @@ registerSystem('soundscape', (ctx) => {
     wrench() { for (const w of works.values()) if (w.mine) return false; return WORK.has(ctx.player.workLift?.car?.firstReady?.()?.type) ? false : null; },
   };
   const turn = () => { const c = at && carAt(at); return c ? { turn: Math.sqrt(soundOf(c).tune) } : {}; };      // a small engine turns faster than a big one
+  // ---- skill, test drive, star customer, club: how far along it is
+  let hit = -9;
+  const job = () => ctx.specials?.current?.car.job?.state?.() || {}, count = (s) => (s ? Object.values(s).filter((v) => v === true).length : 0);
+  about['perfect-turn'] = () => { hit = clock; return { row: ctx.turn?.row || 1 }; };
+  about['gate-pass'] = () => { const j = job(); return { gate: (j.gate || 1) - 1, of: j.of }; };                          // (it counts the gate behind the car already)
+  about['step-done'] = () => ({ step: (String(job().steps || '').match(/\+/g) || []).length });
+  about['special-won'] = () => (/^(drive|star)$/.test(ctx.specials?.current?.id) ? false : {});                             // these two have an ending of their own
+  about['star-fill'] = (o) => ({ n: o?.n || count(at && carAt(at)?.stars) || 1 });
+  about['flame-rev'] = () => { const c = at && carAt(at); if (!c) return {}; const moving = Math.abs(c.speed || 0) > 0.3; if (!moving) { memo(c).show = REV + SHOW; } return { moving }; };
   about['classic-crank'] = about['classic-bang'] = turn;
   about['classic-runs'] = () => { const c = at && carAt(at); if (c) { const s = memo(c); s.idling = true; s.start = clock; } return turn(); };
   audio.setResolver((name, o) => {
@@ -89,16 +99,21 @@ registerSystem('soundscape', (ctx) => {
   // ---- engines
   function memo(c) { let s = cars.get(c); if (!s) cars.set(c, s = { v: 0, rpm: 0, load: 0, gear: 0, on: false, since: 0, start: -9, blip: 0, sent: 0, h: null }); return s; }
   function runs(c, s) {
+    if (s.show > 0) return true;                                               // the Flame Rod shows what it has
     if (s.idling) return c.mode !== 'parked' && c.mode !== 'gone';             // a wreck that just came to life stays on until somebody moves it
     if (c.mode === 'queued') return s.on && clock - s.rest < 0.8;              // pulled up in the lane: the owner turns it off and gets out
     if (DRIVES.has(c.mode)) return true;
     if (RESTS.has(c.mode)) return false;
     return Math.abs(c.speed || 0) > 0.25 || (s.on && clock - s.rest < 0.8);    // modes of other places (wash, rescue ...): while it moves
   }
+  const wheel = () => { const pl = ctx.player; return pl.mode === 'driving' ? pl.car : pl.mode === 'vehicle' ? pl.vehicle : null; };      // what the player drives
   function engines(dt) {
-    const pl = ctx.player, mine = pl.mode === 'driving' ? pl.car : pl.mode === 'vehicle' ? pl.vehicle : null, list = [];
+    const mine = wheel(), list = [];
     const each = (c) => {
       const s = memo(c), sp = Math.abs(c.speed || 0); s.seen = clock;
+      if (s.show > 0) s.show -= dt;
+      // fire out of open pipes tells itself when it is heard: 'burst' (gas) or 'pop'. Cars without it never call
+      if (s.model !== c.model) { s.model?.onFlame?.(null); s.model = c.model; c.model?.onFlame?.((e) => { const own = c === wheel(); if (e === 'burst') ctx.sfxAt('flame-rev', c.pos, own); else ctx.sfxAt('flame-pop', c.pos, own); }); }
       if (sp > 0.25) s.rest = clock; else s.rest ??= clock;
       const on = runs(c, s); if (on && !s.on) { s.rpm = 0; s.gear = 0; s.v = sp; } s.on = on;
       if (!on) { if (s.h) { s.h.stop(0.22); s.h = null; } return; }
@@ -106,19 +121,20 @@ registerSystem('soundscape', (ctx) => {
       if (s.gear === 0 && sp > GEARS[0] * 0.97) s.gear = 1; else if (s.gear === 1 && sp < GEARS[0] * 0.7) s.gear = 0;
       if (s.blip > 0) s.blip -= dt;
       const calm = c === mine ? 1 : 0.7;                                           // the others drive like Sunday, so the street stays in the background
-      const want = s.blip > 0 ? 0.4 : sp < 0.15 ? 0 : calm * ((s.gear ? 0.12 : 0.14) + 0.72 * sp / GEARS[s.gear]);
+      const rev = s.show > SHOW ? Math.min(1, (REV + SHOW - s.show) / 0.12) * (s.show > SHOW + 0.3 ? 1 : 0.25) : 0;
+      const want = rev ? 0.72 * rev : s.blip > 0 ? 0.4 : sp < 0.15 ? 0 : calm * ((s.gear ? 0.12 : 0.14) + 0.72 * sp / GEARS[s.gear]);
       s.rpm += (want - s.rpm) * (1 - Math.exp(-(want > s.rpm ? 11 : 7) * dt));
-      const load = clamp(sp < 0.15 ? 0.1 : calm * 0.34 + acc * 0.09 * calm, 0.06, 1); s.load += ((s.blip > 0 ? 0.8 : load) - s.load) * (1 - Math.exp(-9 * dt));
+      const load = clamp(sp < 0.15 ? 0.1 : calm * 0.34 + acc * 0.09 * calm, 0.06, 1); s.load += ((s.blip > 0 || rev ? 0.8 : load) - s.load) * (1 - Math.exp(-9 * dt));
       s.vol = c === mine ? 1 : ctx.hearing(c.pos); s.score = c === mine ? 99 : s.vol * (sp > 0.25 ? 1 : 0.55) * (s.h ? 1.3 : 1);
       if (s.vol > 0.03) list.push([c, s]); else if (s.h) { s.h.stop(0.3); s.h = null; }
     };
     ctx.allCars.forEach(each); ctx.vehicles.list.forEach(each);
     for (const m of ctx.movers) { const g = m.owner; if (g && !g.mode && g.mover === m && g.wheelSpeed !== undefined) { if (!ghosts.has(g)) ghosts.set(g, sold); each(g); } }      // a sold classic drives out of town
-    for (const [c, s] of cars) if (s.seen !== clock) { s.h?.stop(0.25); cars.delete(c); }      // the car is gone
+    for (const [c, s] of cars) if (s.seen !== clock) { s.h?.stop(0.25); s.model?.onFlame?.(null); cars.delete(c); }      // the car is gone
     list.sort((a, b) => b[1].score - a[1].score);
     list.forEach(([c, s], i) => { if (i >= ENGINES && s.h) { s.h.stop(0.3); s.h = null; } });
     for (const [c, s] of list.slice(0, ENGINES)) {
-      const own = c === mine || s.idling, bus = own ? 'player' : 'world';
+      const own = c === mine || s.idling || s.show > 0, bus = own ? 'player' : 'world';
       if (s.h && s.h.bus !== bus) { s.h.stop(0.2); s.h = null; }
       if (!s.h) { const k = soundOf(c), wait = clock - s.start < 0.3 ? (s.idling ? 1.05 : CRANK[k.kind] / k.tune + 0.12) : 0; s.h = audio.player.engine(k.kind, { bus, tune: k.tune, tone: k.tone, valves: k.valves, vol: s.vol, pan: own ? 0 : pan(c.pos), gain: own ? 0 : -6.5, delay: wait, key: `${typeOf(c)} ${c.mode}` }); if (!s.h) continue; s.h.bus = bus; s.sent = 0; }
       if (clock - s.sent > 0.045) { s.sent = clock; s.h.set({ rpm: s.rpm, load: s.load, vol: s.vol, pan: own ? 0 : pan(c.pos) }); }
@@ -200,6 +216,9 @@ registerSystem('soundscape', (ctx) => {
     for (const o of ctx.facilities.garage?.owners.list || []) { if (o.sitting) seated++; else if (o.state === 'lounge' && Math.hypot(o.pos.x - C.x, o.pos.z - C.z) < 5) cart++; }
     const W = LOUNGE.walls, room = heard((W.minX + W.maxX) / 2, (W.minZ + W.maxZ) / 2);
     if (seated > 1) add('lounge', 'murmur', (W.minX + W.maxX) / 2, room * Math.min(1, 0.35 + 0.11 * seated), 0.9, 'ambience', 0.8);
+    // the Platinum Club: a grand room, fuller with every guest on its sofas
+    const V = VIP.walls, guests = (ctx.facilities.vip?.owners?.list || []).filter((o) => o.sitting).length;
+    if (guests) add('club', 'club_room', (V.minX + V.maxX) / 2, heard((V.minX + V.maxX) / 2, (V.minZ + V.maxZ) / 2) * Math.min(1, 0.4 + 0.2 * guests), 0.9, 'ambience', 1);
     // the harbour begins at the quay; the fountain stands in the park beside the wash (models/world/street-life.js)
     const sea = TOWN.water[0], quay = heard(clamp(me.x, sea.minX, sea.maxX), sea.minZ);
     add('quay', 'quay', clamp(me.x, sea.minX, sea.maxX), quay, 0.8, 'ambience', 1.2);
@@ -251,6 +270,6 @@ registerSystem('soundscape', (ctx) => {
     },
     /** For tests: what is running. */
     debug: () => ({ engines: [...cars].filter(([, s]) => s.h).map(([c, s]) => ({ type: typeOf(c), mode: c.mode, rpm: +s.rpm.toFixed(2), load: +s.load.toFixed(2), vol: +s.vol.toFixed(2) })), works: [...works.values()].map((o) => o.j.type), steps, places: [...spots.keys()], loops: audio.player ? [...audio.player.loops].map((h) => h.id || 'engine_' + h.kind) : [] }),
-    dispose() { offSold?.(); quiet(0.15); cars.clear(); ctx.sfxAt = plain; audio.setResolver(null); },
+    dispose() { offSold?.(); quiet(0.15); for (const s of cars.values()) s.model?.onFlame?.(null); cars.clear(); ctx.sfxAt = plain; audio.setResolver(null); },
   };
 });
