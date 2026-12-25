@@ -11,6 +11,8 @@ export async function boot(preset = 'late', edit = null) {
   const s = await presetSave(preset); if (preset === 'late') Object.assign(s.town.props, { gas: 5, quickfit: 5, diner: 5 }); edit?.(s);
   const G = await bootGame(s, { env: true }); G.hits = (await src('game/collision.js')).circleHitsBoxes; G.zebras = G.C.DRIVE.zebras; await 0; return G;
 }
+// Who is at the head of the queue a car stands in? The boss on foot in the road: the wait is theirs (40 s). Somebody at a corner who needs a gap in the street behind it: 25 s in full traffic. Anybody else: 20 s.
+const queue = (c, is) => { for (let i = 0, o = c; o && i < 7; i++, o = o.by) if (is(o)) return true; return false; }, forMe = (c) => queue(c, (o) => o.onFoot === true), atCorner = (c) => queue(c, (o) => o.wait > 3);
 /** Watches every car on the streets while the town runs. act(dt) moves the player. */
 export function watchStreets(G) {
   const bad = { box: [], car: [], pop: [], gone: [], me: [], stuck: [], zebra: [] }, was = new Map(), r = { came: 0, kinds: {}, seen: 0, most: 0, laps: 0 }; let n = 0;
@@ -23,8 +25,8 @@ export function watchStreets(G) {
         let q = was.get(c); if (!q) { was.set(c, q = { t: G.time, x: c.pos.x, z: c.pos.z, still: 0, zt: 0, in: false }); r.came++; r.kinds[c.kind || 'visitor'] = (r.kinds[c.kind || 'visitor'] || 0) + 1; if (G.time < 0.5 || G.time - (G.jump ?? -9) < 0.5) c.moved = true; else if (near(c.pos, 0) && !c.o.there) bad.pop.push(`${c.kind} at ${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`); }
         const seen = near(c.pos, -0.5); if (seen && !q.in) { q.in = true; r.seen++; } q.seen = seen;
         const k = c.capsule; if (n % 3) continue;
-        if (!c.stopped && c.stay < 0 && Math.hypot(q.x - c.pos.x, q.z - c.pos.z) < 0.3) { q.still += dt * 3; if (q.still > 20 && (c.street || near(c.pos, 14))) {      // (a place where nobody is sleeps, with its visitors)
-          bad.stuck.push(`${c.kind || 'visitor'} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} behind ${c.by?.kind || c.by?.id || c.by?.constructor?.name} ${c.yields ? 'yields' : ''}`); q.still = -60; } } else { q.still = Math.min(q.still, 0); q.x = c.pos.x; q.z = c.pos.z; }
+        if (!c.stopped && c.stay < 0 && Math.hypot(q.x - c.pos.x, q.z - c.pos.z) < 0.3) { q.still += dt * 3; if (forMe(c)) q.mine = true; if (q.still > (q.mine ? 40 : atCorner(c) ? 25 : 20) && (c.street || near(c.pos, 14))) {      // (a place where nobody is sleeps, with its visitors)
+          bad.stuck.push(`${c.kind || 'visitor'} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} behind ${c.by?.kind || c.by?.id || c.by?.constructor?.name} ${c.yields ? 'yields' : ''}`); q.still = -60; } } else { q.still = Math.min(q.still, 0); q.mine = false; q.x = c.pos.x; q.z = c.pos.z; }
         for (const [x, z] of [[k.ax, k.az], [k.bx, k.bz], [c.pos.x, c.pos.z]]) if (G.hits(x, z, k.r - 0.06, G.ctx.obstacles)) bad.box.push(`${c.kind} ${x.toFixed(1)},${z.toFixed(1)}`);
         if (Math.abs(c.pos.x) < 64) for (const o of G.ctx.capsules) if (o.owner !== c && (!o.owner?.capsule || o.owner.kind === undefined || o.owner.id > c.id)) { const d = deep(k, o); if (d > (o.owner?.fac ? 0.5 : o.owner?.driver !== undefined ? 0.2 : 0.14)) bad.car.push(`${d.toFixed(2)} ${c.kind || 'visitor'} ${c.speed.toFixed(1)} m/s + ${o.owner?.kind || o.owner?.mode || o.owner?.constructor?.name + ' ' + Object.keys(o.owner || {}).slice(0, 6)} at ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} / ${((o.ax + o.bx) / 2).toFixed(1)},${((o.az + o.bz) / 2).toFixed(1)}${c.kind ? '' : ` leg ${c.leg} ${c.stopped}, ${o.owner?.leg} ${o.owner?.stopped}`} t ${G.time.toFixed(0)}`); }
         const p = G.ctx.player; if (p.onFoot && c.speed > 0.6 && deep(k, { ax: p.pos.x, az: p.pos.z, bx: p.pos.x, bz: p.pos.z, r: 0.2 }) > 0) bad.me.push(`${c.kind} ${c.speed.toFixed(1)} m/s at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}`);
@@ -42,7 +44,7 @@ export function watchStreets(G) {
     judge(t, name, { stuck = true, zebra = true } = {}) {
       t.ok(`${name}: cars come and go, none appears or vanishes in the picture`, r.came > 0 && !bad.pop.length && !bad.gone.length, `${r.came} came, ${r.seen} seen, at most ${r.most} at once, ${JSON.stringify(r.kinds)}; ${some([...bad.pop, ...bad.gone])}`);
       t.ok(`${name}: never into another car or something solid`, !bad.car.length && !bad.box.length, some([...bad.car, ...bad.box]));
-      t.ok(`${name}: nobody is run over`, !bad.me.length, some(bad.me)); if (stuck) t.ok(`${name}: nothing stuck longer than 20 s`, !bad.stuck.length, some(bad.stuck)); if (zebra) t.ok(`${name}: nobody stops on a crossing`, !bad.zebra.length, some(bad.zebra));
+      t.ok(`${name}: nobody is run over`, !bad.me.length, some(bad.me)); if (stuck) t.ok(`${name}: nothing stuck longer than 20 s (a corner 25, behind the boss 40)`, !bad.stuck.length, some(bad.stuck)); if (zebra) t.ok(`${name}: nobody stops on a crossing`, !bad.zebra.length, some(bad.zebra));
     },
   };
 }

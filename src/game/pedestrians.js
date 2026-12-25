@@ -15,7 +15,7 @@ import { Passer, crowdOf } from './crowd.js';
 import { act } from './moods.js';
 import { clamp, damp, detach, lerpAngle, rand } from './util.js';
 
-const P = PEDESTRIANS, Z = DRIVE.zebras, LOOKS = ['readPhone', 'phone', 'wait', 'sip', 'armsFolded'], CARS = 5, SEATED = ['readPhone', 'eat', 'sip', 'phone'];
+const P = PEDESTRIANS, Z = DRIVE.zebras, LOOKS = ['readPhone', 'phone', 'wait', 'sip', 'armsFolded'], CARS = 5, HOLD = 9, SEATED = ['readPhone', 'eat', 'sip', 'phone'];
 
 // ---------------------------------------------------------------- the net: where the lines meet, and the crossings between them
 /** Crossing i as the two kerbs it joins: a and b. */
@@ -84,7 +84,7 @@ class Stroller extends Passer {
 }
 
 registerSystem('walkers', (ctx) => {
-  const people = [], list = [], cars = [], turn = Z.map(() => 0), tr = ctx.traffic, crowd = crowdOf(ctx); let t = 1, carT = 0, open = false;
+  const people = [], list = [], cars = [], turn = Z.map(() => 0), held = Z.map(() => 0), tr = ctx.traffic, crowd = crowdOf(ctx); let t = 1, carT = 0, open = false;
   const me = () => (ctx.player.vehicle || ctx.player.car || ctx.player).pos, seen = (p, m = 2) => ctx.near(p, m), far = (p) => dist(p, me());
   const sys = {
     list, cars, CROSS,
@@ -92,7 +92,7 @@ registerSystem('walkers', (ctx) => {
     clear(i, who) {
       const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
       for (const o of cars) { if (z > 0 && o.mode === 'exiting' && x - o.pos.x > 0 && x - o.pos.x < 14 && o.pos.z > 9 && (o.speed || 0) > 0.4) return false;      // (one that comes out of a drive will be here in a moment)
-        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 0.6 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can)
+        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 1.5 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can: before the crossing, not on it)
       return !who || true;
     },
     onIt: (i, me1) => list.some((o) => o !== me1 && o.state === 'cross' && o.cross === i),
@@ -112,7 +112,8 @@ registerSystem('walkers', (ctx) => {
       if (!townOpen()) return; crowd.player(dt, time);
       if ((carT -= dt) <= 0) { carT = 0.1; cars.length = 0; const near = (c) => ctx.near(c.pos, 15); for (const c of tr.cars) if (!c.gone && near(c)) cars.push(c); for (const c of ctx.allCars) if (c.mode !== 'gone' && near(c)) cars.push(c); for (const v of ctx.vehicles.list) if (v.mode !== 'parked' && near(v)) cars.push(v); }
       tr.zebras.fill(0); for (const s of list) if (s.cross >= 0) { if (s.state === 'cross') { tr.zebras[s.cross]++; turn[s.cross] = CARS; } else if (s.waitT > 0.2 && turn[s.cross] <= 0) tr.zebras[s.cross]++; }
-      for (let i = 0; i < turn.length; i++) if (turn[i] > 0 && !tr.zebras[i]) turn[i] -= dt;      // (after somebody has crossed it is the cars' turn)
+      // After somebody has crossed it is the cars' turn. It lasts until whoever has waited long for a gap in the street behind the crossing has got one (`HOLD` seconds more at most)
+      for (let i = 0; i < turn.length; i++) { if (tr.zebras[i]) held[i] = 0; else if (turn[i] > 0) { if (turn[i] < 1 && held[i] < HOLD && tr.cars.some((c) => c.atZebra === i && c.wait > 4)) held[i] += dt; else turn[i] -= dt; } }
       for (const s of list) s.update(dt);
       for (let i = list.length - 1; i >= 0; i--) { const s = list[i]; if (s.busy || seen(s.pos, 3)) continue; if (far(s.pos) > P.activeRadius + 3 || (s.stops <= 0 && s.state === 'stay')) sys.gone(s); }
       if (!open) { open = true; for (let i = 0; i < 6; i++) come(true); }
