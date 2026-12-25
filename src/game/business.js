@@ -21,6 +21,7 @@ const LABEL = 6, WAIT = 25;      // m: the sum is shown; seconds without a payin
 export function createTill(ctx, id) {
   const at = BUSINESS[id].till, pile = new CashPile(ctx, at.x, 0, at.z, { radius: 1.25, cap: MOST, cells: CELLS });
   const tag = ui.label({ text: '', kind: 'till', worldPos: new THREE.Vector3(at.x, 0.1, at.z + 1.25) });
+  pile.quiet = true;                                               // (there is always something in it: the guide does not lead there)
   let owed = 0, dry = 0, tick = 0, shown = -1, seen = null;
   const held = () => state.town.tills[id] || 0;
   const wanted = () => { const v = held(), cap = tillCap(id); return v < 1 || !cap ? 0 : Math.max(1, Math.round(MOST * Math.min(1, v / cap))); };

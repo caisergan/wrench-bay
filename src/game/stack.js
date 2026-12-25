@@ -24,16 +24,25 @@ export class PartStack {
     this.pending = 0;    // parts still in flight towards this stack
     this.incoming = {};  // type -> parts of that type in flight
     this.layout = null;  // (i, n, out) => another arrangement than one on top of the other (the serving tray, diner.js); things glide to their places
+    this.deck = null;    // { anchor, slot(i, out) }: they ride on a vehicle while the player drives it (rideOn)
     this.grip = null;    // how the arms hold it then (setCarrying's options)
   }
   get count() { return this.items.length + this.pending; }
   get ready() { return this.items.length; }
+  /** Whose children the parts are now: the hands, or the deck of the truck. */
+  get at() { return this.deck?.anchor || this.anchor; }
+  /** The parts hop onto a deck, or (null) back into the hands. */
+  rideOn(deck) {
+    if (this.deck === deck) return;
+    const l = this.items.splice(0); for (const p of l) { p.updateWorldMatrix(true, false); p.getWorldPosition(p.position); p.parent?.remove(p); } this.deck = deck;
+    l.forEach((p, i) => { const from = p.position.clone(); this.add(p, from, { delay: i * 0.04, height: 0.55 }); p.position.copy(from); });
+  }
 
-  slot(i, out) { return this.layout ? this.layout(i, Math.max(this.count, i + 1), out) : out.set(0, i * this.spacing, 0); }
+  slot(i, out) { return this.deck ? this.deck.slot(i, out) : this.layout ? this.layout(i, Math.max(this.count, i + 1), out) : out.set(0, i * this.spacing, 0); }
   slotWorld(i, out) {
-    this.slot(i, _l);
-    this.anchor.updateWorldMatrix(true, false);
-    return out.copy(_l).applyMatrix4(this.anchor.matrixWorld);
+    this.slot(i, _l); const a = this.at;
+    a.updateWorldMatrix(true, false);
+    return out.copy(_l).applyMatrix4(a.matrixWorld);
   }
 
   /** Number of arrived (+ optionally in-flight) parts of a type. */
@@ -63,10 +72,11 @@ export class PartStack {
         this.incoming[type]--;
         part.rotation.set(0, 0, 0);
         // re-parent keeping the world position so settle() eases it into its slot
-        this.anchor.updateWorldMatrix(true, false);
+        const a = this.at;
+        a.updateWorldMatrix(true, false);
         part.getWorldPosition(_w);
-        this.anchor.add(part);
-        this.anchor.worldToLocal(part.position.copy(_w));
+        a.add(part);
+        a.worldToLocal(part.position.copy(_w));
         part.scale.setScalar(this.scale);
         this.items.push(part);
         if (onLand) onLand(part);
@@ -114,7 +124,7 @@ export class PartStack {
    * Ease every item towards its slot. (ox, oz) = lagging sway in local metres per level^1.3 (carry stacks).
    */
   settle(dt, ox = 0, oz = 0) {
-    const k = damp(18, dt), flat = !!this.layout;
+    const k = damp(18, dt), flat = !!(this.layout || this.deck);
     for (let i = 0; i < this.items.length; i++) {
       const it = this.items[i];
       this.slot(i, _l);

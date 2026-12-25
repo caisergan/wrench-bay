@@ -67,6 +67,8 @@ const beaconSkin = () => memo('beacon', () => {
 /** The inner tyre of a double wheel: hardly seen, so it is plain. */
 const innerTyre = (r, w) => part(`twin|${r}`, (k) => { k.surf = 'rubber'; k.lathe([[r * 0.55, -w / 2], [r, -w * 0.4], [r, w * 0.4], [r * 0.93, w / 2]], 0x2b2f35, 0, 0, 0, 'x', 12, { colAt: (i, j) => (j === 1 && i % 2 ? 0x34383f : 0x26292e) }); });
 
+/** Places on the deck: beside the boom, three a side behind the winch, then a second layer (metres from the boom's foot). */
+const DECK = { x: 0.43, y: 0.26, z0: -0.38, dz: 0.4, crate: 0.12 };
 const specs = new Map();
 export function createTowTruck(level = 1) {
   const lv = level >= 3 ? 3 : level >= 2 ? 2 : 1, hv = lv > 1;
@@ -91,6 +93,9 @@ export function createTowTruck(level = 1) {
   const inner = mesh(innerGeo(hv), pivot), cradle = mesh(cradleGeo(hv)), barrel = mesh(barrelGeo()), rod = mesh(rodGeo());
   const hitch = new THREE.Object3D();
   group.add(hitch);
+  // what the driver carries rides on the deck, along its sides, the boom between them: deck.slot(i, out) in the frame of deck.anchor
+  const bed = new THREE.Object3D(); bed.position.set(0, S.bed, S.boom.foot); group.add(bed);
+  const deck = { anchor: bed, slot: (i, out) => out.set(i % 2 ? -DECK.x : DECK.x, Math.floor(i / 6) * DECK.y + (i % 2 ? DECK.crate : 0.01), DECK.z0 - (Math.floor(i / 2) % 3) * DECK.dz) };
   let boomK = -1, barY = 0, barZ = 0, dropAt = -1;
   function setBoom(k = 0) {
     k = clamp01(k);
@@ -143,7 +148,7 @@ export function createTowTruck(level = 1) {
   }
   update(0, 0);
   return {
-    group, hitch, setBoom, setBeacon, update, level: hv ? 2 : 1, setLoad,
+    group, hitch, deck, setBoom, setBeacon, update, level: hv ? 2 : 1, setLoad,
     setDoor: rig.setDoor, doorSpot: rig.doorSpot, seatSpot: rig.seatSpot, setDriver: rig.setDriver,
     /** width: like a car's, the hull without 7 cm of flare on each side (enterCar measures the way in from it). */
     dims: { ax: S.ax, axR: S.axR, length: 3.6, width: (S.half - 0.075) * 2, wheelR: S.r, wheelRF: S.r, tyreW: S.wr, tyreWF: S.wr },

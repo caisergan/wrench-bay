@@ -15,7 +15,7 @@ function visit({ G, f, done, bot }, { jobs = 3, type = null, away = false, each 
   const n = done.length, car = f().cars.spawn({ jobs, type }, true), t0 = G.time; let gone = false;
   if (!away) G.ctx.player.teleport(38.4, 1.6); else { G.stick.mag = 0; G.ctx.player.teleport(0, 2.4); }
   G.step(max, 1 / 30, (dt) => { if (!away) bot.step(dt); else G.stick.mag = 0; each?.(car, dt); if (car.mode === 'gone') return (gone = true); return false; });
-  return { car, gone, e: done[n], time: G.time - t0, stars: car.stars, floor: G.ctx.piles.filter((p) => p !== f().tray && p.trigger.x > 27 && p.amount > 0).length };
+  return { car, gone, e: done[n], time: G.time - t0, stars: car.stars, floor: G.ctx.piles.filter((p) => p !== f().tray && p.trigger.x > 27 && p.trigger.x < 46 && p.amount > 0).length };
 }
 const say = (r) => `${r.e ? r.e.stars + ' stars, $' + r.e.total : 'never paid'}, ${JSON.stringify(r.stars)}, ${r.time.toFixed(0)} s, ${r.gone ? 'left' : 'STILL ' + r.car.mode}`;
 

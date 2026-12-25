@@ -55,7 +55,7 @@ export function createSteps(ctx) {
       const pl = ctx.player;
       const board = ctx.facilities.garage?.board;
       if (state.stats.unlocks >= FIRST_STEPS || !pl.onFoot || board?.isOpen) return list;      // (the open board speaks for itself)
-      for (let i = 0; i < ctx.piles.length; i++) { const p = ctx.piles[i]; if (p.amount > 0) put('cash' + i, 'cash', 'cash', p.trigger, ZONES.cash, 0); }
+      for (let i = 0; i < ctx.piles.length; i++) { const p = ctx.piles[i]; if (p.amount > 0 && !p.quiet) put('cash' + i, 'cash', 'cash', p.trigger, ZONES.cash, 0); }
       for (const pad of ctx.pads.list) if (pad.remaining > 0 && state.cash >= pad.remaining) put('pad' + pad.pos.x, 'pad', 'arrowUp', pad.pos, ZONES.pad, -2);
       if (board && board.buildable > 0) put('board', 'board', 'arrowUp', board.pos, ZONES.board, -2);
       const room = pl.stack.count < pl.capacity();

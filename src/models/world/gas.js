@@ -2,12 +2,12 @@
 // glowing globe and a hose. The glass canopy hangs on the pump island alone: no post stands beside the lane, the car under it is always seen.
 //   1 kiosk, one pump, canopy   2 second pump, wider kiosk   3 third pump, car wash bay, taller price tower   4 canopy with lamps all round, three chargers
 //   5 the kiosk becomes a market: higher, awning all along, fruit stand
-// Kept free: the visitors' way (VISITS.gas.path: in from the avenue at z -2, stop at -55, 4, out to the south), the till's cash (BUSINESS.gas.till), the pay
-// pad and the P bay (z above 7). The game has no solids for this place yet: gasSolids(level) lists what one would bump into.
+// Kept free: the visitors' way (VISITS.gas.path: in from the avenue at z -2.8, along x GAS.lane, out to the south; GAS.places = where they stop, a painted box each), the till's cash (BUSINESS.gas.till), the pay
+// pad and the P bay (z above 7). gasSolids(level) lists what one would bump into.
 // Moving parts: setDial(k), setZone(a, b), setGlobe(on), update(dt); pumps[i] = { z, outlet, rest, take(on) } for the live hose (play/hose.js). LIVE = the pump
 // beside the place where visitors stop.
 import * as THREE from 'three';
-import { PROPERTIES, VISITS } from '../../config.js';
+import { GAS, PROPERTIES } from '../../config.js';
 import { glowMat } from '../voxel.js';
 import { TONE, css, darker, lighter } from './color.js';
 import { Sculpt, softMat } from './sculpt.js';
@@ -18,7 +18,7 @@ import { awning } from './openings.js';
 import { SignSheet, lettering, FONT } from './signs.js';
 import { stamp, part, piece, Jets, jetMat, glassRoof } from './home-kit.js';
 
-const PL = PROPERTIES.gas.plot, LANE = VISITS.gas.path[VISITS.gas.stop], ISL = -57.0, R90 = Math.PI / 2;
+const PL = PROPERTIES.gas.plot, ISL = -57.0, R90 = Math.PI / 2;
 const TEAL = 0x2f9d8f, DEEP = 0x1f6d68, CREAM = 0xf8f0de, RED = 0xdc5443, INK = 0x24384a, CHROME = 0xd5dde2;
 /** Sizes per level. pumps: z of each; is: the island z0..z1; ki: the kiosk. */
 const plan = (l) => ({
@@ -129,7 +129,7 @@ function building(group, lvl) {
   k.box(0.46, 1.3, 0.36, [darker(RED, 0.2), RED], PAY.x, 0, PAY.z, { r: 0.07, open: 'y' }); n.box(0.34, 0.26, 0.02, 0x8fe0a0, PAY.x, 0.9, PAY.z + 0.19, { r: 0, open: 'z' }); n.box(0.34, 0.14, 0.05, CREAM, PAY.x, 0.62, PAY.z + 0.2, { r: 0, open: 'z' }); n.box(0.58, 0.1, 0.46, CREAM, PAY.x, 1.3, PAY.z, { r: 0.03 });
   if (lvl < 3) { k.box(0.6, 1.0, 0.4, [darker(0x4f9ccf, 0.2), 0x4f9ccf], -54.7, 0, -6.2, { r: 0.07, open: 'y' }); n.drum(0.24, 0.08, CREAM, -54.7, 0.66, -5.98, { axis: 'z', seg: 9, r: 0 }); n.tube([[-54.42, 0.8, -6.1], [-54.1, 0.5, -6.0, 0.2], [-54.2, 0.08, -5.7, 0.2], [-54.6, 0.06, -5.6]], 0.04, TONE.rubber, 0, 0, 0, { sides: 4, bendN: 1, caps: false }); }
   if (lvl >= 4) for (let i = 0; i < 3; i++) { const z = 1.25 + i * 2.15; k.box(0.34, 1.35, 0.42, [darker(CREAM, 0.12), CREAM], -60.6, 0, z, { r: 0.08, open: 'y' }); n.box(0.02, 0.4, 0.3, INK, -60.42, 0.8, z, { r: 0, open: 'x' }); n.box(0.24, 0.3, 0.02, 0x4cbe80, -60.6, 0.86, z + 0.216, { r: 0, open: 'z' }); g.box(0.38, 0.07, 0.46, 0x7dffb0, -60.6, 1.355, z, { r: 0, open: 'y' }); sheet.floor('charge', 1.75, 1.65, -59.45, 0.03, z); }
-  sheet.floor('lane', 1.9, 4.2, LANE.x, 0.03, LANE.z + 0.35); sheet.floor('shade', p.ki.x1 - p.ki.x0, 0.9, (p.ki.x0 + p.ki.x1) / 2, 0.03, p.ki.zF + 0.45); if (lvl >= 3) sheet.floor('shade', 1.1, 0.8, -52.05, 0.03, BAY.zF + 0.4);
+  GAS.places[lvl - 1].forEach((z, i) => sheet.floor('lane', 1.9, 4.2, GAS.lane, 0.03 + i * 0.004, z + 0.35)); sheet.floor('shade', p.ki.x1 - p.ki.x0, 0.9, (p.ki.x0 + p.ki.x1) / 2, 0.03, p.ki.zF + 0.45); if (lvl >= 3) sheet.floor('shade', 1.1, 0.8, -52.05, 0.03, BAY.zF + 0.4);
   k.build(group); n.build(group, undefined, { cast: false }); g.build(group, glowMat, { cast: false, receive: false }); const pane = piece(glass.geometry(), jetMat, { order: 1 }); pane.matrixAutoUpdate = false; group.add(pane); sheet.build(group);
 }
 // ---------------------------------------------------------------- what moves

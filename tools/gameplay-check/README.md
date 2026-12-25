@@ -28,10 +28,15 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | clubSeats, clubLeave, clubReload, clubOpens | guests sit and get up; the player leaves, or the game is saved and loaded, in each of 8 phases; a gold VIP on the lot when the club opens |
 | clubBar, clubCrew, clubMore, clubManager | what each piece of its chain, the place itself and its manager change |
 | clubHour1, 2, 3 | an hour of a busy club: nobody stuck, no car in another, nobody walks through a car or is in two places |
-| till | the diner's till: the same money with and without the player, the cap, offline, walking past; a place that opens soon earns nothing |
+| till | the diner's till: the same money with and without the player, the cap, offline, walking past |
 | dinerLevels | what each of the five levels brings: money, seats, meals |
 | dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
 | dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
+| gasLevels, pitLevels | what each of the five levels of Pump & Go and Quick-Fit brings: money, cars, places |
+| gasStaff, pitStaff | staff alone at levels 1 and 5: always, slowly; nobody walks through anybody, no car in another |
+| gasHand, pitHand | the toys four minutes well and clumsily: round numbers, globe, bands, a record that stays, no harm done |
+| gasLeave, pitLeave | the player leaves, the game is closed, a new level is bought, in every phase: hands free, it goes on |
+| gasGarage, placesGuide | filled cars that become the garage's customers and the bonus; the first visits |
 | townHour1, 2 | ten minutes of a busy town each: diner, gas station, Quick-Fit, garage in turn; nobody stuck, no car in another, nobody in two places |
 | lunchRun, lunchBusy, lunchWorth | one after the other, also with a VIP or a special job in the garage, valet too, not hungry = the box waits, save, truck; cars a minute with and without |
 | trafficGas, trafficQuickfit, trafficTow | visitors' cars: come and go unseen, touch nothing, stop for the player, let a tow pass |
@@ -43,6 +48,9 @@ from "garage complete" to the ferry (`pace.mjs`, worked out from the measured ra
 
 `club-income.mjs [runs] [town | late] [from=5]`: what the club brings at every point of its chain, staff alone and with the player, and when a piece has paid for
 itself (half a minute a run). `lib/club-bot.mjs` plays there, `browser/page-club.mjs` in the page.
+
+`place-income.mjs [table]`: garage, Spray Bay and club by staff at three stages, what each toy brings by hand, prices and pay-back of the side businesses (a minute). `lib/places-bot.mjs` plays pump and pit stop,
+`browser/page-places.mjs` in the page; `lib/people.mjs` watches that nobody walks through anybody.
 
 `thumb.mjs` and `thumb-drop.mjs`: the same with a person's stick (late, a few degrees off) for pushing the wreck and putting it down, 10 to 20 seconds each.
 The bot hides what is hard for a thumb: use these before you believe that something is easy. A second `bootGame()` in the same process loads its save into the world that is there (one world a process).

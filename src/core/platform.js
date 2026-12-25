@@ -37,8 +37,10 @@ export function persist(key, value) {
 // ('cash') does.
 const HAPTICS = {
   click: 'selection', charge: 'selection', pickup: 'light', drop: 'light', cash: 'light', trash: 'light',
-  lift: 'medium', fix: 'medium', upgrade: 'medium',
+  'plate-take': 'light', 'plate-down': 'light', 'pump-stop': 'light', 'wheel-on': 'light', 'rod-strike': 'light',
+  lift: 'medium', fix: 'medium', upgrade: 'medium', 'pump-perfect': 'medium', 'pit-go': 'medium',
   unlock: 'success', done: 'success', vip: 'success', homecoming: 'success',
+  'terrace-clap': 'success', 'pit-done': 'success', 'trial-medal': 'success', 'catch-new': 'success', 'catch-gold': 'success',
   call: 'warning',
   error: 'error',
 };

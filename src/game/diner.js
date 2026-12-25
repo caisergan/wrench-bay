@@ -11,7 +11,8 @@ import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
 import { createTill } from './business.js';
-import { Guest, Waitress, STREET, toSlot } from './diner-people.js';
+import { Guest, Waitress, STREET, LINE, toSlot } from './diner-people.js';
+import { crowdOf } from './crowd.js';
 import { createLunch } from './lunch.js';
 import { createDinerGuide } from './diner-guide.js';
 import { hop, popIn, popOut } from './tween.js';
@@ -84,6 +85,8 @@ registerPropertySystem('diner', (ctx, prop) => {
       const from = D.offscreen(), a = free.pop(), b = free.pop(), slot = used.includes(0) ? 1 : 0; a.come(from, b, slot, 0); b.come(from, a, slot, 1);
     },
     gone(g) { g.off(); free.push(g); },
+    /** Where the line at the kerb begins: further east while somebody is stranded in front of the diner. */
+    lineX: () => (ctx.rescue?.calls?.some((c) => c.spot?.id === 'm2') ? LINE.busy : LINE.x),
     /** A place on the pavement that is not in the picture. */
     offscreen() { const side = Math.random() < 0.5 ? 1 : -1; for (const d of [12, 15, 18, 22]) for (const s of [side, -side]) if (!ctx.near(_a.set(s * d, 0, STREET), 1.5)) return { x: s * d, z: STREET }; return { x: side * 24, z: STREET }; },
   };
@@ -189,7 +192,7 @@ registerPropertySystem('diner', (ctx, prop) => {
       if (!live && d < DINER.live) start(); else if (live && d > DINER.live + 3 && !ctx.near(MID, 9)) stop();
       if (live) {
         if (wake < tables.length) settleIn(); else if ((comeT -= dt) <= 0) { comeT = 0.5; D.comeAlong(); }
-        cook(dt); tally(dt);
+        cook(dt); tally(dt); crowdOf(ctx).player(dt, t);
         for (const g of guests) g.update(dt);
         for (const w of staff) w.update(dt);
         const tr = held() ? pl.stack : null; for (const g of guests) if (g.wants) g.want(g.wants, !!tr && tr.countOf('dish:' + g.wants) > 0);
