@@ -185,6 +185,7 @@ export class ProjectSteps {
     // a step back, there is room for it to turn; then all eyes on it
     const dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz) || 1, room = M.turn ? M.model.dims.length / 2 + 0.55 : M.model.dims.width / 2 + 1;
     if (pl.onFoot && d < 5) { pl.face = { x: p.x, z: p.z }; if (d < room) pl.drift = { x: dx / d * 2.6, z: dz / d * 2.6 }; }
+    while ((M.revs | 0) < 2 && M.t > 0.9 + (M.revs | 0) * 1.5) { M.revs = (M.revs | 0) + 1; if (M.model.rev?.()) ctx.sfxAt('flame-rev', p); }      // the hot rod breathes fire
     if (!M.cheer && M.t > 0.75) { M.cheer = true; this.sys.react('cheer', p); }
     const k = clamp((M.t - T0) / (T1 - T0), 0, 1);
     if (M.turn) { const a = ease.inOutQuad(k) * Math.PI * 2; v.yaw = M.yaw + a; this.show?.turn(v.bay, a); }

@@ -489,8 +489,9 @@ export function createCar(spec, look) {
     setColor: states.setColor, setStripe: states.setStripe, setMasked: states.setMasked, setDirt: states.setDirt, setFoam: states.setFoam,
     setWet: states.setWet, setGloss: states.setGloss, setRestore: states.setRestore,
     setDoor, doorSpot, seatSpot, setDriver, setBeacon,
-    /** A blip of the gas (0.8 s) of a car that burns: flames, the body shakes, the scoop opens. Every other car ignores it. */
-    rev(k = 1) { fire?.rev(k); },
+    /** A blip of the gas (0.8 s) of a car that burns: flames, the body shakes, the scoop opens (not finished yet: a cough of smoke).
+     *  Every other car ignores it. Returns true if it is one that burns, for the sound. */
+    rev(k = 1) { fire?.rev(k); return !!fire && stage === 3; },
     /** fn('burst' | 'pop') when its pipes are heard, for sounds; null: nobody listens. */
     onFlame(fn = null) { if (fire) fire.heard = fn; },
     /** Axle positions etc. for gameplay. width: the hull (collision, towing); the wheels and flares reach x = +/-0.75. */

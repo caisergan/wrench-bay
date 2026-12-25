@@ -176,6 +176,8 @@ registerPropertySystem('showroom', (ctx, prop) => {
       }
       for (const c of cars.slice()) {
         const here = c.v.mode === 'parked' && c.v.bay === slots[c.r.slot].bay.id;
+        // somebody looks at it and nobody stands beside its pipes: the hot rod gets a blip of the gas now and then
+        if (here && !c.buyer && Math.hypot(pl.pos.x - c.v.pos.x, pl.pos.z - c.v.pos.z) < 8 && (c.rev = (c.rev ?? rand(3, 6)) - dt) <= 0) { c.rev = rand(12, 20); if (c.model.rev?.()) ctx.sfxAt('flame-rev', c.v.pos); }
         if (c.buyer) { if (!here && c.buyer.phase !== 'board') sendOff(c); else updateBuyer(c, dt); }
         else if (c.r.sell && here && ctx.game.started) { c.r.t -= dt; if (c.r.t <= 0) callBuyer(c); }
       }
