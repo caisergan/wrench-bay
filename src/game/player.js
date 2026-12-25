@@ -93,7 +93,7 @@ export function createPlayer(ctx) {
 
     teleport(x, z) {
       if (player.mode !== 'foot') return;
-      run = null;
+      run = null; stack.rideOn(null);
       group.position.set(x, 0, z); vel.set(0, 0, 0);
       resolveCircle(group.position, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
     },
@@ -168,6 +168,7 @@ export function createPlayer(ctx) {
       vel.set(0, 0, 0);
       setWorking(false);
       ui.sfx('pickup');
+      if (stack.count && v.model.deck) stack.rideOn(v.model.deck);          // what one carries stands on the truck's deck meanwhile
       getIn(player, v.model, {
         side: v.doorAt?.() ?? nearDoor(group.position, v.pos, v.yaw), time: DOOR.player,
         onSeated: () => {
@@ -188,7 +189,7 @@ export function createPlayer(ctx) {
       player.vehicle = null;
       player.mode = 'exiting';
       follow(group);
-      getOut(player, v.model, { side: v.doorAt?.() ?? 'L', time: DOOR.truck, onDone: () => { landed(); onOut?.(); } });
+      getOut(player, v.model, { side: v.doorAt?.() ?? 'L', time: DOOR.truck, onDone: () => { landed(); stack.rideOn(null); onOut?.(); } });
       events.emit('vehicle:exit', { id: v.id });
     },
 
@@ -227,8 +228,9 @@ export function createPlayer(ctx) {
       else if (player.mode === 'foot') updateFoot(dt);
       else ch.update(dt, 0);
 
-      const c = stack.count > 0;
-      if (stack.count !== held || stack.grip !== grip) { held = stack.count; grip = stack.grip; ch.setCarrying(c, grip || load(held)); }
+      const c = stack.count > 0 && !stack.deck;
+      const n = c ? stack.count : 0;
+      if (n !== held || stack.grip !== grip) { held = n; grip = stack.grip; ch.setCarrying(c, grip || load(held)); }
       // spring-based sway of the carried stack, lagging behind movement (carry anchor's local frame)
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       const lx = realX * cos - realZ * sin, lz = realX * sin + realZ * cos;

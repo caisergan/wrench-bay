@@ -380,7 +380,8 @@ export function labelBoxes(x, y, reach, out) {
 }
 
 // ---- floating texts ----
-const floatPool = [];
+const floatPool = [], floats = [];      // floats: what has just come up { x, y, w, t }
+const FT = { h: 34, stay: 750 };        // px a line needs; ms after which it has risen out of the way
 export function floatText(worldPos, text, kind = 'cash') {
   ensureLayers();
   if (!worldPos) return;
@@ -394,7 +395,12 @@ export function floatText(worldPos, text, kind = 'cash') {
   const span = el.firstChild;
   span.className = 'ft-' + kind;
   span.textContent = text;
-  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) translate(-50%,-50%)`;
+  // several in one moment (a tip, "All served!", the till): one below the other, never on top of each other
+  const now = performance.now(), w = text.length * 14 + 12; let y = s.y;
+  while (floats.length && now - floats[0].t > FT.stay) floats.shift();
+  for (let i = 0; i < floats.length; i++) { const f = floats[i]; if (Math.abs(f.x - s.x) < (f.w + w) / 2 && Math.abs(f.y - y) < FT.h) { y = f.y + FT.h; i = -1; } }
+  floats.push({ x: s.x, y, w, t: now });
+  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
   floatLayer.appendChild(el);
   el.classList.remove('go');
   void el.offsetWidth;   // restart animation (rare, once per spawn)
