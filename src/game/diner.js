@@ -26,7 +26,7 @@ registerPropertySystem('diner', (ctx, prop) => {
   const till = createTill(ctx, 'diner'), root = ctx.root, pl = ctx.player;
   const seats = [], tables = [], guests = [], free = [], staff = [], roof = [];
   const plates = DINER.plates.map((x) => ({ x, dish: null, kind: null, age: 0, claim: null }));      // the hatch
-  let kitchen = [], live = false, level = prop.level, last = null, dropT = 0, run = null, wrongT = 0, wake = 0, comeT = 0;
+  let kitchen = [], live = false, level = prop.level, last = null, dropT = 0, run = null, wrongT = 0, wake = 0, comeT = 0, handT = 0;      // handT: the player is serving (or stands at the hatch): the staff leave the plates to them
   const counts = { served: 0, tips: 0, runs: 0, staff: 0, meals: 0 };
   const tray = M.createServingTray();
   const mat = M.createFloorMat(DINER.hatch.w, DINER.hatch.d, { icon: 'burger', kind: 'station' });
@@ -54,7 +54,7 @@ registerPropertySystem('diner', (ctx, prop) => {
     pickKind() { let k; do k = KINDS[Math.floor(Math.random() * 3)]; while (k === last && Math.random() < 0.7); return (last = k); },
     order(kind) { kitchen.push({ kind, t: rand(...DINER.cook) }); },
     /** The plate that has waited longest and that the staff may take now. */
-    duePlate() { const wait = D.here ? DINER.leave : 0.7; let b = null; for (const p of plates) if (p.dish && !p.claim && p.age > wait && (!b || p.age > b.age)) b = p; return b; },
+    duePlate() { const wait = D.here && handT > 0 ? DINER.leave : 0.7; let b = null; for (const p of plates) if (p.dish && !p.claim && p.age > wait && (!b || p.age > b.age)) b = p; return b; },
     waiting(kind, open) { let b = null; for (const g of guests) if (g.wants === kind && !(open && g.claim) && (!b || g.t < b.t)) b = g; return b; },
     wantedLater: (kind) => guests.some((g) => g.wants === kind),
     /** A place to clear; from: the one just done (first the other side of that table). */
@@ -137,6 +137,7 @@ registerPropertySystem('diner', (ctx, prop) => {
     if (n + pending()) { tray.arrange(Math.min(8, s.count)); tray.update(dt); }
     if (!foot || d > DINER.near) return;
     // take: the mat in front of the hatch
+    handT = n || Math.hypot(pl.pos.x - DINER.hatch.x, pl.pos.z - DINER.hatch.z) < 2.6 ? 15 : handT - dt;
     const on = onMat(pl.pos, DINER.hatch, DINER.hatch), room = Math.min(8, pl.capacity()) - s.count;
     mat.set(on ? 'on' : room > 0 && plates.some((q) => q.dish) ? 'want' : 'idle');
     if (on && room > 0 && pl.pickTimer <= 0) {

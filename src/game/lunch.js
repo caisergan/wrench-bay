@@ -16,7 +16,7 @@ import { hop, popIn, popOut } from './tween.js';
 import { act, hands } from './moods.js';
 import { angleDiff, damp, detach, onMat } from './util.js';
 
-const C = DINER.counter, T = LUNCH.table, TOP = 0.77, REACH = 1.75, FRONT = T.z + 1.24, LANE = LAYOUT.staffLaneZ;      // FRONT: before the south bench
+const C = DINER.counter, T = LUNCH.table, TOP = 0.77, REACH = 2.15, FRONT = T.z + 1.24, LANE = LAYOUT.staffLaneZ;      // FRONT: before the south bench
 const PLACES = [[-0.36, 0.14], [0.36, 0.14], [0, -0.16]];                                      // on the table: three beside each other, then a second layer
 
 let cupTex = null;
