@@ -245,7 +245,7 @@ export const SPECIALS = {
   wait: 40,                  // the driver waits this long for a yes, then drives off (nothing lost)
   away: 45,                  // on the lift, nobody near it for this long: it becomes a normal car for the crew ...
   stuck: 100,                // ... and also when nothing at all has happened to it for this long
-  order: ['express', 'mystery'],
+  order: ['express', 'mystery', 'drive'],      // in turn; a kind that cannot come yet (no town, no wash ...) is passed over
   express: {
     mult: [4, 11],           // pay in average cars of this garage: with the second mechanic ... with the garage complete
     jobs: [2, 3],
@@ -271,6 +271,46 @@ export const SPECIALS = {
       engine:  { nose: 'knock', wheel: 'fine',   tail: 'blackSmoke', below: 'fine' },
     },
   },
+};
+
+// Test drive (game/special-drive.js): out of the lot, through the gates of a course, back to the owner. No clock: five sparks and a cup
+// of coffee on the roof, every bump and every hard stop costs one.
+export const DRIVE = {
+  mult: [3.5, 10],           // pay in average cars of this garage with all five sparks (see SPECIALS.express.mult) ...
+  share: [0, 0.45, 0.55, 0.7, 0.85, 1],                // ... and the share of it with 0, 1 ... 5 left (one always stays)
+  cars: ['compact', 'sedan', 'hatch', 'suv', 'van', 'muscle', 'sports'],       // a flat roof, or the cup slides off
+  gate: 2.5,                 // metres between the two cones
+  bump: { push: 2.6, speed: 2.5, gap: 1.1 },           // pushed back by more m/s than push while faster than speed; seconds until the next one counts
+  stop: { from: 5.4, to: 1.3, time: 0.5 },             // from this fast to this slow within time seconds = everybody hits the belt
+  still: 45,                 // seconds without moving: a valet fetches the car, normal pay
+  home: { x: 1.25, z: 2.1 }, // this close to the boss spot the car rolls in by itself (half sizes)
+  // Gates { x, z, yaw = the way through }. Only where no other car drives or waits: the alleys behind the wash and the tow shed, the back
+  // lane, West Ave and Main St. Never on a crossing (zebras below), a parking bay, a pad or a kerb a rescue needs. needs: district.
+  courses: [
+    { id: 'block', needs: 'harbor', gates: [         // round the block: out to the east, back lane, in from the west
+      { x: 25.7, z: -4.5, yaw: Math.PI }, { x: 25.7, z: -11.0, yaw: Math.PI }, { x: 16.0, z: -14.9, yaw: -Math.PI / 2 },
+      { x: 5.0, z: -16.4, yaw: -Math.PI / 2 }, { x: -6.0, z: -14.9, yaw: -Math.PI / 2 }, { x: -15.0, z: -8.5, yaw: 0 } ] },
+    { id: 'west', needs: 'harbor', gates: [          // out by the tow yard, behind the Spray Bay, down West Ave
+      { x: -15.0, z: -6.5, yaw: Math.PI }, { x: -22.0, z: -14.9, yaw: -Math.PI / 2 }, { x: -31.0, z: -16.4, yaw: -Math.PI / 2 },
+      { x: -40.0, z: -14.9, yaw: -Math.PI / 2 }, { x: -47.2, z: -8.0, yaw: 0 }, { x: -47.2, z: 3.5, yaw: 0 } ] },
+    { id: 'main', needs: 'main', gates: [            // up to Main Street and down the west alley
+      { x: 25.7, z: -4.5, yaw: Math.PI }, { x: 25.7, z: -12.0, yaw: Math.PI }, { x: 17.0, z: -21.3, yaw: -Math.PI / 2 },
+      { x: 7.0, z: -22.6, yaw: -Math.PI / 2 }, { x: -3.0, z: -21.3, yaw: -Math.PI / 2 }, { x: -15.0, z: -13.5, yaw: 0 }, { x: -15.0, z: -6.5, yaw: 0 } ] },
+  ],
+  // The roads a car takes home by itself (somebody fetches it): places and the ways between them. A trailing '>' = one way.
+  roads: {
+    at: { spot: [4.2, 3.0], lot: [4.2, 4.9], out: [13.5, 3.0], outS: [13.5, 12.9], inS: [-12, 13.6], inn: [-12, 4.9], wS: [-15, 13.6], wM: [-15, 4.9], wB: [-15, -15.7], wN: [-15, -22],
+      eS: [25.7, 13.6], eB: [25.7, -15.7], eN: [25.7, -22], aS: [-47.6, 13.6], aB: [-47.6, -15.7], aN: [-47.6, -22], zS: [47.6, 13.6], zB: [47.6, -15.7], zN: [47.6, -22] },
+    ways: ['spot lot', 'lot inn', 'inn wM', 'wM wB', 'wB wN', 'wM wS', 'wS inS >', 'inS inn', 'spot out >', 'out outS >', 'outS eS >', 'eS eB', 'eB eN', 'eB wB', 'eN wN >', 'wB aB', 'wN aN >',
+      'aN aB >', 'aB aS >', 'aS wS >', 'inS outS >', 'eS zS >', 'zS zB >', 'zB zN >', 'zN eN >', 'zB eB'],
+  },
+  // zebra crossings as painted by env-streets.js: { minX, maxX, minZ, maxZ }
+  zebras: [
+    { minX: -31.5, maxX: -28.9, minZ: 11.7, maxZ: 15.5 }, { minX: 2.2, maxX: 4.8, minZ: 11.7, maxZ: 15.5 }, { minX: 34.0, maxX: 36.6, minZ: 11.7, maxZ: 15.5 },
+    { minX: -16.3, maxX: -13.7, minZ: -23.9, maxZ: -20.1 }, { minX: 24.4, maxX: 27.0, minZ: -23.9, maxZ: -20.1 },
+    { minX: -49.9, maxX: -46.1, minZ: 8.6, maxZ: 10.6 }, { minX: -49.9, maxX: -46.1, minZ: -17.6, maxZ: -15.6 },
+    { minX: 46.1, maxX: 49.9, minZ: 8.6, maxZ: 10.6 }, { minX: 46.1, maxX: 49.9, minZ: -17.6, maxZ: -15.6 },
+  ],
 };
 
 // Perfect turn (game/turn.js): walk off the mat while the job's ring runs through its bright stretch and the job is done at once.

@@ -285,6 +285,8 @@ export function createTown(ctx) {
     },
     setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z } : null; guideId = id; },
     get guideTarget() { return guideTarget; },
+    /** A place the player picked on the map (not the default guide): { x, z, id } or null, so a job can put it back. */
+    get picked() { return guideTarget && guideId && guideId !== '_auto' ? { ...guideTarget, id: guideId } : null; },
     build, update, dispose,
   };
 

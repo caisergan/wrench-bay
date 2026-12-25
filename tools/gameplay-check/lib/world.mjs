@@ -79,9 +79,10 @@ export async function bootGame(save = null) {
   const registry = await src('game/registry.js');
   const { initGame } = await src('game/index.js');
   initGame();
+  const { homeRoute } = await src('game/fetch.js');
   let t = 0;
   const G = {
-    ...core, engine, stick, log, registry,
+    ...core, engine, stick, log, registry, homeRoute,
     get ctx() { return window.__game.world; },
     get game() { return window.__game; },
     get time() { return t; },

@@ -7,10 +7,10 @@ let on = false;
 export async function ready() {
   const { input } = await import(/* @vite-ignore */ url('/src/core/input.js')), C = await import(/* @vite-ignore */ url('/src/config.js'));
   const S = await import(/* @vite-ignore */ url('/src/core/state.js')), { onUpdate } = await import(/* @vite-ignore */ url('/src/core/engine.js'));
-  const { createBot } = await import('/tools/gameplay-check/lib/bot.mjs');
+  const { createBot } = await import('/tools/gameplay-check/lib/bot.mjs'), { homeRoute } = await import(/* @vite-ignore */ url('/src/game/fetch.js'));
   const stick = { x: 0, z: 0, mag: 0 };
   Object.defineProperty(input, 'vector', { get: () => stick, configurable: true });
-  const bot = window.__bot = createBot({ stick, S, C, get ctx() { return window.__game.world; } }, { specials: true, react: 0.5 });
+  const bot = window.__bot = createBot({ stick, S, C, homeRoute, get ctx() { return window.__game.world; } }, { specials: true, react: 0.5 });
   onUpdate((dt) => { if (on) bot.step(dt); else stick.mag = 0; });
 }
 const g = () => window.__game, st = () => g().specialState();

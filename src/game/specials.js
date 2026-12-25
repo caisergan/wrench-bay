@@ -5,9 +5,12 @@
 //
 // This file has the offer, the car, its driver and the rules every kind shares. A kind is a small file of its own:
 //   registerSpecial(id, { look(ctx) -> car look, driver?(look) -> person look, types(ctx, look) -> problem ids, hintAt: 'arrive' | 'lift', hint,
-//                         begin(car, ctx, sys) -> job })                                       SPECIALS.order lists the ids in turn
+//                         can?(ctx) -> may it come at all now, begin(car, ctx, sys) -> job })          SPECIALS.order lists the ids in turn
 //   job: { arrive?(), onLift(bay), update(dt), offer?(left 0..1), jobDone?(j), deliver?(bay), wants?() -> part types that may fit,
 //          release?() (now a normal car), finished?(won), leave?() (drives off), dispose?() }   car.won = the job counts as won when it pays out
+// A car that never sees a lift (test drive): car.ownWay = { area() -> where it may be driven, driven(dt, push) every frame at the wheel }; the job then
+// moves things on itself: sys.phase(name), sys.dock(car, then) = the last metre onto the boss spot, sys.settle(car, pay, how) = the owner nods
+// (how = a gesture), pays on the spot and drives off. sys.callDriver(car, home) = somebody fetches a car that was left standing.
 // SpecialCar modes on top of cars.js: offerIn (drives to the boss spot), offer (waits there). ctx.specials: current, start(id), release(),
 // watchSpot(mechanic), state(). Debug: __game.special(id), __game.specialState().
 import * as THREE from 'three';
@@ -20,7 +23,9 @@ import '../models/special/people.js';
 import { registerSystem } from './registry.js';
 import { Car } from './cars.js';
 import { Owner, seatOwner } from './owners.js';
-import { rand, clamp, damp, fmt } from './util.js';
+import { CashPile } from './cash.js';
+import { tween, ease } from './tween.js';
+import { rand, clamp, damp, fmt, angleDiff } from './util.js';
 
 const KINDS = {};
 export function registerSpecial(id, def) { KINDS[id] = def; }
@@ -78,13 +83,21 @@ class Driver extends Owner {
     sys.ctx.movers.push(this.mover);
   }
   loungePath() { return [{ x: SPOT.x - 1.15, z: SPOT.z + 1.15 }]; }
-  taken() { this.ch.setWaving(false); this.waved = true; }
+  taken() { this.pointTo = null; this.ch.setWaving(false); this.waved = true; }
   watch(bay) {
     if (this.state === 'hopOut') { this.watchBay = bay; return; }
     const x = bay.x > SPOT.x ? SPOT.x + 0.5 : bay.x > 0 ? SPOT.x - 0.5 : -SPOT.x;
     this.path = [{ x: this.pos.x, z: 1.0 }, { x, z: 1.0 }, { x, z: -0.35 }];
     this.idleYaw = Math.atan2(bay.x - x, bay.z + 0.35);
     this.state = 'lounge';
+  }
+  /** Between two waves the finger goes to a place on the car: "listen to this". at = { x, z } in the world. */
+  showAt(at) { this.pointTo = at; this.pointT = 1.2; }
+  /** The job is done without a lift: one gesture says it, then they get in. */
+  verdict(name) {
+    this.pointTo = null; this.ch.setWaving(false); this.waved = true; this.path = [];
+    const pl = this.sys.ctx.player.pos; this.targetYaw = Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z); this.idleYaw = null;
+    this.state = 'salute'; this.t = Math.max(0.9, this.ch.play(name) || 0);
   }
   shrugOff() { this.ch.setWaving(false); this.waved = true; this.state = 'shrug'; this.t = this.ch.play('shrug') || 1; }
   carReady(speedy) {
@@ -111,6 +124,11 @@ class Driver extends Owner {
     if (this.state === 'lounge') {
       if (this.watchBay) { const b = this.watchBay; this.watchBay = null; this.watch(b); }
       if (idle && !this.waved) { this.waved = true; this.ch.setWaving(true); }
+      if (idle && this.pointTo && (this.pointT -= dt) <= 0) {
+        this.pointing = !this.pointing; this.ch.setWaving(!this.pointing);
+        this.idleYaw = this.pointing ? Math.atan2(this.pointTo.x - this.pos.x, this.pointTo.z - this.pos.z) : this.watchYaw ?? 0;
+        this.pointT = this.pointing ? (this.ch.play('pointAt') || 1) + 0.3 : 1.9;
+      }
     } else if (this.state === 'shrug' || this.state === 'salute') { this.t -= dt; if (this.t <= 0) this.goIn(); }
     else if (this.state === 'goIn' && idle && c && c.pos.y < 0.05) this.hopIn();
     this.emo.update(dt, this.group);
@@ -155,10 +173,15 @@ function createSpecials(ctx) {
     return true;
   }
 
+  /** Whose turn it is: the next in SPECIALS.order that may come now. */
+  function nextKind() {
+    const order = SPECIALS.order, n = order.length;
+    for (let i = 0; i < n; i++) { const id = order[(state.specials.turn + i) % n], K = KINDS[id]; if (K && K.can?.(ctx) !== false) return id; }
+    return null;
+  }
   function start(id = null, opts = {}) {
     if (cur) return null;
-    const order = SPECIALS.order.filter((k) => KINDS[k]);
-    id ||= order[state.specials.turn % order.length];
+    id ||= nextKind();
     const K = KINDS[id];
     if (!K) return null;
     const look = K.look(ctx, opts), car = new SpecialCar(fac.cars, id, look, K.types(ctx, look, opts));
@@ -234,8 +257,7 @@ function createSpecials(ctx) {
 
   function end() {
     dropPointer(); clearHint();
-    const order = SPECIALS.order.filter((k) => KINDS[k]);
-    state.specials.turn = (Math.max(0, order.indexOf(cur.id)) + 1) % order.length;
+    state.specials.turn = (Math.max(0, SPECIALS.order.indexOf(cur.id)) + 1) % SPECIALS.order.length;
     cur = null;
     wait = rand(...SPECIALS.every);
   }
@@ -269,8 +291,34 @@ function createSpecials(ctx) {
     if (cur.away >= SPECIALS.away || cur.still >= SPECIALS.stuck) release();
   }
 
+  // ---------------------------------------------------------------- without a lift (car.ownWay)
+  let pile = null;
+  /** The last metre: the car rolls onto the boss spot by itself, straightens, and whoever drives gets out on the way. */
+  function dock(car, then) {
+    const x = car.pos.x, z = car.pos.z, y = car.yaw, dy = angleDiff(y, Math.PI), d = Math.hypot(SPOT.x - x, SPOT.z - z);
+    car.mode = 'snap'; car.path.length = 0; car.speed = car.vx = car.vz = 0;
+    tween({ duration: clamp(0.3 + d * 0.16, 0.35, 0.8), ease: ease.outQuad,
+      onUpdate: (e, k) => { car.pos.x = x + (SPOT.x - x) * e; car.pos.z = z + (SPOT.z - z) * e; car.yaw = y + dy * e; car.wheelSpeed = (1 - k) * 4; },
+      onComplete: () => { car.wheelSpeed = 0; car.mode = 'offer'; car.restYaw = Math.PI; then?.(); } });
+  }
+  /** The owner says it with one gesture, pays on the spot and drives off. pay = { total, won }: won = by the player's own hand. */
+  function settle(car, pay, how = 'nod') {
+    if (!cur || cur.car !== car) return;
+    if (!pay.won) { car.promise(0); counts.released++; } else { car.won = true; car.reward = pay.total; }
+    car.bossOnly = false;
+    cur.driver.verdict(how);
+    pile ||= new CashPile(ctx, SPOT.x, 0, SPOT.z - 2.2, { radius: 1.35 });
+    const n = clamp(Math.round(4 + car.types.length * 2), 3, 10), each = Math.floor(pay.total / n), from = new THREE.Vector3(cur.driver.pos.x, 1.1, cur.driver.pos.z);
+    for (let i = 0; i < n; i++) pile.add(i === n - 1 ? pay.total - each * (n - 1) : each, from, 0.25 + i * 0.06);
+    ui.floatText({ x: car.pos.x, y: car.pos.y + 2.6, z: car.pos.z }, '+$' + fmt(pay.total), 'cash');
+    for (const j of car.jobs) j.state = 'done';
+    fac.h('onFinished', car, { total: pay.total, base: pay.total, speedy: true, streakMult: 1 });      // -> car:repaired -> onRepaired
+    cur.phase = 'leaving'; cur.t = 0;
+  }
+
   const sys = {
-    start, release, hint, counts,
+    start, release, hint, counts, dock, settle, nextKind,
+    phase(name) { if (cur) { cur.phase = name; cur.t = 0; } },
     get current() { return cur; },
     /** A mechanic with nothing to do stands by, arms folded, a step back from the boss's car: { x, z, yaw } or null. */
     watchSpot(m) {
@@ -288,9 +336,9 @@ function createSpecials(ctx) {
       mark.group.visible = opened;
       const pl = ctx.player;
       lotT = pl.mode !== 'vehicle' && onLot(pl.pos) ? lotT + dt : 0;
-      const wanted = cur?.phase === 'waiting';
+      const wanted = cur?.phase === 'waiting' || !!cur?.car.job?.wantsSpot?.();
       glow += ((wanted ? 1 : 0) - glow) * damp(6, dt);
-      mark.set(glow * (0.72 + 0.28 * Math.sin(t * 5)), wanted ? Math.min(1, cur.enter / PLAYER.enterCarDelay) : 0);
+      mark.set(glow * (0.72 + 0.28 * Math.sin(t * 5)), cur?.phase === 'waiting' ? Math.min(1, cur.enter / PLAYER.enterCarDelay) : 0);
       if (!cur) {
         if (!opened) return;
         wait = Math.max(0, wait - dt);

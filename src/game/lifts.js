@@ -269,7 +269,7 @@ export class Bay {
   /** Free-bay highlight while the player drives a car of this facility. */
   updateHighlights(dt) {
     const pl = this.ctx.player;
-    const showFree = this.canCapture && ((pl.mode === 'driving' && pl.car && pl.car.fac === this.fac) || !!this.ctx.project?.wantsBay(this));
+    const showFree = this.canCapture && ((pl.mode === 'driving' && pl.car && pl.car.fac === this.fac && !pl.car.ownWay) || !!this.ctx.project?.wantsBay(this));
     this.freeRing.visible = showFree;
     this.marker.visible = showFree;
     if (showFree) {

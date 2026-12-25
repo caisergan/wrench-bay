@@ -16,5 +16,6 @@ import './honours.js';
 import './specials.js';
 import './special-express.js';
 import './special-mystery.js';
+import './special-drive.js';
 import './turn.js';
 import './soundscape.js';   // last: it wraps ctx.sfxAt and reads what the others did
