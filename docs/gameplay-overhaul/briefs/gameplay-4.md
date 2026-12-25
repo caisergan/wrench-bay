@@ -1,0 +1,55 @@
+# Role `gameplay`, step G4: diner, gas station, Quick-Fit, lunch run
+
+Port 5217. Read `docs/asset-remake/briefs/common.md` (its rules apply; progress, report and pictures go to `docs/gameplay-overhaul/`), TOWN.md 4.12 and 6a, `docs/asset-remake/reports/world-main.md` (models, levels, "Needed from others"), `../reports/gameplay-3.md` (the club: your example of a place that
+opens), then `BUSINESS`, `LUNCH`, `VISITS`, `PROPERTIES.diner/gas/quickfit` in `src/config.town.js`, `businessRate` and the tills in `core/state.js` and `game/town.js`, `roads.js`, `special-road.js`, `turn.js`, `stack.js`, `soon` in `town.js`.
+
+**Why**: these are the last three "coming soon" places. A till that fills by itself would be dead again after one look. So each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player** that is over in half a minute and feels good in the thumb.
+
+**You own**: `src/game/*`, `src/core/*`, `src/config*.js`, TOWN.md, CONTRACTS.md, `tools/gameplay-check/*`, small props in `src/models/special/*`. In `src/ui/*` the smallest additions. The buildings' models: change only what stands in the way of playing, and say so.
+
+**Two sessions.** First: the common part and the diner with the lunch run. Second: gas station, Quick-Fit, economy of all three, film. Hand off between them or at 55 % of your context, whichever comes first.
+
+## 1. Common part (`src/game/business.js`)
+- **Till**: `income` per minute goes into it, up to `capMinutes`. The heap of cash at `till` grows with it, a label up close shows amount and bar. Walking past collects, like every other cash place in the game. A full till is no alarm: the heap is simply big. Offline: at most the full till, no new screen.
+- **The heap comes from somewhere**: money lands in it when a guest pays (a car leaves the pump, a plate is empty). The rate stays the configured one: the guests are timed to it, not the other way round. With nobody near, no guests are simulated, only the rate.
+- **Visitors' cars** come along the street from outside the picture, signal, turn in, stop at the post, leave the same way (`VISITS`). Write the carrier as `src/game/traffic.js` with keeping distance, braking for the player, for people, for towed cars and for customers turning into a driveway: the next step (G4b "Town life")
+  puts the ordinary street traffic on the same rails. Somebody is at the wheel, always. No car appears or disappears inside the picture.
+- **Solids** `gasSolids(level)`, `quickfitSolids(level)` into `town.js`; they change with the level, and a player or car standing where a new one appears is moved out gently.
+- `soon` goes for the three; old saves that own one find it working. The ferry's goal and the "next place" card count them again. Missions about tills and visits may come up now, only when they can be done.
+- Levels: a level-up changes the building at once (models exist), with the usual big purchase feedback, and you see what you paid for: more guests at once, a second pump in use, the second bay working.
+
+## 2. The Greasy Spoon: serving, and lunch for the crew
+- Guests walk in from the street, sit on the terrace (inside at level 1), a bubble shows what they want: burger, pie, milkshake (3 props, big enough to read from the game camera). The cook puts plates on the hatch. **Staff serve slowly and always; nobody ever gets angry.**
+- **Toy: carry plates.** The player takes plates from the hatch (stack like parts, up to the normal carry limit) and drops each at the guest with the same picture. Served by the player: a tip in the hand, a happy hop. Four in one go without a wrong table: the whole terrace claps, a little extra. The same muscle as bringing parts to a lift, so no teaching.
+- **Lunch run.** Three lunch boxes stand on the hatch, restocked every `restock` s. Carry them to the crew table in the garage: the crew finishes its present job, comes over **one after the other, never all at once** (a lift with a waiting customer is not left alone), sits, eats, and works x`buff` for `duration` s with a small sign over them (a
+  steaming cup or a sweat-free smile, your choice; no flood of particles). One chip in the HUD. Not hungry = the table keeps the boxes. Boxes left standing are no fault.
+- The way is far on foot. Boxes may ride along in the player's vehicle like other parts do; check that and make it work if it does not.
+
+## 3. Pump & Go: the exact fill
+- Cars stop at the pumps, the driver stays seated or strolls into the kiosk (level 5: comes back with a bag). An attendant fills them, slowly.
+- **Toy: fill it to the round number.** The player stands at the pump: takes the nozzle (visible hose from pump to car), the dial on the giant pump and a small ring on the car climb, first fast, then slower towards the end. Step away in the bright part: "clack", a round number, a tip. Too early: the attendant tops it up, normal pay. Too late: the nozzle clicks off by itself as real
+  ones do, normal pay. **Nothing spills, nothing fails.** Same rule as the perfect turn of the garage (`turn.js`): share the code, not the look. Three round numbers in a row light the globe on the roof.
+- Its other gift: `spawnBonusPerLevel` for the garage. Make it visible once in a while: a car that has been filled there drives on to the garage's lane as a customer (it takes the place of a normal arrival, never an extra one).
+
+## 4. Quick-Fit: the pit stop
+- Cars come in, the lift goes up, its own two mechanics change tyres with sparks from the wrench. They do a car in about 25 s.
+- **Toy: pit stop.** When a car has just come up and the player is on the forecourt, a chequered mat lights up. Step on it: the two mechanics take the front, the player the back: old wheel off, take the new tyre from the tower (short walk), on, wrench, other side. A stopwatch board on the wall (seven-segment, drawn, big) counts **up**. Three bands bronze, silver, gold with the player's
+  own record beside it. Gold: the mechanics throw their caps, the car leaves with a wheelspin. No band missed costs anything. The record stays in the save and hangs on the board.
+- It must feel quick: each hand grip under 2 s, no pads that need exact standing, the camera shows the whole car.
+
+## Its own rules
+- **At most one toy at a time asks for attention**, and only when the player is near (about 12 m). No arrows, no HUD offers for the toys, the guide shows each place once after buying. They are found by standing there.
+- The hand is better than the staff: working a toy without pause pays about 1.3 to 1.7 x what the same minutes in the garage pay at that stage; staff income is the same with or without the player.
+- **Economy**: the garage's income has changed since `BUSINESS.income` was written. Measure (`income.mjs`): pay-back time of each level of each place between about 8 and 20 minutes at the stage where it is bought, rising. Put the table into the report and say what you changed. The lunch buff is worth walking for (measure cars per minute with and without), but nobody has to live on it.
+- Real-world logic: a car at the pump has its engine off; the hose is back in its place before the car goes; a wheel that is off is off (hub visible); the car is lowered before it drives; guests who leave the table leave an empty plate that somebody clears; nobody walks through a car or a table.
+- Bubbles, rings and boards in the style of the job bubbles (thin navy line, thin cream wall, picture as big as possible, no gold gradients).
+- Sounds: call names that make sense, list them in the report (the sound role makes them). Until then fall back to an existing one, never silence with an error.
+- Draw calls: the view of each place not above the old game's plus 15 %; cars, guests and staff only exist when the player is within `TRAFFIC.activeRadius` or the place is in the picture.
+
+## Check
+- New jobs: till with and without the player, cap, offline; ten minutes of each toy by a bot (perfect and clumsy); player leaves in every phase; save and load in every phase; level-up while a car stands at the pump or on the lift and while guests sit; lunch while a VIP, an express job or a star is in the garage; every place at levels 1 and 5; a rescue tow passing a visitor who turns in.
+- 60 minutes of a busy town: nobody stuck, no car inside another, nobody in two places. The checks of the steps before stay green. `--part 1/2`, `--part 2/2`.
+- In the browser at 430x932, silent, one tab at a time: buy each on its building site, guide, each toy played by hand, levels 1 to 5. Do you see from the game camera what to do, without a word? Is each toy pleasant a tenth time?
+- Film, silent, under 6 MB each: `/tmp/wb-assets/g4-diner.mp4`, `/tmp/wb-assets/g4.mp4`; pictures `pictures/g4-*.jpg`.
+
+Commit after each part.

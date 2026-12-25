@@ -8,7 +8,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | **`gameplay-3b`** (second session of the club; the first is on the branch only, not integrated: timing untuned) | 5217 | G4, G4b, G5c |
+| `mc-agent-gameplay-1564524633482209` | **`gameplay-3b`** (second session of the club; the first is on the branch only, not integrated: timing untuned) | 5217 | G4 (brief `docs/gameplay-overhaul/briefs/gameplay-4.md` ready, two sessions), G4b, G5c |
 | `mc-agent-world-2971029662677688` | free (`world-streets` integrated, bf2b82c) | 5214 | - |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`pics` integrated, a7e6c20) | 5211 | polish of the Flame Rod if the user wants it |
