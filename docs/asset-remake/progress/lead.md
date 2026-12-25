@@ -1,6 +1,6 @@
 # Lead: how to go on (kept current; last change 2026-12-25)
 
-**PAUSED by the user on 2026-12-25 (evening): the running agents (`gameplay-town3`, `gameplay-5c`) finish their current task, then no new agent is started until the user says so.** The lead may still review and merge what they finish. Next when it goes on: rest of town life (ferry, gulls, golden wrenches, shoppers), fishing and time trial, `finish` (iPhone).
+**PAUSED by the user on 2026-12-25 (evening): everything that ran is finished and merged (ac1a1d8), no agent is open. Start no new agent until the user says so.** Next when it goes on: (1) rest of town life (ferry, gulls, golden wrenches, shoppers; port 5217), (2) fishing and time trial (port 5214, needs the traffic, which is in now), (3) `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once.
 
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
@@ -10,7 +10,7 @@ worktree to `asset-remake` and start the next one in it (`agents.start` with `ch
 
 | Worktree `wrench-bay-worktrees/...` | Now | Port | Next in it |
 |---|---|---|---|
-| `mc-agent-gameplay-1564524633482209` | **`gameplay-town3`** (G4b, third session: truck passing green + film `/tmp/wb-assets/pass-the-truck.mp4`, then merge; not merged yet, last green commit of the branch 3131cf7; after it ferry, gulls, golden wrenches, shoppers) | 5217 | G5c, `balance` |
+| `mc-agent-gameplay-1564524633482209` | free (G4b traffic, bus, people, truck passing integrated, ac1a1d8; next: ferry, gulls, golden wrenches, shoppers and the driver with the bag, notes in `docs/gameplay-overhaul/progress/gameplay-town.md`) | 5217 | G5c, `balance` |
 | `mc-agent-world-2971029662677688` | free (`gameplay-5c` first session integrated, eaa54bd: garage cat, special jobs' pay, smoother openings; next: fishing, notes in `docs/gameplay-overhaul/progress/gameplay-5c.md`) | 5214 | fishing, time trial (after town life is merged) |
 | `mc-agent-ui-5916746169524296` | free (`guide` integrated, 27146f4) | 5225 | - |
 | `mc-agent-cars2-6750244530198184` | free (`hotrod2` integrated, 7552037, its menu picture is baked) | 5211 | - |

@@ -19,7 +19,7 @@ Common rules for agents: `docs/asset-remake/briefs/common.md` (set-up, context l
 
 Decided 2026-12-24: a garage without its manager keeps earning in full while the player is away (TOWN.md 4.17 said half).
 
-Found by the `vehicles` role: **nothing in the game creates street traffic or the ferry** (`createTrafficVehicle`, `createFerry` have models but no caller; TOWN.md 4.10 and 4.14 describe them). New step **G4b "Town life"** after G4 (**running** since 2026-12-25, brief `briefs/gameplay-4b.md`; G5c: `briefs/gameplay-5c.md`): traffic on the ring with yielding, bus stops, the ferry at its pier. Budget: draw calls of the town views stay under the old game's.
+Found by the `vehicles` role: **nothing in the game creates street traffic or the ferry** (`createTrafficVehicle`, `createFerry` have models but no caller; TOWN.md 4.10 and 4.14 describe them). New step **G4b "Town life"** after G4 (traffic, bus, van, taxi, people and passing the tow truck **done**, integrated ac1a1d8, report `reports/gameplay-town-life.md`; ferry, gulls, golden wrenches, shoppers **open**, paused by the user 2026-12-25; brief `briefs/gameplay-4b.md`; G5c: `briefs/gameplay-5c.md`): traffic on the ring with yielding, bus stops, the ferry at its pier. Budget: draw calls of the town views stay under the old game's.
 
 **G5c**: garage cat **done**, integrated (eaa54bd, 2026-12-25), report `reports/gameplay-5c.md`; fishing and time trial open. Known: with the new pay of special jobs a player with perfect hands has the ferry's money 40 minutes before the fame; look at `SPECIALS.minutes` (2.1) when the time trial is in.
 
