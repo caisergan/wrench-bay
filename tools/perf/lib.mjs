@@ -8,11 +8,12 @@ const here = (f) => fileURLToPath(new URL(f, import.meta.url)), wait = (ms) => n
 export const arg = (n, def = null) => { const i = process.argv.indexOf('--' + n); if (i < 0) return def; const v = process.argv[i + 1]; return v === undefined || v.startsWith('--') ? true : v; };
 export const NEW = arg('new', 'http://127.0.0.1:5214'), OLD = arg('old', 'http://127.0.0.1:5209');
 
-/** The twelve views: where the player stands. `cars: false` = before the first customer. The order is the order of the run. */
+/** The fourteen views: where the player stands. `cars: false` = before the first customer; sim = seconds to stay there first, until guests have come.
+ *  The order is the order of the run. */
 export const VIEWS = [
   ['garage empty', 0, 2.4, { cars: false }],
-  ['garage busy', 0, 2.4, { sim: 150 }], ['lounge', 17.4, -2.2], ['wash', 19.3, 5.2], ['spray bay', -33, -1.5], ['tow shed', -11.7, 1.5], ['diner', -0.5, -26.2],
-  ['yard', -36.5, -30.5], ['showroom', 34, -30.5], ['club', 36, 0.5], ['harbour', 2, 18], ['corner', -22, -20],
+  ['garage busy', 0, 2.4, { sim: 150 }], ['lounge', 17.4, -2.2], ['wash', 19.3, 5.2], ['spray bay', -33, -1.5], ['tow shed', -11.7, 1.5], ['diner', -0.5, -26.2, { sim: 50 }],
+  ['yard', -36.5, -30.5], ['showroom', 34, -30.5], ['club', 36, 0.5], ['harbour', 2, 18], ['corner', -22, -20], ['pump & go', -58, 5.5, { sim: 50 }], ['quick-fit', 58, 5.5, { sim: 50 }],
 ];
 
 export async function open(url, { save = 'max', log = () => {}, setup = null, query = '', trace = false } = {}) {

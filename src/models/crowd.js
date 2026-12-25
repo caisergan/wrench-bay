@@ -77,6 +77,8 @@ class Row {
     if (changed) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k); m.instanceMatrix.needsUpdate = true; }
   }
 }
+/** Everybody stands for himself again (the switch perf.savings). */
+export function scatter() { tick++; seen = []; for (const of of rows.values()) for (const r of of) if (r.mesh) r.mesh.visible = false; }
 function hangsIn(o, scene) { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; }
 
 /** inPicture(ball) and shadowInPicture(ball): is a ball in world space seen, does its shadow fall into the picture? depth = material of the shadow pass. */

@@ -1,4 +1,4 @@
-// What every view of the game costs, old game against new: twelve places, the same save, a phone's window (430 x 932, ratio 3).
+// What every view of the game costs, old game against new: fourteen places, the same save, a phone's window (430 x 932, ratio 3).
 //   node tools/perf/views.mjs                    table old | new (both dev servers must run; about a minute and a half)
 //   ... --only new | old      one game            --views wash,diner   some views (the run still passes through all of them)
 //   ... --shots dir           a PNG of every view at a frozen moment     --against dir   compares with such PNGs pixel by pixel
@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { NEW, OLD, VIEWS, arg, open, visit } from './lib.mjs';
 
-const only = arg('only'), want = arg('views')?.split?.(','), shots = arg('shots'), against = arg('against'), over = arg('overdraw'), census = arg('census'), fast = arg('fast'), file = (d, v, e) => `${d}/${v.replace(/ /g, '-')}.${e}`, out = {};
+const only = arg('only'), want = arg('views')?.split?.(','), shots = arg('shots'), against = arg('against'), over = arg('overdraw'), census = arg('census'), fast = arg('fast'), file = (d, v, e) => `${d}/${v.replace(/\W+/g, '-')}.${e}`, out = {};
 const keep = (path, url) => { mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true }); writeFileSync(path, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')); };
 const pad = (v, n) => String(v).padStart(n), k = (n) => (n / 1000).toFixed(1);
 for (const [name, url] of [['old', OLD], ['new', NEW]]) {

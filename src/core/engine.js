@@ -5,7 +5,7 @@ import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
 import { now } from './cull.js';
 import { reachOf, rowDepth, shadowMap } from './shadow-reach.js';
-import { gather } from '../models/crowd.js';
+import { gather, scatter } from '../models/crowd.js';
 import { beginFrame, endFrame } from '../models/sleep.js';
 
 export { perf };   // (__game.engine.perf: the live switches; importing perf.js again from the console may give a copy)
@@ -49,7 +49,7 @@ const inPicture = (ball) => sunReach.inPicture(ball), throwsIn = (ball) => sun.c
 const inSight = (ball) => sunReach.inPicture(ball) || throwsIn(ball);
 /** Runs once per picture, when every matrix is fresh: whose picture it is, and equal things into one draw call (models/crowd.js). */
 scene.onAfterRender = () => { now.game = false; };
-scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = sunReach.on = perf.savings; sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); };
+scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = sunReach.on = perf.savings; sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); else scatter(); };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).
