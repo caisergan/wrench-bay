@@ -2,7 +2,7 @@ STATUS: DONE
 
 # Role `sound`, step S4: diner, pumps, pit stop, street, fishing, time trial, cat
 
-Branch `mc/agent-sound-2792774610211050`; the code is complete in the commit that brings this report. All 53 names of the brief are in.
+Branch `mc/agent-sound-2792774610211050`; the code is complete in the commit that brings this report. All 49 names of the brief are in.
 **Nobody has heard any of it**: everything below is measured, logged from the running game, or seen in a spectrogram.
 
 **Listening page**: `npx vite --host 127.0.0.1 --port 5213 --strictPort`, then `http://127.0.0.1:5213/docs/sound-overhaul/listen.html`. "Yeni eklenenler (S4)" is the first section; a full terrace and a pit stop are the first two recordings. My server is stopped. Picture: `../img/s4-new.jpg`.
@@ -44,10 +44,10 @@ Call `ctx.sfxAt(name, pos, mine, extra)`. `extra` is `{ band: 3 }`; `{ x: { band
 |---|---|
 | `check.mjs` | 168 sounds, 0 problems, a second bake gives the same bytes; self-test 12 of 12 |
 | `names.mjs` | 143 names measured, 0 problems; self-test 5 of 5 |
-| Garage beside the diner at full level, the same six minutes before and now | a minute: 70 -> 60 cut off, 14.0 -> 12.3 with more than a third to come, 3.8 -> 2.0 not played |
+| Garage beside the diner at full level, six seeds, old code and new | mean of a minute: 70 -> 60 cut off, 14.0 -> 12.3 with more than a third to come, 3.8 -> 2.0 not played |
 | New scenes in `play.mjs`: diner, pit, pumps | at most 12 at once, nothing cut, nothing missing |
 | fishing, trial, cat (beside the garage) | nothing missing or dropped; 10 to 52 cuts a minute, mostly the garage's coins |
-| Real game, headless Chrome | 168 loaded, the 45 single names play, the 3 loops start and end; 99 % of frames within 16.8 ms |
+| Real game, headless Chrome (before `shy` was added) | 168 loaded, the 45 single names play, the 3 loops start and end; 99 % of frames within 16.8 ms |
 | Player's sounds over everything else, as a phone plays it | middle values: plates 9 to 13 dB, pit gun 5, round number 15, bite 7. A few plates that fall on a louder moment lie under it |
 | Listening page | 232 buttons play and stop, nothing runs on; fits 430 wide |
 | `gameplay-check dinerHand lunchRun dinerLeave` | 45 ok, 0 failed |
