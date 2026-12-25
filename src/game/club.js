@@ -160,7 +160,12 @@ export class ClubOwner extends Owner {
   /** Something hit their car: they feel it wherever they are. */
   wince() {
     if (this.state === 'hopOut' || this.state === 'inCar' || this.state === 'boarding' || !this.car) return;
-    act(this, null); this.winceT = 1.3; this.ch.setMood('sad'); this.ch.play('shakeHead');
+    this.hurt = 2.5;                                      // (first out of the car's way, then the feeling)
+  }
+  feel(dt) {
+    this.hurt -= dt; const p = this.pos;
+    if (!this.sitting && this.sys.ctx.allCars.some((c) => c.mode === 'driven' && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < 2.5)) return;
+    this.hurt = 0; act(this, null); this.winceT = 1.3; this.ch.setMood('sad'); this.ch.play('shakeHead');
   }
   /** club-table.js: the car is done. Down the carpet to where one sees it best. */
   come() {
@@ -205,6 +210,7 @@ export class ClubOwner extends Owner {
     if (this.state === 'inCar' || this.state === 'hopOut' || this.state === 'boarding') { super.update(dt); return; }
     const hold = () => { this.cur = 0; this.ch.update(dt, 0); this.emo.update(dt, this.group); };
     if (this.standT > 0) { this.standT -= dt; hold(); return; }
+    if (this.hurt > 0) this.feel(dt);
     if (this.winceT > 0) { this.winceT -= dt; if (this.winceT <= 0) this.ch.setMood('neutral'); if (!this.sitting) { const c = this.car; if (c) { this.targetYaw = Math.atan2(c.pos.x - this.pos.x, c.pos.z - this.pos.z); this.yaw += angleDiff(this.yaw, this.targetYaw) * damp(9, dt); this.group.rotation.y = this.yaw; } hold(); return; } }
     if (this.state === 'gesture') { this.gestT -= dt; this.turnTo(dt); hold(); if (this.gestT <= 0) { this.state = this.nextState; this.then?.(); } return; }
     if (this.state !== 'lounge' && this.state !== 'look' && this.giveWay(dt, this.sys.ctx.allCars, this.state === 'toLounge' ? this.L.queueLaneZ : null)) { hold(); return; }
