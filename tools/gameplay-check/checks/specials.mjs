@@ -64,7 +64,9 @@ const offers = (stage, n, skip = 0) => async (t) => {
   t.ok(name('a won job pays exactly the sum on its bubble, any other a normal price'), pay.length > 5 && pay.every(([won, total, r]) => (won ? total === r && r > 0 : r === 0)), JSON.stringify(pay.slice(0, 6)));
   t.ok(name('nobody and nothing is left behind'), G.ctx.movers.filter((m) => m.ped && m.ignore?.special).length <= 1 && fac().owners.list.filter((o) => o.car?.special || o.mover).length <= 1, `${G.ctx.movers.length} movers, ${fac().owners.list.length} owners`);
 };
-export const offersCrew = offers('crew2', 50), offersGarage = offers('garage', 50), offersTown = offers('town', 25), offersTown2 = offers('town', 25, 7), offersLate = offers('late', 25), offersLate2 = offers('late', 25, 7);
+// (50 or more at every stage, in parts that stand by themselves: no job longer than about ten seconds)
+export const offersCrew = offers('crew2', 25), offersCrew2 = offers('crew2', 25, 7), offersGarage = offers('garage', 25), offersGarage2 = offers('garage', 25, 7), offersTown = offers('town', 25), offersTown2 = offers('town', 25, 7);
+export const offersLate = offers('late', 17), offersLate2 = offers('late', 17, 7), offersLate3 = offers('late', 17, 14);
 
 /** When an offer may come, what it may cost, and saves in the middle of one. */
 export async function specialRules(t) {
