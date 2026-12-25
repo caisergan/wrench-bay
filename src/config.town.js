@@ -77,8 +77,8 @@ export const TOWN = {
     { id: 'diner',    x: -5.7,  z: -26.4, yaw: -Math.PI / 2 },  // beside the hatch with the lunch boxes (was x 4.5, where the guests' tables stand now)
     { id: 'academy',  x: 19.5,  z: -26.4, yaw: -Math.PI / 2 },
     { id: 'showroom', x: 25.5,  z: -26.4, yaw: -Math.PI / 2 },
-    { id: 'gas',      x: -56,   z: 8.8,   yaw: Math.PI / 2 },
-    { id: 'quickfit', x: 56,    z: 8.8,   yaw: Math.PI / 2 },
+    { id: 'gas',      x: -58.9, z: 8.8,   yaw: Math.PI / 2 },   // west of the way the visitors take out (was x -56, on it)
+    { id: 'quickfit', x: 59.1,  z: 10.0,  yaw: Math.PI / 2 },   // the south-east corner: visitors come and go west of it (was x 56, in their way)
     { id: 'ferry',    x: 54.5,  z: 17.4,  yaw: Math.PI / 2 },
   ],
 
@@ -94,7 +94,7 @@ export const TOWN = {
     { id: 'w03', x: 38.0,  z: -15.6, d: 'harbor' }, { id: 'w04', x: -15.0, z: -8.0,  d: 'harbor' },
     { id: 'w05', x: 25.7,  z: -6.0,  d: 'harbor' }, { id: 'w06', x: 15.95, z: 10.2,  d: 'harbor' },
     { id: 'w07', x: -26.0, z: 16.1,  d: 'harbor' }, { id: 'w08', x: 8.0,   z: 16.1,  d: 'harbor' },
-    { id: 'w09', x: 51.4,  z: 16.2,  d: 'harbor' }, { id: 'w10', x: -58.2, z: 9.6,   d: 'harbor' },
+    { id: 'w09', x: 51.4,  z: 16.2,  d: 'harbor' }, { id: 'w10', x: -56.4, z: 10.4,   d: 'harbor' },
     { id: 'w11', x: 58.6,  z: -5.6,  d: 'harbor' }, { id: 'w12', x: 59.2,  z: 22.2,  d: 'harbor' },
     { id: 'w13', x: -43.0, z: -36.2, d: 'main' },   { id: 'w14', x: -8.5,  z: -35.0, d: 'main' },
     { id: 'w15', x: 7.5,   z: -34.0, d: 'main' },   { id: 'w16', x: 22.5,  z: -36.0, d: 'main' },
@@ -235,12 +235,13 @@ export const PROPERTIES = {
     levels: [{ price: 80000, fame: 10, label: 'Bay Classics showroom open!' }],
   },
   gas: {
-    name: 'Pump & Go', kind: 'business', district: 'harbor', icon: 'pump', soon: true,
+    name: 'Pump & Go', kind: 'business', district: 'harbor', icon: 'pump',
     blurb: 'Gas station: earns by itself, sends you customers',
     plot: { minX: -61, maxX: -51.1, minZ: -7.0, maxZ: 11.0 }, pad: { x: -52.6, z: 9.4 },
     levels: [
       { price: 150000, fame: 12, label: 'Pump & Go is yours!' },
-      { price: 280000, fame: 13 }, { price: 520000, fame: 15 }, { price: 950000, fame: 17 }, { price: 1700000, fame: 19 },
+      { price: 280000, fame: 13, label: 'Second pump! Two cars at once, two attendants' }, { price: 520000, fame: 15, label: 'Third pump! They fill faster, the wash bay opens' },
+      { price: 950000, fame: 17, label: 'Charging points! Scooters come to charge' }, { price: 1700000, fame: 19, label: 'Harbor market! Shoppers from the whole street' },
     ],
   },
   quickfit: {
@@ -568,7 +569,7 @@ export const VIP_UNLOCKS = [
 // income = $ per minute at level 1..5 (x shopMult x fame), with or without the player. The till holds at most capMinutes of it (game/business.js).
 export const BUSINESS = {
   diner:    { income: [2500, 6000, 12000, 22000, 40000], capMinutes: 10, till: { x: -0.35, z: -26.9 } },
-  gas:      { income: [220, 420, 780, 1400, 2500],    capMinutes: 10, till: { x: -53.0, z: -1.6 }, spawnBonusPerLevel: 0.04 },
+  gas:      { income: [220, 420, 780, 1400, 2500],    capMinutes: 10, till: { x: -53.4, z: -2.2 }, spawnBonusPerLevel: 0.04 },
   quickfit: { income: [650, 1150, 2000, 3400, 5600],  capMinutes: 10, till: { x: 53.0, z: 0.6 } },
 };
 // The Greasy Spoon (game/diner.js). Guests exist only while somebody can see them (`live` m from the hatch); the money is the same without them.
@@ -593,9 +594,25 @@ export const LUNCH = {
   table: { x: -7.9, z: -8.9 }, boxes: 3, restock: 30, max: 6, buff: 1.4, duration: 180, eat: 5.5, wait: 25,
 };
 
+// Pump & Go (game/gas.js). Cars stop under the canopy, their tank flap towards the pumps; places = z of the car's middle, front one first, by level.
+export const GAS = {
+  live: 30, near: 12, mid: { x: -55.6, z: 3.4 },           // m: cars come; the player is "there", so the attendants leave the nozzle to them for a while
+  lane: -54.75,                                            // x of the cars: 0.95 m from the island, room for one person
+  places: [[4.0], [5.65, 2.4], [5.65, 2.4], [5.65, 2.4], [5.65, 2.4]],
+  fill: [15, 14, 11, 10, 9],                               // seconds an attendant needs for a car, by level
+  leave: 9, topUp: 0.4,                                    // seconds a car is left to the player while they are there; ... when they let go too early
+  reach: 0.85, still: 0.12,                                // m from the place at the flap; seconds standing still
+  // the exact fill (game/exact.js): share a second = speed x (fast - slow x share): quick at first, slower towards the end
+  speed: 0.325, fast: 1.75, slow: 1.25, arc: 0.1, narrow: 0.072, least: 0.2, from: 0.7, end: 0.94, grace: 0.05,
+  round: [20, 30, 40, 50],                                 // $ on the counter
+  row: 3, globe: 60,                                       // round numbers in a row that light the globe on the roof; seconds it stays lit without another one
+  tip: 0.8, tipRow: 1.2,                                   // average garage cars per round number / while the globe is lit
+  toGarage: 4,                                             // every so many cars drives on to the garage as a customer (instead of the next one that would come)
+};
+
 // AI visits (traffic cars that pull in). Paths in world coordinates; `stop` = index of the waypoint they wait at.
 export const VISITS = {
-  gas:      { from: 'west', path: [{ x: -48.8, z: -2.0 }, { x: -53.0, z: 1.5 }, { x: -55.0, z: 4.0 }, { x: -55.0, z: 9.2 }, { x: -53.0, z: 12.8 }], stop: 2, wait: 6 },
+  gas:      { from: 'west', path: [{ x: -48.8, z: -2.8 }, { x: GAS.lane, z: -0.2 }, { x: GAS.lane, z: 4.0 }, { x: GAS.lane, z: 9.3 }, { x: -53.0, z: 12.8 }], stop: 2, wait: 6 },
 quickfit: {
     from: 'harbor', path: [{ x: 53.0, z: 12.8 }, { x: 56.0, z: 9.0 }, { x: 56.0, z: 3.0 }, { x: 58.6, z: 6.0 }, { x: 58.6, z: 12.8 }], stop: 2, wait: 8,
     // off the lift they back out, tail to the west, and leave forwards on the east side

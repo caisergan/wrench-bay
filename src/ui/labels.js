@@ -61,6 +61,8 @@ function build(kind) {
     case 'timer':
       return html('<div class="wl wl-timer"><div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="tr-bg" cx="20" cy="20" r="16"/>' +
         '<circle class="tr-fg" cx="20" cy="20" r="16" pathLength="100"/></svg><s class="tr-i"></s><b></b><s class="tr-m" hidden></s></div></div>');
+    case 'fill':                                       // the counter of the pump, the time of a pit stop: a bare number
+      return html('<div class="wl wl-fill"><b></b></div>');
     case 'stars':
       return html('<div class="wl wl-stars"><div class="bubble"><i></i><i></i><i></i></div></div>');
     case 'call':

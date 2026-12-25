@@ -38,7 +38,7 @@ function rail(pts, radius = R) {
 const at = (r, s, out) => { const n = r.length, i = clamp(Math.floor((s / r[n - 1].s) * (n - 1)), 0, n - 2); let k = i; while (k > 0 && r[k].s > s) k--; while (k < n - 2 && r[k + 1].s < s) k++; const a = r[k], b = r[k + 1], t = (s - a.s) / Math.max(1e-5, b.s - a.s); out.x = a.x + (b.x - a.x) * t; out.z = a.z + (b.z - a.z) * t; out.k = a.k; return out; };      // (before the start and past the end: straight on)
 
 const amber = new THREE.MeshBasicMaterial({ color: 0xffab2e });
-const _a = { x: 0, z: 0, k: 0 }, _b = { x: 0, z: 0, k: 0 }, _c = { x: 0, z: 0, k: 0 }, _v = new THREE.Vector3();
+const _v2 = { x: 0, z: 0, k: 0 }, _a = { x: 0, z: 0, k: 0 }, _b = { x: 0, z: 0, k: 0 }, _c = { x: 0, z: 0, k: 0 }, _v = new THREE.Vector3();
 let ids = 0;
 
 class TrafficCar {
@@ -61,7 +61,7 @@ class TrafficCar {
     this.leg++; const r = this.rail; this.s = this.leg ? this.axle : 0.01; this.end = r[r.length - 1].s; this.stopped = false; this.wait = 0;
     // where this line joins a street or changes to another one: there somebody may be coming
     this.joins = []; let was = roadAt(r[0].x, r[0].z);
-    for (const p of r) { const q = roadAt(p.x, p.z); if (q && q !== was) this.joins.push({ s: p.s, road: q }); if (q || !this.joins.length) was = q; if (!q) was = null; }
+    for (const p of r) { const q = roadAt(p.x, p.z); if (q && q !== was) { at(r, Math.min(r[r.length - 1].s, p.s + 6), _v2); this.joins.push({ s: p.s, road: q, lane: q.axis === 'x' ? _v2.z : _v2.x }); } if (q || !this.joins.length) was = q; if (!q) was = null; }
   }
   /** Both axles on the line. On the way back the car looks the other way. */
   place() {
@@ -81,6 +81,9 @@ class TrafficCar {
     for (const m of ctx.movers) { if (m.owner === this || m.hidden || Math.abs(m.pos.x - this.pos.x) > reach || Math.abs(m.pos.z - this.pos.z) > reach) continue; near.push({ ax: m.pos.x, az: m.pos.z, bx: m.pos.x, bz: m.pos.z, r: Math.min(1, m.radius ?? 1), owner: m.owner || m, ped: m.ped }); }
     // a customer who comes out of a drive or turns into one looks at the garage, not at us: seen where they will be in a moment
     for (const c of ctx.allCars) {
+      // (one in the far lane who signals to turn across ours goes first, as long as we can still stop for it)
+      const e = c.mode === 'arriving' && c.pos.z > 13.5 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - this.pos.x - this.half : -1;
+      if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach && Math.sin(this.yaw) > 0.9 && Math.abs(this.pos.z - 12.8) < 0.6) near.push({ ax: e.x, az: 14.2, bx: e.x, bz: 11, r: 0.9, owner: c });
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - this.pos.x) > reach + 4 || Math.abs(c.pos.z - this.pos.z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); near.push({ ax: c.pos.x, az: c.pos.z, bx: c.pos.x + Math.sin(c.yaw) * l, bz: c.pos.z + Math.cos(c.yaw) * l, r: 0.75, owner: c });
     }
@@ -101,9 +104,9 @@ class TrafficCar {
 
   /** Is somebody coming on the street we are about to join at rail position s? */
   coming(j, sec) {
-    at(this.rail, j.s, _c); const r = j.road, ax = r.axis === 'x', u = ax ? _c.x : _c.z, v = ax ? r.z : r.x;
+    at(this.rail, j.s, _c); const r = j.road, ax = r.axis === 'x', u = ax ? _c.x : _c.z, v = j.lane;      // (the lane we go to: whoever drives in the other one does not matter)
     const hit = (o, p, speed, yaw) => {
-      if (o === this) return false; const q = ax ? p.x : p.z, w = ax ? p.z : p.x; if (Math.abs(w - v) > r.halfWidth + 0.5) return false;
+      if (o === this) return false; const q = ax ? p.x : p.z, w = ax ? p.z : p.x; if (Math.abs(w - v) > 1.25) return false;
       const d = (u - q) * r.dir, vel = Math.max(0, speed * (ax ? Math.sin(yaw) : Math.cos(yaw)) * r.dir); return d > -2.8 && d < 3.4 + vel * sec;      // (from a standstill round the bend: that long until we are as fast as they are)
     };
     for (const c of this.ctx.allCars) if (c.mode !== 'gone' && hit(c, c.pos, c.speed, c.yaw)) return true;
@@ -157,13 +160,14 @@ registerSystem('traffic', (ctx) => {
     ctx, cars, near: [], rail, unseen,
     drive(o) { const c = new TrafficCar(sys, o); cars.push(c); return c; },
     /** From the street to the post of a place and away again. null = no room upstream to start unseen, or somebody stands there. */
-    visit(id, { look = M.randomCarLook({ vip: false }), onStop = null, onGone = null } = {}) {
-      const V = VISITS[id], path = V.path, main = TOWN.roads.main.lanes[1], harbor = TOWN.roads.harbor.lanes[0], W = TOWN.roads.west.lanes[1];
+    visit(id, { look = M.randomCarLook({ vip: false }), onStop = null, onGone = null, inn: to = null, away = null, there = false } = {}) {      // inn, away: another post of the place; there: it has been standing there (nobody looks)
+      const V = VISITS[id], path = to || V.path, main = TOWN.roads.main.lanes[1], harbor = TOWN.roads.harbor.lanes[0], W = TOWN.roads.west.lanes[1];
       const come = V.from === 'west' ? [{ x: 60, z: main }, { x: W, z: main }] : [{ x: TOWN.edge.westX, z: harbor }, { x: path[0].x - 1.5, z: harbor }];
-      const inn = unseen([...come, ...path.slice(0, V.stop + 1)]); if (!inn) return null;
-      if (cars.some((c) => !c.gone && Math.hypot(c.pos.x - inn[0].x, c.pos.z - inn[0].z) < 7) || ctx.allCars.some((c) => Math.hypot(c.pos.x - inn[0].x, c.pos.z - inn[0].z) < 7)) return null;
-      const end = { x: TOWN.edge.eastX, z: harbor }, out = (V.away || [{ pts: path.slice(V.stop) }]).map((l) => ({ ...l, pts: [...l.pts] })), q = out[out.length - 1]; q.pts.push(end); q.out = true;
-      return sys.drive({ look, legs: [{ pts: inn }, ...out], onStop, onGone });
+      const way = to || path.slice(0, V.stop + 1), inn = there ? way : unseen([...come, ...way]); if (!inn) return null;
+      if (!there && (cars.some((c) => !c.gone && Math.hypot(c.pos.x - inn[0].x, c.pos.z - inn[0].z) < 7) || ctx.allCars.some((c) => Math.hypot(c.pos.x - inn[0].x, c.pos.z - inn[0].z) < 7))) return null;
+      const end = { x: TOWN.edge.eastX, z: harbor }, out = (away || V.away || [{ pts: path.slice(V.stop) }]).map((l) => ({ ...l, pts: [...l.pts] })), q = out[out.length - 1]; q.pts.push(end); q.out = true;
+      const c = sys.drive({ look, legs: [{ pts: inn }, ...out], onStop, onGone }); if (there) { c.s = c.end; c.place(); }
+      return c;
     },
     update(dt) { for (const c of cars) if (!c.gone) c.update(dt); for (let i = cars.length - 1; i >= 0; i--) if (cars[i].gone) cars.splice(i, 1); },
     dispose() { for (const c of cars) c.remove(); cars.length = 0; const i = ctx.capsuleSources.indexOf(pushCaps); if (i >= 0) ctx.capsuleSources.splice(i, 1); },
