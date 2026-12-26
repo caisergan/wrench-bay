@@ -1,4 +1,5 @@
 // The Greasy Spoon and what all side businesses share: the till (game/business.js), guests, plates by hand (diner.js), the lunch run (lunch.js).
+import { flow } from '../lib/flow.mjs';
 import { bootGame, presetSave, src } from '../lib/world.mjs';
 import { createDinerBot, createWalker } from '../lib/diner-bot.mjs';
 import { watchPeople } from '../lib/people.mjs';
@@ -132,8 +133,8 @@ export async function town(t, seed) {
   const s = await presetSave('late'); Object.assign(s.town.props, { diner: 5, gas: 1, quickfit: 1 }); for (let i = 0; i < seed; i++) Math.random();
   const G = await bootGame(s, { env: true }); await 0; G.d = () => G.ctx.diner; const bot = await createDinerBot(G), T = G.ctx.traffic, STOPS = [['diner', HATCH], ['gas', { x: -52.6, z: 6.4 }], ['garage', FAR], ['diner', { x: 4.4, z: -24.6 }], ['quickfit', { x: 54, z: 5 }]];
   let at = -1, left = 0, next = 0; const born = new Map(), stuck = [], over = [], gas = await createGasBot(G, { miss: 0.2, late: 0.1 }), pit = await createPitBot(G, { slow: 0.2 * seed % 0.5 }); let trips = 0, cars = 0;
-  const r = watch(G, 600, (dt) => {
-    if ((left -= dt) <= 0) { at = (at + 1) % STOPS.length; left = 45; G.ctx.player.teleport(STOPS[at][1].x, STOPS[at][1].z); trips++; }
+  const f = flow(G); const r = watch(G, 600, (dt) => {
+    f(dt); if ((left -= dt) <= 0) { at = (at + 1) % STOPS.length; left = 45; G.ctx.player.teleport(STOPS[at][1].x, STOPS[at][1].z); trips++; }
     const id = STOPS[at][0]; if (id === 'diner' && at === 0) bot.step(dt); else if (id === 'gas' && trips % 3) gas.step(dt); else if (id === 'quickfit' && trips % 3 !== 2) pit.step(dt); else G.stick.mag = 0;
     for (const c of T.cars) if (!born.has(c)) { born.set(c, G.time); cars++; } next += dt;
     for (const c of T.cars) {
@@ -141,7 +142,7 @@ export async function town(t, seed) {
       for (const o of [...G.ctx.allCars, ...T.cars]) if (o !== c && o.mode !== 'gone' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 1.15) over.push(`${o.constructor.name} ${o.mode || ''} at ${c.pos.x.toFixed(0)},${c.pos.z.toFixed(0)}`);
     }
   });
-  judge(t, '10 minutes', r, 90); t.ok(`${cars} visitors, ${trips} trips: nobody stuck`, !stuck.length && cars > 9, some(stuck)); t.ok('no car in another', !over.length, some(over));
+  judge(t, '10 minutes', r, 90); f.ok(t, 'the garage meanwhile'); t.ok(`${cars} visitors, ${trips} trips: nobody stuck`, !stuck.length && cars > 9, some(stuck)); t.ok('no car in another', !over.length, some(over));
   const c = G.d().counts, l = G.d().guests; t.ok('no guests pile up', l.length <= 18, `${l.length}, ${JSON.stringify(c)}`);
 }
 export const townHour1 = (t) => town(t, 1);
