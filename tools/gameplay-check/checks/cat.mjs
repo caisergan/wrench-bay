@@ -40,13 +40,13 @@ export const catCrew = (t) => busyDay(t, 'crew2', 7, true);
 export async function catComes(t) {
   const { CAT_LIFE: L } = await src('config.js'), save = await stageSave('crew2'); delete save.cat; const G = await bootGame(save, { env: true }), offers = G.C.SPECIALS.crew, C = () => G.ctx.cat, S = () => G.state.cat, pl = () => G.ctx.player, w = watch(G), { camTarget } = await src('core/engine.js'), look = () => camTarget.set(pl().pos.x, 0, pl().pos.z);      // (the stand-in camera stands still: here it goes along)
   const run = (s, stop) => { let hit = false; G.step(s, DT, (dt) => { look(); w.look(dt); return (hit = !!stop?.()); }); return hit; };
-  G.C.SPECIALS.crew = 99; pl().teleport(2.6, 2.4);                                  // (no special jobs meanwhile: it waits for them to be over)
+  G.C.SPECIALS.crew = 99; pl().teleport(4.2, -0.3); const place = (n) => Math.min(...L.places[n].map((q) => Math.hypot(C().cat.group.position.x - q.x, C().cat.group.position.z - q.z)));                                  // (no special jobs meanwhile: it waits for them to be over)
   t.ok('no bowl and no cat at first', !C().cat && !C().bowl);
   let t0 = G.time; t.ok('it comes after a quiet while', run(L.visits[0] * 3, () => !!C().visit), `after ${(G.time - t0).toFixed(0)} s`);
-  t.ok('... at the edge of the lot, and sits', run(40, () => C().visit?.phase === 'sit') && Math.hypot(C().cat.group.position.x - L.places[0].x, C().cat.group.position.z - L.places[0].z) < 1, JSON.stringify(C().state().at));
+  t.ok('... at the edge of the lot, and sits', run(40, () => C().visit?.phase === 'sit') && place(0) < 1, JSON.stringify(C().state().at));
   t.ok('an empty bowl stands by the wall', !!C().bowl && !S().bowl); run(L.seen);
-  pl().teleport(L.places[0].x - 1.2, L.places[0].z); t.ok('it runs off when somebody comes near', run(15, () => !C().visit) && S().stage === 1 && !C().cat.group.visible, C().state().stage);
-  pl().teleport(-4.4, 5.2); S().t = 1; run(10, () => !!C().visit); t.ok('the next visit is nearer', run(40, () => C().visit?.phase === 'sit') && C().cat.group.position.x < -7 && C().cat.group.position.z < 4, JSON.stringify(C().state().at));
+  { const p = C().cat.group.position; pl().teleport(p.x - 1.2, p.z); } t.ok('it runs off when somebody comes near', run(15, () => !C().visit) && S().stage === 1 && !C().cat.group.visible, C().state().stage);
+  pl().teleport(4.2, -0.3); S().t = 1; run(10, () => !!C().visit); t.ok('the next visit is nearer', run(40, () => C().visit?.phase === 'sit') && place(1) < 1, JSON.stringify(C().state().at));
   run(L.stay + 60, () => !C().visit); S().t = 1; t.ok('then it sits by the bowl', run(60, () => C().act === 'beg' && ['sit', 'lookUp', 'lick'].includes(C().cat.state)) && S().stage === 3, C().state().act);
   // ---- the bowl: a few coins
   const cash = G.state.cash = 5000; pl().teleport(L.bowl.x + 0.75, L.bowl.z - 0.3); run(3, () => S().bowl); const cost = cash - G.state.cash;

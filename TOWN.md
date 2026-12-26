@@ -567,7 +567,7 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
 ### 4.19 Pastimes: the garage cat
 Files: `src/game/cat.js` (visits, bowl, tag, save), `cat-acts.js` (what it does), `cat-walk.js` (how it gets about), model `src/models/play/cat.js`, numbers in `CAT_LIFE` (config.js). Nothing depends on it, nothing
 announces it, it costs a tin now and then.
-- **It comes** 150 s of quiet play on the lot after the second mechanic: sits at the edge of the lot and looks, runs off when somebody is within 2.4 m. It comes while its place is in the picture, and a visit that was not seen for 5 s does not count. 90 s later it sits in front of the hall, 70 s after that by the
+- **It comes** 150 s of quiet play on the lot after the second mechanic: sits outside by a pillar, on the side the player sees, and looks, runs off when somebody is within 2.4 m. It comes while its place is in the picture, and a visit that was not seen for 5 s does not count. 90 s later it sits inside by the wall, 70 s after that by the
   empty bowl at the west pillar, and stays. Standing at the bowl fills it: a fish from the pier, a lunch box from the hatch, else a tin for 0.1 average cars. It eats, and is the player's. One line of text, once. Coat (three) and first name are chance;
   a tap on the bowl's tag gives the next of ten names. Save: `state.cat` `{ stage 0..4, t, coat, name, fed, bowl, gift }`, outside `state.town`: it comes along on the ferry.
 - **Acts**, one at a time: rest (sits, washes, sleeps in the sun by the door, stretches), follow, bonnet, bench (south bench of the crew table, when nobody eats), eat, ask (hungry: comes over, leads the way to the bowl, 40 to 70 s apart),
