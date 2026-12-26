@@ -1,6 +1,7 @@
-# Lead: how to go on (kept current; last change 2026-12-25)
+# Lead: how to go on (kept current; last change 2026-12-26)
 
-**PAUSED by the user on 2026-12-25 (evening): everything that ran is finished and merged (ac1a1d8), no agent is open. Start no new agent until the user says so.** Next when it goes on: (1) rest of town life (ferry, gulls, golden wrenches, shoppers; port 5217), (2) fishing and time trial (port 5214, needs the traffic, which is in now), (3) `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once.
+**Going on since 2026-12-26 (the user: "You can go on continue").** Running: `gameplay-town4` (port 5217, brief `gameplay-4b-2.md`: FIRST the garage that stands still for good, `tools/gameplay-check/probe-stuck.mjs`, then the rest of town life) and `gameplay-fish` (port 5214, brief `gameplay-5c-2.md`: the cat's one frame, then fishing).
+Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. `asset-remake` was pushed at a9258c4 on 2026-12-25 with the user's OK; **that version has the standstill fault**: when the fix is merged, ask for the OK to push again.
 
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
@@ -32,7 +33,7 @@ Next now (menu pictures: all models are in, take `wait` out in `shots.js` and ba
 Order now (2026-12-25, 06:20): `gameplay-4` and `play-props` run (13 GB of disk free since 06:15). Before: `gameplay-3b` and `sound-3` ran (5 GB of disk free; one game tab alone can eat 4 GB of it through swap). Menu pictures are in. G5b is integrated. On `src/game` after G3 (models, places and solids are in `world/vip-*.js`,
 the config is already corrected, `vip-plan.mjs` checks it): G4, G4b, G5c. Then sounds for the new steps (thirteen names of G5b, `flame-rev`, `flame-pop`; the pop of the hot rod while driving needs `model.onFlame` wired), then `finish`.
 Disk: another session of the user builds Rust into `~/.cache/cargo-target`; not ours, do not touch.
-The branch exists only on this Mac: whether to push it to GitHub as a backup is the user's decision (asked 2026-12-25).
+The branch is on GitHub since 2026-12-25 (a9258c4); every later push needs a new OK.
 The gameplay check failed on some dates (test flaw, it expected one town mission of the day): fixed, it now checks 14 days. `leaks` failed on cars since the doors open in its last round only: a flaw of the check too, fixed (every round does the same). `WORKERS=2 node tools/gameplay-check/run.mjs` when memory is short.
 `guide`, `world-streets`, `world-club` are integrated and checked together (838 gameplay checks; bench home, main, props, ground, club, vip, people without failures). Seen by the lead in the game: streets, harbour, lots. Not on an iPhone.
 `hotrod`: integrated. Weaker than the user's reference: flames are smooth tongues (theirs fork), the painted flames are less sharp, the four flames of a side melt together close up. Polish that unless the user is happy with it.
