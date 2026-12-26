@@ -76,7 +76,24 @@ export async function fishBucket(t) {
   G.step(3, DT, () => f().phase === 'cast' || f().phase === 'wait'); push(G, 0, -1); G.step(1.2, DT); t.ok('leaving, the bucket is in his hand', f().bucketAt === 'hand', f().bucketAt); const cash = G.state.cash; let sold = 0; const off = G.events.on('cash:changed', (e) => { if (!e.worldPos && e.delta > 0) sold += e.delta; });
   G.step(6, DT, () => { w.look(); return pl.pos.z < 14; }); rest(G); G.step(2, DT); off(); t.ok('walking past the fish box empties it, the cook pays', !G.state.fish.bucket.length && G.state.cash > cash && sold > 0, `$${sold} for ${n}, ${G.state.fish.bucket.length} left`); t.ok('the empty bucket waits beside the box', f().bucketAt === 'crate');
   pl.teleport(0, 16.4); push(G, 0, 1); G.step(5, DT, () => pl.pos.z > 25.2); rest(G); G.step(1.2, DT); t.ok('... and comes along on the way out', f().bucketAt === 'rest' && f().busy, f().bucketAt); t.ok('nobody is paid twice', !G.state.fish.bucket.length); void C;
+  // ---- a hungry cat: one stays in the bucket, the bowl is filled with it for nothing
+  const say = [], B = (await src('config.js')).CAT_LIFE.bowl; for (const bowl of [true, false]) {
+    G.state.cat = { stage: 4, t: 0, coat: 'ginger', name: 1, met: 1, told: 1, fed: 60, bowl: false, gift: '' }; G.state.fish.bucket = ['perch', 'boot', 'pike']; rest(G); G.ctx.player.teleport(0, 10); G.game.rebuild(); G.step(0.5, DT); settle(G); G.step(1.4, DT); push(G, 0, -1); G.step(6, DT, () => G.ctx.player.pos.z < 15); rest(G); G.step(1, DT);
+    const kept = f().treat, cash1 = G.state.cash; if (!kept || f().bucketAt !== 'hand') { say.push(`nothing kept: ${kept} ${f().bucketAt} ${JSON.stringify(G.state.cat)}`); continue; }
+    if (bowl) { G.ctx.player.teleport(B.x + 0.75, B.z - 0.3); let spent = 0; const o2 = G.events.on('cash:changed', (e) => { if (e.delta < 0) spent -= e.delta; }); G.step(3, DT, () => G.state.cat.bowl); o2(); if (!G.state.cat.bowl || spent || f().treat) say.push(`bowl ${G.state.cat.bowl}, spent ${spent}, still ${f().treat}`); }
+    else { let got = 0; const o2 = G.events.on('cash:changed', (e) => { if (!e.worldPos && e.delta > 0) got += e.delta; }); G.step(G.C.FISHING.treat + 1, DT); o2(); if (f().treat || f().bucketAt !== 'crate' || !got) say.push(`kept too long: ${f().treat} ${f().bucketAt} ${got}`); } void cash1;
+  }
+  t.ok('a hungry cat gets one of them for nothing, or the cook has it after all', !say.length, say.join(' | '));
 }
+/** All fourteen: once, with gems and the cap; and the two surprises, a shoal and the big one that takes the small one. */
+export async function fishAll(t) {
+  const best = {}; for (const id of ['sprat', 'perch', 'flounder', 'pike', 'puffer', 'eel', 'moonfish', 'catfish', 'goldfish', 'boot', 'hubcap', 'bottle', 'steering']) best[id] = 20; const G = await pier('garage', { n: 20, best }), f = () => G.ctx.fishing, w = watch(G), gems = G.state.gems; f().fish('duck');
+  play(G, w, 1, { lag: 0.3 }); G.step(1, DT); t.ok('the last one on the board brings the cap and gems', G.state.fish.cap === true && G.state.gems === gems + G.C.FISHING.gems.all && !!G.state.fish.best.duck, `${G.state.gems - gems} gems`); const g2 = G.state.gems; f().fish('duck'); play(G, w, 1, { lag: 0.3 }); G.step(1, DT); t.ok('... once', G.state.gems === g2);
+  const seen = { shoal: 0, gulp: 0 }; let on = false, small = null; const go = fisher(G, { lag: 0.3 }), log = []; const off = G.events.on('fishing:catch', (e) => log.push(e)); let last = null, spoiled = 0;
+  G.step(1500, DT, (dt) => { go(dt); w.look(); const P = f().props; if (P.shoal.on && !on) seen.shoal++; on = P.shoal.on; if (f().phase === 'fight') { if (last && f().kind !== last) { seen.gulp++; if (!['pike', 'catfish'].includes(f().kind)) spoiled++; } last = f().kind; } else last = null; return false; }); off(); void small;
+  t.ok('in 25 minutes shoals come by and a big one takes a small one', seen.shoal >= 4 && seen.gulp >= 2 && !spoiled, `${log.length} fish, ${seen.shoal} shoals, ${seen.gulp} swallowed`); w.judge(t, '25 minutes');
+}
+
 /** Saved in each moment, loaded into a new world: nothing caught is lost, nobody stands there with a rod in the air. */
 export async function fishReload(t) {
   const G = await pier('garage', { n: 5, best: { perch: 20 }, bucket: ['perch'] }), f = () => G.ctx.fishing, bad = []; let k = 0;

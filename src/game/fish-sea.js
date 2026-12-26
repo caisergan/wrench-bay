@@ -59,4 +59,14 @@ export function createLeap(parent) {
   };
   return L;
 }
+/** A shoal under the surface: small shadows that swim round a place together. */
+export function createShoal(parent, n = 5) {
+  const list = Array.from({ length: n }, (_, i) => { const s = createShade(); s.look({ size: 0.42 + 0.07 * (i % 3) }); s.depth = 0.75; parent.add(s.mesh); s.a = (i / n) * TWO; s.r = 0.8 + 0.42 * (i % 3); return s; }); let on = false, T = 0;
+  return {
+    get on() { return on; },
+    show(v, x = 0, z = 0) { if (v === on) return; on = v; for (const s of list) if (v) s.put(x + 3.4 * Math.sin(s.a * 0.4 + 0.5), z + 2.6 + s.a * 0.2, Math.PI); else s.fade(); },
+    update(dt, x, z) { T += dt; for (const s of list) { if (on) { const a = s.a + T * 0.9; s.swim(x + Math.sin(a) * s.r, z + Math.cos(a) * s.r * 0.8, 1.5, dt, 5); } else if (s.mesh.visible) s.swim(x + 5, z + 5, 2.4, dt, 5); s.update(dt); } },
+    dispose() { for (const s of list) s.dispose(); },
+  };
+}
 export const around = (n) => { const a = Math.random() * TWO; return { x: Math.sin(a) * n, z: Math.cos(a) * n }; };

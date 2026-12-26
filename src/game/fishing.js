@@ -6,7 +6,7 @@
 // ctx.fishing: busy (the hands are at it: no special job now), phase, fight, kind, fish(id) the next one that bites (checks, dev tool), state()
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { FISHING as F, SPECIALS, TOWN } from '../config.js';
+import { FISHING as F, CAT_LIFE, SPECIALS, TOWN } from '../config.js';
 import { state, save, addCash, addGems, townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
 import { input } from '../core/input.js';
@@ -15,7 +15,7 @@ import { ui } from '../ui/index.js';
 import { registerSystem } from './registry.js';
 import { rewardFor } from './specials.js';
 import { createFight } from './fish-fight.js';
-import { createShade, createLeap, around } from './fish-sea.js';
+import { createShade, createLeap, createShoal, around } from './fish-sea.js';
 import { Emote, Tag, clamp, damp, rand } from './util.js';
 import { hop, popIn, popOut } from './tween.js';
 
@@ -38,15 +38,21 @@ function createFishing(ctx) {
   const out = { x: Math.sin(S.yaw), z: Math.cos(S.yaw) }, side = { x: Math.cos(S.yaw), z: -Math.sin(S.yaw) }, rec = () => state.fish;      // out: over the water; side: across it, to the right in the picture
   /** A place on the water: d metres ahead of the boss, s to the side. */
   const spot = (d, s, o = {}) => { o.x = S.x + out.x * d + side.x * s; o.z = S.z + out.z * d + side.z * s; return o; };
-  let P = null, phase = 'idle', t = 0, armed = false, held = 0, cool = 0, wait = null, kind = null, K = null, fight = null, asked = null, at = { x: 0, z: 0, d: 0, s: 0, v: 0, out: 0, dir: 1 }, slack = 0.55, tag = null, inHand = null, jumpT = 4, bk = 'rest', sell = null, bounds = null, thrown = false, len = 0;
+  let P = null, phase = 'idle', t = 0, armed = false, held = 0, cool = 0, wait = null, kind = null, K = null, fight = null, asked = null, at = { x: 0, z: 0, d: 0, s: 0, v: 0, out: 0, dir: 1 }, slack = 0.55, tag = null, inHand = null, jumpT = 4, bk = 'rest', sell = null, bounds = null, thrown = false, len = 0, gulp = null, treat = null, badge = null;
+  const shoal = { next: Math.round(inn(F.shoal.after)), left: 0 };
 
   // ---- what stands there
   function make() {
     const sea = new THREE.Group(); sea.position.y = W; ctx.root.add(sea);
     const put = (o, x, y, z, yaw = 0) => { const g = o.group ?? o; g.position.set(x, y, z); g.rotation.y = yaw; ctx.root.add(g); return o; };
-    const splashes = M.createSplashes(), float = M.createFloat(splashes), shade = createShade(); sea.add(splashes.group, float.group, shade.mesh); float.setState('off'); float.group.scale.setScalar(1.6);      // a little larger than life: one sees it from the usual height
-    P = { sea, splashes, float, shade, line: M.createFishingLine(), rod: M.createFishingRod(), rest: put(M.createRodRest(), F.rest.x, F.deck, F.rest.z, S.yaw), bucket: put(M.createBucket(0), F.bucket.x, F.deck, F.bucket.z, 0.5), board: put(M.createCatchBoard(), F.board.x, F.board.y, F.board.z, F.board.yaw), leap: createLeap(ctx.root) };
-    P.board.group.scale.setScalar(F.board.scale); P.rod.group.scale.setScalar(1.3); P.rest.hold(P.rod); ctx.root.add(P.line.mesh); P.color = P.line.mesh.material.color.clone(); P.board.set(Object.keys(rec().best)); fill();
+    const splashes = M.createSplashes(), float = M.createFloat(splashes), shade = createShade(), other = createShade(); sea.add(other.mesh, splashes.group, float.group, shade.mesh); float.setState('off'); float.group.scale.setScalar(1.6);      // a little larger than life: one sees it from the usual height
+    P = { sea, splashes, float, shade, other, shoal: createShoal(sea), line: M.createFishingLine(), rod: M.createFishingRod(), rest: put(M.createRodRest(), F.rest.x, F.deck, F.rest.z, S.yaw), bucket: put(M.createBucket(0), F.bucket.x, F.deck, F.bucket.z, 0.5), board: put(M.createCatchBoard(), F.board.x, F.board.y, F.board.z, F.board.yaw), leap: createLeap(ctx.root) };
+    P.board.group.scale.setScalar(F.board.scale); P.board.group.rotation.set(-F.board.lean, F.board.yaw, 0, 'YXZ'); posts(); P.rod.group.scale.setScalar(1.3); P.rest.hold(P.rod); ctx.root.add(P.line.mesh); P.color = P.line.mesh.material.color.clone(); P.board.set(Object.keys(rec().best)); fill(); if (rec().cap) wear();
+  }
+  /** The board stands on two piles in the water, a little behind it. */
+  function posts() {
+    const B = F.board, g = P.posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.07, 1.5, 7), new THREE.MeshLambertMaterial({ color: 0x7a5236 }), 2), m = new THREE.Matrix4(); g.castShadow = true;
+    [-1, 1].forEach((s, i) => g.setMatrixAt(i, m.makeTranslation(B.x + s * 0.72 * Math.cos(B.yaw) - 0.12 * Math.sin(B.yaw), W + 0.32, B.z - s * 0.72 * Math.sin(B.yaw) - 0.2))); ctx.root.add(g);
   }
   const fill = () => P.bucket.setFish(Math.min(3, rec().bucket.length));
 
@@ -56,6 +62,7 @@ function createFishing(ctx) {
     if (where === 'hand') { H().handL.add(b); return; }
     const p = where === 'rest' ? F.bucket : C.empty; ctx.root.add(b); b.position.set(p.x, F.deck, p.z); b.rotation.set(0, 0.5, 0); if (!now) popIn(b, 1, 0.25);
   }
+  const hungry = () => ctx.cat?.adopted && !state.cat.bowl && state.cat.fed < CAT_LIFE.meal * 0.6, K0 = (id) => KINDS[id].gold;
   /** It hangs plumb from the hand, whatever the arm does. */
   function carryBucket() {
     const b = P.bucket, h = b.parent; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_q).invert(); _b.set(0, 1, 0).applyQuaternion(_q); b.quaternion.copy(_q).multiply(pl.group.quaternion); _b.set(0, -0.375, -0.15).applyQuaternion(b.quaternion); b.position.copy(_b);
@@ -64,10 +71,14 @@ function createFishing(ctx) {
     const p = pl.pos, d = Math.hypot(p.x - C.x, p.z - C.z), free = pl.onFoot && !pl.stack.count;
     if (sell) {
       if ((sell.t -= dt) > 0) return; const id = rec().bucket.shift();
-      if (!id) { ui.floatText({ x: C.x, y: 1.5, z: C.z }, '+$' + sell.sum.toLocaleString('en-US'), 'cash'); sell = null; bucketTo('crate'); save(); return; }
+      if (!id) { if (sell.sum) ui.floatText({ x: C.x, y: 1.5, z: C.z }, '+$' + sell.sum.toLocaleString('en-US'), 'cash'); sell = null; if (!treat) bucketTo('crate'); else P.bucket.setFish(1); save(); return; }
+      if (!treat && !INFO[id].odd && !K0(id) && hungry()) { treat = { id, t: F.treat }; return; }
       const c = M.createCatch(id), pay = catchPay(id), i = sell.i++; P.bucket.getWorldPosition(_a); _a.y += 0.3; ctx.root.add(c.group); fill(); sell.sum += pay; sell.t = Math.max(0.09, 0.2 - i * 0.012); addCash(pay, null, { gift: true });
       hop(c.group, _a.clone(), new THREE.Vector3(C.x, F.deck + 0.12, C.z), { duration: 0.3, height: 0.55, scaleTo: 0.6, onComplete: () => { c.dispose(); ctx.sfxAt('cash', C, true, { n: i }); } });
       return;
+    }
+    if (treat) {      // one stays in the bucket for the cat; if the hands are needed first, the cook gets it after all
+      if (free && (treat.t -= dt) > 0) carryBucket(); else { addCash(catchPay(treat.id), null, { gift: true }); treat = null; bucketTo('crate'); fill(); } return;
     }
     if (bk === 'hand') { if (!free || p.z < 15.6 || (d < C.reach && rec().bucket.length)) { if (rec().bucket.length) sell = { t: 0, i: 0, sum: 0 }; else bucketTo('crate'); } else carryBucket(); }
     else if (bk === 'crate' && free && phase === 'idle' && d < C.reach && pl.speed > 0.5 && Math.cos(pl.group.rotation.y) > 0.4) bucketTo('hand');      // on the way out again
@@ -85,9 +96,16 @@ function createFishing(ctx) {
   /** A new one: how long until it comes, how often it only nibbles. */
   function plan(secs) {
     const s = rec(); kind = asked || pickCatch(s); asked = null; K = KINDS[kind]; const first = !s.n;
-    wait = { first, quiet: Math.max(0.3, (first ? F.first.wait : secs) - (K.size ? 1.9 : 0)), step: 'quiet', t: 0, shy: first ? 1 : K.shy ? Math.round(inn(K.shy)) : 0, side: Math.random() < 0.5 ? -1 : 1, bite: first ? F.first.bite : F.bite * (K.bite ?? 1) };
+    if (shoal.left > 0) { shoal.left--; if (!K.size || K.gold) { kind = Math.random() < 0.6 ? 'sprat' : 'perch'; K = KINDS[kind]; } secs = inn(F.shoal.wait) + 1.9; } else if (P.shoal.on) P.shoal.show(false); else if (!first && --shoal.next <= 0) { shoal.next = Math.round(inn(F.shoal.after)); shoal.left = Math.round(inn(F.shoal.fish)); P.shoal.show(true, at.x, at.z); }
+    wait = { first, quiet: Math.max(0.3, (first ? F.first.wait : secs) - (K.size ? 1.9 : 0)), step: 'quiet', t: 0, shy: first ? 1 : P.shoal.on ? 0 : K.shy ? Math.round(inn(K.shy)) : 0, side: Math.random() < 0.5 ? -1 : 1, bite: first ? F.first.bite : F.bite * (K.bite ?? 1) };
     P.float.setState('rest'); act('fishWait'); go('wait');
   }
+  /** The first times the thumb is shown what to do: pull at the bite, let go when it runs. */
+  function show(dt) {
+    const n = rec().n; if (n > 2) return null; if (phase === 'bite') return t > 0.45 ? 'pull' : null; if (phase !== 'fight') return null;
+    if (fight.phase === 'run') return input.vector.mag > PULLS && fight.strain > 0.08 ? 'let' : null; return fight.pull < 0.2 && (lazy += dt) > 0.9 ? 'pull' : ((fight.pull > 0.2 && (lazy = 0)), null);
+  }
+  let lazy = 0, nudged = false;
   function flee() { if (P.shade.on) { P.shade.fade(); wait.flee = { x: P.shade.x + out.x * 4 + 2 * wait.side, z: P.shade.z + 4 }; } }
   function updateWait(dt) {
     const q = wait, f = P.float.group.position, sh = P.shade; q.t += dt;
@@ -100,7 +118,7 @@ function createFishing(ctx) {
     }
     if (q.step === 'dart') {
       sh.depth = 1; if (sh.swim(f.x, f.z, 3.2, dt, 9) > 0.09 && q.t < 0.8) return;
-      if (q.shy-- <= 0) { bite(); return; } q.step = 'nip'; q.t = 0; P.float.setState('dip'); P.rod.setBend(0.16); ctx.sfxAt('float-dip', f, true, { shy: true }); return;
+      if (q.shy-- <= 0) { bite(); return; } q.step = 'nip'; q.t = 0; P.float.setState('dip'); P.rod.setBend(0.16); ctx.sfxAt('float-dip', f, false, { shy: true }); return;
     }
     if (q.step === 'nip' && q.t > 0.42) { P.float.setState('rest'); P.rod.setBend(0.06); q.step = 'look'; q.t = 0; q.pause = rand(0.5, 1.4); }
   }
@@ -113,6 +131,7 @@ function createFishing(ctx) {
     const f = P.float.group.position;
     if (e === 'sign') { at.dir = at.s > 0.7 ? -1 : at.s < -0.7 ? 1 : Math.random() < 0.5 ? -1 : 1; P.splashes.splash(f.x, f.z, 0.45); }
     if (e === 'run') { at.v = at.dir * (1.5 + K.force * 1.2); if (Math.random() < (K.leap || 0) && !P.leap.flying) jump(kind, { x: at.x, z: at.z }, spot(at.d + 0.35, at.s + at.dir * (0.7 + 0.45 * K.size)), 0.5 + 0.35 * K.force); }
+    if (e === 'calm' && !gulp && fight.left < 0.75 && F.gulp.of.includes(kind) && rec().n >= F.gulp.from && Math.random() < F.gulp.chance) gulp = { t: 0, id: asked === null ? F.gulp.by[Math.floor(Math.random() * F.gulp.by.length)] : 'pike' };
     if (e === 'heave') { P.splashes.splash(f.x, f.z, 1); ctx.sfxAt('rod-strike', pl.pos, true); }
   }
   /** Out of the water and in again, with drops on both sides. */
@@ -128,14 +147,20 @@ function createFishing(ctx) {
     const j = P.leap.flying ? 0 : 1, sh = P.shade; if (K.size) { sh.depth = j; if (!sh.on) sh.put(at.x, at.z, S.yaw); const m = P.float.mesh.position, off = run || fight.phase === 'sign' ? 1.2 : -1.2, w = off > 0 ? at.dir * 1.3 : 0.5 * Math.sin(fight.time * 3); sh.mesh.position.x = at.x + m.x; sh.mesh.position.z = at.z + m.z; sh.swim(at.x + m.x + out.x * off + side.x * w, at.z + m.z + out.z * off + side.z * w, 0, dt, 9); }      // its nose towards the pier while it comes, away when it runs: the sign to let go
     P.rod.setBend(clamp(fight.bend + (run ? 0.05 * Math.sin(fight.time * 31) : 0.02 * Math.sin(fight.time * 13)), 0, 1)); act(pull < 0.25 ? 'fishWait' : run ? 'fishBite' : 'fishPull');
     if (pull > 0.25) ctx.sfxAt('reel', pl.pos, true, { load: clamp(fight.bend * 0.75 + fight.strain * 0.3, 0, 1) });
-    if (r === 'landed') land(); else if (r === 'away') lost();
+    if (gulp && swallow(dt)) return; if (r === 'landed') land(); else if (r === 'away') lost();
   }
-  function lost() { const f = P.float.group.position; ctx.sfxAt('fish-away', f, true); P.splashes.splash(f.x, f.z, 0.5); P.shade.fade(); P.leap.stop(); P.float.setState('rest'); P.rod.setBend(0.04); act('fishWait'); pl.ch.setMood('neutral'); fight = null; armed = false; go('lost'); }
+  /** A large shadow comes from the side, there is a boil, and now something quite different hangs on the line. */
+  function swallow(dt) {
+    const o = P.other, g = gulp; if (!g.t) { o.look(KINDS[g.id]); o.depth = 0.95; o.put(at.x + side.x * 3 * at.dir + out.x * 1.2, at.z + side.z * 3 * at.dir + out.z * 1.2, S.yaw); } g.t += dt;
+    if (o.swim(at.x, at.z, 4.2, dt, 9) > 0.25 && g.t < 2) return false; const f = P.float.group.position; gulp = null; o.fade(); o.mesh.visible = false; kind = g.id; K = KINDS[kind]; P.shade.look(K); P.splashes.splash(f.x, f.z, 1); P.splashes.ring(f.x, f.z, 1.3); ctx.sfxAt('float-dip', f, true); ctx.sfxAt('fish-out', f, true);
+    at.far = Math.max(F.far, at.d); fight = createFight(K, { absent: F.absent, len: K.len * 0.85, on: (q) => onFight(q) }); return true;
+  }
+  function lost() { const f = P.float.group.position; ctx.sfxAt('fish-away', f, true); P.splashes.splash(f.x, f.z, 0.5); P.shade.fade(); P.leap.stop(); P.float.setState('rest'); P.rod.setBend(0.04); act('fishWait'); pl.ch.setMood('neutral'); fight = null; gulp = null; P.other.fade(); armed = false; go('lost'); }
 
   // ---- out of the water, into the hand, onto the board
   function land() {
     const s = rec(), f = P.float.group.position, info = INFO[kind], fresh = !s.best[kind], cm = info.odd ? 1 : Math.round(K.cm[0] + (K.cm[1] - K.cm[0]) * Math.random() ** 1.7), best = !fresh && cm > s.best[kind];
-    s.n++; s.dry = K.gold ? 0 : s.dry + 1; if (fresh || best) s.best[kind] = cm; if (s.bucket.length < 60) s.bucket.push(kind); fight = null; armed = false; len = fresh || K.gold ? 3 : 2.1; go('land'); frame(F.cam.show);
+    gulp = null; P.other.fade(); s.n++; s.dry = K.gold ? 0 : s.dry + 1; if (fresh || best) s.best[kind] = cm; if (s.bucket.length < 60) s.bucket.push(kind); fight = null; armed = false; len = fresh || K.gold ? 3 : 2.1; go('land'); frame(F.cam.show);
     ctx.sfxAt('fish-out', f, true); P.splashes.splash(f.x, f.z, 1); P.splashes.ring(f.x, f.z, 1.1); P.shade.fade(); P.leap.stop(); P.float.setState('off'); P.line.mesh.visible = false; P.rod.setBend(0.02); act('fishShow'); pl.ch.setMood('happy');
     const text = info.odd ? info.name : `${info.name}, ${cm} cm`; const got = { fresh, best, text, big: info.odd ? 1.35 : 1.25 + 0.6 * clamp((cm - K.cm[0]) / (K.cm[1] - K.cm[0]), 0, 1) };
     P.leap.fly(kind, new THREE.Vector3(f.x, W, f.z), (o) => H().handL.getWorldPosition(o), { high: 0.75, time: 0.62, end: () => shown(got) }).group.scale.setScalar(got.big);
@@ -145,15 +170,18 @@ function createFishing(ctx) {
     if (phase !== 'land') return; inHand = M.createCatch(kind); inHand.hang(H().handL, pl.group); inHand.group.scale.setScalar(big); go('show');
     ctx.sfxAt(K.gold ? 'catch-gold' : INFO[kind].odd ? 'catch-odd' : fresh ? 'catch-new' : 'cash-pick', pl.pos, true); if (INFO[kind].odd && fresh) ctx.sfxAt('catch-new', pl.pos, true);
     tag = new Tag({ text: (fresh ? 'New! ' : best ? 'Record! ' : '') + text, kind: 'info' }, 2.15); tag.place(pl.pos.x, F.deck, pl.pos.z);
-    if (fresh) { P.board.set(Object.keys(rec().best)); P.board.flash(kind); } if (K.gold) ctx.fx.confetti({ x: pl.pos.x, y: 0.4, z: pl.pos.z }); if (kind === 'bottle') ui.floatText({ x: pl.pos.x, y: 1.6, z: pl.pos.z }, '+' + F.gems.bottle, 'gem');
+    if (fresh) { P.board.set(Object.keys(rec().best)); P.board.flash(kind); } if (K.gold) ctx.fx.confetti({ x: pl.pos.x, y: 0.4, z: pl.pos.z }); if (!rec().cap && IDS.every((id) => rec().best[id])) full(); if (kind === 'bottle') ui.floatText({ x: pl.pos.x, y: 1.6, z: pl.pos.z }, '+' + F.gems.bottle, 'gem');
   }
+  /** All fourteen on the board: gems, and a little fish on the cap for good. */
+  function full() { rec().cap = true; addGems(F.gems.all); save(); ui.toast(`All ${IDS.length} on the board! A fisher's cap, and ${F.gems.all} gems.`); ctx.sfxAt('honour', pl.pos, true); ctx.fx.confetti({ x: pl.pos.x, y: 0.4, z: pl.pos.z }); wear(); }
+  function wear() { if (badge || !pl.ch.bones?.head) return; badge = M.createCatch('sprat'); badge.group.scale.setScalar(0.62); badge.group.position.set(0.02, 0.2, 0.3); badge.group.rotation.set(0.2, 0, Math.PI / 2); pl.ch.bones.head.add(badge.group); }
   /** The catch goes from the hand into the bucket. */
   function keep() {
     tag?.remove(); tag = null; if (!inHand) return; const c = inHand; inHand = null; c.group.getWorldPosition(_a); ctx.root.add(c.group); c.group.position.copy(_a); c.group.rotation.set(0, 0, 0);
     hop(c.group, _a.clone(), () => P.bucket.getWorldPosition(_b).clone().setY(_b.y + 0.3), { duration: 0.34, height: 0.35, scaleFrom: c.group.scale.x, scaleTo: 0.8, onComplete: () => { c.dispose(); fill(); ctx.sfxAt('float-plop', F.bucket); } });
   }
   function leave() {
-    if (phase === 'land') { P.leap.stop(); } keep(); fill(); fight = null; P.leap.stop(); P.shade.fade(); P.float.setState('off'); P.line.mesh.visible = false; P.rest.hold(P.rod); act(null); pl.ch.setMood('neutral'); ctx.cam.reset(); ui.calm(false); go('idle'); cool = 0.9;
+    if (phase === 'land') { P.leap.stop(); } keep(); fill(); fight = null; P.leap.stop(); P.shade.fade(); P.other.fade(); P.shoal.show(false); gulp = null; P.float.setState('off'); P.line.mesh.visible = false; P.rest.hold(P.rod); ui.nudge(null); act(null); pl.ch.setMood('neutral'); ctx.cam.reset(); ui.calm(false); go('idle'); cool = 0.9;
     if (rec().bucket.length && pl.onFoot) bucketTo('hand'); events.emit('fishing:end', {});
   }
 
@@ -172,6 +200,8 @@ function createFishing(ctx) {
 
   const sys = {
     get busy() { return phase !== 'idle'; }, get phase() { return phase; }, get fight() { return fight; }, get kind() { return kind; }, get step() { return wait?.step; }, get props() { return P; }, get bucketAt() { return bk; },
+    /** A fish for the cat is in the bucket in his hand; giveTreat(): it is taken out (cat.js throws it into the bowl). */
+    get treat() { return treat?.id ?? null; }, giveTreat() { const id = treat.id, c = M.createCatch(id); P.bucket.getWorldPosition(_a); treat = null; ctx.root.add(c.group); c.group.position.copy(_a); c.group.position.y += 0.3; bucketTo('crate'); fill(); return c; },
     fish(id) { asked = id; }, state: () => ({ phase, t: +t.toFixed(2), step: wait?.step, kind, left: fight && +fight.left.toFixed(2), bend: P && +P.rod.bend.toFixed(2), strain: fight && +fight.strain.toFixed(2), run: fight?.phase, bucket: bk, ...rec() }),
     update(dt) {
       if (!ctx.game.started || !(dt > 0)) return; if (!P) { if (!townOpen()) return; make(); }
@@ -180,9 +210,9 @@ function createFishing(ctx) {
       const maxZ = phase !== 'idle' ? 28 : onPier ? Math.max(TOWN.camClamp.maxZ, 15.5 + (p.z - 17) * 1.05) : TOWN.camClamp.maxZ; if (maxZ !== bounds) { bounds = maxZ; setCameraBounds({ ...TOWN.camClamp, maxZ }); }
       updateBucket(dt); t += dt; cool -= dt;
       if (phase === 'idle') {
-        const d = Math.hypot(p.x - S.x, p.z - S.z); if (pl.onFoot && d < S.reach && !pl.stack.count && pl.stillT > S.still && cool <= 0 && !sell && !ui.anyModalOpen?.()) begin();
+        if (pl.onFoot && p.z > S.from && Math.abs(p.x) < 1 && p.z < TOWN.pier.maxZ && !pl.stack.count && pl.stillT > S.still && cool <= 0 && !sell && !ui.anyModalOpen?.()) begin();
         else if (ctx.near(S, 4) && (jumpT -= dt) < 0) { jumpT = rand(7, 15); const o = around(1), x = 1.8 + 1.4 * o.x, z = 28.4 + 1.2 * o.z, id = ['sprat', 'perch', 'pike', 'moonfish'][Math.floor(Math.random() * 4)]; if (!P.leap.flying) jump(id, { x, z }, { x: x + (o.x > 0 ? -1 : 1), z: z + 0.2 }, 0.7); }
-      } else if (!pl.onFoot || Math.hypot(p.x - S.x, p.z - S.z) > 1.2) leave();
+      } else if (!pl.onFoot || Math.hypot(p.x - S.x, p.z - S.z) > 1.7) leave();
       else {
         const pull = stick(dt); if (phase !== 'idle') { pl.hold = { x: S.x, z: S.z, yaw: phase === 'land' || phase === 'show' ? 0.12 : S.yaw }; pl.stillT = 0; }
         if (phase === 'take') { if (t > 0.35) cast(); }
@@ -194,13 +224,14 @@ function createFishing(ctx) {
         else if (phase === 'show') { if (t > len) { keep(); frame(F.cam.wait); cast(); } }
         else if (phase === 'lost') { if (t > 1.1) { P.line.mesh.visible = false; P.float.setState('off'); frame(F.cam.wait); cast(); } }
       }
+      if (phase === 'bite' || phase === 'fight' || nudged) { const k = show(dt); nudged = !!k; ui.nudge(k); }
       draw(dt);
     },
-    dispose() { if (phase !== 'idle') leave(); tag?.remove(); emo.remove(); if (P) { P.leap.dispose(); P.shade.dispose(); for (const o of [P.splashes, P.float, P.line, P.rod, P.rest, P.board]) o.dispose(); P.bucket.removeFromParent(); P.sea.removeFromParent(); } setCameraBounds(null); },
+    dispose() { if (phase !== 'idle') leave(); badge?.dispose(); tag?.remove(); emo.remove(); if (P) { P.leap.dispose(); P.shade.dispose(); for (const o of [P.splashes, P.float, P.line, P.rod, P.rest, P.board, P.other, P.shoal]) o.dispose(); P.posts.geometry.dispose(); P.posts.material.dispose(); P.posts.dispose(); P.posts.removeFromParent(); P.bucket.removeFromParent(); P.sea.removeFromParent(); } setCameraBounds(null); },
   };
   function draw(dt) {
     const see = phase !== 'idle' || ctx.near(S, 5); if (!see) return;
-    P.splashes.update(dt); P.float.update(dt); P.shade.update(dt); P.leap.update(dt); P.board.update(dt); inHand?.update(dt); if (tag) tag.place(pl.pos.x, F.deck, pl.pos.z);
+    P.splashes.update(dt); P.float.update(dt); P.shade.update(dt); P.other.update(dt); P.shoal.update(dt, at.x, at.z); P.leap.update(dt); P.board.update(dt); inHand?.update(dt); if (tag) tag.place(pl.pos.x, F.deck, pl.pos.z);
     const wet = P.float.state !== 'off' && phase !== 'idle', leap = P.leap.flying && phase === 'fight'; if (wet) P.rod.aim(leap ? P.leap.mouth(_b) : P.float.top(_b)); P.rod.update(dt);
     if (!wet || (phase === 'cast' && !thrown)) { P.line.mesh.visible = false; return; }
     const want = phase === 'fight' ? (fight.pull > 0.3 || fight.phase === 'run' ? 0 : 0.35) : phase === 'bite' ? 0 : P.float.flying ? 0.15 : phase === 'lost' ? 0.9 : 0.55; slack += (want - slack) * damp(9, dt);

@@ -32,7 +32,7 @@ function createCatSystem(ctx) {
   /** Is there room for a tin: nothing in the bowl, and it would eat it soon. */
   const empty = () => !S.bowl && feedT <= 0 && (S.stage < 4 || S.fed < C.meal * 0.6);
   function showTag() {
-    const near = pl.onFoot && Math.hypot(pl.pos.x - B.x, pl.pos.z - B.z) < 2.6, kind = !near ? null : empty() ? 'price' : S.stage >= 4 ? 'info' : null;
+    const near = pl.onFoot && Math.hypot(pl.pos.x - B.x, pl.pos.z - B.z) < 2.6, kind = !near || (empty() && ctx.fishing?.treat) ? null : empty() ? 'price' : S.stage >= 4 ? 'info' : null;
     if (tag && tag.kind !== kind) dropTag();
     if (kind && !tag) {
       tag = new Tag({ text: '', kind }, 0.75); tag.kind = kind; tag.place(B.x, 0, B.z);
@@ -48,7 +48,7 @@ function createCatSystem(ctx) {
     e?.stopPropagation?.(); if (S.stage < 4) return;
     S.name = (S.name + 1) % C.names.length; save(); ui.sfx('click'); ctx.sfxAt('cat-meow', cat.group.position); acts?.called();
   }
-  /** Standing at the empty bowl for a moment fills it: with a lunch box from the hatch, else with a tin for a few coins. */
+  /** Standing at the empty bowl for a moment fills it: with a fish from the pier, a lunch box from the hatch, else with a tin for a few coins. */
   function feed(dt) {
     if (feedT > 0) {
       feedT -= dt; pl.face = { x: B.x, z: B.z };
@@ -59,7 +59,8 @@ function createCatSystem(ctx) {
     fillT = on ? fillT + dt : 0; tag?.setProgress(on ? Math.min(1, fillT / 0.6) : 0);
     if (fillT < 0.6) return;
     fillT = -2;
-    const box = pl.stack.countOf('lunch') ? pl.stack.take('lunch') : null, cost = price();
+    const fish = ctx.fishing?.treat ? ctx.fishing.giveTreat() : null, box = !fish && pl.stack.countOf('lunch') ? pl.stack.take('lunch') : null, cost = price();
+    if (fish) hop(fish.group, fish.group.position.clone(), new THREE.Vector3(B.x, 0.12, B.z), { duration: 0.4, height: 0.5, scaleTo: 0.5, onComplete: () => fish.dispose() }); else
     if (box) hop(box, box.position.clone(), _v.set(B.x, 0.05, B.z).clone(), { duration: 0.35, height: 0.5, scaleTo: 0.3, onComplete: () => detach(box) });
     else if (!trySpend(cost)) { ui.sfx('error'); return; }
     else ui.floatText({ x: B.x, y: 1, z: B.z }, '-$' + fmt(cost), 'cash');
