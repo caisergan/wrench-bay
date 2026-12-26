@@ -11,7 +11,7 @@ export class Walker {
   setPath(p) { this.path = p; }
   get arrived() { return this.path.length === 0; }
 
-  /** A car that drives crosses the next step: wait for it (never longer than 2.5 s, so nobody gets stuck). */
+  /** A car that drives crosses the next step: wait for it (never longer than 2.5 s, then they have the way for three seconds: nobody gets stuck). */
   giveWay(dt, cars, laneZ = null) {
     const w = this.path[0];
     this.hurry = 1;
@@ -26,7 +26,9 @@ export class Walker {
       if (laneZ !== null && this.pos.z > laneZ - 1.05) this.pos.z = Math.min(this.pos.z, Math.max(laneZ - 1.05, this.pos.z - 6 * dt));      // not into the next car in the lane
       return true;
     }
-    if (!w || (this.wayT || 0) > 2.5) { if (this.wayT) this.wayT = Math.max(0, this.wayT - dt * (w ? 0.4 : 9)); return false; }
+    if (this.wayMine > 0) { this.wayMine -= dt; return false; }
+    if (!w) { this.wayT = 0; return false; }
+    if ((this.wayT || 0) > 2.5) { this.wayT = 0; this.wayMine = 3; return false; }
     const dx = w.x - this.pos.x, dz = w.z - this.pos.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, 0.75), x = this.pos.x + dx / d * r, z = this.pos.z + dz / d * r;
     for (const c of cars) {
       // somebody is getting in or pulls out of the lane: not past its nose now (whoever is there already hurries on)

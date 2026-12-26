@@ -365,7 +365,7 @@ function createSpecials(ctx) {
       const car = cur.car;
       ptr?.setVisible(lotT > 0);
       switch (cur.phase) {
-        case 'coming': if (cur.t > 45 && cur.t % 6 < dt) car.ghostT = 3; break;       // wedged behind something: it gets through
+        case 'coming': if (cur.t > 45 && cur.t % 6 < dt) { car.ghostT = 3; car.ghostBy = 'all'; } break;       // wedged behind something: it gets through
         case 'waiting': updateWaiting(dt); break;
         case 'leaving': if (car.ownerIn && car.mode === 'offer') driveOff(car); break;
         case 'lift': updateLift(dt); break;

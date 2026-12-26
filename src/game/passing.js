@@ -147,8 +147,10 @@ export function besideTow(ctx, self, half) {
   return 99;
 }
 
-/** Bodies that a customer's car measures by their real shape: vehicles, cars on a hook or broken down. (The town's traffic and other customers have rules of their own.) */
-export const solid = (o) => !!o && !!o.capsule && !o.rail && !o.fac;
+/** Bodies that a customer's car measures by their real shape: vehicles, cars on a hook or broken down, a customer's car with the player at the wheel. (The town's traffic and other customers have rules of their own.) */
+export const solid = (o) => !!o && !!o.capsule && !o.rail && (!o.fac || o.mode === 'driven');
+/** Does the player steer it? */
+export const byPlayer = (o) => o.driver === 'player' || (!!o.fac && o.mode === 'driven');
 
 /**
  * Metres to the first solid body on the way that is ahead of a car (point(d, out) = where its middle will be d metres on), and who it is. squeeze: m of the usual margin given up.

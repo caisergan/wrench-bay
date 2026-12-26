@@ -24,18 +24,24 @@ import { createCar, createZoneRing } from '../models/index.js';
 import { ECONOMY, CAR, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { circleHitsBoxes } from './collision.js';
+import { gapTo } from './room.js';
 import { seatOwner } from './owners.js';
 import { HAND } from './getin.js';
-import { LaneKeeper, besideTow, bodyAhead, comes, comesOut, follow, middle, queueOf, roadAt, waitsToJoin, roundable, solid, STAND, DRIVE_GAP } from './passing.js';
+import { LaneKeeper, besideTow, bodyAhead, byPlayer, comes, comesOut, follow, middle, queueOf, roadAt, waitsToJoin, roundable, solid, STAND, DRIVE_GAP } from './passing.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 
 const ACCEL = 6.5, BRAKE = 10;
 const HALF_SEG = (CAR.length - CAR.width) / 2;   // capsule half segment along the car
 const CAP_R = CAR.width / 2;
-const PICKUP_WAIT = 4, GIVE = 7;
+const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15;
 const FAR_PICKUP_WAIT = 30;   // owner.farWalk (walking over from the lounge annex): wait while they come
 let uid = 0;
 const _w = { x: 0, z: 0 };
+const LINE = CAR.width / 2 + CAR.length / 2 + 0.15;      // backing off a lift: so far before the middle of the exit lane our tail is still out of everybody's way
+/** It stands there for a reason and drives on by itself. */
+const stays = (o) => o.holding || o.mode === 'waitOwner';
+/** Modes in which a car can roll a metre to let the player out (nobody is in its door, nobody else moves it). */
+const ROLLS = new Set(['arriving', 'queued', 'toPickup', 'waitOwner', 'washWait', 'washDrive', 'valet', 'reversing', 'exiting']);
 
 export class Car {
   constructor(sys, opts = {}) {
@@ -64,8 +70,9 @@ export class Car {
     this.patience = 1; this.patienceMax = 1; this.patienceOn = false; this.patienceGone = false;
     this.owner = null; this.ownerIn = false; this.lift = null; this.claim = null;
     this.enterT = 0; this.queuedT = 0; this.readyT = 0; this.waitT = 0;
-    this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.honked = false;
+    this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.ghostBy = 'all'; this.honked = false;
     this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.letIn = this.truckWait = 0;      // on a street (passing.js)
+    this.askT = this.gaveT = this.lineT = this.roundT = 0; this.askAt = { x: 0, z: 0 }; this.inLane = false;      // the player is shut in: we make room; at the edge of the exit lane
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
     this.tagUp = 0; this.turnUp = 0; this.tagHop = 0;      // the bubble makes room: for a look at the nose, for the ring round the player; a hop
@@ -121,21 +128,22 @@ export class Car {
 
   /** Who stands in my way along (ux, uz)? Returns the blocker (car, 'player', 'ped') or null. */
   findBlocker(ux, uz) {
-    const free = this.ghostT > 0;      // squeezing past another customer or the player: people and the town's traffic still count
+    const free = this.ghostT > 0, all = free && this.ghostBy === 'all';      // squeezing past one customer, or the player on foot: everybody else still counts
     const px = this.pos.x, pz = this.pos.z;
     const look = 3.15 + this.speed * 0.22;
-    const list = this.ctx.allCars;
-    if (!free) for (let i = 0; i < list.length; i++) {
+    const list = this.ctx.allCars, far = GAP + (this.speed * this.speed) / 15; this.easeV = 99;
+    if (!all) for (let i = 0; i < list.length; i++) {
       const o = list[i];
-      if (o === this || o.mode === 'gone' || o.mode === 'snap' || o.mode === 'lift' || o.mode === 'ready') continue;
+      if (o === this || (free && o === this.ghostBy) || o.mode === 'gone' || o.mode === 'snap' || o.mode === 'lift' || o.mode === 'ready' || o.mode === 'driven') continue;      // (the player's car: by its real shape, clearRoad(); nobody squeezes past it)
       const dx = o.pos.x - px, dz = o.pos.z - pz;
       const along = dx * ux + dz * uz;
-      if (along < 0.3 || along > look) continue;
+      if (along < 0.3 || along > Math.max(look, far)) continue;
       const lat = Math.abs(dx * uz - dz * ux);
+      if (along > look || (along > GAP && lat < 1)) { if (lat < 1) this.easeV = Math.min(this.easeV, Math.sqrt(Math.max(0, o.speed * (Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz)) ** 2 + 15 * (along - GAP))); continue; }      // (braked for in time: bumper to bumper there is a hand's breadth left)
       if (lat < 1.5) return o;
     }
     const pl = this.ctx.player;
-    if (!free && pl && pl.onFoot) {
+    if (!(free && (all || this.ghostBy === 'player')) && pl && pl.onFoot) {
       const dx = pl.pos.x - px, dz = pl.pos.z - pz;
       const along = dx * ux + dz * uz;
       if (along > 0.2 && along < 2.1 && Math.abs(dx * uz - dz * ux) < 1.05) return 'player';
@@ -175,11 +183,14 @@ export class Car {
     if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
     const round = st && !(this.keeper.out && this.keeper.passes) && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
     if (v > 0.4 || this.speed > 0.4) { this.bodyT = 0; return v; }
-    this.bodyT += dt; const w = B.who;
+    this.bodyT += dt; const w = B.who, own = !!w.fac;      // own: a customer's car, the player drives it
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
-    if (this.bodyT > 5 && !this.bodyHonk && w.driver === 'player' && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
+    if (this.bodyT > (own ? 2 : 5) && !this.bodyHonk && byPlayer(w) && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
     if (st && this.bodyT > 2.5 && B.d < (round ? 2.7 : 1.2) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
-    if (this.bodyT > 3 && w.driver === 'player') this.makeRoom(dt, w);
+    if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
+    if (own && !st && !this.reverse && this.bodyT > 1.5 && w.speed < 0.4 && (this.roundT -= dt) <= 0) { this.roundT = 0.5; if (this.goRound(w)) { this.bodyT = 0; return 1; } }
+    if (own && this.bodyT > 4) { const y = this.ctx.allCars.find((o) => o.blockedBy === this && o.speed < 0.1 && o.blockT > 0.5); if (y) this.askRoom(y.pos); }      // (nobody waits behind us because we wait for the player)
+    if (own && this.mode === 'reversing' && this.bodyT > 4 && B.d < 0.9 && this.canRoll(w)) return 0.8;      // right behind the lift for that long: on at walking pace, it rolls back before us
     if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
@@ -198,8 +209,14 @@ export class Car {
     if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */
-  roomFor(o, st) {
-    const c = o.capsule, sx = c.bx - c.ax, sz = c.bz - c.az, q = _w; for (let d = 0.4; d < 5.4; d += 0.5) { this.wayPoint(d, q, st); const t = clamp(((q.x - c.ax) * sx + (q.z - c.az) * sz) / (sx * sx + sz * sz || 1e-6), 0, 1); if (Math.hypot(q.x - c.ax - sx * t, q.z - c.az - sz * t) < CAP_R + c.r - 0.05) return false; } return true;
+  roomFor(o, st) { const q = _w; for (let d = 0.4; d < 5.4; d += 0.5) { this.wayPoint(d, q, st); if (gapTo(q.x, q.z, o.capsule) < CAP_R - 0.05) return false; } return true; }
+  /** ... and every other car as well: then we need not wait for somebody who only stands close to our way. The end of the way: with our whole length along the lane. */
+  roomPast(st) {
+    const q = _w, p = this.path, end = p[p.length - 1]; for (const o of this.ctx.allCars) {
+      if (o === this || o.mode === 'gone' || Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) > 8.5) continue; const c = o.capsule, now = gapTo(this.pos.x, this.pos.z, c), leaves = o.speed > 0.3 && o.mode !== 'driven'; if (leaves) return false;
+      for (let d = 0.4; d < 5.4; d += 0.4) { this.wayPoint(d, q, st); const g = gapTo(q.x, q.z, c); if (g < CAP_R + 0.06 && g < now) return false; }
+      if (this.mode === 'reversing') for (const k of [-0.65, 0.65]) if (gapTo(end.x + k, end.z, c) < CAP_R + 0.06) return false;
+    } return true;
   }
   /** Truck or towed car leans on us and neither gets on: we roll aside at walking pace, as long as there is room. */
   makeRoom(dt, w) {
@@ -210,15 +227,63 @@ export class Car {
       if (circleHitsBoxes(x + s, z + k, CAP_R - 0.05, this.ctx.obstacles) || circleHitsBoxes(x - s, z - k, CAP_R - 0.05, this.ctx.obstacles)) continue; if (this.ctx.allCars.some((o) => o !== this && o.mode !== 'gone' && Math.hypot(o.pos.x - x, o.pos.z - z) < Math.min(2, Math.hypot(o.pos.x - X, o.pos.z - Z)))) continue; this.pos.x = x; this.pos.z = z;
     }
   }
+  /** The player's car stands in our way and there is real room beside it: round it, a hand's breadth off, on the shorter side. */
+  goRound(o) {
+    const p = this.path.filter((q) => !q.via), t = p[0]; if (!t) return false; const X = this.pos.x, Z = this.pos.z, l = Math.hypot(t.x - X, t.z - Z); if (l < 1) return false;
+    const ux = (t.x - X) / l, uz = (t.z - Z) / l, c = o.capsule, cx = (c.bx - c.ax) / 2, cz = (c.bz - c.az) / 2, a = Math.abs(cx * ux + cz * uz) + c.r, b = Math.abs(cx * uz - cz * ux) + c.r, on = (o.pos.x - X) * ux + (o.pos.z - Z) * uz, w = (o.pos.x - X) * uz - (o.pos.z - Z) * ux; if (on < 0.3) return false;
+    let best = null, cost = 1e9; for (const side of [1, -1]) for (const more of [0.14, 0.5]) {
+      const off = w + side * (b + CAP_R + more), at = (d) => ({ x: X + ux * d + uz * off, z: Z + uz * d - ux * off, via: true }), k = Math.abs(off) + more, way = [at(Math.max(0.5, on - a - 0.5))]; if (on + a + 0.8 < l) way.push(at(on + a + 0.8)); if (k < cost && k < 3.6 && this.isClear([...way, t])) { best = way; cost = k; }
+    }
+    if (best) this.path = [...best, ...p]; return !!best;
+  }
+  /** Is this way free of everything solid, by real shapes? (Whom we touch already: not nearer.) */
+  isClear(way) {
+    let x = this.pos.x, z = this.pos.z; const X = x, Z = z, r = CAP_R + 0.06; for (const q of way) {
+      const l = Math.hypot(q.x - x, q.z - z), n = Math.ceil(l / 0.3); for (let i = 1; i <= n; i++) {
+        const u = x + (q.x - x) * i / n, v = z + (q.z - z) * i / n; if (circleHitsBoxes(u, v, r, this.ctx.carObstacles)) return false;
+        for (const c of this.ctx.capsules) if (c.owner !== this) { const g = gapTo(u, v, c); if (g < r && g < gapTo(X, Z, c) - 0.01) return false; }
+        for (const m of this.ctx.movers) if (m.ped && !m.hidden && Math.hypot(m.pos.x - u, m.pos.z - v) < CAP_R + (m.radius ?? 0.4)) return false; const pl = this.ctx.player; if (pl.onFoot && Math.hypot(pl.pos.x - u, pl.pos.z - v) < CAP_R + 0.5) return false;
+      } x = q.x; z = q.z;
+    } return true;
+  }
+  /** Can the player's car roll half a metre back before us? */
+  canRoll(o) {
+    const x = o.pos.x - Math.sin(this.yaw) * 0.5, z = o.pos.z - Math.cos(this.yaw) * 0.5, A = o.fac.L.driveArea, r = CAR.radius; if (x < A.minX + r || x > A.maxX - r || z < A.minZ + r || z > A.maxZ - r || circleHitsBoxes(x, z, r - 0.03, this.ctx.carObstacles)) return false;
+    for (const c of this.ctx.capsules) if (c.owner !== this && c.owner !== o && gapTo(x, z, c) < r - 0.05) return false; return true;
+  }
+  /** Backing off a lift: up to the edge of the exit lane; on only when our whole place in it is free and nobody is about to drive through it. -> how fast */
+  backOut(dt) {
+    const z = this.fac.L.exitLaneZ, rest = z - LINE - this.pos.z; if (this.inLane || rest > 2.6) return 99; if (rest < -0.3) { this.inLane = true; return 99; }
+    const x = this.path[this.path.length - 1].x; let free = true;
+    for (const c of this.ctx.capsules) {
+      const o = c.owner; if (o === this) continue; for (let k = -0.65; k < 0.7 && free; k += 0.325) if (gapTo(x + k, z, c) < CAP_R + 0.08) free = false; if (!free) break;
+      if (this.lineT < 8 && o?.pos && o.speed > 0.6 && Math.abs(o.pos.z - z) < 1.2 && Math.sin(o.yaw) > 0.5 && o.pos.x < x) { const d = x - o.pos.x - CAR.length; if (d < o.speed * 1.2 + 0.2) { free = false; break; } }
+    }
+    if (free) { if (rest < 0.5) this.inLane = true; return 99; } this.lineT += dt; return follow(Math.max(0, rest), 0, 0, 5);
+  }
+  /** The player's car at p cannot get out of where it stands, and we are one of those round it (room.js): away from it along our own axis, as far as there is room. */
+  askRoom(p) { if (!ROLLS.has(this.mode) || (this.mode === 'washDrive' && this.wash?.phase !== 'approach') || (this.mode === 'queued' && this.claim) || (this.mode === 'waitOwner' && this.owner?.state === 'boarding') || this.special) return; this.askT = 0.5; this.askAt.x = p.x; this.askAt.z = p.z; }
+  /** There is a way out, but the player leans on us and we are on our way out of here: the same. */
+  leaned(p) { if (this.mode === 'toPickup' || this.mode === 'reversing' || this.mode === 'valet' || this.mode === 'washWait') this.askRoom(p); }
+  giveRoom(dt) {
+    this.askT -= dt; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), on = (this.askAt.x - this.pos.x) * s + (this.askAt.z - this.pos.z) * c; let k = on > 0 ? -1 : 1; if (!this.canGo(k, s, c)) { k = -k; if (Math.abs(on) > 1 || !this.canGo(k, s, c)) return; }
+    this.gaveT = 1.2; this.pos.x += s * k * 1.4 * dt; this.pos.z += c * k * 1.4 * dt; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = k * 1.4; if (this.mode === 'reversing') this.inLane = false;
+  }
+  canGo(k, s, c) {
+    const x = this.pos.x + s * k * HALF_SEG, z = this.pos.z + c * k * HALF_SEG, X = x + s * k * 0.25, Z = z + c * k * 0.25; if (circleHitsBoxes(X, Z, CAP_R - 0.02, this.ctx.obstacles)) return false;
+    for (const q of this.ctx.capsules) if (q.owner !== this) { const g = gapTo(X, Z, q); if (g < CAP_R + 0.05 && g < gapTo(x, z, q)) return false; }
+    const pl = this.ctx.player; if (pl.onFoot && Math.hypot(pl.pos.x - X, pl.pos.z - Z) < CAP_R + 0.45) return false; for (const m of this.ctx.movers) if (m.ped && !m.hidden && Math.hypot(m.pos.x - X, m.pos.z - Z) < CAP_R + (m.radius ?? 0.4)) return false; return true;
+  }
   freeBehind() {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const k of this.ctx.capsules) { if (k.owner === this) continue; for (const [x, z] of [[k.ax, k.az], [k.bx, k.bz]]) { const dx = x - this.pos.x, dz = z - this.pos.z, on = -(dx * s + dz * c); if (on > 0 && on < 4.4 && Math.abs(dx * c - dz * s) < CAP_R + k.r) return false; } } return true;
   }
 
   /** Follow this.path. Returns true when the path is done. */
   drive(dt) {
+    if (this.gaveT > 0) return false;      // (it has just made room)
     let wp = this.path[0]; const K = this.keeper ||= new LaneKeeper(this, CAR.length / 2, CAR.width);
     let st = !!wp && !this.reverse && K.on(this.pos, wp);
-    while (wp && this.path.length > 1 && (st ? K.rest + 0.5 : Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z)) < 1.2) {      // (out of a street a little later: not across the nose of whoever waits there)
+    while (wp && this.path.length > 1 && (st ? K.rest + 0.5 : Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z)) < (wp.via ? 0.5 : 1.2)) {      // (out of a street a little later: not across the nose of whoever waits there)
       this.path.shift(); wp = this.path[0]; st = !this.reverse && K.on(this.pos, wp);
     }
     if (!wp) { this.coast(dt); return true; }
@@ -251,22 +316,24 @@ export class Car {
     const align = Math.cos(angleDiff(this.yaw, faceYaw));
     vt *= clamp((align + 0.25) / 1.25, 0.14, 1);
     if (this.reverse) vt = Math.min(vt, this.maxSpeed * 0.62);
+    if (this.mode === 'reversing') vt = Math.min(vt, this.backOut(dt));
 
     // yield to whoever is in front of us; break deadlocks
     const b = this.findBlocker(ux, uz);
     if (b) {
+      let go = false; const pass = (who, t) => { this.ghostBy = who; this.ghostT = t; go = true; };
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
       // each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past
-      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) this.ghostT = 0.25;
+      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25); else if (b.capsule && this.ghostT <= 0 && this.blockT > 0.9 && this.speed < 0.1 && b.speed < 0.1 && b.mode !== 'boarding' && !st && this.roomPast(st)) pass('all', 0.25);
       if (b === 'player') {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
-        if (this.blockT > 1.2) this.ghostT = 1.0;
+        if (this.blockT > 1.2) pass('player', 1);
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)
-      } else if (mutual || (this.blockT > 6 && !b.holding && !b.waits)) this.ghostT = 1.6;   // never ghost through a car held on purpose (wash queue)
-      if (this.ghostT <= 0 || b === 'ped') vt = 0;
-    } else { this.blockT = 0; this.honked = false; }
-    this.waits = b === 'ped' ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
+      } else if (mutual || (this.blockT > 6 && !stays(b) && !b.waits)) pass(b, 1.6);   // never ghost through a car held on purpose (at the pick-up stop, before the wash)
+      if (!go) vt = 0;
+    } else { this.blockT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }
+    this.waits = b === 'ped' || (b && b !== 'player' && stays(b)) ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
 
     vt = this.giveWay(dt, this.clearRoad(dt, vt, st), st); if (this.bodyT > 0) this.waits = 1; this.truckWait = queueOf(this.bodyT > 0, b === 'ped' ? this.pedBy : this.blockedBy);      // (whoever is behind us waits as well)
@@ -310,6 +377,8 @@ export class Car {
   update(dt) {
     if (this.ghostT > 0) this.ghostT -= dt;
     const sys = this.sys, L = this.fac.L;
+    if (this.gaveT > 0 && (this.gaveT -= dt) <= 0 && this.mode === 'queued') { this.slotX = null; sys.relane(); }
+    if (this.askT > 0) this.giveRoom(dt);
     switch (this.mode) {
       case 'arriving':
         if (this.drive(dt)) {
@@ -532,7 +601,9 @@ export function createCars(ctx, fac) {
       car.lift = null;
       car.mode = 'reversing';
       car.pos.y = 0;
-      car.setPath([{ x: lift.x, z: L.exitLaneZ }], { reverse: true, restYaw: Math.PI });
+      // (the last lift is next to the pick-up stop: a car's length behind whoever stands there, not into them)
+      const x = Math.abs(L.pickupStop.x - lift.x) < CAR.length + 0.1 ? L.pickupStop.x - CAR.length - 0.1 : lift.x; car.inLane = false; car.lineT = 0;
+      car.setPath([...(x === lift.x ? [] : [{ x: lift.x, z: L.exitLaneZ - LINE }]), { x, z: L.exitLaneZ }], { reverse: true, restYaw: Math.PI });
       ctx.sfxAt('engine', car.pos);
       car.tag.setVisible(false);
     },
