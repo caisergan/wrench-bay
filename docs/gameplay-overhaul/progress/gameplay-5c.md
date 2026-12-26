@@ -10,6 +10,13 @@
 ## Second session, 2026-12-26: the cat's near miss, fishing. Report: `../reports/gameplay-5c-2.md`
 Fishing is done and documented in TOWN.md 4.20. Nothing is half-done. Open for a person: is it still fun on the third day, and how do sound and vibration feel (tabs are silent).
 
+### STOPPED by the user on 2026-12-26, 18:33, while the last comparison ran (note by the lead)
+Everything is committed (9b16a95). Fishing is playable and filmed. Open before it can be merged:
+- The report still has gaps: `@@CAT@@`, `@@FULL@@`, `@@PAY@@`, `@@SUITE@@`, `@@STREETS@@`, `@@GUIDE@@`.
+- Whole suite: 896 ok, 2 failed: `catWorth` (said to be repaired since: run it again) and `passDriver` (street, 5 stuck behind the tow truck, default random numbers; the other agent changes exactly this: check it after the merge).
+- Other random numbers (`/tmp/wb-final.txt`, cut off): `catBusy` seed 7: one frame under the player's car (191.7 s, cat 5.1, 3.4, car 6.1, 3.6); `catLate` seeds 5 and 8: only two things done in 6 minutes (rest 344 s); `fishGood` seed 0: 14/15, times per kind.
+- `streets1`, `streetsParks` fail now and then with other random numbers, before fishing as well (3 of 5 sets before, 2 of 5 after).
+
 ## Next: the time trial (what fishing taught, and where the pieces are)
 1. **Pieces**: models `createTrialArch`, `createStartLine`, `createGhostCar`, `createMedal`, `createTrialBoard` (CONTRACTS.md 4a, example `src/models/lab/play-trial.js`). Streets: `ctx.streets.calm(id, n)` thins the traffic out while something runs
    (made for this), `rightOfWay(ctx, car)` in `special-road.js` lets whoever is still there give way, gates and lines of the test drive in `special-drive.js`, cars pass a slow truck by themselves (`passing.js`).
