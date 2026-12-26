@@ -38,3 +38,20 @@ export function hands(n = 20, { lag = 0.33, slip = 0.05 } = {}) {
     requestAnimationFrame(step);
   }; step(); return start;
 }
+/** The film, scene after scene (page fresh, after stage(port)): await f.film(ps, 'out' | 'first' | 'fight' | 'gulp' | 'shoal' | 'gold' | 'back'). Labels and the white stick are drawn in by hand. */
+function over(k, w) {
+  const root = document.getElementById('ui').getBoundingClientRect(), q = w / root.width, tagEl = [...document.querySelectorAll('#ui *')].filter((e) => !e.children.length && /cm$|Boot|Hubcap|Gem$|Wheel$|Duck$/.test(e.textContent) && e.getBoundingClientRect().width)[0];
+  if (tagEl && F().phase === 'show') { const r = tagEl.getBoundingClientRect(), x = (r.left + r.width / 2 - root.left) * q, y = (r.top + r.height / 2 - root.top) * q; k.font = '700 15px Fredoka, sans-serif'; const m = k.measureText(tagEl.textContent).width / 2 + 11; k.fillStyle = '#24384a'; k.beginPath(); k.roundRect(x - m, y - 14, m * 2, 28, 10); k.fill(); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(tagEl.textContent, x, y + 1); k.textAlign = 'left'; k.textBaseline = 'alphabetic'; }
+  const n = stick.mag, X = 300 * (w / 430), Y = 745 * (w / 430); if (F().busy && (F().phase === 'fight' || F().phase === 'bite' || n)) { k.strokeStyle = 'rgba(255,255,255,.7)'; k.lineWidth = 3; k.beginPath(); k.arc(X, Y, 52, 0, 7); k.stroke(); if (n) { k.fillStyle = 'rgba(255,255,255,.95)'; k.beginPath(); k.arc(X + stick.x * 40 * n, Y + stick.z * 40 * n, 23, 0, 7); k.fill(); } }
+}
+const say_ = (id) => { const s = g().state.fish; s.n = Math.max(s.n, 9); s.best.perch ||= 20; F().fish(id); };
+const SCENES = {
+  async out(ps) { F().props; bot('off'); g().teleport(0, 15.4); await ps.run(1.5); let go = true; return ps.film('fish', { from: 0, max: 5.2, text: 'The pier opposite the garage', over, until: () => { const p = g().player.pos; go = go && p.z < 25.2; stick.x = go ? 0.02 : 0; stick.z = go ? 1 : 0; stick.mag = go ? 0.75 : 0; return F().phase === 'cast' && F().state().t > 0.2; } }); },
+  async first(ps) { const s = g().state.fish; s.n = 0; F().fish('perch'); bot('good', 0.7); await ps.film('fish', { max: 9, text: 'A shadow, a nibble ...', over, until: () => F().phase === 'bite' }); await ps.film('fish', { max: 7, text: '... the float goes under: pull!', over, until: () => F().phase === 'land' }); return ps.film('fish', { max: 3.4, text: 'New on the board', over, until: () => F().phase === 'cast' }); },
+  async fight(ps) { say_('pike'); bot('good', 0.3); await until(ps, 'bite'); await ps.film('fish', { max: 16, text: 'When it runs, give it line', over, until: () => F().phase === 'show' }); return ps.film('fish', { max: 2.6, text: 'Then pull again', over, until: () => F().phase === 'cast' }); },
+  async gulp(ps) { let hit = false; for (let i = 0; i < 40 && !hit; i++) { say_('perch'); await until(ps, 'fight', 60); await ps.runTo(() => (hit = F().props.other.on && F().fight?.left > 0.5) || F().phase !== 'fight', 30); } return hit && ps.film('fish', { max: 9, text: 'A bigger one was hungry too', over, until: () => F().phase === 'land' || F().phase === 'lost' }); },
+  async shoal(ps) { await ps.runTo(() => F().props.shoal.on && F().phase === 'wait', 500); return ps.film('fish', { max: 9, speed: 1.2, text: 'A shoal comes by', over }); },
+  async gold(ps) { await ps.runTo(() => !F().props.shoal.on && F().phase === 'cast', 200); say_('goldfish'); await until(ps, 'fight', 60); await ps.runTo(() => !F().fight || F().fight.left < 0.25, 30); await ps.film('fish', { max: 4, text: 'The rare one', over, until: () => F().phase === 'show' }); return ps.film('fish', { max: 3, text: 'The rare one', over, until: () => F().phase === 'cast' }); },
+  async back(ps) { bot('off'); await until(ps, 'wait', 20); return ps.film('fish', { max: 3.4, text: 'The cook buys what is in the bucket', over, until: () => { const p = g().player.pos, on = p.z > 14; stick.x = on ? -Math.sign(p.x) * Math.min(0.3, Math.abs(p.x)) : 0; stick.z = on ? -1 : 0; stick.mag = on ? 0.62 : 0; return false; } }); },
+};
+export const film = (ps, name) => SCENES[name](ps);

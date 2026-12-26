@@ -4,17 +4,29 @@
 
 - [x] Small ones: yard, buildings, special jobs' pay, `PAINT.spawnInterval`, `polishBonus`
 - [x] Cat: visits, bowl, acts, walking, save, sounds, checks, pictures, film
-- [ ] **Fishing** (next session)
-- [ ] **Time trial** (waits for the town's traffic)
+- [x] **Fishing** (second session)
+- [ ] **Time trial** (traffic is merged: can come next)
 
-## Next: fishing
-1. New file `src/game/fishing.js`, numbers `FISHING` in config.js, save `state.fish = { caught: [], bucket }` as a top-level entry like `state.cat` (in `fresh()` and `load()`; it must not hold null or a negative number, the check `saves` refuses both).
-2. Props: `createRodRest`, `createFishingRod`, `createFishingLine`, `createFloat`, `createSplashes`, `createBucket`, `createCatch`, `createCatchBoard` (CONTRACTS.md 4a, worked example `src/models/lab/play-fishing.js`). Look for the place on the quay with a heat map of who walks there (method: below).
-3. Sounds: `rod-cast`, `float-plop` 0.75 s after it, `float-dip` (`shy: true` for a nibble), `rod-strike`, the loop `reel` every frame with `load`, `fish-out`, `fish-away`, `catch-new`, `catch-gold`, `catch-odd`.
-4. No special job during a cast: one more condition beside `ctx.cat?.cosy` in `allowed()` of `specials.js`. A special job must not begin while a fish is on the line, nor the cat's `follow` pull the player's eye: nothing else is needed.
-5. The cat takes one fish from the bucket: `S.bowl = true` without paying, or an act of its own in `ACTS` (cat-acts.js).
+## Second session, 2026-12-26: the cat's near miss, fishing. Report: `../reports/gameplay-5c-2.md`
+Fishing is done and documented in TOWN.md 4.20. Nothing is half-done. Open for a person: is it still fun on the third day, and how do sound and vibration feel (tabs are silent).
+
+## Next: the time trial (what fishing taught, and where the pieces are)
+1. **Pieces**: models `createTrialArch`, `createStartLine`, `createGhostCar`, `createMedal`, `createTrialBoard` (CONTRACTS.md 4a, example `src/models/lab/play-trial.js`). Streets: `ctx.streets.calm(id, n)` thins the traffic out while something runs
+   (made for this), `rightOfWay(ctx, car)` in `special-road.js` lets whoever is still there give way, gates and lines of the test drive in `special-drive.js`, cars pass a slow truck by themselves (`passing.js`).
+2. **Split it as fishing is split**: the rules without any drawing in a file of its own (`fish-fight.js`: lap, gates, times, medals), so that a check plays hundreds of laps in seconds; the scene beside it.
+3. **Learning without words**: `ui.nudge('pull' | 'let' | null)` draws a stick that shows the thumb what to do; add a kind in `nudge.js` + `ui.css`. `ui.calm(true)` hides the pointers at the edges while something runs.
+4. **Begin and end**: it begins when somebody *stops*, never when somebody drives through; every phase needs its way out. `fishLeave` in `checks/fish.mjs` is the pattern: leave in every phase, pass by, hands full.
+5. **Save**: one top-level entry in `fresh()` and `load()`, no null, no negative number, every sub-object merged by itself.
+6. **Money**: `catchPay` hangs on `rewardFor` of the special jobs, so it grows with the town without feeding itself (`addCash(..., { gift: true })`). A medal's daily prize can do the same.
+7. **Look at it with the clock in your hands**: `page-fish.mjs` `stage(port)`, `sheet(...)` and `page-strip.mjs` (own port: `window.__shotPort`). Every fault that mattered was seen there and in no check: the rod that pointed at the camera, fish flying back to the box from
+   the street, the cat that sat outside the picture.
 
 ## Traps
+- **Any new `Math.random()` in a system changes the dice of all jobs with the fixed seed**: `streets1`, `streetsParks`, `passDriver` failed after fishing came in without having anything to do with it. Compare with the old state on several seeds before you look for the fault in your own work.
+- The stand-in camera of the checks (`lib/stub-engine.mjs`) stands still at 0, 0: whatever asks "is it in the picture" needs `camTarget.set(...)` in the check. A new export of `engine.js` needs its stand-in there too.
+- `ctx.near` reaches much further than the picture of a phone (12 m to each side, the picture has about 6): for "does the player see it" use `inView` in `cat.js`.
+- `G.game.rebuild()` makes a new player: never keep `G.ctx.player` over a reload in a check.
+- An overloaded Mac (load 20 to 60) makes the page stall for seconds: a real-time play test then shows misses that are none.
 - **Look at it in the page.** The Node checks were green while the cat lay in an open engine bay and the bowl stood behind the hall's pillar, where the camera never sees it. North of z 1.2 the pillars at x +-9.4 hide about 1.5 m.
 - Vite adds `?t=` to a module after an edit: `import('/src/core/input.js')` is then a second copy. Use the `url()` helper (page-cat.mjs, page-bot.mjs).
 - `_v` as return value and as scratch in the same expression: the target moved under the cat. Return new vectors from callbacks.
