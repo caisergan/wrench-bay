@@ -16,7 +16,7 @@ import { registerSystem } from './registry.js';
 import { rewardFor } from './specials.js';
 import { createFight } from './fish-fight.js';
 import { createShade, createLeap, createShoal, around } from './fish-sea.js';
-import { Emote, Tag, clamp, damp, rand } from './util.js';
+import { Tag, clamp, damp, rand } from './util.js';
 import { hop, popIn, popOut } from './tween.js';
 
 const KINDS = F.kinds, IDS = Object.keys(KINDS), W = F.water, S = F.stand, C = F.crate, INFO = Object.fromEntries(M.CATCHES.map((c) => [c.id, c]));
@@ -35,7 +35,7 @@ export const catchPay = (id) => { const v = Math.max(1, rewardFor(SPECIALS.expre
 registerSystem('fishing', (ctx) => createFishing(ctx));
 
 function createFishing(ctx) {
-  const pl = ctx.player, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), emo = new Emote(), H = () => pl.ch.sockets;
+  const pl = ctx.player, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), H = () => pl.ch.sockets;
   const out = { x: Math.sin(S.yaw), z: Math.cos(S.yaw) }, side = { x: Math.cos(S.yaw), z: -Math.sin(S.yaw) }, rec = () => state.fish;      // out: over the water; side: across it, to the right in the picture
   /** A place on the water: d metres ahead of the boss, s to the side. */
   const spot = (d, s, o = {}) => { o.x = S.x + out.x * d + side.x * s; o.z = S.z + out.z * d + side.z * s; return o; };
@@ -63,7 +63,7 @@ function createFishing(ctx) {
     if (where === 'hand') { H().handL.add(b); return; }
     const p = where === 'rest' ? F.bucket : C.empty; ctx.root.add(b); b.position.set(p.x, F.deck, p.z); b.rotation.set(0, 0.5, 0); if (!now) popIn(b, 1, 0.25);
   }
-  const hungry = () => ctx.cat?.adopted && !state.cat.bowl && state.cat.fed < CAT_LIFE.meal * 0.6, K0 = (id) => KINDS[id].gold;
+  const hungry = () => ctx.cat?.adopted && !state.cat.bowl && state.cat.fed < CAT_LIFE.meal * 0.6;
   /** It hangs plumb from the hand, whatever the arm does. */
   function carryBucket() {
     const b = P.bucket, h = b.parent; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_q).invert(); _b.set(0, 1, 0).applyQuaternion(_q); b.quaternion.copy(_q).multiply(pl.group.quaternion); _b.set(0, -0.375, -0.15).applyQuaternion(b.quaternion); b.position.copy(_b);
@@ -72,14 +72,14 @@ function createFishing(ctx) {
     const p = pl.pos, d = Math.hypot(p.x - C.x, p.z - C.z), free = pl.onFoot && !pl.stack.count;
     if (sell) {
       if ((sell.t -= dt) > 0) return; const id = rec().bucket.shift();      // (all of them within a third of a second: he may be running)
-      if (!id) { if (sell.sum) ui.floatText({ x: C.x, y: 1.5, z: C.z }, '+$' + sell.sum.toLocaleString('en-US'), 'cash'); sell = null; if (!treat) bucketTo('crate'); else P.bucket.setFish(1); save(); return; }
-      if (!treat && !INFO[id].odd && !K0(id) && hungry()) { treat = { id, t: F.treat }; return; }
+      if (!id) { if (sell.sum) ui.floatText({ x: C.x, y: 1.5, z: C.z }, '+$' + sell.sum.toLocaleString('en-US'), 'cash'); sell = null; if (!treat) bucketTo('crate'); else rec().bucket.push(treat.id); fill(); save(); return; }
+      if (!treat && !INFO[id].odd && !KINDS[id].gold && hungry()) { treat = { id, t: F.treat }; return; }
       const c = M.createCatch(id), pay = catchPay(id), i = sell.i++; P.bucket.getWorldPosition(_a); _a.y += 0.3; ctx.root.add(c.group); fill(); sell.sum += pay; sell.t += sell.gap; addCash(pay, null, { gift: true });
       hop(c.group, _a.clone(), new THREE.Vector3(C.x, F.deck + 0.12, C.z), { duration: 0.36, height: 0.7, scaleFrom: 1, scaleTo: 0.6, onComplete: () => { c.dispose(); ctx.sfxAt('cash', C, true, { n: i }); } });
       return;
     }
     if (treat) {      // one stays in the bucket for the cat; if the hands are needed first, the cook gets it after all
-      if (free && (treat.t -= dt) > 0) carryBucket(); else { addCash(catchPay(treat.id), null, { gift: true }); treat = null; bucketTo('crate'); fill(); } return;
+      if (free && (treat.t -= dt) > 0) carryBucket(); else { rec().bucket.length = 0; addCash(catchPay(treat.id), null, { gift: true }); treat = null; bucketTo('crate'); fill(); save(); } return;
     }
     if (bk === 'hand') { if (!free || p.z < 15.6 || (d < C.reach && rec().bucket.length)) { if (rec().bucket.length) sell = { t: 0, i: 0, sum: 0, gap: Math.min(0.06, 0.32 / rec().bucket.length) }; else bucketTo('crate'); } else carryBucket(); }
     else if (bk === 'crate' && free && phase === 'idle' && d < C.reach && pl.speed > 0.5 && Math.cos(pl.group.rotation.y) > 0.4) bucketTo('hand');      // on the way out again
@@ -89,7 +89,7 @@ function createFishing(ctx) {
   function go(name) { phase = name; t = 0; }
   const act = (name) => pl.ch.setActivity(name, name ? { prop: false } : undefined);
   function begin() {
-    go('take'); armed = input.vector.mag < REST; held = 0; H().handR.add(P.rod.group); P.rod.group.position.set(0, 0, 0); P.rod.group.rotation.set(0, 0, 0); P.rod.setBend(0.06); act('fishWait'); bucketTo('rest'); frame(F.cam.wait); ui.calm(true);
+    treat = null; go('take'); armed = input.vector.mag < REST; held = 0; H().handR.add(P.rod.group); P.rod.group.position.set(0, 0, 0); P.rod.group.rotation.set(0, 0, 0); P.rod.setBend(0.06); act('fishWait'); bucketTo('rest'); frame(F.cam.wait); ui.calm(true);
     events.emit('fishing:start', {});
   }
   function frame([x, z, zoom]) { ctx.cam.focus({ x, z }); ctx.cam.low(zoom, F.cam.tilt); }
@@ -110,7 +110,7 @@ function createFishing(ctx) {
   function flee() { if (P.shade.on) { P.shade.fade(); wait.flee = { x: P.shade.x + out.x * 4 + 2 * wait.side, z: P.shade.z + 4 }; } }
   function updateWait(dt) {
     const q = wait, f = P.float.group.position, sh = P.shade; q.t += dt;
-    if (q.step === 'quiet') { if (q.t < q.quiet) return; q.t = 0; if (!K.size) { q.step = 'odd'; return; } q.step = 'come'; const a = S.yaw * 0.6 + q.side * rand(0.3, 1.2); sh.look(K); sh.depth = 0.6; sh.put(f.x + Math.sin(a) * 3.1, f.z + Math.cos(a) * 2.6, a + Math.PI + q.side * 0.9); return; }
+    if (q.step === 'quiet') { if (q.t < q.quiet) return; q.t = 0; q.flee = null; if (!K.size) { q.step = 'odd'; return; } q.step = 'come'; const a = S.yaw * 0.6 + q.side * rand(0.3, 1.2); sh.look(K); sh.depth = 0.6; sh.put(f.x + Math.sin(a) * 3.1, f.z + Math.cos(a) * 2.6, a + Math.PI + q.side * 0.9); return; }
     if (q.step === 'odd') { if (q.t > 0.8) bite(); return; }
     if (q.step === 'come') { if (sh.swim(f.x + q.side * 0.1, f.z + 0.05, 1.7, dt, 2.6) < 0.62 || q.t > 4) { q.step = 'look'; q.t = 0; q.pause = rand(0.35, 1.1); } return; }
     if (q.step === 'look') {      // hangs before the float and looks at it
@@ -123,7 +123,7 @@ function createFishing(ctx) {
     }
     if (q.step === 'nip' && q.t > 0.42) { P.float.setState('rest'); P.rod.setBend(0.06); q.step = 'look'; q.t = 0; q.pause = rand(0.5, 1.4); }
   }
-  function bite() { go('bite'); P.float.setState('pull'); P.shade.depth = 1; act('fishBite'); ctx.sfxAt('float-dip', P.float.group.position, true); P.rod.setBend(0.72); emo.show('star', 0.01); emo.remove?.(); }
+  function bite() { go('bite'); P.float.setState('pull'); P.shade.depth = 1; act('fishBite'); ctx.sfxAt('float-dip', P.float.group.position, true); P.rod.setBend(0.72); }
   function strike() {
     const f = P.float.group.position; ctx.sfxAt('rod-strike', pl.pos, true); P.splashes.splash(f.x, f.z, 0.9); at.far = at.d = (f.x - S.x) * out.x + (f.z - S.z) * out.z; at.s = (f.x - S.x) * side.x + (f.z - S.z) * side.z; at.v = at.out = 0;
     fight = createFight(K, { easy: wait.first, absent: F.absent, len: wait.first ? F.first.len : K.len, on: (e) => onFight(e) }); go('fight'); act('fishPull'); frame(F.cam.fight);
@@ -169,7 +169,7 @@ function createFishing(ctx) {
   }
   function shown({ fresh, best, text, big = 1.35 }) {
     if (phase !== 'land') return; inHand = M.createCatch(kind); inHand.hang(H().handL, pl.group); inHand.group.scale.setScalar(big); go('show');
-    ctx.sfxAt(K.gold ? 'catch-gold' : INFO[kind].odd ? 'catch-odd' : fresh ? 'catch-new' : 'cash-pick', pl.pos, true); if (INFO[kind].odd && fresh) ctx.sfxAt('catch-new', pl.pos, true);
+    ctx.sfxAt(K.gold ? 'catch-gold' : INFO[kind].odd ? 'catch-odd' : fresh ? 'catch-new' : 'pickup', pl.pos, true); if (INFO[kind].odd && fresh) ctx.sfxAt('catch-new', pl.pos, true);
     tag = new Tag({ text: (fresh ? 'New! ' : best ? 'Record! ' : '') + text, kind: 'info' }, 2.15); tag.place(pl.pos.x, F.deck, pl.pos.z);
     if (fresh) { P.board.set(Object.keys(rec().best)); P.board.flash(kind); } if (K.gold) ctx.fx.confetti({ x: pl.pos.x, y: 0.4, z: pl.pos.z }); if (!rec().cap && IDS.every((id) => rec().best[id])) full(); if (kind === 'bottle') ui.floatText({ x: pl.pos.x, y: 1.6, z: pl.pos.z }, '+' + F.gems.bottle, 'gem');
   }
@@ -179,7 +179,7 @@ function createFishing(ctx) {
   /** The catch goes from the hand into the bucket. */
   function keep() {
     tag?.remove(); tag = null; if (!inHand) return; const c = inHand; inHand = null; c.group.getWorldPosition(_a); ctx.root.add(c.group); c.group.position.copy(_a); c.group.rotation.set(0, 0, 0);
-    hop(c.group, _a.clone(), () => P.bucket.getWorldPosition(_b).clone().setY(_b.y + 0.3), { duration: 0.34, height: 0.35, scaleFrom: c.group.scale.x, scaleTo: 0.8, onComplete: () => { c.dispose(); fill(); ctx.sfxAt('float-plop', F.bucket); } });
+    hop(c.group, _a.clone(), (o) => { P.bucket.getWorldPosition(o); o.y += 0.3; }, { duration: 0.34, height: 0.35, scaleFrom: c.group.scale.x, scaleTo: 0.8, onComplete: () => { c.dispose(); fill(); ctx.sfxAt('float-plop', F.bucket); } });
   }
   function leave() {
     if (phase === 'land') { P.leap.stop(); } keep(); fill(); fight = null; P.leap.stop(); P.shade.fade(); P.other.fade(); P.shoal.show(false); gulp = null; P.float.setState('off'); P.line.mesh.visible = false; P.rest.hold(P.rod); ui.nudge(null); act(null); pl.ch.setMood('neutral'); ctx.cam.reset(); ui.calm(false); go('idle'); cool = 0.9;
@@ -202,7 +202,7 @@ function createFishing(ctx) {
   const sys = {
     get busy() { return phase !== 'idle'; }, get phase() { return phase; }, get fight() { return fight; }, get kind() { return kind; }, get step() { return wait?.step; }, get props() { return P; }, get bucketAt() { return bk; },
     /** A fish for the cat is in the bucket in his hand; giveTreat(): it is taken out (cat.js throws it into the bowl). */
-    get treat() { return treat?.id ?? null; }, giveTreat() { const id = treat.id, c = M.createCatch(id); P.bucket.getWorldPosition(_a); treat = null; ctx.root.add(c.group); c.group.position.copy(_a); c.group.position.y += 0.3; bucketTo('crate'); fill(); return c; },
+    get treat() { return treat?.id ?? null; }, giveTreat() { const id = treat.id, c = M.createCatch(id); P.bucket.getWorldPosition(_a); treat = null; rec().bucket.length = 0; ctx.root.add(c.group); c.group.position.copy(_a); c.group.position.y += 0.3; bucketTo('crate'); fill(); return c; },
     fish(id) { asked = id; }, state: () => ({ phase, t: +t.toFixed(2), step: wait?.step, kind, left: fight && +fight.left.toFixed(2), bend: P && +P.rod.bend.toFixed(2), strain: fight && +fight.strain.toFixed(2), run: fight?.phase, bucket: bk, ...rec() }),
     update(dt) {
       if (!ctx.game.started || !(dt > 0)) return; if (!P) { if (!townOpen()) return; make(); }
@@ -228,7 +228,7 @@ function createFishing(ctx) {
       if (phase === 'bite' || phase === 'fight' || nudged) { const k = show(dt); nudged = !!k; ui.nudge(k); }
       draw(dt);
     },
-    dispose() { if (phase !== 'idle') leave(); badge?.dispose(); tag?.remove(); emo.remove(); if (P) { P.leap.dispose(); P.shade.dispose(); for (const o of [P.splashes, P.float, P.line, P.rod, P.rest, P.board, P.other, P.shoal]) o.dispose(); P.posts.geometry.dispose(); P.posts.material.dispose(); P.posts.dispose(); P.posts.removeFromParent(); P.bucket.removeFromParent(); P.sea.removeFromParent(); } setCameraBounds(null); },
+    dispose() { if (phase !== 'idle') leave(); badge?.dispose(); tag?.remove(); if (P) { P.leap.dispose(); P.shade.dispose(); for (const o of [P.splashes, P.float, P.line, P.rod, P.rest, P.board, P.other, P.shoal]) o.dispose(); P.posts.geometry.dispose(); P.posts.material.dispose(); P.posts.dispose(); P.posts.removeFromParent(); P.bucket.removeFromParent(); P.sea.removeFromParent(); } setCameraBounds(null); },
   };
   function draw(dt) {
     const see = phase !== 'idle' || ctx.near(S, 5); if (!see) return;
