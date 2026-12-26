@@ -1,7 +1,11 @@
 # Lead: how to go on (kept current; last change 2026-12-26)
 
-**Going on since 2026-12-26 (the user: "You can go on continue").** Running: `gameplay-town4` (port 5217, brief `gameplay-4b-2.md`: FIRST the garage that stands still for good, `tools/gameplay-check/probe-stuck.mjs`, then the rest of town life) and `gameplay-fish` (port 5214, brief `gameplay-5c-2.md`: the cat's one frame, then fishing).
-Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. `asset-remake` was pushed at a9258c4 on 2026-12-25 with the user's OK; **that version has the standstill fault**: when the fix is merged, ask for the OK to push again.
+**PAUSED by the user on 2026-12-26, 18:33 ("ajanları durdur şimdilik, daha sonra devam edicez").** Start nothing until the user says so. Both agents were stopped in the middle of their last check; nothing is merged, nothing is lost, everything is committed on their branches. Both stay open (state `stopped`).
+- `gameplay-town4` (port 5217, 43 % of its context, brief `gameplay-4b-2.md`): the standstill fix is built (4 commits, be2345d) but **not finished**: `flowLate1` and `flowLate3` still stand for 75 s. First thing when it goes on: "STOPPED" in `docs/gameplay-overhaul/progress/gameplay-town.md` on its branch. Then the merge point, then shoppers, gulls, ferry, golden wrenches (not begun).
+- `gameplay-fish` (port 5214, 49 % of its context, brief `gameplay-5c-2.md`): cat and fishing are built and filmed (`/tmp/wb-assets/g5c-fish.mp4`), 896 ok / 2 failed; open points under "STOPPED" in its `gameplay-5c.md`. It may finish its report; the time trial needs a fresh session.
+- Order of merging: the standstill fix first, then fishing, then `passDriver`, `streets1`, `streetsParks` with several sets of random numbers on both together.
+Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (a9258c4) has the standstill fault: ask for the OK to push when the fix is merged.
+Disk: 4.1 GB free on 2026-12-26: look at it before anything starts again. Long runs with `nice -n 10`.
 
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
