@@ -20,6 +20,7 @@ import { Emote, Tag, clamp, damp, rand } from './util.js';
 import { hop, popIn, popOut } from './tween.js';
 
 const KINDS = F.kinds, IDS = Object.keys(KINDS), W = F.water, S = F.stand, C = F.crate, INFO = Object.fromEntries(M.CATCHES.map((c) => [c.id, c]));
+const CAP = 0.075;                               // the crown of the cap above the bone at the top of the head
 const PULLS = 0.3, REST = 0.15;                  // the stick: this far out it pulls, below this it is at rest
 const inn = (r) => rand(r[0], r[1]);
 
@@ -70,17 +71,17 @@ function createFishing(ctx) {
   function updateBucket(dt) {
     const p = pl.pos, d = Math.hypot(p.x - C.x, p.z - C.z), free = pl.onFoot && !pl.stack.count;
     if (sell) {
-      if ((sell.t -= dt) > 0) return; const id = rec().bucket.shift();
+      if ((sell.t -= dt) > 0) return; const id = rec().bucket.shift();      // (all of them within a third of a second: he may be running)
       if (!id) { if (sell.sum) ui.floatText({ x: C.x, y: 1.5, z: C.z }, '+$' + sell.sum.toLocaleString('en-US'), 'cash'); sell = null; if (!treat) bucketTo('crate'); else P.bucket.setFish(1); save(); return; }
       if (!treat && !INFO[id].odd && !K0(id) && hungry()) { treat = { id, t: F.treat }; return; }
-      const c = M.createCatch(id), pay = catchPay(id), i = sell.i++; P.bucket.getWorldPosition(_a); _a.y += 0.3; ctx.root.add(c.group); fill(); sell.sum += pay; sell.t = Math.max(0.09, 0.2 - i * 0.012); addCash(pay, null, { gift: true });
-      hop(c.group, _a.clone(), new THREE.Vector3(C.x, F.deck + 0.12, C.z), { duration: 0.3, height: 0.55, scaleTo: 0.6, onComplete: () => { c.dispose(); ctx.sfxAt('cash', C, true, { n: i }); } });
+      const c = M.createCatch(id), pay = catchPay(id), i = sell.i++; P.bucket.getWorldPosition(_a); _a.y += 0.3; ctx.root.add(c.group); fill(); sell.sum += pay; sell.t += sell.gap; addCash(pay, null, { gift: true });
+      hop(c.group, _a.clone(), new THREE.Vector3(C.x, F.deck + 0.12, C.z), { duration: 0.36, height: 0.7, scaleFrom: 1, scaleTo: 0.6, onComplete: () => { c.dispose(); ctx.sfxAt('cash', C, true, { n: i }); } });
       return;
     }
     if (treat) {      // one stays in the bucket for the cat; if the hands are needed first, the cook gets it after all
       if (free && (treat.t -= dt) > 0) carryBucket(); else { addCash(catchPay(treat.id), null, { gift: true }); treat = null; bucketTo('crate'); fill(); } return;
     }
-    if (bk === 'hand') { if (!free || p.z < 15.6 || (d < C.reach && rec().bucket.length)) { if (rec().bucket.length) sell = { t: 0, i: 0, sum: 0 }; else bucketTo('crate'); } else carryBucket(); }
+    if (bk === 'hand') { if (!free || p.z < 15.6 || (d < C.reach && rec().bucket.length)) { if (rec().bucket.length) sell = { t: 0, i: 0, sum: 0, gap: Math.min(0.06, 0.32 / rec().bucket.length) }; else bucketTo('crate'); } else carryBucket(); }
     else if (bk === 'crate' && free && phase === 'idle' && d < C.reach && pl.speed > 0.5 && Math.cos(pl.group.rotation.y) > 0.4) bucketTo('hand');      // on the way out again
   }
 
@@ -124,7 +125,7 @@ function createFishing(ctx) {
   }
   function bite() { go('bite'); P.float.setState('pull'); P.shade.depth = 1; act('fishBite'); ctx.sfxAt('float-dip', P.float.group.position, true); P.rod.setBend(0.72); emo.show('star', 0.01); emo.remove?.(); }
   function strike() {
-    const f = P.float.group.position; ctx.sfxAt('rod-strike', pl.pos, true); P.splashes.splash(f.x, f.z, 0.9); at.far = Math.hypot(f.x - S.x, f.z - S.z); at.v = at.out = 0;
+    const f = P.float.group.position; ctx.sfxAt('rod-strike', pl.pos, true); P.splashes.splash(f.x, f.z, 0.9); at.far = at.d = (f.x - S.x) * out.x + (f.z - S.z) * out.z; at.s = (f.x - S.x) * side.x + (f.z - S.z) * side.z; at.v = at.out = 0;
     fight = createFight(K, { easy: wait.first, absent: F.absent, len: wait.first ? F.first.len : K.len, on: (e) => onFight(e) }); go('fight'); act('fishPull'); frame(F.cam.fight);
   }
   function onFight(e) {
@@ -143,7 +144,7 @@ function createFishing(ctx) {
     const r = fight.step(dt, pull), run = fight.phase === 'run', st = input.vector, k = clamp(fight.left, 0, 1), wide = 0.35 + 0.9 * k;
     at.out += ((run ? 0.55 : fight.heave ? -0.2 : 0) - at.out) * damp(run ? 3 : 2, dt); at.v += ((run ? at.dir * (1.1 + K.force) : 0.35 * Math.sin(fight.time * 1.7)) + (st.x * side.x + st.z * side.z) * pull * 0.9 - at.v) * damp(3, dt); at.s += at.v * dt;
     if (Math.abs(at.s) > wide) { at.s += (Math.sign(at.s) * wide - at.s) * damp(8, dt); if (Math.sign(at.dir) === Math.sign(at.s)) at.dir = -at.dir; }
-    at.d = F.near + (at.far - F.near) * k + at.out; spot(at.d, at.s, at); const f = P.float.group.position; f.x = at.x; f.z = at.z;
+    at.d += (F.near + (at.far - F.near) * k + at.out - at.d) * damp(7, dt); spot(at.d, at.s, at); const f = P.float.group.position; f.x = at.x; f.z = at.z;
     const j = P.leap.flying ? 0 : 1, sh = P.shade; if (K.size) { sh.depth = j; if (!sh.on) sh.put(at.x, at.z, S.yaw); const m = P.float.mesh.position, off = run || fight.phase === 'sign' ? 1.2 : -1.2, w = off > 0 ? at.dir * 1.3 : 0.5 * Math.sin(fight.time * 3); sh.mesh.position.x = at.x + m.x; sh.mesh.position.z = at.z + m.z; sh.swim(at.x + m.x + out.x * off + side.x * w, at.z + m.z + out.z * off + side.z * w, 0, dt, 9); }      // its nose towards the pier while it comes, away when it runs: the sign to let go
     P.rod.setBend(clamp(fight.bend + (run ? 0.05 * Math.sin(fight.time * 31) : 0.02 * Math.sin(fight.time * 13)), 0, 1)); act(pull < 0.25 ? 'fishWait' : run ? 'fishBite' : 'fishPull');
     if (pull > 0.25) ctx.sfxAt('reel', pl.pos, true, { load: clamp(fight.bend * 0.75 + fight.strain * 0.3, 0, 1) });
@@ -153,7 +154,7 @@ function createFishing(ctx) {
   function swallow(dt) {
     const o = P.other, g = gulp; if (!g.t) { o.look(KINDS[g.id]); o.depth = 0.95; o.put(at.x + side.x * 3 * at.dir + out.x * 1.2, at.z + side.z * 3 * at.dir + out.z * 1.2, S.yaw); } g.t += dt;
     if (o.swim(at.x, at.z, 4.2, dt, 9) > 0.25 && g.t < 2) return false; const f = P.float.group.position; gulp = null; o.fade(); o.mesh.visible = false; kind = g.id; K = KINDS[kind]; P.shade.look(K); P.splashes.splash(f.x, f.z, 1); P.splashes.ring(f.x, f.z, 1.3); ctx.sfxAt('float-dip', f, true); ctx.sfxAt('fish-out', f, true);
-    at.far = Math.max(F.far, at.d); fight = createFight(K, { absent: F.absent, len: K.len * 0.85, on: (q) => onFight(q) }); return true;
+    at.far = Math.max(F.far, at.d); fight = createFight(K, { absent: F.absent, len: K.len * 0.85, on: (q) => onFight(q) }); if (K.leap) jump(kind, { x: at.x, z: at.z }, spot(at.d + 0.7, at.s + at.dir * 0.6), 0.85); return true;
   }
   function lost() { const f = P.float.group.position; ctx.sfxAt('fish-away', f, true); P.splashes.splash(f.x, f.z, 0.5); P.shade.fade(); P.leap.stop(); P.float.setState('rest'); P.rod.setBend(0.04); act('fishWait'); pl.ch.setMood('neutral'); fight = null; gulp = null; P.other.fade(); armed = false; go('lost'); }
 
@@ -174,7 +175,7 @@ function createFishing(ctx) {
   }
   /** All fourteen on the board: gems, and a little fish on the cap for good. */
   function full() { rec().cap = true; addGems(F.gems.all); save(); ui.toast(`All ${IDS.length} on the board! A fisher's cap, and ${F.gems.all} gems.`); ctx.sfxAt('honour', pl.pos, true); ctx.fx.confetti({ x: pl.pos.x, y: 0.4, z: pl.pos.z }); wear(); }
-  function wear() { if (badge || !pl.ch.bones?.head) return; badge = M.createCatch('sprat'); badge.group.scale.setScalar(0.62); badge.group.position.set(0.02, 0.2, 0.3); badge.group.rotation.set(0.2, 0, Math.PI / 2); pl.ch.bones.head.add(badge.group); }
+  function wear() { const top = pl.ch.bones?.headTop; if (badge || !top) return; badge = M.createCatch('perch'); badge.group.scale.setScalar(0.78); badge.group.position.set(-0.19, CAP, 0.07); badge.group.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + 0.35, 'YXZ'); top.add(badge.group); }
   /** The catch goes from the hand into the bucket. */
   function keep() {
     tag?.remove(); tag = null; if (!inHand) return; const c = inHand; inHand = null; c.group.getWorldPosition(_a); ctx.root.add(c.group); c.group.position.copy(_a); c.group.rotation.set(0, 0, 0);

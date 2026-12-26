@@ -372,7 +372,7 @@ export const CAT_LIFE = {
 export const FISHING = {
   stand: { x: 0.12, z: 25.5, yaw: 0.84, from: 24.55, still: 0.3 },      // where one stands (whoever stops on the pier beyond `from` goes there), and how long before the line goes out by itself
   rest: { x: -0.3, z: 26.02 }, bucket: { x: -0.42, z: 24.85 }, board: { x: 2.35, z: 24.4, y: -0.02, scale: 0.66, yaw: -0.16, lean: 0.34 },
-  crate: { x: 0.5, z: 18.35, reach: 1.05, empty: { x: 0.52, z: 19.05 } },      // the diner's fish box at the pier's foot: the cook pays for what is put in; the empty bucket waits beside it
+  crate: { x: 0.5, z: 18.35, reach: 1.45, empty: { x: 0.52, z: 19.05 } },      // the diner's fish box at the pier's foot: the cook pays for what is put in; the empty bucket waits beside it
   water: -0.4, deck: 0.09, far: 3.35, near: 1.95, wide: 0.55,      // metres ahead of the boss: where the float lands, where a fish comes out; to both sides of that
   cam: { wait: [1.15, 26.6, 0.46], fight: [1.3, 26.6, 0.42], show: [0.85, 25.3, 0.34], fresh: [1.3, 25.3, 0.4], tilt: 0.245 },      // x, z, zoom: while waiting, in the tussle, while the catch is held up, with the whole board
   wait: [2, 6.2], again: [1.6, 4], bite: 1.05, leave: 0.42,      // seconds to the bite; after a miss; the float stays under this long; the stick held this long while nothing is on the line = walk away
