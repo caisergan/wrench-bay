@@ -96,7 +96,8 @@ export async function catPlayer(t) {
 
 /** Cars a minute with and without a cat that uses every bonnet it can get. */
 export async function catWorth(t) {
-  const count = async (G, cat) => { const save = await stageSave('garage'); save.cat = cat ? mine({ fed: 1e6 }) : { stage: 0, t: 1e9 }; if (G) await load(G, save); else G = await bootGame(save); let up = 0; G.ctx.player.teleport(-8, 9.6); const n = G.state.stats.repaired; G.step(600, DT, () => { if (cat && G.ctx.cat.acts_.act?.up) up += DT; return false; }); return { G, n: G.state.stats.repaired - n, up }; };
+  const count = async (G, cat) => { const save = await stageSave('garage'); save.cat = cat ? mine({ fed: 1e6 }) : { stage: 0, t: 1e9 }; if (G) await load(G, save); else G = await bootGame(save); let up = 0; G.ctx.player.teleport(-15, -15);      // (off the lot: beside somebody who stands there for ten minutes the cat only wants to be stroked)
+    const n = G.state.stats.repaired; G.step(600, DT, () => { if (cat && G.ctx.cat.acts_.act?.up) up += DT; return false; }); return { G, n: G.state.stats.repaired - n, up }; };
   const a = await count(null, false), b = await count(a.G, true); t.ok('the garage repairs as many cars with a cat', b.n >= a.n * 0.96 && b.up > 30, `${a.n} -> ${b.n} in 10 min, ${b.up.toFixed(0)} s on something`);
 }
 
