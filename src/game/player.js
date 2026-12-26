@@ -18,6 +18,7 @@ import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
 
 /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
  *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
+const REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
 export const EASE = 1.6, INCH = 1.7;      // m/s: out of somebody who came too close; between the others when shut in
 const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.4, burstTime: 1.3 };
 
@@ -77,7 +78,7 @@ export function createPlayer(ctx) {
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
-  const way = new WayOut(ctx), solidFoot = { boxes: null, bounds: null, capsules: null }, solidCar = { boxes: null, bounds: null, capsules: null };      // nobody is held for good (room.js)
+  const way = new WayOut(), solidFoot = { boxes: null, bounds: null, capsules: null }, solidCar = { boxes: null, bounds: null, capsules: null };      // nobody is held for good (room.js)
   const freeLift = (x, z) => { const c = player.car; _at.x = x; _at.z = z; return !!c && !c.ownWay && c.fac.bays.list.some((l) => l?.canCapture && l.inCapture(_at)); }, _at = { x: 0, z: 0 };
 
   const player = {
@@ -91,6 +92,7 @@ export function createPlayer(ctx) {
     pickTimer: 0, dropTimer: 0,
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
     stillT: 0,          // seconds on foot below PLAYER.stillSpeed
+    restT: 0,           // seconds at a wheel with the stick at rest
     get onFoot() { return player.mode === 'foot'; },
     /** In or getting into a customer car (staff logic treats both as "the player is driving"). */
     get driving() { return (player.mode === 'entering' || player.mode === 'driving') && !!player.car; },
@@ -233,6 +235,7 @@ export function createPlayer(ctx) {
       player.pickTimer -= dt; player.dropTimer -= dt;
       if (player.mode !== 'foot') { player.speed = 0; player.stillT = 0; }
       if (player.mode !== lastMode) { lastMode = player.mode; way.clear(); }
+      player.restT = (player.mode === 'driving' || player.mode === 'vehicle') && !(input.vector.mag > 0.1) ? player.restT + dt : 0;
       if (player.mode === 'driving') updateDriving(dt);
       else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); follows(player.vehicle.pos, dt); }
       else if (player.mode === 'foot') updateFoot(dt);
@@ -362,7 +365,7 @@ export function createPlayer(ctx) {
     let push = 0;
     solidCar.boxes = ctx.carObstacles; solidCar.bounds = area; solidCar.capsules = ctx.capsules;
     if (drv.inch = way.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
-    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, EASE * dt, way.soft) / dt; });
+    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, player.restT > REST ? 0 : EASE * dt, way.soft) / dt; });      // (left standing: the brake is on)
     way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
     car.wheelSpeed = drv.dSpeed;
     car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)

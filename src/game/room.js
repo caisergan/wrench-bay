@@ -86,7 +86,7 @@ export function pocket(w, pos, r, skip, where = null) {
 const PRESS = 0.35, ROAM = 4, ASK = 1, LEAN = 1.5, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to make room; leaning on a car that leaves; so deep inside somebody nobody gets by driving: out after so long
 /** One for the player. look() every frame with the body that is steered; soft = it inches out between the others now, slowly. */
 export class WayOut {
-  constructor(ctx) { this.ctx = ctx; this.counts = { shut: 0, squeezed: 0, freed: 0 }; this.clear(); }
+  constructor() { this.counts = { shut: 0, squeezed: 0, freed: 0 }; this.clear(); }
   clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
   deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
   /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where } */

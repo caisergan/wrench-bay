@@ -34,6 +34,7 @@ const ACCEL = 6.5, BRAKE = 10;
 const HALF_SEG = (CAR.length - CAR.width) / 2;   // capsule half segment along the car
 const CAP_R = CAR.width / 2;
 const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15;
+const AWAY = 10;                         // s with the stick at rest at a wheel: the player has put the phone down
 const FAR_PICKUP_WAIT = 30;   // owner.farWalk (walking over from the lounge annex): wait while they come
 let uid = 0;
 const _w = { x: 0, z: 0 };
@@ -178,7 +179,7 @@ export class Car {
   /** A truck, a car on its hook, one broken down at the kerb: the speed that keeps us behind it, calmly. */
   clearRoad(dt, vt, st) {
     if (st) vt = Math.min(vt, besideTow(this.ctx, this, CAR.length / 2)); this.onStreet = st; this.wayFn ||= (d, out) => this.wayPoint(d, out, this.onStreet);
-    if (this.throughT > 0) { this.throughT -= dt; this.bodyT = 0; return vt; }
+    if (this.throughT > 0) { this.throughT -= dt; this.bodyT = 0; return Math.min(vt, this.creep ? 2 : 99); }
     const B = bodyAhead(this.ctx, this, this.wayFn, CAR.length / 2, CAP_R, 4.5 + this.speed * (this.speed / 7 + 0.5), this.bodyT > 12 ? 0.22 : 0);
     if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
     const round = st && !(this.keeper.out && this.keeper.passes) && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
@@ -190,8 +191,9 @@ export class Car {
     if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
     if (own && !st && !this.reverse && this.bodyT > 1.5 && w.speed < 0.4 && (this.roundT -= dt) <= 0) { this.roundT = 0.5; if (this.goRound(w)) { this.bodyT = 0; return 1; } }
     if (own && this.bodyT > 4) { const y = this.ctx.allCars.find((o) => o.blockedBy === this && o.speed < 0.1 && o.blockT > 0.5); if (y) this.askRoom(y.pos); }      // (nobody waits behind us because we wait for the player)
-    if (own && this.mode === 'reversing' && this.bodyT > 4 && B.d < 0.9 && this.canRoll(w)) return 0.8;      // right behind the lift for that long: on at walking pace, it rolls back before us
-    if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
+    if (own && this.mode === 'reversing' && this.bodyT > 4 && B.d < 0.9 && this.ctx.player.restT < AWAY && this.canRoll(w)) return 0.8;      // right behind the lift for that long: on at walking pace, it rolls back before us
+    if (byPlayer(w) && this.bodyT > 6 && this.ctx.player.restT > AWAY && !st) { this.throughT = 3; this.creep = true; return 0; }      // left standing with the player in it, and there is no way round: past it at walking pace
+    this.creep = false; if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
   /** Real rules at the drives: who turns across the other lane, or comes out of a drive, lets the cars on the street go by (another customer, a truck). For `GIVE` seconds. */
@@ -254,9 +256,10 @@ export class Car {
   /** Backing off a lift: up to the edge of the exit lane; on only when our whole place in it is free and nobody is about to drive through it. -> how fast */
   backOut(dt) {
     const z = this.fac.L.exitLaneZ, rest = z - LINE - this.pos.z; if (this.inLane || rest > 2.6) return 99; if (rest < -0.3) { this.inLane = true; return 99; }
-    const x = this.path[this.path.length - 1].x; let free = true;
+    const x = this.path[this.path.length - 1].x, away = this.ctx.player.restT > AWAY && this.lineT > 12; let free = true;
     for (const c of this.ctx.capsules) {
-      const o = c.owner; if (o === this) continue; for (let k = -0.65; k < 0.7 && free; k += 0.325) if (gapTo(x + k, z, c) < CAP_R + 0.08) free = false; if (!free) break;
+      const o = c.owner; if (o === this || (away && o?.mode === 'driven')) continue; for (let k = -0.65; k < 0.7 && free; k += 0.325) if (gapTo(x + k, z, c) < CAP_R + 0.08) free = false;
+      if (!free) { if (o?.mode === 'driven' && this.lineT > 1.5 && rest < 1.2) this.askRoom(o.pos); break; }      // (the player's car stands there: back in under the roof, so the others get past it)
       if (this.lineT < 8 && o?.pos && o.speed > 0.6 && Math.abs(o.pos.z - z) < 1.2 && Math.sin(o.yaw) > 0.5 && o.pos.x < x) { const d = x - o.pos.x - CAR.length; if (d < o.speed * 1.2 + 0.2) { free = false; break; } }
     }
     if (free) { if (rest < 0.5) this.inLane = true; return 99; } this.lineT += dt; return follow(Math.max(0, rest), 0, 0, 5);

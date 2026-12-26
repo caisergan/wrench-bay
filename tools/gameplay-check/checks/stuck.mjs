@@ -123,6 +123,18 @@ export async function backOff(t) {
   t.ok('cars that leave: none stands in another', sum < frames * 0.002, `${sum} of ${frames} frames, deepest ${deep.toFixed(2)} m ${at} ${JSON.stringify(over)}`);
 }
 
+/** The phone is put down at the wheel, anywhere on the lot: the garage goes on round the car. */
+export async function leftAtTheWheel(t) {
+  own(16); const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), fac = G.ctx.facilities.garage, cars = fac.cars, pl = G.ctx.player, bad = [], n = []; G.step(40, DT); let far = 0, where = '';
+  for (const [x, z] of [[2.6, 3.3], [-3, 3], [5.6, 3.4], [0, 4.4], [4.2, 5], [-6.3, 2.6], [7.4, 3.4], [1, 6]]) {
+    let car = null; G.stick.mag = 0; G.step(90, DT, () => { car = cars.lane.find((c) => cars.isWaiting(c)); return !!car && pl.onFoot && fac.bays.freeCount() > 0; }); if (!car || !pl.enterCar(car)) { bad.push(`no car for ${x}, ${z}`); continue; } G.step(1.2, DT);
+    const b = body(G); let k = 0; for (; k < 200 && (inCar(G, b, x, z) > 0 || pl.mode !== 'driving'); k++) G.step(0.2, DT); car.pos.x = x; car.pos.z = z; car.yaw = pl.drive.vYaw = Math.random() * 6.283; car.updateCapsule();
+    const f = flow(G); G.step(100, DT, (dt) => { f(dt); }); f.off(); const off = Math.hypot(car.pos.x - x, car.pos.z - z); n.push(f.cars); if (off > far) { far = off; where = `${x}, ${z} -> ${car.pos.x.toFixed(1)}, ${car.pos.z.toFixed(1)}`; } if (process.env.WHY) console.log(`${x}, ${z} -> ${car.pos.x.toFixed(1)}, ${car.pos.z.toFixed(1)}: ${f.cars} cars, dry ${f.dry.toFixed(0)}`); if (f.dry > 60) bad.push(`at ${x}, ${z}: ${f.dry.toFixed(0)} s without a car, ${f.at}`);
+    if (pl.car) { pl.stepOut('L'); G.step(1.5, DT); cars.remove(car); }
+  }
+  t.ok('eight places, 100 s each: something is finished every minute', !bad.length, `${n.join(', ')} cars; ${bad.slice(0, 2).join(' | ')}`); t.ok('... and nobody pushes the car across the lot', far < 2.5, `${far.toFixed(1)} m at most, ${where}`);
+}
+
 /** 25 minutes of the late garage with a player who works and drives: something is finished all the time, and whoever drives gets on. */
 const late = (k) => async (t) => {
   own(20261224 + k); const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), bot = createBot(G, { work: true, turn: 0.7 }), f = flow(G); G.ctx.player.teleport(0, 2.4);
