@@ -585,8 +585,8 @@ Files: `src/game/fishing.js` (place, phases, stick, bucket, board, save), `fish-
 `FISHING` (config.js). Nothing announces it, nothing needs it; the garage earns on meanwhile. The place is the end of the pier opposite the garage; fish jump there now and then, which is seen from the quay.
 - **Begins** by itself for somebody who stops at the end of the pier (0.3 s, empty hands), never for somebody who walks. **Ends** in every phase when the stick is held for 0.42 s while nothing is on the line; on the hook a pull is a
   pull, there it ends by holding the stick towards the water for 0.8 s (or by pulling until the fish is off, and on).
-- **A round** (about 20 s): cast, wait 2.4 to 6.8 s, a **shadow** comes, looks, nibbles (`shy`), then the float goes under: pull the stick away from the water within about 1 s; every direction counts except towards the water. Its size
-  and shape say what comes; what is not a fish has no shadow. Too early or too late costs this one, the line stays out.
+- **A round** (about 20 s): cast, wait 2 to 6.2 s, a **shadow** comes, looks, nibbles (`shy`), then the float goes under: pull the stick away from the water within about 1 s; every direction counts except towards the water. Its size
+  and shape say what comes; what is not a fish has no shadow. Too early or too late costs this one, the line stays out. A flick while he shows the catch goes on to the next cast.
 - **The tussle**: pull and it comes nearer. When its shadow turns away and the rod jerks it is about to run: let go. Pulling against a run bends the rod and turns the line red; after `hold` seconds the fish is off, nothing else happens. Letting go loses
   nothing. Pulling again within 0.5 s after a run is a heave: a good bit nearer at once. Some fish leap in their runs.
 - **What keeps it alive**: nine fish that pull differently and five odd things, every one with its length and a record; after 6 to 10 catches a **shoal** comes by and three or four bite at once; from the seventh catch on a pike or an old catfish may

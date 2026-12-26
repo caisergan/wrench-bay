@@ -160,7 +160,7 @@ function createFishing(ctx) {
   // ---- out of the water, into the hand, onto the board
   function land() {
     const s = rec(), f = P.float.group.position, info = INFO[kind], fresh = !s.best[kind], cm = info.odd ? 1 : Math.round(K.cm[0] + (K.cm[1] - K.cm[0]) * Math.random() ** 1.7), best = !fresh && cm > s.best[kind];
-    gulp = null; P.other.fade(); s.n++; s.dry = K.gold ? 0 : s.dry + 1; if (fresh || best) s.best[kind] = cm; if (s.bucket.length < 60) s.bucket.push(kind); fight = null; armed = false; len = fresh || K.gold ? 3 : 2.1; go('land'); frame(F.cam.show);
+    gulp = null; P.other.fade(); s.n++; s.dry = K.gold ? 0 : s.dry + 1; if (fresh || best) s.best[kind] = cm; if (s.bucket.length < 60) s.bucket.push(kind); fight = null; armed = false; len = fresh || K.gold ? 3 : 2.1; go('land'); frame(fresh ? F.cam.fresh : F.cam.show);
     ctx.sfxAt('fish-out', f, true); P.splashes.splash(f.x, f.z, 1); P.splashes.ring(f.x, f.z, 1.1); P.shade.fade(); P.leap.stop(); P.float.setState('off'); P.line.mesh.visible = false; P.rod.setBend(0.02); act('fishShow'); pl.ch.setMood('happy');
     const text = info.odd ? info.name : `${info.name}, ${cm} cm`; const got = { fresh, best, text, big: info.odd ? 1.35 : 1.25 + 0.6 * clamp((cm - K.cm[0]) / (K.cm[1] - K.cm[0]), 0, 1) };
     P.leap.fly(kind, new THREE.Vector3(f.x, W, f.z), (o) => H().handL.getWorldPosition(o), { high: 0.75, time: 0.62, end: () => shown(got) }).group.scale.setScalar(got.big);
@@ -187,7 +187,7 @@ function createFishing(ctx) {
 
   // ---- the stick
   function stick(dt) {
-    const v = input.vector, on = v.mag > PULLS, off = v.x * out.x + v.z * out.z < 0.5 * Math.hypot(v.x, v.z); if (v.mag < REST) { armed = true; held = 0; }
+    const v = input.vector, on = v.mag > PULLS, off = v.x * out.x + v.z * out.z < 0.5 * Math.hypot(v.x, v.z); if (v.mag < REST) { if (phase === 'show' && held > 0 && t > 0.5) t = Math.max(t, len); armed = true; held = 0; }      // (a flick while he shows it: on with the next one)
     if (phase === 'fight') { held = on && !off ? held + dt : 0; if (held > 0.8) { lost(); leave(); return 0; } return on && off ? 1 : 0; }
     if (phase === 'show' && t > 1.7) armed = true;                       // still pulling since the fish came out: now it means going
     if (!on || !armed) return 0;
