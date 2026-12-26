@@ -133,7 +133,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       const at = spot || free.sort((a, b) => dist(a) - dist(b))[Math.random() < 0.7 ? 0 : free.length - 1], plan = [['sit', rand(2, 5)], ['lick', rand(3, 6)], ['sleep', rand(18, 40)]]; let i = 0, t = 0, on = 0, woke = false;
       return { name: 'rest', get lying() { return cat.state === 'sleep'; }, update(dt) {
         on += dt; if (!i && !t) { if (!go(at.x, at.z, dt, { speed: 1.2, yaw: at.yaw }) && on < 25) return false; if (on >= 25) return true; }
-        if (cat.playing) { cat.lookAt(null); return false; } if (woke) return true;
+        if (cat.playing) { cat.lookAt(null); if (walk.safe()) return false; cat.setState('stand'); return true; } if (woke) return true;      // (somebody drives at it: no stretch now)
         t += dt; const [n, secs] = plan[i]; watch(n !== 'sleep'); if (!stay(n, dt)) return true;
         if (n === 'sleep' && t > 2 && dist(pl.pos) < 2.4) { ctx.sfxAt('cat-purr', p); if (pl.stillT > 1 && !(Math.floor(t) % 5)) cat.slowBlink(); }
         if (t < secs) return false; t = 1e-6;

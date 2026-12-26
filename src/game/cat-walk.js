@@ -12,6 +12,7 @@ const S = 0.3, W = Math.ceil((LOT.maxX - LOT.minX) / S), H = Math.ceil((LOT.maxZ
 const CAR_W = 0.78, CAR_L = 1.42, LOOK = [0.12, 0.3, 0.55, 0.85, 1.15];              // seconds ahead
 const DIRS = Array.from({ length: 16 }, (_, i) => ({ x: Math.sin((i * Math.PI) / 8), z: Math.cos((i * Math.PI) / 8), a: (i * Math.PI) / 8 }));
 const TURN = 7.5, RUN = 4.6;
+const MOUTH = LAYOUT.lifts.map((l) => ({ l, minX: l.x - 1.3, maxX: l.x + 1.3, minZ: l.z + 1.6, maxZ: l.z + 4.4 }));      // where cars roll on: it does not stroll there
 const LIFTS = LAYOUT.lifts.map((l) => ({ minX: l.x - 1.0, maxX: l.x + 1.0, minZ: l.z - 1.75, maxZ: l.z + 1.75 }));      // not a way for a cat: a car may roll on or come down there
 
 export function createCatWalk(ctx, cat) {
@@ -85,6 +86,7 @@ export function createCatWalk(ctx, cat) {
     for (const c of ctx.allCars) if (c.mode !== 'gone') note(c, c.pos, dt, cars, aim(c));
     for (const c of ctx.vehicles.list) note(c, c.pos, dt, cars, aim(c));
     for (const q of people) ahead(q, q.o === pl ? null : q.o.path, 0);
+    aimed();
   }
   /** Where it will be after LOOK seconds: along its own way if it has one, else straight on. */
   function ahead(q, way, least) {
@@ -102,11 +104,11 @@ export function createCatWalk(ctx, cat) {
     const q = i < 0 ? c : c.at[i], dx = x - q.x, dz = z - q.z, s = Math.sin(q.yaw), k = Math.cos(q.yaw), side = Math.abs(dx * k - dz * s) - c.w, on = Math.abs(dx * s + dz * k) - c.l;
     return side > 0 && on > 0 ? Math.hypot(side, on) : Math.max(side, on);
   }
-  /** What a second of standing or going (vx, vz) from here costs: near misses with cars weigh most. */
+  /** What a second of standing or going (vx, vz) from here costs: near misses with cars weigh most. It has to turn that way first and does not get on meanwhile. */
   function risk(vx, vz, mind, most = 9) {      // most: metres to its goal, it stops there
-    let r = 0; const sp = Math.hypot(vx, vz);
+    let r = 0; const sp = Math.hypot(vx, vz), late = sp > 0.01 ? Math.max(0, Math.abs(angleDiff(yaw, Math.atan2(vx, vz))) - 0.6) / TURN : 0;
     for (let i = 0; i < LOOK.length; i++) {
-      const t = LOOK[i], q = sp * t > most ? most / sp : t, x = p.x + vx * q, z = p.z + vz * q, soon = 1.5 - t;
+      const t = LOOK[i], go = Math.max(0, t - late), q = sp * go > most ? most / sp : go, x = p.x + vx * q, z = p.z + vz * q, soon = 1.5 - t; if (open_.length && inOpen(x, z)) r += 7 * soon;
       for (const c of cars) { const g = Math.min(gap(c, x, z, i), c.held || i < 3 ? gap(c, x, z, -1) + 0.12 : 9) - BODY, m = c.moves ? (c.wild ? 0.42 + 0.55 * t : t > 1 ? 0.1 : 0.3) : 0.06; if (g < m) r += (g < 0 ? 60 : 24) * (m - g + 0.2) * soon; }
       for (const o of people) { if (o.o === mind || t > 1) continue; const d = Math.hypot(x - o.at[i].x, z - o.at[i].z); if (d < (vx || vz || o.moves ? 0.6 : 0.36)) r += (d < 0.42 ? 12 : 4) * (0.7 - d) * soon; }
     }
@@ -114,6 +116,15 @@ export function createCatWalk(ctx, cat) {
   }
   function hits(x, z) { for (const b of near) if (x > b.minX - BODY && x < b.maxX + BODY && z > b.minZ - BODY && z < b.maxZ + BODY) return true; return x < LOT.minX || x > LOT.maxX || z < LOT.minZ || z > LOT.maxZ; }
 
+  /** Lifts somebody at the wheel may roll onto within two seconds: nobody can tell which, so it keeps off in front of all of them. */
+  let open_ = [];
+  function aimed() {
+    open_ = []; const bays = ctx.facilities.garage?.bays?.active; if (!bays) return;
+    for (const c of cars) { if (!c.wild || c.o.finished || !c.o.sys) continue; const sp = Math.hypot(c.vx, c.vz); if (sp < 1) continue;
+      for (const m of MOUTH) { if (open_.includes(m) || c.z < m.minZ - 0.6) continue; const b = bays.find((q) => Math.abs(q.x - m.l.x) < 0.1 && Math.abs(q.z - m.l.z) < 0.1); if (b && !b.car && Math.hypot(c.x - m.l.x, c.z - m.minZ) < sp * 1.6 + 1.5) open_.push(m); } }
+  }
+  const inOpen = (x, z) => { for (const m of open_) if (x > m.minX && x < m.maxX && z > m.minZ - 0.3 && z < m.maxZ) return true; return false; };
+  const mouth = (x, z) => MOUTH.some((l) => x > l.minX && x < l.maxX && z > l.minZ && z < l.maxZ);
   const deck = (x, z) => LIFTS.some((l) => x > l.minX && x < l.maxX && z > l.minZ && z < l.maxZ);
 
   const api = {
@@ -145,7 +156,7 @@ export function createCatWalk(ctx, cat) {
       const w0 = path[0]; if (w0 && Math.hypot(w0.x - p.x, w0.z - p.z) < (path.length > 1 ? 0.22 : 0.035)) path.shift();
       const w = path[0], mind = goal?.mind ?? api.mind, x0 = p.x, z0 = p.z; let gx = 0, gz = 0, d = 0, rest = 0;
       if (w) { gx = w.x - p.x; gz = w.z - p.z; d = Math.hypot(gx, gz) || 1e-6; gx /= d; gz /= d; rest = path.length > 1 ? 9 : d; }
-      const want = w ? Math.min(goal.speed, 0.14 + rest * 3) : 0, stay = risk(0, 0, mind);
+      const want = w ? Math.min(mouth(p.x, p.z) ? Math.max(goal.speed, 2.8) : goal.speed, 0.14 + rest * 3) : 0, stay = risk(0, 0, mind);
       // straight on if that is safe; else the best of sixteen ways at three speeds, or staying
       let bx = gx, bz = gz, bv = want, best = w ? risk(gx * want, gz * want, mind, rest) + (hits(p.x + gx * 0.3, p.z + gz * 0.3) && rest > 0.5 ? 30 : 0) : stay;
       api.dodging = best > 0.6;
@@ -170,7 +181,7 @@ export function createCatWalk(ctx, cat) {
       for (const c of cars) {
         const g0 = gap(c, p.x, p.z, -1); if (!c.moves || g0 > (c.wild ? 0.5 : 0.32)) continue;
         const a = Math.atan2(c.vx, c.vz), side = (p.x - c.x) * Math.cos(a) - (p.z - c.z) * Math.sin(a) < 0 ? -1 : 1, m = (c.wild ? 8.5 : 6.4) * dt; let far = g0, nx = p.x, nz = p.z;
-        for (const e of [1.57, 0.8, 2.2, -1.57, 0.3]) { const x = x0 + Math.sin(a + side * e) * m, z = z0 + Math.cos(a + side * e) * m; if (hits(x, z)) continue; const g = gap(c, x, z, -1) + (e < 0 ? -0.3 : 0); if (g > far) { far = g; nx = x; nz = z; } }
+        for (const e of [1.57, 0.8, 2.2, -1.57, 0.3]) { const x = x0 + Math.sin(a + side * e) * m, z = z0 + Math.cos(a + side * e) * m; if (hits(x, z)) continue; let g = gap(c, x, z, -1) + (e < 0 ? -0.3 : 0); for (const o of cars) if (o !== c) g = Math.min(g, gap(o, x, z, -1) + 0.15); if (g > far) { far = g; nx = x; nz = z; } }
         if (far > g0) { p.x = nx; p.z = nz; api.dodging = true; }
       }
       cat.group.rotation.y = yaw;
