@@ -33,7 +33,7 @@ import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 const ACCEL = 6.5, BRAKE = 10;
 const HALF_SEG = (CAR.length - CAR.width) / 2;   // capsule half segment along the car
 const CAP_R = CAR.width / 2;
-const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15;
+const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15, LOT = 10.5;      // LOT: z, from there on it is the street
 const AWAY = 10;                         // s with the stick at rest at a wheel: the player has put the phone down
 const FAR_PICKUP_WAIT = 30;   // owner.farWalk (walking over from the lounge annex): wait while they come
 let uid = 0;
@@ -132,7 +132,7 @@ export class Car {
     const free = this.ghostT > 0, all = free && this.ghostBy === 'all';      // squeezing past one customer, or the player on foot: everybody else still counts
     const px = this.pos.x, pz = this.pos.z;
     const look = 3.15 + this.speed * 0.22;
-    const list = this.ctx.allCars, far = GAP + (this.speed * this.speed) / 15; this.easeV = 99;
+    const list = this.ctx.allCars, lot = pz < LOT && pz > -12, far = lot ? GAP + (this.speed * this.speed) / 15 : 0; this.easeV = 99;      // (in the street: passing.js)
     if (!all) for (let i = 0; i < list.length; i++) {
       const o = list[i];
       if (o === this || (free && o === this.ghostBy) || o.mode === 'gone' || o.mode === 'snap' || o.mode === 'lift' || o.mode === 'ready' || o.mode === 'driven') continue;      // (the player's car: by its real shape, clearRoad(); nobody squeezes past it)
@@ -140,7 +140,7 @@ export class Car {
       const along = dx * ux + dz * uz;
       if (along < 0.3 || along > Math.max(look, far)) continue;
       const lat = Math.abs(dx * uz - dz * ux);
-      if (along > look || (along > GAP && lat < 1)) { if (lat < 1) this.easeV = Math.min(this.easeV, Math.sqrt(Math.max(0, o.speed * (Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz)) ** 2 + 15 * (along - GAP))); continue; }      // (braked for in time: bumper to bumper there is a hand's breadth left)
+      if (along > look || (lot && along > GAP && lat < 1)) { if (lat < 1) this.easeV = Math.min(this.easeV, Math.sqrt(Math.max(0, o.speed * (Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz)) ** 2 + 15 * (along - GAP))); continue; }      // (braked for in time: bumper to bumper there is a hand's breadth left)
       if (lat < 1.5) return o;
     }
     const pl = this.ctx.player;
@@ -324,10 +324,10 @@ export class Car {
     // yield to whoever is in front of us; break deadlocks
     const b = this.findBlocker(ux, uz);
     if (b) {
-      let go = false; const pass = (who, t) => { this.ghostBy = who; this.ghostT = t; go = true; };
+      let go = false; const pass = (who, t) => { this.ghostBy = this.pos.z < LOT ? who : 'all'; this.ghostT = t; go = true; };
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
       // each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past
-      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25); else if (b.capsule && this.ghostT <= 0 && this.blockT > 0.9 && this.speed < 0.1 && b.speed < 0.1 && b.mode !== 'boarding' && !st && this.roomPast(st)) pass('all', 0.25);
+      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25); else if (b.capsule && this.ghostT <= 0 && this.blockT > 0.9 && this.speed < 0.1 && b.speed < 0.1 && b.mode !== 'boarding' && this.pos.z < LOT && this.roomPast(st)) pass('all', 0.25);
       if (b === 'player') {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) pass('player', 1);

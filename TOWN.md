@@ -408,8 +408,8 @@ Found in a late garage after 16 minutes: a car backing off a lift drove into the
 - **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck) and never squeeze through it: they brake, wait, honk once after 2 s, and drive round it where there is room (`goRound`). Whoever
   waits for the player and holds somebody else up rolls back. Right behind a lift the car that backs out comes on at walking pace after 4 s, if the player's car can roll back.
 - **Backing off a lift** (`backOut`): to the edge of the exit lane, then on only when the whole place there is free and nobody is about to drive through it. The last lift is next to the pick-up stop: its cars back out 0.9 m further west (`depart`).
-- **Squeezing past counts for one car** (`ghostBy`), everybody else still counts; never past a car that waits for its owner or for the wash (`stays`). Who has room by real shapes past somebody that stands just drives on (`roomPast`).
-- **People at a kerb** wait 2.5 s at most, then they have the way for three seconds (`walker.js`); before, somebody and a car could wait for each other for ever.
+- **Squeezing past counts for one car** (`ghostBy`), everybody else still counts; never past a car that waits for its owner or for the wash (`stays`). Who has room by real shapes past somebody that stands just drives on (`roomPast`). All this on the lots (z < 10.5); in the street the rules of 4.10 (passing) hold.
+- **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`); before, somebody and a car could wait for each other for ever.
 - Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom
