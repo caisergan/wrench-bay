@@ -16,6 +16,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | starShops, starAlone, starAlone2, starRules, starReload, starPhotos | star customer: every shop in turn and with one of them missing, left alone in every phase, a place kept free, a reload in every phase, the twelve photos |
 | catBusy, catLate, catCrew | six or seven minutes of a busy garage with a player who works and drives: the cat is never under a car, in a wall, in a person or on a lift, a car it lies on never moves |
 | catComes, catPlayer, catReload, catWorth | its three visits, bowl, tin and lunch box; stroking, rub, present, golden wrench, a car the player wants; a save in every act; as many cars a minute with it as without |
+| fishGood, fishClumsy, fishAll | fishing with the stick alone, well, slowly, greedily (never gives line), sideways, not at all: how many are caught, how long one takes, nothing is lost but the fish; rod, line, float and feet where they belong; full board, shoals, the big one |
+| fishLeave, fishBucket, fishReload, fishWorth | he walks within 0.7 s in every phase, passing by never starts it; fish box, pay, a fish for the cat; a save in every phase; half of what special jobs bring |
 | openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
@@ -65,6 +67,8 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 `lib/diner-bot.mjs` carries plates (`createWalker` in it walks anywhere along the guide's own way finder), `browser/page-diner.mjs` lets it play in the page.
 
 `browser/page-cat.mjs` films the cat's scenes in the page.
+
+`browser/page-fish.mjs`: fishing in the page, `hands(20)` plays with a real finger on the glass and keeps a diary.
 
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 

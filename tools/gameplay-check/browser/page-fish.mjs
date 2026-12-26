@@ -22,3 +22,19 @@ export function next(id) { const s = g().state.fish; if (!s.n) { s.n = 1; s.best
 export const until = async (ps, phase, max = 40) => { let ok = false; await ps.runTo(() => (ok = F().phase === phase), max); return ok; };
 /** Sheet of the whole picture, what lies between the HUD and the thumb. */
 export const sheet = (ps, name, o = {}) => ps.strip(name, { every: 0.2, n: 12, cols: 6, at: () => ({ x: 1.0, z: 26.6 }), k: 1, tall: 1.05, cell: 300, ...o });
+/** Plays with a finger on the glass, at places all over the screen, as quick as a person (lag s, +-30 %). f.hands(20): goes on by itself; f.diary() what happened, second by second. */
+let on = false; const diary_ = [];
+export const diary = () => diary_;
+export function hands(n = 20, { lag = 0.33, slip = 0.05 } = {}) {
+  const real = window.__realTime?.now || performance.now.bind(performance), c = document.querySelector('canvas'), ev = (t, x, y) => (t === 'pointerdown' ? document.elementFromPoint(x, y) || c : window).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true }));
+  let down = null, want = 0, key = '', since = 0, late = lag, asleep = false, phase = '', from = real(), done = 0, start = real(), fight0 = 0, runs = 0; on = true;
+  const step = () => {
+    const f = F(), t = real(); if (!on || (done >= n && f.phase === 'cast')) { if (down) ev('pointerup', down.x, down.y); return; }
+    const k = f.phase + (f.fight?.phase || ''); if (k !== key) { key = k; since = t; late = lag * (0.7 + 0.6 * Math.random()); asleep = Math.random() < slip; } const d = (t - since) / 1000;
+    if (f.phase !== phase) { if (f.phase === 'fight') { fight0 = t; } if (phase === 'fight') { diary_.push(`${f.kind}: ${((fight0 - from) / 1000).toFixed(1)} s to the strike, ${((t - fight0) / 1000).toFixed(1)} s on the hook, ${runs} runs, ${f.phase}`); done++; from = t; } if (phase === 'bite' && f.phase === 'wait') { diary_.push('missed'); done++; } phase = f.phase; } runs = f.fight?.runs ?? runs;
+    if (d > late && !asleep) want = f.phase === 'bite' ? 1 : f.phase === 'fight' ? (f.fight.phase === 'calm' ? 1 : f.fight.phase === 'run' ? 0 : want) : 0; else if (f.phase !== 'fight' && f.phase !== 'bite') want = 0;
+    if (want && !down) { const x = 60 + Math.random() * 310, y = 480 + Math.random() * 380; down = { x, y, a: Math.PI / 2 + (Math.random() - 0.35) * 0.9, r: 0 }; ev('pointerdown', x, y); } else if (!want && down) { ev('pointerup', down.x, down.y); down = null; }
+    if (down && down.r < 55) { down.r = Math.min(55, down.r + 11); ev('pointermove', down.x + Math.cos(down.a) * down.r, down.y - Math.sin(down.a) * down.r); }
+    requestAnimationFrame(step);
+  }; step(); return start;
+}
