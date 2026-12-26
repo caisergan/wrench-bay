@@ -9,6 +9,29 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
   `asset-remake` with balance (c8cfe70) is in it.
 - **Paused here** (the user's wish: all agents stop after their current task). Nothing of the ferry, the gulls or the wrenches was begun: "Next, in this order" below is untouched.
 
+## Fourth session: the garage that stood still for good (design as built: TOWN.md 4.10b)
+Cause, a chain of four: (1) after 6 s of waiting a car backing off a lift was allowed to "squeeze past" the player's car, drove into it and pushed it into the next one; (2) the collision step pushed the player back into the same place
+from every side, so no stick direction moved it; (3) a lounge guest at the kerb waited for the player's car (its `speed` was what the stick asked for, 4.7 m/s against a wall) and the front car waited for the guest: his limit of 2.5 s let him
+walk in one frame out of three only; (4) the last lift's cars backed out into the car at the pick-up stop (0.8 m deep, always).
+**Since when**: 1, 2 and 4 since the first commit (89e4dde, 2026-11-12), 3 since 0d8aa14 (2026-12-24), so standing still *for good* is that young. The tag `before-asset-remake` has no check suite, nothing could be measured there.
+**How often**: late garage, 25 minutes, ten sets of random numbers: 1 of 10 stood still before (a9258c4), 0 of 10 now, with as many cars (262 and 261). Cars standing in each other on the exit lane: 14 % of all frames before, none now.
+Files: `room.js` (new: `stepBody`, `pocket`, `WayOut`), cars.js (`backOut`, `goRound`, `isClear`, `roomPast`, `askRoom` / `giveRoom`, `ghostBy`, `stays`, `easeV`), passing.js (`solid` with the player's car, `byPlayer`, `between`), walker.js (`wayMine`), player.js (`restT`, real `car.speed`).
+Checks: `checks/stuck.mjs` (`WHY=1` prints the way of whoever stays in), `lib/flow.mjs` = watchdog (in perfectPay*, townHour*, flowLate*). **`busyDay` in cat.mjs belongs to the cat's agent**: two lines are missing there (`const f = flow(G)`, `f(dt)`, `f.ok(t, name)`).
+Traps:
+- **Squeezing was also what broke rings of four** (valet waits for the player, a car for the valet, ...). Whoever takes a squeeze away has to give the others another way: round it (`goRound`), past it by real shapes (`roomPast`), a metre back (`askRoom`).
+- **The new rules are for the lots (z < `LOT`)**. The same rules in the street made 7 of 24 street runs red instead of 1: there passing.js decides.
+- The tow driver's stretch (`ctx.keepOff`): whoever stands between the truck and it waited for ever (old, hidden by luck; `between` lets them through).
+- One set of random numbers proves nothing in the street: compare 14 sets with the old code (`SEED=n`). Known weak spots there, old and new alike: 5 of 56 runs red before, 8 of 56 now, never with the standard set: strollers at (-30.6, 11.6) and
+  (35.4, 11.9) in `folk2`, a car leaving the wash through one arriving at (27, 12), a taxi beside an arriving car at (-12.5, 14).
+- Load (the user's wish): every long run with `nice -n 10`, two processes in total, `guideTown` alone (`run.mjs --not guideTown`), tab closed (2 GB).
+
+### STOPPED by the user on 2026-12-26, 18:33, in the middle of the full check. NOT a merge point (note by the lead)
+The run on a frozen copy of be2345d was cut off after 29 jobs, 25 of them green. Red, all four to be looked at first:
+- **`flowLate1`** 1/4: longest 75 s without a finished car, 67 cars from 389 s on; the player at a wheel stands 72 s at (3.9, 6.0) from 464 s; around him: reversing (2.1, 2.6), toPickup (0.1, 3.0) and (-2.8, 3.0), valet (2.1, 4.7). `shut` 56, `squeezed` 27.
+- **`flowLate3`** 3/4: 75 s, 183 cars from 1048 s on; player (3.3, 4.3), reversing (2.1, 2.6) and (-2.1, 0.9), toPickup (0.6, 3.0), valet (1.4, 4.9). The same ring of player, valet, backing-off car and exit lane: find out whether it ends by itself or stands for good.
+- `stops` 32/33: a bus stood five times and nobody got out. `wayOutLane` 3/4: one of 100 places, 1.2 m in 8 s from (5.6, 8.4).
+So "0 of 10 now" above was measured before the last change (be2345d) and does not hold for it. Logs: `/tmp/t4-full-1.txt`, `/tmp/t4-full-2.txt`.
+
 ## Third session: what was red and why (all seven fixed)
 - `clubSeats`: the check put two guests in the same place at the tunnel; `spawn()` refuses the second since the truck work (rightly). Now one behind the other.
 - `clubManager`: the owner lays the money on the tray 9 s before the goodbye (`vip:done`); the snapshot fell in between. Now it is taken when nobody is at the club any more.
