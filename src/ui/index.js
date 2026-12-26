@@ -26,6 +26,8 @@ export const ui = {
   labelBoxes: (x, y, reach, out) => stackBoxes(out, labelBoxes(x, y, reach, out)),
   pointer,
   hint,
+  /** Something quiet goes on (fishing): the pointers at the screen's edges are out of the picture, chips and cards stay. */
+  calm(on) { document.getElementById('ui')?.classList.toggle('calm', !!on); },
   banner,
   chip,
   anyModalOpen,

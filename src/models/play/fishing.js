@@ -21,7 +21,7 @@ export function createFishingRod() {
   m.tube([[0, 0, -0.2], [0, 0, -0.199], [0, 0, FROM], [0, 0, FROM + 0.001]], [0, 0.024, 0.021, 0.013], CORK, 0, { seg: 6, up: [0, 1, 0], hard: [1, 2] });
   m.tube([[0.028, -0.052, 0.1], [0.029, -0.052, 0.1], [0.07, -0.052, 0.1], [0.071, -0.052, 0.1]], [0, 0.046, 0.046, 0], NAVY, 0, { seg: 8, up: [0, 1, 0], hard: [1, 2] }); m.box([0.012, -0.034, 0.1], [0.03, 0.046, 0.034], STEEL); m.box([0.084, -0.074, 0.1], [0.026, 0.066, 0.02], STEEL);
   const first = m.pos.length / 3, L = ROD_LENGTH, z = (i) => lerp(FROM - 0.01, L, i / (ROWS - 1));
-  m.tube([...Array.from({ length: ROWS }, (_, i) => [0, 0, z(i)]), [0, 0, L + 0.004]], [...Array.from({ length: ROWS }, (_, i) => lerp(0.019, 0.0095, i / (ROWS - 1))), 0], (i) => (i >= ROWS - 2 ? CORAL : i === 3 || i === 5 ? NAVY : CREAM), 0, { seg: 5, up: [0, 1, 0] });
+  m.tube([...Array.from({ length: ROWS }, (_, i) => [0, 0, z(i)]), [0, 0, L + 0.004]], [...Array.from({ length: ROWS }, (_, i) => lerp(0.019, 0.0095, i / (ROWS - 1))), 0], (i) => (i >= ROWS - 2 ? CREAM : i === 3 || i === 5 ? NAVY : CORAL), 0, { seg: 5, up: [0, 1, 0] });      // (coral: it has to stand out from the pale water, its bend is what one plays by)
   const geo = m.build(), P = geo.attributes.position, rest = P.array.slice(), mesh = new THREE.Mesh(geo, vinylMat); P.setUsage(THREE.DynamicDrawUsage); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.6), 1.2); mesh.castShadow = true; mesh.name = 'fishing-rod'; group.add(mesh);
   const dir = new THREE.Vector2(0, -1), to = V(), want = new THREE.Vector2(0, -1); let goal = 0.06, k = 0.06, v = 0, drawn = NaN, has = false;
   /** Bend at a way z along the rod: [sideways, shorter]. */

@@ -102,6 +102,7 @@ button:disabled { cursor: default; }
 #ui .layer.pointers { z-index: 1; }
 .pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
+.calm .pt.on { opacity: 0; visibility: hidden; }
 /* the ring says what it is about, in calm tones; only a customer who is about to lose patience is loud */
 .pt[data-k='rescue'] { --c1: #bf6353; }
 .pt[data-k='vehicle'] { --c1: #2c7f77; }

@@ -368,6 +368,36 @@ export const CAT_LIFE = {
   names: ['Biscuit', 'Gasket', 'Pepper', 'Piston', 'Nutmeg', 'Rusty', 'Sprocket', 'Mochi', 'Olive', 'Bolt'],
 };
 
+// Fishing off the end of the pier opposite the garage (game/fishing.js, the tussle itself: game/fish-fight.js). A pastime: nobody has to, nothing is ever lost.
+export const FISHING = {
+  stand: { x: 0.12, z: 25.5, yaw: 0.84, reach: 0.66, still: 0.3 },      // where one stands, and how long before the line goes out by itself
+  rest: { x: -0.3, z: 26.02 }, bucket: { x: -0.42, z: 24.85 }, board: { x: 2.35, z: 24.4, y: -0.1, scale: 0.66, yaw: -0.16 },
+  crate: { x: 0.5, z: 18.35, reach: 1.05, empty: { x: 0.52, z: 19.05 } },      // the diner's fish box at the pier's foot: the cook pays for what is put in; the empty bucket waits beside it
+  water: -0.4, deck: 0.09, far: 3.5, near: 1.95, wide: 0.6,      // metres ahead of the boss: where the float lands, where a fish comes out; to both sides of that
+  cam: { wait: [1.05, 26.6, 0.46], fight: [1.15, 26.6, 0.42], show: [0.85, 25.3, 0.34], tilt: 0.245 },      // x, z, zoom: while waiting, in the tussle, while the catch is held up
+  wait: [3, 8], again: [1.6, 4], bite: 1.05, leave: 0.42,      // seconds to the bite; after a miss; the float stays under this long; the stick held this long while nothing is on the line = walk away
+  first: { wait: 3.2, bite: 4, len: 4.5 },                     // the first fish of a life: patient, close, never gets away
+  absent: 14,                                                  // seconds without a pull on the stick: the fish swims off
+  share: 0.085,                                                // an average catch brings this part of a special job (measured: tools/balance)
+  fresh: 1.7, gold: 38,                                        // kinds not on the board yet come this much more often; the golden one after so many catches at the latest
+  gems: { bottle: 1, all: 25 },
+  // w how often, pay against the average, cm, size of its shadow, len seconds of plain pulling, calm / run seconds between and in its runs, force how hard it
+  // pulls, hold how long the rod stands it when you pull against a run, leap how often it jumps in a run, shy nibbles before the bite, bite x the usual time
+  kinds: {
+    sprat: { w: 15, pay: 0.45, cm: [9, 17], size: 0.55, len: 3.4, calm: [1.6, 2.6], run: [0.5, 0.8], force: 0.15, hold: 1.6, leap: 0.7, shy: [0, 2], bite: 0.95 },
+    perch: { w: 14, pay: 0.7, cm: [18, 44], size: 0.8, len: 4.6, calm: [1.4, 2.2], run: [0.7, 1.1], force: 0.4, hold: 1.2, leap: 0.4, shy: [1, 2], bite: 1 },
+    flounder: { w: 11, pay: 0.8, cm: [22, 58], size: 0.95, len: 6.2, calm: [2.2, 3.2], run: [0.9, 1.3], force: 0.5, hold: 1.3, leap: 0, shy: [1, 3], bite: 1.2, flat: 1 },
+    pike: { w: 7, pay: 1.5, cm: [48, 118], size: 1.35, len: 6.4, calm: [1.1, 1.8], run: [1.1, 1.7], force: 0.85, hold: 0.95, leap: 0.6, shy: [0, 1], bite: 0.85 },
+    puffer: { w: 9, pay: 0.9, cm: [14, 38], size: 0.75, len: 5.2, calm: [1.2, 1.9], run: [0.6, 0.9], force: 0.45, hold: 1.2, leap: 0.3, shy: [2, 4], bite: 1.05, round: 1 },
+    eel: { w: 8, pay: 1.0, cm: [40, 105], size: 1.2, len: 5.6, calm: [0.7, 1.2], run: [0.5, 0.8], force: 0.6, hold: 1.0, leap: 0.15, shy: [1, 3], bite: 0.95, thin: 1 },
+    moonfish: { w: 5, pay: 1.8, cm: [35, 90], size: 1.15, len: 6.6, calm: [1.3, 2.0], run: [1.0, 1.5], force: 0.75, hold: 1.0, leap: 0.5, shy: [1, 2], bite: 0.9, round: 1 },
+    catfish: { w: 5, pay: 2.0, cm: [55, 160], size: 1.5, len: 8.4, calm: [1.6, 2.4], run: [1.4, 2.0], force: 1, hold: 1.0, leap: 0, shy: [2, 4], bite: 1.2 },
+    goldfish: { w: 1.1, pay: 9, cm: [30, 64], size: 0.95, len: 6.8, calm: [0.9, 1.5], run: [0.9, 1.3], force: 0.8, hold: 0.95, leap: 1, shy: [2, 3], bite: 0.85, gold: 1 },
+    boot: { w: 6, pay: 0.15, size: 0, len: 4.4, force: 0.55 }, hubcap: { w: 4.5, pay: 1.0, size: 0, len: 4.0, force: 0.45 }, bottle: { w: 3.5, pay: 0.3, size: 0, len: 3.0, force: 0.12 },
+    steering: { w: 3.5, pay: 0.8, size: 0, len: 4.8, force: 0.6 }, duck: { w: 3.5, pay: 0.4, size: 0, len: 2.6, force: 0.05 },
+  },
+};
+
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.
 export const BY_HAND = {
   special: 3,                // a special job won counts this many
