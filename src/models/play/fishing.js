@@ -51,7 +51,7 @@ export function createFishingLine() {
   const mesh = new THREE.Mesh(geo, lineMat); mesh.name = 'fishing-line'; mesh.visible = false;
   return { mesh, dispose() { geo.dispose(); mesh.removeFromParent(); }, set(a, b, slack = 0.3) {
     const d = a.distanceTo(b), sag = slack * (0.12 + d * 0.16), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, sx = -dz / l, sz = dx / l;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t) * (1.25 - 0.5 * (1 - t)), z = a.z + dz * t; for (let j = 0; j < 3; j++) { const o = (i * 3 + j) * 3, c = nor[(j) * 3], s = nor[j * 3 + 1]; pos[o] = x + sx * c * R; pos[o + 1] = Math.max(b.y - 0.02, y + s * R); pos[o + 2] = z + sz * c * R; } }
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t) * (1.25 - 0.5 * (1 - t)), z = a.z + dz * t; for (let j = 0; j < 3; j++) { const o = (i * 3 + j) * 3, c = nor[(j) * 3], s = nor[j * 3 + 1]; pos[o] = x + sx * c * R; pos[o + 1] = Math.max(Math.min(a.y, b.y) - 0.02, y + s * R); pos[o + 2] = z + sz * c * R; } }
     geo.attributes.position.needsUpdate = true; geo.boundingSphere.center.addVectors(a, b).multiplyScalar(0.5); geo.boundingSphere.radius = d / 2 + sag + 0.05; mesh.visible = true;
   } };
 }
