@@ -8,6 +8,7 @@ import * as M from '../models/index.js';
 import { CAT_LIFE as C } from '../config.js';
 import { state, save, mechanicCount, trySpend, averagePayout } from '../core/state.js';
 import { events } from '../core/events.js';
+import { camTarget } from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { registerSystem } from './registry.js';
 import { createCatWalk } from './cat-walk.js';
@@ -19,7 +20,7 @@ registerSystem('cat', (ctx) => createCatSystem(ctx));
 
 function createCatSystem(ctx) {
   const S = state.cat, B = C.bowl, pl = ctx.player, _v = new THREE.Vector3(), eyes = new THREE.Vector3();
-  let cat = null, walk = null, acts = null, visit = null, bowl = null, tag = null, fillT = 0, feedT = 0, foodShown = -1, tapped = null;
+  let cat = null, walk = null, acts = null, visit = null, bowl = null, tag = null, fillT = 0, feedT = 0, foodShown = -1, tapped = null, late = 0, unseen = 0;
   const emo = new Emote();
 
   // ---- the bowl: a price over it while it is empty, its tag with the name once the cat is yours (a tap = the next name)
@@ -78,6 +79,8 @@ function createCatSystem(ctx) {
     return cat;
   }
   const hidden = (p) => !ctx.near(p, 1);
+  /** In the picture of a phone held upright, clear of the buttons (ctx.near reaches further: it is for what must not stop at the edge). */
+  const inView = (p) => Math.abs(p.x - camTarget.x) < 5.4 && p.z > camTarget.z - 11 && p.z < camTarget.z + 10;
   function put(p, yaw = 0) { make(); cat.group.position.set(p.x, 0, p.z); cat.group.rotation.y = yaw; walk.sync(); cat.setState('sit', { now: true }); }
   /** Nobody at the wheel, nothing going on: a good moment to be noticed. */
   const quiet = () => pl.onFoot && walkLot(pl.pos) && !pl.workLift && !ctx.specials?.current && !ui.anyModalOpen?.();
@@ -86,12 +89,12 @@ function createCatSystem(ctx) {
   function beginVisit() {
     const n = Math.min(S.stage, 2), at = C.places[n] || B, off = (q) => Math.hypot(q.x - at.x, q.z - at.z), door = C.from.filter(hidden).sort((a, b) => off(a) - off(b))[0];
     if (!door) { S.t = 4; return; }
-    setBowl(); put(door); visit = { n, phase: 'come', t: 0, door, call: 2 };
+    setBowl(); put(door); visit = { n, phase: 'come', t: 0, door, call: 2, seen: 0 }; late = 0;
     if (n >= 2 || S.bowl) { visit = null; S.stage = Math.max(S.stage, 3); acts.begin(); save(); }
   }
   function updateVisit(dt) {
     const q = visit, at = C.places[q.n], d = pl.onFoot ? Math.hypot(pl.pos.x - cat.group.position.x, pl.pos.z - cat.group.position.z) : 99;
-    q.t += dt; eyes.set(pl.pos.x, 1.2, pl.pos.z); cat.lookAt(d < 14 ? eyes : null);
+    q.t += dt; if (inView(cat.group.position)) q.seen += dt; eyes.set(pl.pos.x, 1.2, pl.pos.z); cat.lookAt(d < 14 ? eyes : null);
     if (S.bowl && q.phase !== 'go') { visit = null; S.stage = 3; acts.begin(); save(); return; }
     if (q.phase === 'come') {
       if (cat.state !== 'stand') cat.setState('stand');
@@ -104,7 +107,7 @@ function createCatSystem(ctx) {
       const c = cat.group.position, off = (a) => Math.hypot(a.x - c.x, a.z - c.z); q.door = C.from.filter((a) => hidden(a) && far(a) > off(a) * 0.6).sort((a, b) => off(a) - off(b))[0] || q.door;      // the nearest way out, not past the player
     } else {
       walk.to(q.door.x, q.door.z, { speed: q.fast ? 3.4 : 1.4 });
-      if (walk.update(dt) || q.t > 60 || (q.t > 4 && hidden(cat.group.position))) { visit = null; cat.group.visible = false; S.stage = q.n + 1; S.t = C.visits[S.stage]; save(); }
+      if (walk.update(dt) || q.t > 60 || (q.t > 4 && hidden(cat.group.position))) { visit = null; cat.group.visible = false; if (q.seen >= C.seen || ++unseen > 3) { S.stage = q.n + 1; S.t = C.visits[S.stage]; unseen = 0; } else S.t = C.again; save(); }
     }
   }
   const far = (p) => Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z);
@@ -132,7 +135,7 @@ function createCatSystem(ctx) {
       if (S.stage < 3 && !visit) {
         if (mechanicCount() < C.crew) return;
         if (quiet()) S.t = Math.max(0, S.t - dt);
-        if (S.t <= 0) beginVisit();
+        if (S.t <= 0 && (inView(C.places[Math.min(S.stage, 2)] || B) || (late += dt) > 60)) beginVisit();      // while its place is in the picture, or after a minute all the same
         return;
       }
       if (bowl && !S.told && S.stage < 4 && ctx.specials && Math.hypot(pl.pos.x - B.x, pl.pos.z - B.z) < 3.2) { S.told = 1; ctx.specials.hint('cat', 'An empty bowl. Fill it, and somebody may stay.'); }

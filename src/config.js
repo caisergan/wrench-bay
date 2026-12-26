@@ -350,7 +350,8 @@ export const TURN = {
 export const CAT_LIFE = {
   crew: 2,                   // comes once this many mechanics are there ...
   visits: [150, 90, 70],     // ... this long after that; then the next visit, a bit nearer; then it sits by the bowl for good
-  places: [{ x: 8.5, z: 9.9 }, { x: -9.3, z: 2.7 }],      // where it sits on the first and the second visit
+  places: [{ x: 6.2, z: 9.9 }, { x: -8.6, z: 3.2 }],      // where it sits on the first and the second visit
+  seen: 5, again: 25,        // a visit counts when it was in the picture this long; else it comes again so soon
   from: [{ x: -15.2, z: 10.4 }, { x: -15.2, z: 3.4 }, { x: 15.6, z: 11.2 }],      // where it comes from and goes to, whichever is off the screen
   stay: 45, shy: 2.4,        // a visit lasts this long, or until somebody is this near
   bowl: { x: -9.2, z: 1.78, reach: 1.05 },        // in front of the west pillar: behind it the camera would not see it
