@@ -18,7 +18,7 @@ import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
 import { joystickDrive, EASE, INCH } from './player.js';
 import { circleHitsBoxes } from './collision.js';
-import { stepBody, shapeOf } from './room.js';
+import { stepDrawn, shapeOf } from './room.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 import { Walker } from './walker.js';
@@ -29,7 +29,7 @@ import { laneFree, roadAt } from './passing.js';
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
 const _w = new THREE.Vector3(), _f = new THREE.Vector3();
-const _side = new THREE.Vector3(), _t = new THREE.Vector3(), SWING = 2.5;      // m/s: a turn may push the vehicle aside that fast
+const _side = new THREE.Vector3(), _t = new THREE.Vector3();
 
 /** District a parking bay belongs to (north of the hoarding = Main Street). */
 const bayDistrict = (b) => (b.z < DISTRICT_MAIN_Z ? 'main' : 'harbor');
@@ -125,16 +125,9 @@ export class PlayerVehicle {
    * the step ends where that car would be pushed into somebody and cannot swing out of the way.
    */
   collide(p, from, dt, yaw = this.yaw) {
-    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, own = this.own ||= {}, soft = this.playerIn && this.ctx.player.wayOut.soft, tow = this.hung;
-    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; own.shapes = tow ? tow.truckShapes() : this.alone; own.yaw0 = this.yaw;
-    const x = p.x, z = p.z, far = Math.hypot(x - from.x, z - from.z), turns = yaw !== this.yaw, ease = turns ? 0 : EASE * dt;      // (who came too close is left while it drives, not once more while it turns)
-    for (let k = 1, i = 0; i < 5; i++, k = i === 4 ? 0 : k / 2) {
-      const h = this.yaw + angleDiff(this.yaw, yaw) * k, fx = Math.sin(h) * this.halfSeg, fz = Math.cos(h) * this.halfSeg; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k;
-      o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; own.yaw1 = h; const push = stepBody(w, p, from, o, this.r, this, ease, soft, own, turns ? 0 : dt);
-      if (!k || soft) return h; if ((h !== this.yaw && push > SWING * dt) || stepBody.short > 2e-4 || Math.hypot(p.x - from.x, p.z - from.z) > far + stepBody.eased + SWING * dt) continue;      // (its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car)
-      if (!tow || tow.fits(p.x, p.z, h, dt)) return h;
-    }
-    return this.yaw;
+    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, tow = this.hung, b = this.step ||= { offs: o, r: this.r, skip: this, shapes: null, soft: false, ends: (h) => { const x = Math.sin(h) * this.halfSeg, z = Math.cos(h) * this.halfSeg; o[0].x = x; o[0].z = z; o[1].x = -x; o[1].z = -z; }, fits: (x, z, h) => !this.hung || this.hung.fits(x, z, h, this.dt || 1 / 60) };
+    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; b.shapes = tow ? tow.truckShapes() : this.alone; b.soft = this.playerIn && this.ctx.player.wayOut.soft;
+    return stepDrawn(w, p, from, b, this.yaw, yaw, dt, EASE);
   }
   /** Turns to yaw, or as far as there is room. */
   turnTo(yaw, dt) { _t.copy(this.pos); this.yaw = this.collide(this.pos, _t, dt, yaw); }

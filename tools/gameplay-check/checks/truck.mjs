@@ -31,9 +31,10 @@ function careless(G, pts, { wild = 1, silly = true } = {}) {
 
 /** Watches the player's own bodies. */
 export function watchBodies(G) {
-  const B = bodies(G), run = new Map(), r = { worst: 0, long: 0, secs: 0, frames: 0, bumps: [], who: '', shove: 0, shoveAt: '', stuck: 0, stuckAt: '', touched: 0 }; let px = null, pz = 0, last = null, push = 0, ax = 0, az = 0, ay = 0, old = new Map();
+  const B = bodies(G), run = new Map(), r = { worst: 0, long: 0, secs: 0, frames: 0, bumps: [], who: '', shove: 0, shoveAt: '', stuck: 0, stuckAt: '', touched: 0 }; let px = null, pz = 0, last = null, push = 0, ax = 0, az = 0, ay = 0, old = new Map(), seen = 0;
   return Object.assign((dt) => {
     r.frames++; const pl = G.ctx.player, V = pl.vehicle || (pl.car && !pl.car.ownWay?.rides && pl.car.mode === 'driven' ? pl.car : null); if (!V || pl.mode !== 'vehicle' && pl.mode !== 'driving') { px = null; return; }
+    if (G.time - seen > 1.5 * dt) { px = null; old = new Map(); } seen = G.time;      // (not looked at in between)
     if (V === last && px !== null) { const v = Math.hypot(V.pos.x - px, V.pos.z - pz) / dt - Math.max(pl.drive?.dSpeed || 0, V.speed || 0) - B.near(px, pz, 5, V).reduce((m, o) => (deepest(B.one(V, 0.25), o) > 0 ? Math.max(m, o.v) : m), 0);      // (whoever is driven into is taken along: that much is no jolt)
       if (process.env.WHY && v > 3) console.log(`shove ${v.toFixed(1)} from ${f2(px)}, ${f2(pz)} to ${f2(V.pos.x)}, ${f2(V.pos.z)} yaw ${f2(ay)} -> ${f2(V.yaw)} t ${G.time.toFixed(2)} drives ${V.speed.toFixed(1)}`); if (v > r.shove) { r.shove = v; r.shoveAt = `${f2(V.pos.x)}, ${f2(V.pos.z)} t ${G.time.toFixed(1)}`; } } px = V.pos.x; pz = V.pos.z; ay = V.yaw; last = V;
     if (G.stick.mag < 0.3 || Math.hypot(px - ax, pz - az) > 0.3) { push = 0; ax = px; az = pz; } else push += dt; if (push > r.stuck) { r.stuck = push; r.stuckAt = `${f2(px)}, ${f2(pz)} t ${G.time.toFixed(0)}`; }

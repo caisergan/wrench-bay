@@ -2,6 +2,7 @@
 //   stepBody()   one step against everything solid. A body that is inside somebody (a car backed into it, it turned on the spot) is never pushed
 //                further than it can go: it may not get deeper, every step that leads out is free, and it is eased out gently where there is room.
 //                With `own` it is the box it is drawn as (the player's vehicles), else circles.
+//   stepDrawn()  a step or a turn of such a vehicle, as far as there is room.
 //   pocket()     is there a way out of here at all, and who shuts it?
 //   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
 //                the body inches out between them (counts.squeezed at a wheel, counts.slipped on foot; the checks want squeezed to stay next to never).
@@ -23,7 +24,7 @@ function toCapsule(x, z, c, o = _n) {
 export const gapTo = (x, z, c) => toCapsule(x, z, c).d - c.r;
 
 // ---- bodies as they are drawn: boxes with round corners. The player's vehicle and the car on its hook meet other cars like this (walls: circles, as before).
-const ROUND = 0.25, ARCH = 0.72;      // radius of the corners; a car is this wide to each side, wheel arches included (where nobody can be measured)
+const ROUND = 0.15, ARCH = 0.72;      // radius of the corners; a car is this wide to each side, wheel arches included (where nobody can be measured)
 const core = () => ({ x: 0, z: 0, s: 0, c: 1, w: 0, l: 0, r: ROUND });
 /** shape = { hw, back, front } (metres from the middle) standing at (x, z), yaw -> its core box: what is left without the round rim. */
 export function coreOf(shape, x, z, yaw, o = core()) {
@@ -119,6 +120,22 @@ export function stepBody(w, p, from, offs, r, skip, ease, soft = false, own = nu
   }
   stepBody.short = 0; if (own) for (let i = 0; i < n; i++) if (near[i].k < 0) stepBody.short = Math.max(stepBody.short, near[i].lim0 - measure(near[i], p, offs).d);
   return pushed;
+}
+
+const SWING = 2.5, _turn = { shapes: null, yaw0: 0, yaw1: 0 };      // m/s: a turn may push the vehicle aside that fast
+/**
+ * One step of a vehicle the player steers, drawn as b.shapes: to p, or turning from yaw0 to yaw1, as far as there is room for both (halved, and halved again: it slides along or stops).
+ * b = { shapes, offs, r (its circles against walls), ends(yaw) sets them, skip, soft, fits(x, z, yaw)? = has what hangs on it room there? }. -> the yaw it got to; stepDrawn.pushed as stepBody returns it.
+ */
+export function stepDrawn(w, p, from, b, yaw0, yaw1, dt, out) {
+  const x = p.x, z = p.z, far = Math.hypot(x - from.x, z - from.z), turns = yaw0 !== yaw1, ease = turns ? 0 : out * dt, d = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0)), o = _turn; o.shapes = b.shapes; o.yaw0 = yaw0;      // (who came too close is left while it drives, not once more while it turns)
+  for (let k = 1, i = 0; ; i++, k = i === 4 ? 0 : k / 2) {
+    const h = yaw0 + d * k; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k; b.ends?.(h); o.yaw1 = h; const push = stepBody(w, p, from, b.offs, b.r, b.skip, ease, b.soft, o, turns ? 0 : dt); if (!i) stepDrawn.pushed = push;
+    if (!k || b.soft) return h;
+    // its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car
+    if ((turns && push > SWING * dt) || stepBody.short > 2e-4 || Math.hypot(p.x - from.x, p.z - from.z) > far + stepBody.eased + SWING * dt) continue;
+    if (!b.fits || b.fits(p.x, p.z, h)) return h;
+  }
 }
 
 const S = 0.3, FAR = 5, N = Math.ceil(FAR / S), W = 2 * N + 1, seen = new Uint8Array(W * W), queue = new Int16Array(W * W);

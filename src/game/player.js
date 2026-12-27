@@ -11,7 +11,7 @@ import { upgradeValue, speedBoostActive, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
-import { stepBody, WayOut } from './room.js';
+import { stepBody, stepDrawn, shapeOf, WayOut } from './room.js';
 import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { load } from './moods.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
@@ -352,6 +352,14 @@ export function createPlayer(ctx) {
     ch.update(dt, Math.min(1.2, speed / PLAYER.speed));
   }
 
+  /** The customer's car at the wheel: walls meet a circle, other cars what is drawn. */
+  const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 };
+  function asBody(car, dt) {
+    if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; atWheel.shapes[0].hw = Math.min(0.75, atWheel.shapes[0].hw); }      // (its doors may stand open: not wider than a car is)
+    atWheel.soft = way.soft; const b = wheelBody; b.pos = car.pos; b.yaw = car.yaw;
+    b.turn = (yaw) => { _was.x = car.pos.x; _was.z = car.pos.z; car.yaw = b.yaw = stepDrawn(solidCar, car.pos, _was, atWheel, car.yaw, yaw, dt, 0); }; return b;
+  }
+
   function updateDriving(dt) {
     const car = player.car;
     const area = car.ownWay?.area?.() || car.fac.L.driveArea;
@@ -368,8 +376,8 @@ export function createPlayer(ctx) {
     let push = 0;
     solidCar.boxes = ctx.carObstacles; solidCar.bounds = area; solidCar.capsules = ctx.capsules;
     if (drv.inch = way.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
-    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, player.restT > REST ? 0 : EASE * dt, way.soft) / dt; });      // (left standing: the brake is on)
-    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
+    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, asBody(car, dt), (p, from) => { stepDrawn(solidCar, p, from, atWheel, car.yaw, car.yaw, dt, player.restT > REST ? 0 : EASE); push = stepDrawn.pushed / dt; });      // (left standing: the brake is on)
+    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, box: true, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
     car.wheelSpeed = drv.dSpeed;
     car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)
     car.vx = (car.pos.x - x0) / dt; car.vz = (car.pos.z - z0) / dt;
