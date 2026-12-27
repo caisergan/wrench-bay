@@ -26,8 +26,8 @@ export async function gullsPerch(t) {
 async function hour(t, seed, preset, minutes = 10) {
   for (let i = 0; i < seed; i++) Math.random(); const G = await boot(preset), F = () => G.ctx.gulls, inn = [], jump = [], two = [], mid = [], waters = []; G.step(0.3); const see = await solidRays(G); let glide = 0, flap = 0, n = 0, most = 0, x = -57, way = 1, air = 0, sat = 0, rises = 0; const last = new Map(), perched = new Set(), dir = new THREE.Vector3(), out = new Map(); G.ctx.player.teleport(-57, 11.4);
   G.step(minutes * 60, 1 / 30, (dt) => {
-    // he strolls and runs along Harbor Street, stops, goes on
-    const pl = G.ctx.player, s = G.stick, p = G.time % 40; if (pl.pos.x > 48) way = -1; if (pl.pos.x < -56) way = 1; x = pl.pos.x; s.mag = p < 14 ? 0 : p < 27 ? 0.45 : 1; s.x = way; s.z = pl.pos.z < 15.7 ? 0.5 : pl.pos.z > 15.95 ? -0.5 : 0; const q = Math.hypot(s.x, s.z); s.x /= q; s.z /= q;
+    // he strolls and runs along Harbor Street, on one pavement and on the other, stops, goes on
+    const pl = G.ctx.player, s = G.stick, p = G.time % 40; if (pl.pos.x > 48) way = -1; if (pl.pos.x < -56) way = 1; x = pl.pos.x; s.mag = p < 14 ? 0 : p < 27 ? 0.45 : 1; s.x = way; const lane = G.time % 200 < 100 ? 11.4 : 15.8; s.z = pl.pos.z < lane - 0.12 ? 0.5 : pl.pos.z > lane + 0.12 ? -0.5 : 0; const q = Math.hypot(s.x, s.z); s.x /= q; s.z /= q;
     n++; const L = F().list; most = Math.max(most, L.length);
     for (const g of L) {
       if (g.state === 'off') { last.delete(g); continue; } const w = last.get(g), v = g.m.group.visible, moved = w ? Math.hypot(g.pos.x - w.x, g.pos.y - w.y, g.pos.z - w.z) : 0;

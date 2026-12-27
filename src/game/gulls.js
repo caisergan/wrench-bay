@@ -55,7 +55,7 @@ registerSystem('gulls', (ctx) => {
       const yaw = (i / 16) * TWO, away = from ? Math.cos(yaw - Math.atan2(g.pos.x - from.x, g.pos.z - from.z)) : 0, worth = Math.cos(yaw - against) + 0.7 * away + (Math.cos(yaw) > 0 ? 0.25 : 0); if (best && worth <= best.worth) continue;
       const a = g.pos.clone(), c = { a, va: vec(yaw, 1.3, 2.4), b: vec(yaw, 6.2, 3.5).add(a), vb: vec(yaw, C.speed, 0.9), T: UP }; if (free(c, a) && past(c, g, list)) best = { worth, yaw, c };
     }
-    if (!best) { g.fright = 0.6; return; } g.state = 'up'; g.t = 0; g.perch = -1; g.curve = best.c; g.dir = best.yaw; g.turnTo = angleDiff(g.yaw, best.yaw); g.yaw0 = g.yaw; if (call) ctx.sfxAt('gull', g.pos);
+    if (!best) { g.fright = 0.6; return; } g.state = 'up'; g.t = 0; g.curve = best.c; g.dir = best.yaw; g.turnTo = angleDiff(g.yaw, best.yaw); g.yaw0 = g.yaw; if (call) ctx.sfxAt('gull', g.pos);
   }
   function fright(g, from, wait) { if (g.state !== 'sit' && g.state !== 'hop') return; if (!g.fright) { g.fright = wait; g.from = { x: from.x, z: from.z }; } }
   /** Something at pos: everybody within r goes up, the nearest first, and some of their neighbours after them. */
@@ -73,7 +73,7 @@ registerSystem('gulls', (ctx) => {
     const h = g.home, busy = ctx.fishing?.busy; let hx = h.x; if (busy && WATER && Math.abs(hx - WATER.x) < 12.5) hx = hx < WATER.x ? WATER.x - 12.5 : WATER.x + 12.5;      // nobody disturbs the fish
     const dx = g.pos.x - hx, dz = g.pos.z - h.z, d = Math.hypot(dx, dz) || 1, k = clamp((d - h.r) * 0.32, -1, 1.6), tx = (dz / d) * h.way - (dx / d) * k, tz = -(dx / d) * h.way - (dz / d) * k; let yaw = Math.atan2(tx, tz);
     if (busy && WATER && Math.hypot(g.pos.x - WATER.x, g.pos.z - WATER.z) < WATER.r + 3) yaw = Math.atan2(g.pos.x - WATER.x, Math.min(-0.2, g.pos.z - WATER.z)); if (Math.abs(g.pos.x) > 56) yaw = g.pos.x > 0 ? -1.57 : 1.57;      // (cliffs behind it)
-    let sep = 0; for (const o of list) if (o !== g && o.state !== 'sit' && o.state !== 'off' && o.pos.distanceToSquared(g.pos) < 6) sep = o.n < g.n ? 1.3 : -0.5;      // one above the other
+    let sep = 0; for (const o of list) if (o !== g && o.state !== 'sit' && o.state !== 'off' && Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < 5.5 && Math.abs(o.pos.y - g.pos.y) < 1.2) sep = o.n < g.n ? 1.3 : -0.5;      // one above the other
     steer(g, yaw, g.high + sep + 0.1 * Math.sin(g.t * 0.7 + g.n), dt);
   }
   /** A free, quiet place it can glide to from here, against the wind if that goes; null = go on circling. */
@@ -97,7 +97,8 @@ registerSystem('gulls', (ctx) => {
     },
     hop(g, dt) { const k = clamp(g.t / 0.32, 0, 1), p = P[g.perch]; g.pos.x = g.hop0 + (p.x + g.side - g.hop0) * k; g.pos.y = p.y + 0.5 * k * (1 - k); g.m.fly(dt, { flap: 0.5, rate: 5, fold: Math.abs(1 - 2 * k) ** 2, legs: 0 }); if (k >= 1) { g.pos.y = p.y; g.state = 'sit'; } },
     up(g, dt) {
-      if (g.t < 0.16) { g.m.sit(dt, g.t / 0.16); g.yaw = g.yaw0 + g.turnTo * 0.5 * smooth(g.t / 0.16); return; } const k = g.t - 0.16, was = g.t; g.t = k; const u = along(g, 0, { turn: 0 }); g.t = was; g.yaw = g.yaw0 + g.turnTo * (0.5 + 0.5 * smooth(k / 0.4)); g.roll *= 1 - damp(4, dt); g.flap = 1;
+      if (g.t < 0.16) { g.m.sit(dt, g.t / 0.16); g.yaw = g.yaw0 + g.turnTo * 0.5 * smooth(g.t / 0.16); return; } const k = g.t - 0.16, was = g.t; g.t = k; const u = along(g, 0, { turn: 0 }); g.t = was; if (k > 0.7) g.perch = -1;      // (free for others once it is well away)
+      g.yaw = g.yaw0 + g.turnTo * (0.5 + 0.5 * smooth(k / 0.4)); g.roll *= 1 - damp(4, dt); g.flap = 1;
       g.m.fly(dt, { flap: smooth(k / 0.15), rate: 4.6 - 1.4 * u, pitch: -0.55 + 0.4 * u, fold: 1 - smooth(k / 0.22), legs: smooth((k - 0.3) / 0.5) }); if (u >= 1) { g.yaw = Math.atan2(g.vel.x, g.vel.z); g.rate = 0; cruise(g, g.pos.x); }
     },
     air(g, dt) { round(g, dt); if (g.t > g.left && (g.look = (g.look || 0) - dt) <= 0) { g.look = 0.25; const b = choose(g); if (b) { g.state = 'down'; g.t = 0; g.perch = b.i; g.curve = b.c; } } },

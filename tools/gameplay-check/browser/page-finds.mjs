@@ -53,3 +53,11 @@ export async function take(ps, name, id, { d = 2.6, n = 18, every = 0.12, cols =
 }
 /** Nothing found yet, no golden cap. */
 export async function fresh(ps) { const s = g().state; s.town.wrenches = []; s.goldCap = false; g().rebuild(); await ps.run(0.5); return g().world.wrenches.left.length; }
+/** The film, one scene a call: 'find' (crates in the alley), 'last' (the sixteenth: the cap), 'gulls' (he runs along the quay, a horn), 'pier' (one by the bucket). ffmpeg -framerate 30 -i <name>-%05d.jpg ... */
+export async function film(ps, scene, name) {
+  await steer(); const c = () => g().world, find = async (id, text, max) => { const w = c().wrenches.left.find((o) => o.id === id), p = before(w, 4) || before(w, 3); g().teleport(p.x, p.z); await ps.run(2.5); let done = 0; return ps.film(name, { max, text, until: () => { if (!c().wrenches.busy && !c().state && c().wrenches.left.includes(w)) aim(w.x, w.z, 0.7); else stick.mag = 0; if (!c().wrenches.busy && !c().wrenches.left.includes(w)) done++; return done > 22; } }); };
+  if (scene === 'find') return find('w04', () => (c().wrenches.busy ? `Golden wrench ${c().wrenches.state().found}/16` : ''), 9);
+  if (scene === 'last') { for (const id of c().wrenches.left.map((w) => w.id)) if (id !== 'w10') { g().teleport(0, 2.4); c().wrenches.find(id); for (let i = 0; i < 200 && c().wrenches.busy; i++) ps.frame(1 / 30, false); } await ps.run(1); return find('w10', () => (c().wrenches.busy ? 'All 16: a golden cap' : ''), 12); }
+  if (scene === 'gulls') { g().teleport(9, 11.4); await ps.run(14); let t = 0; return ps.film(name, { max: 10, text: '', until: () => { t += 1 / 30; const p = g().player.pos; if (t < 1.2) stick.mag = 0; else aim(p.z < 15.6 ? 8 : -14, p.z < 15.6 ? 16 : 15.9, t < 3 ? 0.6 : 1); return t > 9.5; } }); }
+  if (scene === 'pier') { const s = g().state.fish; s.bucket = ['perch', 'sprat']; s.n = 6; g().teleport(0.1, 25.4); await ps.run(1); for (let i = 0; i < 3600 && !c().gulls.list.some((b) => b.state === 'down' && b.perch === 15 && b.t > b.curve.T - 2.6); i++) ps.frame(1 / 30, false); stick.mag = 0; return ps.film(name, { max: 6.5, text: '' }); }
+}
