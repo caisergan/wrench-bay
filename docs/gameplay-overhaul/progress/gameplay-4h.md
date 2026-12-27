@@ -21,3 +21,6 @@ Tools of this session (scratch, /tmp/wb-room): `freeze.sh name` (copy of the cod
 | projectHotrod red on f4b4a66 | the test player lets go of the stick 2 m beside the hook; a person drives off from there (measured, three directions) | game unchanged; green here with five sets |
 
 Merged with asset-remake 0c92a12. Traps: a car's `goBack` point was lost in the next frame (now looked at before the next place); `blockT` does not count behind somebody who `waits`; whatever holds a car (`letT`) must not keep it from nudging.
+
+## Where this stands
+Everything committed. Next steps = "Open" in `../reports/gameplay-4h.md`, first offersLate: `PROBE=575,612,1,3 WATCH=1 node --no-warnings tools/gameplay-check/run.mjs --job offersLate`. Read `giveGround`, `keepOut`, `clearRoad` in cars.js, `MakeRoom` in room.js, `free` in crossing.js; the rest can be skipped.

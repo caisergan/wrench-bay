@@ -294,7 +294,8 @@ export class Car {
     if (this.speed > 0.1) return true;
     // (the line backs up as one, and a valet does not leave its place in it backwards: the next one has moved up by then)
     if (L.exitLaneZ !== undefined && ((this.mode === 'queued' && this.sys.lane.includes(this)) || (this.mode === 'valet' && this.pos.z > L.queueLaneZ - 1.5))) { this.letT = 0; this.sys.openAt(this.ctx.player.wheelAt?.x); return true; }
-    if (!this.freeBehind()) return this.tail?.giveGround?.(n + 1) || false;
+    if (this.gaveN > 1) return false;      // (twice in a quarter of a minute is enough: then it keeps its place and drives on, or a thumb that wriggles about in the lane holds the whole garage)
+    if (!this.freeBehind()) return this.tail?.giveGround?.(n + 1) || false; this.gaveN = (this.gaveN || 0) + 1; this.gaveW = 15;
     if (this.sys.cross.goes(this) && !this.reverse) { this.sys.cross.done(this); if (this.mode !== 'toPickup' && this.pos.z > L.exitLaneZ + 1) { this.asks = this.gaveBack = true; this.askT = 2; } }      // (the ground it had claimed is given back)
     if (!this.path.length) this.path = [{ x: this.pos.x, z: this.pos.z }]; this.goBack(n > 1 ? 2.3 : 1.7); this.letT = 3.5; return true;      // (further, when somebody before it has to follow)
   }
@@ -419,7 +420,7 @@ export class Car {
 
   // ------------------------------------------------------------ per-frame
   update(dt) {
-    if (this.ghostT > 0) this.ghostT -= dt; if (this.nudgeT > 0) this.nudgeT -= dt; if (this.shutT > 0) this.shutT -= dt; if (this.letT > 0) this.letT -= dt;
+    if (this.ghostT > 0) this.ghostT -= dt; if (this.nudgeT > 0) this.nudgeT -= dt; if (this.shutT > 0) this.shutT -= dt; if (this.gaveW > 0 && (this.gaveW -= dt) <= 0) this.gaveN = 0; if (this.letT > 0) this.letT -= dt;
     const sys = this.sys, L = this.fac.L;
     switch (this.mode) {
       case 'arriving':

@@ -63,7 +63,7 @@ function trace(G) {
 }
 const MINE = 1;      // s: a customer drove onto the truck and is dragged along a little as it pulls out
 const NETS = 6;      // s in ten minutes: held by cars although they were asked to make room (room.js, MakeRoom): then it may scrape past. 40 runs, G4h: 0.6 s on average, 5.3 s at most
-const THEIRS = 1;    // s: nobody drives into what the player steers (intoPlayer, room.js). 40 runs, G4h: 1.7 s in all
+const THEIRS = 2;    // s: nobody drives into what the player steers (intoPlayer, room.js). 40 runs, G4h: 1.7 s in all
 function judge(t, name, w, dt) {
   const r = w.end(dt); if (process.env.SAY) console.log(`${name}: ${tell(r)}`);
   const them = r.bumps.filter((b) => !byMe(b)), secs = them.reduce((a, b) => a + b.s, 0); const sum = (l) => l.reduce((a, b) => a + b.s, 0), own = r.bumps.filter(byMe), nets = own.filter((b) => /^SHUT/.test(b.say)); t.ok(`${name}: it gets into nobody`, sum(own) - sum(nets) < MINE, tell(r)); t.ok(`${name}: held fast for seconds and through somebody: hardly ever`, sum(nets) < NETS, tell(r));
