@@ -12,7 +12,7 @@ Branch `mc/agent-world-2971029662677688`, merged with `asset-remake` 0c92a12, no
 ## Before and after
 | | before | now |
 |---|---|---|
-| in others at the wheel of the customer's car, whole games | 23.1 s in ten games, up to 1.60 m; 5 games touched | 7.7 s in eight games, up to 1.52 m; 2 games touched, one of them at the mouth of a paint booth (Open 2) |
+| in others at the wheel of the customer's car, whole games | 23.1 s in ten games, up to 1.60 m; 5 games touched | 7.7 s in eight games, up to 1.52 m; 2 games touched, both at the mouth of a paint booth (Open 2); on the garage lot 0 |
 | leaving car in the player's car on the exit lane, watchdog | 8 times in ten games | 0 |
 | fetched car in a leaving car | 3 times in ten games | 0 |
 | truck, "SHUT IN" | `truckTow60` standard 12.0 s, `truckTow30` set 1 9.2 s | 40 runs (eight jobs, sets 0 to 4): 23.0 s in all, 0.6 s a run, worst run about 5 s |
@@ -42,7 +42,7 @@ New: `makesRoom`, `fetchedHome`; `flowLate1` to `4` also count seconds in others
 
 ## Open, in this order
 1. **`offersLate`, standard numbers**: 85 s without a finished car (limit 60; 117 s before the last change). The test player wriggles about in the exit lane for a minute and a half, a valet waits for the same lift (4.2, 4.9), the row behind stands. It goes on by itself afterwards.
-2. The player drives into the mouth of a paint booth while another car is just pulled onto that bay (mode `snap`): 4.1 s in it, up to 1.12 m, at (-28, -3) (`busy`, seed 14). Bays do not look at who stands there.
+2. The player drives into the mouth of a paint booth while another car is just pulled onto that bay (mode `snap`): 3.6 and 4.1 s in it, up to 1.52 m, at (-28, -3) (`busy` and `normal`, seed 14). Bays do not look at who stands there.
 3. `folk2`, standard numbers: a customer turns across the lane into the paint shop's drive and is 0.69 m in the ice cream van, half a second, at (-43.6, 12.6).
 4. `ferryTurns2` ("cars 0 off") and `gullsScare` (29 m from the ship), standard numbers: not looked at.
 
