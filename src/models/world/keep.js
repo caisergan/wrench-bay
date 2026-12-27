@@ -36,6 +36,7 @@ export function streetKeep() {
   for (const [a, b] of ZEBRAS.harbor) { k.rect(a - 0.6, b + 0.6, 11.0, 11.8); k.rect(a - 0.6, b + 0.6, 15.4, 17.0); }
   for (const [a, b] of ZEBRAS.main) { k.rect(a - 0.6, b + 0.6, -25.2, -23.8); k.rect(a - 0.6, b + 0.6, -20.2, -18.8); }
   for (const [a, b] of ZEBRAS.avenue) for (const r of [R.west, R.east]) k.rect(r.x - 3.2, r.x + 3.2, a - 0.6, b + 0.6);
+  for (const [a, b, c, d] of TOWN.trialStart) k.rect(a, b, c, d);      // the start of the time trial: nothing in front of the arch, the box and the board
   for (const [a, b] of CUTS.gas) k.rect(-51.2, -49.8, a - 0.2, b + 0.2);
   return k;
 }

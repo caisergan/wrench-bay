@@ -102,7 +102,7 @@ button:disabled { cursor: default; }
 #ui .layer.pointers { z-index: 1; }
 .pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
-.calm .pt.on { opacity: 0; visibility: hidden; }
+.calm .pt.on, .calm .hint-pill.on { opacity: 0; visibility: hidden; }
 /* the time of a lap over the roof (trial.js), in the colour of its medal */
 .wl.lap-time b { height: auto; font-size: 30px; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; padding: 4px 14px 5px; animation: lap-in .35s cubic-bezier(.3,1.7,.5,1); }
 .wl.lap-time[data-medal='gold'] b { background: #ffc93c; color: #4a3200; }

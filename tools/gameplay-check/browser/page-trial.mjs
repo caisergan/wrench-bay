@@ -6,8 +6,9 @@ import { aimer } from '../lib/trial-thumb.mjs';
 const url = (n) => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes(n)).pop() || n, g = () => window.__game, T = () => g().world.trial, mod = (n) => import(/* @vite-ignore */ url(n));
 export const stick = { x: 0, z: 0, mag: 0 };
 let aim = null, R = null, log = [], loop = false, last = 0, drive = null;
-export const laps = () => log;
-export async function steer(on = true) { const { input } = await mod('/src/core/input.js'); if (on) Object.defineProperty(input, 'vector', { get: () => stick, configurable: true }); else delete input.vector; }
+let real = null;      // the thumb's own stick
+export const laps = () => log, rules = () => R;
+export async function steer(on = true) { const { input } = await mod('/src/core/input.js'); real ||= Object.getOwnPropertyDescriptor(input, 'vector'); Object.defineProperty(input, 'vector', on ? { get: () => stick, configurable: true } : { ...real, configurable: true }); }
 export async function ready(kind = 'tow') {
   [...document.querySelectorAll('button')].filter((b) => /collect|explore/i.test(b.textContent)).forEach((b) => b.click()); R = await mod('/src/game/trial-lap.js'); const { events } = await mod('/src/core/events.js'); if (!log.on) { log.on = true; events.on('trial:lap', (e) => log.push(e)); } await steer();
   if (g().world.rescue) g().world.rescue.paused = true; const id = kind === 'tow' ? 'tow' : g().world.vehicles.list.find((v) => v.id.startsWith('classic'))?.id; return id ? g().drive(id) : 'no classic here';
@@ -17,12 +18,32 @@ const others = () => [...g().world.allCars.filter((c) => c.mode !== 'gone'), ...
 export function think(dt) { const v = g().player.vehicle, t = T(); if (drive) { drive(v, t, dt); return; } if (!aim || !v) { stick.mag = 0; return; } if (t.phase === 'run' && t.lap) { const a = aim(dt, t.lap, v.pos, v.speed); stick.x = Math.sin(a); stick.z = Math.cos(a); stick.mag = 1; } else if (t.phase === 'ready') { stick.x = -1; stick.z = 0; stick.mag = t.state().t > 2.1 ? 1 : 0; } else stick.mag = 0; }
 function run() { if (!loop) return; const n = performance.now(); think(Math.min(0.05, (n - last) / 1000 || 0.016)); last = n; requestAnimationFrame(run); }
 export function bot(o = {}) { drive = null; aim = o ? aimer(R, Math.random, { cars: others, ...o }) : null; if (!loop) { loop = true; last = performance.now(); run(); } if (!o) stick.mag = 0; return T().phase; }
+/**
+ * By hand: a real finger on the glass, with a person's delay. It sees a gate only when it is in the picture (first laps), after `learn` laps it knows the way; its thumb is `lag` s late,
+ * trembles, and moves over the glass no faster than a thumb does (px/s); before a start it waits for green. q.hands({ lag: .27, slip: .07, learn: 2 }), q.hands(null) lifts it.
+ */
+let hand = null;
+export async function hands(o = {}) {
+  aim = null; if (!o) { if (hand) lift(); hand = null; drive = null; return 'off'; } await steer(false);
+  const { lag = 0.27, slip = 0.07, learn = 2, fast = 900, quick = 0.2 } = o, mk = (see) => aimer(R, Math.random, { cars: others, lag, slip, see }), eyes = mk(14), knows = mk(Infinity), n0 = log.length;
+  hand = { x: 215, y: 720, dx: 0, dy: 0, down: false, green: 0 };
+  drive = (v, t, dt) => {
+    let a = null; if (t.phase === 'run') { hand.green += dt; if (hand.green > quick) a = t.lap ? (log.length - n0 >= learn ? knows : eyes)(dt, t.lap, v.pos, v.speed) : null; } else hand.green = 0;
+    if (a === null) { if (hand.down) lift(); return; } if (!hand.down) { hand.x = 150 + Math.random() * 130; hand.y = 690 + Math.random() * 90; hand.dx = hand.dy = 0; hand.down = true; fire('pointerdown'); }
+    const wx = Math.sin(a) * 58 - hand.dx, wy = Math.cos(a) * 58 - hand.dy, d = Math.hypot(wx, wy), k = Math.min(1, (fast * dt) / (d || 1)); hand.dx += wx * k; hand.dy += wy * k; fire('pointermove');
+  };
+  if (!loop) { loop = true; last = performance.now(); run(); } return 'on';
+}
+function fire(type) { const x = hand.x + hand.dx, y = hand.y + hand.dy, el = type === 'pointerdown' ? document.elementFromPoint(x, y) || document.querySelector('canvas') : window; el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })); }
+function lift() { fire('pointerup'); hand.down = false; }
 export const box = () => T().set();
 /** The clock in our hands (page-strip.mjs). */
 export async function stage(port = 5314) { window.__shotPort = port; const ps = await import('/tools/gameplay-check/browser/page-strip.mjs'); ps.hold(); await new Promise((r) => setTimeout(r, 200)); if (!loop) bot(null); return ps; }
 /** The whole picture, what lies between the HUD and the thumb, n times. */
 export const sheet = (ps, name, o = {}) => ps.strip(name, { every: 0.35, n: 12, cols: 6, at: () => { const v = g().player.vehicle; return { x: v.pos.x, z: v.pos.z }; }, k: 1, tall: 1.3, cell: 300, ...o });
 const go = (x, z, mag = 1) => (v) => { const d = Math.hypot(x - v.pos.x, z - v.pos.z); stick.x = (x - v.pos.x) / (d || 1); stick.z = (z - v.pos.z) / (d || 1); stick.mag = d < 1.2 ? 0 : d < 4 ? 0.45 : mag; };
+/** Drives to a place like a thumb that eases off (null: nothing). */
+export function to(x, z, mag = 1) { aim = null; drive = x === null ? null : go(x, z, mag); if (!loop) { loop = true; last = performance.now(); run(); } }
 /** The time over the roof and the white stick are HTML: drawn in by hand. */
 function over(k, w) {
   const root = document.getElementById('ui').getBoundingClientRect(), q = w / root.width, tag = document.querySelector('.lap-time b'); if (tag) { const r = tag.getBoundingClientRect(), x = (r.left - root.left) * q, y = (r.top - root.top) * q, m = tag.parentElement.dataset.medal; k.fillStyle = { gold: '#ffc93c', silver: '#e3ebf2', bronze: '#d98d52' }[m] || 'rgba(47,72,88,.93)'; k.beginPath(); k.roundRect(x, y, r.width * q, r.height * q, 8); k.fill(); k.fillStyle = m ? '#33414d' : '#fff'; k.font = '700 ' + 28 * q + 'px Fredoka, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(tag.textContent, x + (r.width * q) / 2, y + (r.height * q) / 2 + 1); k.textAlign = 'left'; k.textBaseline = 'alphabetic'; }

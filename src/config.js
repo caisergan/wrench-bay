@@ -408,23 +408,23 @@ export const TRIAL = {
   // the way round: middle of the streets, their corners rounded with `corner`; it runs with the traffic: Main Street west, West Avenue, Harbor Street, East Avenue
   ring: { x: 48, north: -22, south: 13.6 }, corner: 2.8,
   line: 15,                                  // x of the line on Main Street, right after the showroom and the academy
-  // gates [metres from the line, metres from the middle of the street, + = the lane on the inside]: from lane to lane, on the inside in the bends. None on a crossing or where somebody
+  // gates [metres from the line, metres from the middle of the street, + = the lane on the inside]: from lane to lane, on the inside in the bends. The outer cone stands at the kerb, not where people walk. None on a crossing or where somebody
   // drives out, and none on Harbor Street: the customers' cars come and go there in both lanes. Whoever overtakes one there without touching it gets a step of pace instead.
-  gates: [[12, 0.98], [24, -0.98], [37, 0.98], [50, -0.98], [62.4, 0.4], [75, -0.98], [87, -0.98], [97.7, 0.4], [190.7, 0.4], [203, -0.98], [214, 0.98], [226, 0.4], [240, -0.98]],
-  gate: 2.8, cone: 0.12,                     // metres between two cones, half a cone
-  pace: { step: 0.4, most: 5, usual: 1.4 },  // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with
+  gates: [[15, 0.6], [25.5, -0.8], [37, 0.6], [50, -0.8], [62.4, 0.4], [75, -0.8], [87, -0.8], [97.7, 0.4], [190.7, 0.4], [203, -0.8], [214, 0.6], [226, 0.4], [240, -0.8]],
+  gate: 2.7, cone: -0.03,                     // metres between two cones; how much of a cone counts (a light brush of its foot does not)
+  pace: { step: 0.5, most: 5, usual: 1.7, kick: 1.8, fade: 0.7 },      // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with. kick: and a shove on top of it that is over after `fade` seconds
   pass: { side: 2.5, faster: 1.5, from: 1.2 },      // overtaken: this near beside it, so much faster (m/s); it counts once it is this far behind (and once a lap)
   bump: { push: 2.6, gap: 1.1 },             // pushed back by more m/s than this; seconds until the next one counts
   road: 3.4, wide: 6, off: 0.8, stop: 4, back: 7,      // over without a word: this far from the middle of the street on the inside, or on the outside (too fast in a bend is no end), for so long; no way made for so long; so many metres back
   medals: { gold: 1.0, silver: 1.12, bronze: 1.27 },      // 1 = all the way round at its own speed + pace.usual (check trialRules)
   ghost: { every: 0.25, step: 4.6, side: 3.4, most: 480, opacity: 0.55 },      // written down every so many seconds; most metres in that time; most letters for one lap
   // the start: the box to stop in (metres before the line, in the inner lane), the arch (metres after it, its post a hand off the people's way), the board
-  box: 4.6, lane: 0.98, arch: 1.5, post: 0.3, board: { x: 12.4, y: 1.15, z: -25.6 }, stopBox: { x: 1.7, z: 0.85, time: 0.3 },
+  box: 4.6, lane: 0.98, arch: 1.5, post: 0.3, board: { x: 17.0, y: 1.15, z: -18.45 }, stopBox: { x: 1.7, z: 0.85, time: 0.3 },
   near: 14, again: 4,                        // the lamps run while somebody who could drive a lap is this near; after a lap it begins again once he has been this far away
   kerb: 4.5, traffic: 2,                                // most cars on the street while somebody is near; none while a lap runs. kerb: nobody steps onto a crossing he reaches within so many seconds
   lamp: 0.62, hold: 0.5, quick: 0.5,         // seconds from lamp to lamp, from the third to green; the stick pushed no longer than this before green (or just after) = a quick start
   leave: 0.35, hints: 3,                     // the stick leads somewhere else for so long: he drives on; so many starts with the white stick
-  look: { time: 1.35, half: 6.78, room: 2.9, north: 4, south: 8, lag: 0.2, zoom: [1.4, 0.03, 9], most: 1.62 },      // the camera looks to where the car will be in so many seconds; half = metres from the middle to the picture's edge on a phone, room = left behind the car, lag = seconds the camera trails; zoom: at 9 m/s, more for every m/s above it, at most
+  look: { time: 1.35, half: 6.78, room: 2.9, north: 4, south: 8, lag: 0.2, zoom: [1.4, 0.03, 9], most: 1.62, punch: 0.06 },      // the camera looks to where the car will be in so many seconds; half = metres from the middle to the picture's edge on a phone, room = left behind the car, lag = seconds the camera trails; zoom: at 9 m/s, more for every m/s above it, at most, and at every shove
   prize: { minutes: [0.5, 1, 2], least: 20, gems: 1 },      // once a day for the best medal of the day: minutes of what the town brings (bronze, silver, gold); gems for gold
 };
 

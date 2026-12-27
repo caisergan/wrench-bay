@@ -86,7 +86,7 @@ function lanes(t) {
   // behind the lounge: the shared bin shed, and herbs for the kitchen
   binStore(t, 21.5, -17.0); P.flowerBox(t, 12.928, -13.45, 1.24, 0.62, 0, 0xc9a27a); addSolid(12.278, 13.578, -13.8, -13.1);
   for (const x of [-22.0, 8.6, 31.0]) { P.cabinet(t, x, -17.5); solidAt(x, -17.5, 0.85, 0.45); }
-  for (const x of [-37.2, 14.0, 29.4]) P.lantern(t, x, -17.95);
+  for (const x of [-37.2, 10.6, 29.4]) P.lantern(t, x, -17.95);
   trio(-43.2, -13.35, 0); stack(-24.683, -13.4, 0.05, { n: 1, kind: 'sacks' }); trio(-10.117, -13.35, 0); stack(-6.185, -13.4, -0.04, { n: 1 }); trio(8.928, -13.35, 0, [TONE.mustard, 0x4f9f68]);
   // west alley
   P.crate(t.N, -13.62, 0, -10.3, { s: 0.52 }); P.crate(t.N, -14.2, 0, -10.28, { s: 0.52, ry: 0.12, c: 0xc08a58 }); P.crate(t.N, -13.9, 0.525, -10.3, { s: 0.46, ry: 0.3 }); P.castBox(t.S, -13.9, -10.3, 1.0, 0.6, 0.5); addSolid(-14.6, -13.2, -10.65, -9.95);
