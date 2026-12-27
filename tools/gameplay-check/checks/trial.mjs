@@ -1,23 +1,32 @@
 // The time trial (src/game/trial-lap.js, trial.js). trialRules: hundreds of laps without a world, driven by thumbs of all kinds with the game's own handling: the way
 // round, gates, pace, medals for every vehicle, a ghost that is where the car was, how small it is, and whether somebody who knows the lap is better than a newcomer.
-import { bootCore, src } from '../lib/world.mjs';
+import { bootCore, bootGame, src } from '../lib/world.mjs';
+import { stageSave } from './specials.mjs';
 
 const DT = 1 / 60;
+/** Where such a thumb pushes the stick now (radians): aimer(R, rnd, { see, lag, slip, gates }) -> (dt, lap, pos, speed). */
+export function aimer(R, rnd = Math.random, { see = Infinity, lag = 0.12, slip = 0.05, gates = true } = {}) {
+  let wob = 0; const late = [];
+  return (dt, L, pos, v) => {
+    const s = L.s ?? 0, lat = L.lat;
+      // where it wants to be a few metres on: on the way to the next gate it knows of, and set up for the one after it
+      // knows it: the line that swings through all gates; a newcomer steers for a gate once it is in the picture, and stays in his lane until then
+      const ahead = 1.6 + v * 0.17, run = L.run; let want = lat * 0.8; const m = run + ahead, list = R.GATES;
+      if (gates) { let b = list.findIndex((x) => x.s > m); const g1 = list[b < 0 ? 0 : b], g0 = list[(b < 0 ? list.length : b) - 1] || list[list.length - 1], s1 = b < 0 ? g1.s + R.LENGTH : g1.s, s0 = b === 0 ? g0.s - R.LENGTH : g0.s, k = Math.min(1, Math.max(0, (m - s0 - 1) / Math.max(1, s1 - s0 - 3)));
+        if (s1 - run < see) want = see === Infinity ? g0.lat + (g1.lat - g0.lat) * k * k * (3 - 2 * k) : lat + (g1.lat - lat) * Math.min(1, ahead / Math.max(0.5, s1 - run - 1.5)); else if (m - s0 < 1) want = g0.lat; } else want = 0.3;
+      const p = R.place(s + ahead, want); wob += (rnd() * 2 - 1) * slip * Math.sqrt(dt) * 9 - wob * dt * 3; const a = Math.atan2(p.x - pos.x, p.z - pos.z) + wob; late.push(a); const now = late[Math.max(0, late.length - 1 - Math.round(lag / dt))]; if (late.length > 60) late.shift();
+    return now;
+  };
+}
 /** A thumb at the wheel. see: metres ahead it can see (a newcomer), Infinity = knows the way; lag: seconds late; slip: how far its direction is off (rad); gates: false = does not care for them. */
 export async function thumbs(rnd = Math.random) {
   if (typeof document === 'undefined') await bootCore(); const R = await src('game/trial-lap.js'), { joystickDrive } = await src('game/player.js'), { input } = await src('core/input.js'), { TRIAL: T } = await src('config.js'), stick = input.vector;
   /** Drives n laps from a standing start; every: called each frame. -> { laps: [{ time, ghost, clean }], off, tracks } */
   return { R, T, drive({ speed = 8.6, n = 1, see = Infinity, lag = 0.12, slip = 0.05, gates = true, half = 0.85, watch = null } = {}) {
-    const st = { dSpeed: 0, vYaw: -Math.PI / 2 }, q = R.place(-4.5, 0.98), body = { pos: { x: q.x, z: q.z }, yaw: q.yaw }, laps = [], late = [], ev = []; let push = 0, wob = 0, off = null, t = 0;
+    const aim = aimer(R, rnd, { see, lag, slip, gates }), st = { dSpeed: 0, vYaw: -Math.PI / 2 }, q = R.place(-4.5, 0.98), body = { pos: { x: q.x, z: q.z }, yaw: q.yaw }, laps = [], ev = []; let push = 0, off = null, t = 0;
     const L = R.createLap({ speed, half, on: (k, e) => ev.push({ k, ...e }) }); L.begin(q.x, q.z);
     while (laps.length < n && !off && t < 90 * n) {
-      t += DT; const s = L.s ?? 0, lat = L.lat;
-      // where it wants to be a few metres on: on the way to the next gate it knows of, and set up for the one after it
-      // knows it: the line that swings through all gates; a newcomer steers for a gate once it is in the picture, and stays in his lane until then
-      const ahead = 1.6 + st.dSpeed * 0.17, run = L.run; let want = lat * 0.8; const m = run + ahead, list = R.GATES;
-      if (gates) { let b = list.findIndex((x) => x.s > m); const g1 = list[b < 0 ? 0 : b], g0 = list[(b < 0 ? list.length : b) - 1] || list[list.length - 1], s1 = b < 0 ? g1.s + R.LENGTH : g1.s, s0 = b === 0 ? g0.s - R.LENGTH : g0.s, k = Math.min(1, Math.max(0, (m - s0 - 1) / Math.max(1, s1 - s0 - 3)));
-        if (s1 - run < see) want = see === Infinity ? g0.lat + (g1.lat - g0.lat) * k * k * (3 - 2 * k) : lat + (g1.lat - lat) * Math.min(1, ahead / Math.max(0.5, s1 - run - 1.5)); else if (m - s0 < 1) want = g0.lat; } else want = 0.3;
-      const p = R.place(s + ahead, want); wob += (rnd() * 2 - 1) * slip * Math.sqrt(DT) * 9 - wob * DT * 3; const a = Math.atan2(p.x - body.pos.x, p.z - body.pos.z) + wob; late.push(a); const now = late[Math.max(0, late.length - 1 - Math.round(lag / DT))]; if (late.length > 60) late.shift();
+      t += DT; const now = aim(DT, L, body.pos, st.dSpeed);
       stick.x = Math.sin(now); stick.z = Math.cos(now); stick.mag = 1; push = 0;
       joystickDrive(DT, st, speed * L.boost, body, (o) => { const w = R.locate(o.x, o.z, L.s); if (!w || Math.abs(w.lat) < 2.7) return; const c = R.place(w.s, Math.sign(w.lat) * 2.7); push = Math.hypot(c.x - o.x, c.z - o.z) / DT; o.x = c.x; o.z = c.z; });      // (posts and walls behind the kerb)
       const r = L.step(DT, body.pos.x, body.pos.z, push); watch?.(L, body, t); if (r === 'line' && L.last) laps.push(L.last); if (r === 'off') off = { t, s: L.s, lat: L.lat };
@@ -54,4 +63,27 @@ export async function trialRules(t) {
   const go = (v) => (tt, s, dt) => ({ s: s + v * dt }), a30 = roll(go(9)), a60 = roll(go(9), 1 / 60), a17 = roll(go(9), 1 / 17); t.ok('a lap takes what it takes at every frame rate', [a30, a60, a17].every((q) => q?.what === 'lap' && Math.abs(q.time - R.LENGTH / 9) < 0.002), [a30, a60, a17].map((q) => q?.time?.toFixed(4)).join(' '));
   t.ok('leaving the street ends it, soon', roll((tt, s, dt) => ({ s: s + 9 * dt, lat: tt > 5 ? 5 : 0.98 }))?.t < 5.7); t.ok('standing still ends it', roll((tt, s, dt) => ({ s: tt < 5 ? s + 9 * dt : s }))?.t < 9.6); t.ok('driving back ends it', roll((tt, s, dt) => ({ s: s + (tt < 5 ? 9 : -5) * dt }))?.t < 7); t.ok('two seconds of waiting for somebody do not', roll((tt, s, dt) => ({ s: tt > 5 && tt < 8 ? s : s + 9 * dt }))?.what === 'lap');
   { let r = null; const cut = roll((tt, s, dt) => (tt < 3 ? { s: s + 9 * dt } : { x: 15 - 9 * 3, z: -22 + (tt - 3) * 9 })); r = cut; t.ok('through the block instead of round it is no lap', r?.what === 'off', JSON.stringify(r)); }
+}
+
+// ---------------------------------------------------------------- in the town
+const F = 1 / 30, rest = (G) => { G.stick.x = G.stick.z = G.stick.mag = 0; }, push = (G, a, m = 1) => { G.stick.x = Math.sin(a); G.stick.z = Math.cos(a); G.stick.mag = m; };
+async function town({ speedLevel = 2, trial = null, stage = 'late' } = {}) {
+  const save = await stageSave(stage); save.town.props.tow = speedLevel; save.town.managers = []; if (trial) save.trial = trial; const G = await bootGame(save, { env: true }); rest(G); if (G.ctx.rescue) G.ctx.rescue.paused = true; G.ctx.specials.counts.offers = 0; G.C.SPECIALS.crew = 99;
+  G.step(0.5, F); G.game.drive('tow'); G.step(3, F, () => G.ctx.player.vehicle?.mode === 'driven'); return G;
+}
+/** Into the box, through the lights, n laps with such a thumb. */
+async function race(G, n, opts = {}, each = null) {
+  const R = await src('game/trial-lap.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, laps = [], off = G.events.on('trial:lap', (e) => laps.push(e)), aim = aimer(R, Math.random, opts); tr.set(); rest(G); G.step(1, F, () => tr.phase === 'ready'); const was = tr.phase; let t0 = 0; push(G, -Math.PI / 2);
+  G.step(6, F, (dt) => { t0 += dt; each?.(dt); return tr.phase === 'run'; }); G.step(60 * n, F, (dt) => { if (tr.phase !== 'run') return true; push(G, aim(dt, tr.lap, V.pos, V.speed)); each?.(dt); return laps.length >= n; }); off(); rest(G); return { laps, was, lights: t0, phase: tr.phase, at: { x: V.pos.x, z: V.pos.z } };
+}
+export async function trialLap(t) {
+  const G = await town(), R = await src('game/trial-lap.js'), { roomFor } = await src('game/way.js'), { TRIAL: T } = await src('config.js'), tr = G.ctx.trial, bad = [], bumps = []; const V = G.ctx.player.vehicle;
+  for (const g of R.GATES) for (const s of [-1, 1]) { const x = g.x + Math.cos(g.yaw) * s * T.gate / 2, z = g.z - Math.sin(g.yaw) * s * T.gate / 2; if (!roomFor(G.ctx, x, z, 0.24)) bad.push(`gate ${g.i} at ${x.toFixed(1)},${z.toFixed(1)}`); if (G.C.DRIVE.zebras.some((b) => x > b.minX - 0.6 && x < b.maxX + 0.6 && z > b.minZ - 0.6 && z < b.maxZ + 0.6)) bad.push(`gate ${g.i} on a crossing`); }
+  t.ok('no cone in a wall, on a crossing', !bad.length, bad.join(' | ')); t.ok('the arch stands, its post is solid', !!tr.props?.arch && G.ctx.obstacles.includes(tr.props.solid));
+  let was = 0; const off = G.events.on('trial:lap', () => {}); void off; let slips = 0, most = 0, onRoad = 0; const each = () => { if (tr.lap) { if (tr.lap.pace < was) slips++; was = tr.lap.pace; } if (tr.phase === 'run') { onRoad = Math.max(onRoad, G.ctx.streets.list.length); most = Math.max(most, tr.gates.length); } };
+  const a = await race(G, 3, {}, each); t.ok('stopping in the box starts it: three lamps, green', a.was === 'ready' && a.lights > 1.5 && a.lights < 3.5, `${a.was}, ${a.lights.toFixed(1)} s`); const say = a.laps.map((l) => `${l.time} s ${l.medal || '-'} ${l.clean}/${l.gates}${l.record ? ' best' : ''}`).join(' | ');
+  t.ok('three laps one after the other', a.laps.length === 3, `${say} ${a.phase} at ${a.at.x.toFixed(1)},${a.at.z.toFixed(1)}`); const tg = R.targets(V.maxSpeed()); t.ok('in the real town with people and cars the times are what the medals reckon with', Math.min(...a.laps.map((l) => l.time)) <= tg.silver, `${say}, wants ${JSON.stringify(tg)}`);
+  t.ok('two gates stand on the road, no more', most <= 2, `${most}`); t.ok('the best lap is kept with its ghost', G.state.trial.best.tow?.t === Math.min(...a.laps.map((l) => l.time)) && !!R.ghostOf(G.state.trial.best.tow.g), JSON.stringify(G.state.trial.best).slice(0, 80)); t.ok('the prize comes once a day', G.state.trial.paid >= 1 && G.state.trial.day !== '');
+  // ---- over: everything as before
+  push(G, 0); G.step(3, F, () => tr.phase === 'idle'); rest(G); G.step(2, F); t.ok('off the street it is over, everything is as before', tr.phase === 'idle' && V.slowK === 1 && !tr.gates.length && !tr.ghost, JSON.stringify(tr.state())); void bumps;
 }

@@ -108,8 +108,10 @@ button:disabled { cursor: default; }
 .nudge.on { opacity: 1; }
 .nudge i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #fff; box-shadow: 0 3px 10px rgba(20,40,60,.3); }
 .nudge[data-k='pull'] i { animation: nudge-pull .95s cubic-bezier(.3,.8,.3,1) infinite; }
+.nudge[data-k='go'] i { transform: translate(-46px,0); animation: nudge-go .95s cubic-bezier(.3,.8,.3,1) infinite; }
 .nudge[data-k='let'] i { animation: nudge-let 1.1s cubic-bezier(.3,1.5,.5,1) infinite; }
 @keyframes nudge-pull { 0%, 15% { transform: none; } 55%, 90% { transform: translate(-12px,-46px); } 100% { transform: none; opacity: .4; } }
+@keyframes nudge-go { 0%, 15% { transform: none; } 55%, 100% { transform: translate(-46px,0); } }
 @keyframes nudge-let { 0%, 25% { transform: translate(-12px,-46px); } 55%, 100% { transform: scale(.82); opacity: .55; } }
 /* the ring says what it is about, in calm tones; only a customer who is about to lose patience is loud */
 .pt[data-k='rescue'] { --c1: #bf6353; }

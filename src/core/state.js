@@ -53,6 +53,9 @@ function fresh() {
     // fishing off the pier (game/fishing.js): best = the longest of each kind so far (cm; odd things: 1), n = catches in all, dry = catches since the last
     // golden one, bucket = what still stands in it (ids), cap = the board is full and the cap was given
     fish: { best: {}, n: 0, dry: 0, bucket: [], cap: false },
+    // the time trial (game/trial.js): best = by vehicle ('tow', the id of a classic) { t seconds, m medal or '', g the ghost (trial-lap.js) }, day + paid = the medal
+    // paid for that day (0..3), starts, laps, last / speed / now = what the board shows
+    trial: { best: {}, day: '', paid: 0, starts: 0, laps: 0, last: '', speed: 0, now: 0 },
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)
@@ -80,6 +83,7 @@ export function load() {
       state.specials.hints = { ...state.specials.hints };
       state.cat = { ...base.cat, ...data.cat };
       state.fish = { ...base.fish, ...data.fish }; state.fish.best = { ...state.fish.best }; if (!Array.isArray(state.fish.bucket)) state.fish.bucket = [];
+      state.trial = { ...base.trial, ...data.trial }; state.trial.best = Object.fromEntries(Object.entries(state.trial.best || {}).filter(([, b]) => b && b.t > 0).map(([k, b]) => [k, { t: b.t, m: b.m || '', g: typeof b.g === 'string' ? b.g : '' }]));
       for (const k of ['learnt', 'photos']) if (!Array.isArray(state.specials[k])) state.specials[k] = [];
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;
