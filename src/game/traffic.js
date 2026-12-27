@@ -175,7 +175,8 @@ class TrafficCar {
       if (!g.hit || !g.round || g.v > Math.min(4.4, top * 0.68) || gap > SEE || atCorner(r, g)) { this.slowT = 0; return false; } this.slowT += dt;
       const own = r.lanes[mine] < c ? -1 : 1, need = (own > 0 ? g.lo : g.hi) - own * (hw + 0.18), step = (v - need) * own, turn = this.leaves(r, ax, v); if (step <= 0.02) return false;
       to = step < DODGE ? need : passLine(r, -own, this.width); if (step >= DODGE) { this.signT = 0.4; this.laneSide = -own * dir * (ax ? 1 : -1) > 0 ? -1 : 1; }
-      if (gap > OUT || gap < 1.5 + Math.max(0, this.half - 1.7) * 3 || (this.slowT < 0.5 && gap > 5)) return false; const end = g.to - u + this.half; if (turn < end + (step < DODGE ? 5 : SPARE + 10) || (g.v > 1 && ((end + SPARE) / (top - g.v)) * top > Math.min(60, turn - 12))) return false;
+      // (between the truck and the wreck it wants, with no room to swing out and none to back up: after ten seconds it squeezes out, or they stand for good)
+      if (gap > OUT || gap < (this.byStill > 10 ? -0.4 : 1.5) + Math.max(0, this.half - 1.7) * 3 || (this.slowT < 0.5 && gap > 5)) return false; const end = g.to - u + this.half; if (turn < end + (step < DODGE ? 5 : SPARE + 10) || (g.v > 1 && ((end + SPARE) / (top - g.v)) * top > Math.min(60, turn - 12))) return false;
       if (step >= DODGE) { if (!laneFree(this.ctx, r, this, u, to, this.half, hw, u + end, this.speed)) return false; for (let i = 0; i < DRIVE.zebras.length; i++) if (this.sys.zebras[i] > 0) { const z = DRIVE.zebras[i], a = (ax ? z.minX : z.minZ) * dir - u, b = (ax ? z.maxX : z.maxZ) * dir - u; if (Math.max(a, b) > 0 && Math.min(a, b) < end && (ax ? z.minZ < v && z.maxZ > v : z.minX < v && z.maxX > v)) return false; } }
       L = Math.max(3.8, Math.min(gap + 0.2, 4 + this.speed * 0.9) - Math.max(0, this.half - 1.4) * 2);      // (a bus: its tail follows later)
     }
@@ -217,7 +218,7 @@ class TrafficCar {
     this.signT -= dt; this.backed -= dt; const road = road0;
     if (road && this.laneT <= 0) {
       if (this.lane0 !== undefined || (o && this.round(o) && o !== this.ctx.player)) this.relane(dt, top); else this.slowT = 0;
-      if (this.byStill > 2 && round && free < this.room - 0.9 && this.speed < 0.1 && !(this.backed > 0) && this.canBack()) { this.backT = 1.6 + (this.room - free) / 1.2; this.backed = 12; }      // (nose to nose, or too close to get round it)
+      if (this.byStill > 2 && round && free < this.room - 0.9 && this.speed < 0.1 && !(this.backed > 0)) { if (this.canBack()) { this.backT = 1.6 + (this.room - free) / 1.2; this.backed = 12; } else this.tail?.askBack?.(1); }      // (nose to nose, or too close to get round it)
     }
     if (this.nudge > 0) { this.nudge -= dt; v = Math.min(v, 0.5); this.shoo(); } else if (this.blockT > (this.street ? 3.6 : 2) && this.blockedBy === this.ctx.player) this.nudge = 3.4;
     if (this.hold) v = 0;
@@ -237,10 +238,12 @@ class TrafficCar {
   }
   /** A few steps back on its own line, slowly, as long as nobody is there. */
   reverse(dt) { this.backT -= dt; const go = this.backT > 0.3 && this.canBack() ? -1.2 : 0; this.speed = 0; this.s = Math.max(this.axle + 0.05, this.s + go * dt); this.wheelSpeed = go; this.by = null; this.place(); this.signal(0, dt); this.anim(dt); if (!go) this.backT = 0; }
+  /** Somebody before us wants to back up and we stand in their way: we go first, or ask whoever stands behind us. */
+  askBack(n) { if (n > 5 || this.speed > 0.1 || this.backT > 0 || this.stopped) return; if (this.canBack()) this.backT = 1.9; else this.tail?.askBack?.(n + 1); }
   canBack() {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.b < tail + 0.1 && z.b > tail - 1.5) return false;      // (not onto a crossing)
+    this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.b < tail + 0.1 && z.b > tail - 1.5) return false;      // (not onto a crossing)
     const near = (x, z, h) => { const dx = x - p.x, dz = z - p.z, on = -(dx * s + dz * c), side = Math.abs(dx * c - dz * s); return on > 0 && on < this.half + h + 1.2 && side < 1.5; };
-    for (const o of this.ctx.capsules) if (o.owner !== this && near((o.ax + o.bx) / 2, (o.az + o.bz) / 2, Math.hypot(o.bx - o.ax, o.bz - o.az) / 2 + o.r)) return false; const q = this.ctx.player; if (q.onFoot && near(q.pos.x, q.pos.z, 0.4)) return false;
+    for (const o of this.ctx.capsules) if (o.owner !== this && near((o.ax + o.bx) / 2, (o.az + o.bz) / 2, Math.hypot(o.bx - o.ax, o.bz - o.az) / 2 + o.r)) { this.tail = o.owner; return false; } const q = this.ctx.player; if (q.onFoot && near(q.pos.x, q.pos.z, 0.4)) return false;
     for (const m of this.ctx.movers) if (m.owner !== this && !m.hidden && !m.owner?.capsule && near(m.pos.x, m.pos.z, m.radius || 0.5)) return false; return true;
   }
   /** side: 1 = left, -1 = right (as the car looks), 0 = off. */
