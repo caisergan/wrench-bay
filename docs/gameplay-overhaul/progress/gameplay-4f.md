@@ -11,4 +11,14 @@
 | offersGarage2 | a car on its way round the player's car (`goRound`) stood for good before the boss's car that had parked there meanwhile | a way round that is shut is given up after 1.5 s: back to the lane, look again (`drive`, cars.js) |
 | offersLate3 | the star's car: a booth is kept 25 s, and that time ran while all booths were full; then the crew took every free one: a person never got in either | the time counts only while a booth is free (one line in special-star.js) |
 | projectGt | the taxi never backed up: a wedged truck has the `speed` the stick asks for (5 m/s), so it "drove"; and the drive behind the taxi counted as a crossing | who stands is decided by the metres really made (`pace`, passing.js); a drive is no crossing (`canBack`, traffic.js) |
-| passDriver | see below | |
+| passDriver | the wreck set down at the front of the line got the last place in it: cars that stood behind it had to get through it; two that blocked each other drove through each other after 2.5 s; the hired truck's wreck rolled into a car that stood in the way in | the four rules below |
+
+## The rules (cars.js unless named)
+1. **Everybody looks along his own way**, round the bends too, by real shapes (`onWay`), and brakes in time. Nobody gets deeper into anybody by himself.
+2. **The line is in the order in which they stand** (`sys.order`): whoever is further on comes first, also when he was set down by the truck or comes from Pump & Go.
+3. **Two in each other's way**: past each other where there is real room (`roomFor`), else the later one, or whoever has room behind, backs up two steps (`roomAgain`, `askBack` through the queue). The same between a customer and a town car (the town car first).
+   Driving through is the last way out only: after 12 s where nobody looks, after a minute in the picture; counted in `ctx.forced` (the watchdog reports it as `forced`).
+4. **A way round claims its ground** on the exit lane like everybody who crosses it (`cross.round`, crossing.js), and is given up when it is shut.
+5. **Who goes first at a drive**: whoever turns in goes before whoever comes out, also when both wait for the same gap (`turnsAcross`, passing.js); decided by the time they need, not by metres. The town's cars let the boss's customer (`offerIn`) turn in like any other.
+6. **Who stands is decided by the metres really made** (`pace`), never by the stick.
+Lines in files of others: special-star.js (1, the booth's time), rescue.js (`wayClear`: a car with its nose in the way of the wreck is asked to back up; `offerIn` counts as moving).

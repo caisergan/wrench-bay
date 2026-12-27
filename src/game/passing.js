@@ -192,6 +192,8 @@ const nearest = (p, c) => { const sx = c.bx - c.ax, sz = c.bz - c.az; return cla
 const dist = (p, ax, az, bx, bz) => { const sx = bx - ax, sz = bz - az, t = clamp(((p.x - ax) * sx + (p.z - az) * sz) / (sx * sx + sz * sz || 1e-6), 0, 1); return Math.hypot(p.x - ax - sx * t, p.z - az - sz * t); };
 /** Places in a queue whose head waits for a truck (1 = right behind it, 0 = another reason): nobody in it honks or squeezes past. It empties by itself when the head drives on, also when two wait for each other. */
 export const queueOf = (head, next) => (head ? 1 : next?.truckWait > 0 && next.truckWait < 9 ? next.truckWait + 1 : 0);
+/** Does o wait for `me`, itself or through others (a ring)? One of them has to back up then. */
+export function waitsFor(o, me) { for (let k = 0; o && typeof o === 'object' && k < 9; k++) { if (o === me) return k > 0; if (o.driver !== undefined ? o.mode === 'parked' : o.speed > 0.3) return false; o = (o.bodyT > 0 ? o.bodyBy : null) || o.blockedBy || (o.rail ? o.by : o.waits && o.pedBy) || o.driver?.td?.blocker || null; } return false; }
 /** The speed that keeps `keep` metres to something `d` metres away that moves at v. */
 export const follow = (d, v, keep, brake = 4) => Math.sqrt(Math.max(0, Math.max(0, v) ** 2 + 2 * brake * (d - keep)));
 export { ROOM as STAND, NEAR as DRIVE_GAP };
