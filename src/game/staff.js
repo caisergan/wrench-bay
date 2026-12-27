@@ -404,7 +404,7 @@ export class Valet extends Walker {
         this.hidden = true;
         car.mode = 'valet';
         const sx = car.pos.x;
-        car.setPath(this.pathToBay(car, lift, sx), { restYaw: Math.PI }); car.asks = true;
+        car.setPath(this.pathToBay(car, lift, sx), { restYaw: Math.PI }); car.asks = this.L.exitLaneZ !== undefined;
         car.onArrive = () => lift.capture(car, 'valet', this);
         this.ctx.sfxAt('engine', car.pos);
       },

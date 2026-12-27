@@ -399,18 +399,20 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
 - **Golden wrenches** (`TOWN.wrenches`): a slowly turning golden wrench in a hidden corner. Walk into it:
   gems + fame, counter toast "Golden wrench 3/16". All 16: bonus gems and the player wears a golden cap.
 
-### 4.10b Nobody is held for good (`src/game/room.js`, `cars.js`)
-Found in a late garage after 16 minutes: a car backing off a lift drove into the player's car, pushed it between two others, and everything stood still. The rules since then:
-- **The player's body** (on foot, a customer's car, truck, classic, a wreck that is pushed) moves with `stepBody()`: it never gets deeper into a car than it is, every step that leads out is free, and it is eased out at 1.6 m/s
-  where there is room. Walls are hard. `car.speed` of the car the player drives is how fast it really moves, not what the stick asks for.
-- **Shut in** (`WayOut`, `player.wayOut`): who pushes and gets nowhere for a third of a second is looked at (`pocket()` floods the free ground, five metres or a free lift). No way out: those round it roll a metre along their own axis
-  (`Car.askRoom`, only modes in `ROLLS`). Only when none of them can, after another second, the body inches out between them (1.7 m/s). `counts.shut / squeezed / freed`: the checks want `squeezed` next to never.
-- **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck) and never squeeze through it: they brake, wait, honk once after 2 s, and drive round it where there is room (`goRound`). Whoever
-  waits for the player and holds somebody else up rolls back. Right behind a lift the car that backs out comes on at walking pace after 4 s, if the player's car can roll back.
-- **Backing off a lift** (`backOut`): to the edge of the exit lane, then on only when the whole place there is free and nobody is about to drive through it. The last lift is next to the pick-up stop: its cars back out 0.9 m further west (`depart`).
-- **Squeezing past counts for one car** (`ghostBy`), everybody else still counts; never past a car that waits for its owner or for the wash (`stays`). Who has room by real shapes past somebody that stands just drives on (`roomPast`). All this on the lots (z < 10.5); in the street the rules of 4.10 (passing) hold.
-- **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`); before, somebody and a car could wait for each other for ever.
-- Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
+### 4.10b Nobody is held for good (`src/game/crossing.js`, `room.js`, `cars.js`)
+A late garage stood still for good: the valet drove off into the exit lane although it was full, a car backing off its lift stood behind him, both waited for each other, and the player was wedged between them. Cars stood inside each other for a third of the time, because after a few seconds everybody was allowed to squeeze past. **One rule instead:**
+- **The exit lane is a crossing** (`crossing.js`, `sys.cross`). Whoever drives over it (valet, player) or backs into it (a car off its lift) asks for all the ground he needs to get right through, and goes when all of it is free (`ask`). The cars in the exit lane stop before ground somebody has asked for (`rest`); whoever is on it
+  already drives on, off it. So one only ever waits for cars further down the lane, and those drive off at its end: no ring is possible. Until then the valet sits in the car in its lane slot, the car off the lift stands under the roof. Between the two lanes nobody ever stops, so the player always gets out there.
+- **The player at a wheel asks too**, without knowing it: within 2.3 m of a free lift's column the exit lane leaves a gap for them, as long as they get on (`player.standT` < 3 s: seconds without moving half a metre, *whatever the stick says*).
+- **Nobody squeezes past anybody on the lot** (z < 10.5) any more. In the street the rules of 4.10 (passing) hold. The club has no exit lane and keeps its own order.
+- **Left standing** (`standT` > 10 s, stick at rest or pushed against something): the player's car does not hold the crossing any more; cars drive round it where there is room (`goRound`), else past it at walking pace. Something else that stands there (a truck): after 8 s.
+- **The lane lets the player out** (`letOut`): with the player's car in front of the lane's first car or behind the lane, everybody in it backs up 2.5 m, the same polite gap a pushed wreck gets.
+- The valet's way: between the two lanes to the lift, then straight over the exit lane; to the last lift behind whoever stands at the pick-up stop. That lift's cars back out 2.9 m before the stop (`depart`).
+- **The player's body** (on foot, a customer's car, truck, classic, a wreck that is pushed) moves with `stepBody()`: it never gets deeper into a car than it is, every step that leads out is free, and it is eased out at 1.6 m/s where there is room. Walls are hard. `car.speed` of the car the player drives is how fast it really moves.
+  `WayOut` (`player.wayOut`) is the net below: shut in on all sides and pushing for more than a second, the body inches out between the others (1.7 m/s). `counts.shut / squeezed / freed`: the checks want `squeezed` next to never.
+- **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck): they brake, wait, honk once after 2 s.
+- **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`).
+- Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `leftAtTheWheel`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:
