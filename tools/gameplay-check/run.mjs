@@ -27,9 +27,10 @@ if (args[0] === '--job') {
     /** One thing for sale and the effect that was measured. key = 'TABLE.id'. */
     row(key, promise, effect, pass) { rows.push({ key, promise, effect, pass: !!pass }); t.ok('effect of ' + key, pass, effect); },
   };
+  if (process.env.WATCH) globalThis.__watch = (await import('./lib/watch.mjs')).createWatch();      // (watchdog.mjs)
   try { await JOBS[args[1]](t); } catch (err) { t.ok('the job runs to its end', false, err.stack); }
   t.ok('no errors in the console', !errors.length, errors.slice(0, 3).join(' | '));
-  process.send({ out, rows }, () => process.exit(0));
+  process.send({ out, rows, faults: globalThis.__watch?.faults }, () => process.exit(0));
 } else {
   const pi = args.indexOf('--part'), part = pi >= 0 ? args[pi + 1].split('/').map(Number) : null;
   const names = args.filter((a, i) => !a.startsWith('--') && (pi < 0 || i !== pi + 1) && args[i - 1] !== '--not');

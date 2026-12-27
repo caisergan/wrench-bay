@@ -133,7 +133,7 @@ export class Car {
     const free = this.ghostT > 0, all = free && this.ghostBy === 'all';      // squeezing past one customer, or the player on foot: everybody else still counts
     const px = this.pos.x, pz = this.pos.z;
     const look = 3.15 + this.speed * 0.22;
-    const list = this.ctx.allCars, lot = pz < LOT && pz > -12, far = lot ? GAP + (this.speed * this.speed) / 15 : 0; this.easeV = 99;      // (in the street: passing.js)
+    const list = this.ctx.allCars, lot = pz < LOT && pz > -12, far = GAP + (this.speed * this.speed) / 15; this.easeV = 99;
     if (!all && !this.sys.cross.goes(this)) for (let i = 0; i < list.length; i++) {      // (whoever goes over the exit lane: the ground is free, crossing.js)
       const o = list[i];
       if (o === this || (free && o === this.ghostBy) || o.mode === 'gone' || o.mode === 'snap' || o.mode === 'lift' || o.mode === 'ready' || o.mode === 'driven') continue;      // (the player's car: by its real shape, clearRoad(); nobody squeezes past it)
@@ -182,7 +182,7 @@ export class Car {
     if (st) vt = Math.min(vt, besideTow(this.ctx, this, CAR.length / 2)); this.onStreet = st; this.wayFn ||= (d, out) => this.wayPoint(d, out, this.onStreet);
     if (this.throughT > 0) { this.throughT -= dt; this.bodyT = 0; return Math.min(vt, this.creep ? 2 : 99); }
     const B = bodyAhead(this.ctx, this, this.wayFn, CAR.length / 2, CAP_R, 4.5 + this.speed * (this.speed / 7 + 0.5), this.bodyT > 12 ? 0.22 : 0);
-    if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
+    this.bodyBy = B.who; if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
     const round = st && !(this.keeper.out && this.keeper.passes) && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
     if (v > 0.4 || this.speed > 0.4) { this.bodyT = 0; return v; }
     this.bodyT += dt; const w = B.who, own = !!w.fac;      // own: a customer's car, the player drives it
@@ -262,6 +262,7 @@ export class Car {
     }
     if (!wp) { this.coast(dt); return true; }
     if (this.backT > 0) { this.backT -= dt; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; if (this.freeBehind()) { this.pos.x -= Math.sin(this.yaw) * 1.2 * dt; this.pos.z -= Math.cos(this.yaw) * 1.2 * dt; this.wheelSpeed = -1.2; } else this.backT = 0; return false; }
+    if (wp.via && this.blockT > 1.5) { this.path = this.path.filter((q) => !q.via); this.blockT = 0; this.roundT = 1; return false; }      // (somebody stands in the way round by now: back to the lane, and look again from there)
     const last = this.path.length === 1;
     let dx = wp.x - this.pos.x, dz = wp.z - this.pos.z;
     if (last && st && K.rest < 0.4) { this.path.shift(); return true; }      // (the end of the street, whichever lane it is in)

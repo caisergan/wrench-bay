@@ -237,7 +237,7 @@ registerSpecial('star', {
         road.update(dt, phase === 'road' && car.mode === 'driven');
         fetch?.update(dt); if (fetch?.done) fetch = null;
         if (['over', 'offer'].includes(phase)) { if (phase === 'over' && car.mode === 'exiting') fans.leave(1.6); ctx.guide?.hide('star', true); return; }
-        if (phase === 'road' && this.holds(next() === 'wash' ? 'wash' : paint)) held += dt;
+        if (phase === 'road' && next() === 'paint' && !booths().length) held = 0; else if (phase === 'road' && this.holds(next() === 'wash' ? 'wash' : paint)) held += dt;      // (all booths full: that is no time of theirs, or whoever waits there never gets in)
         if (phase === 'board') {
           const near = pl.onFoot && Math.abs(pl.pos.x - car.pos.x) < 1.75 && Math.abs(pl.pos.z - car.pos.z) < 3.4;
           enter = near && pl.speed < 1.6 ? enter + dt : 0; alone = near ? 0 : alone + dt;

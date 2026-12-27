@@ -18,6 +18,8 @@ export const passLine = (r, side, width) => middle(r) + side * Math.min(1.06, r.
  *  drives on through it: the truck waits behind them. */
 const between = (k, p) => { const t = k.truck?.pos; if (!t || !p) return false; const x = (k.ax + k.bx) / 2 - t.x, z = (k.az + k.bz) / 2 - t.z, l = Math.hypot(x, z) || 1, X = p.x - t.x, Z = p.z - t.z, on = (X * x + Z * z) / l; return on > 0 && on < l && Math.abs(X * z - Z * x) / l < 1.2; };
 const _all = []; export function shapes(ctx, self = null) { const k = ctx.keepOff; if (!k || between(k, self?.pos)) return ctx.capsules; _all.length = 0; for (const c of ctx.capsules) _all.push(c); _all.push(k); return _all; }
+/** How fast it really moves, m/s: a truck that is pushed against something stands, whatever the stick asks for (that is its `speed`). */
+export const pace = (o) => (o.driver !== undefined && o.vx !== undefined ? Math.hypot(o.vx, o.vz) : Math.abs(o.speed || o.wheelSpeed || 0));
 /** Metres per second along the street. */
 function along(o, r) {
   if (!o) return 0; const x = r.axis === 'x';
@@ -67,7 +69,7 @@ export function laneFree(ctx, r, self, u, lat, half, hw, to, speed, ignore = nul
 /** A truck with its nose out of a drive at u0 of this street (side: which kerb), on its way out: it is let out. */
 export function comesOut(ctx, r, u0, side) {
   const x = r.axis === 'x'; for (const v of ctx.vehicles?.list || []) {
-    if (v.mode === 'parked' || (Math.abs(v.speed || 0) < 0.3 && v.driver === 'player')) continue; const u = (x ? v.pos.x : v.pos.z) * r.dir - u0, w = ((x ? v.pos.z : v.pos.x) - middle(r)) * side, f = (x ? Math.cos(v.yaw) : Math.sin(v.yaw)) * side;
+    if (v.mode === 'parked' || (pace(v) < 0.3 && v.driver === 'player')) continue; const u = (x ? v.pos.x : v.pos.z) * r.dir - u0, w = ((x ? v.pos.z : v.pos.x) - middle(r)) * side, f = (x ? Math.cos(v.yaw) : Math.sin(v.yaw)) * side;
     if (Math.abs(u) < 5 && w > 0.4 && w < r.halfWidth + 2.8 && f < -0.3) return true;
   } return false;
 }

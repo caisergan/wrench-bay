@@ -16,7 +16,7 @@ import * as M from '../models/index.js';
 import { DRIVE, TOWN, TRAFFIC, TRAFFIC_TYPES, VISITS } from '../config.js';
 import { registerSystem } from './registry.js';
 import { shirtOf } from './getin.js';
-import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, passLine, roadAt, roundable } from './passing.js';
+import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, pace, passLine, roadAt, roundable } from './passing.js';
 import { angleDiff, clamp, damp, detach } from './util.js';
 
 const STEP = 0.25, R = 2.9, ACC = 2.6, BRAKE = 4.2, GAP = 0.75, CORNER = 3.4, SIGNAL = 9, ROOM = 5.3, LINE = 1.05, LET = 7;      // ROOM: m kept to something one can drive round; LINE: m before a crossing; LET: seconds the player's truck is let out of a drive m; m/s2; m between two bumpers; m/s in a bend; m before a turn the indicator starts
@@ -202,8 +202,8 @@ class TrafficCar {
     // whoever is ahead
     // (the next place where one must not stop, with those behind it that leave no room for a car in between)
     let zone = null, clear = 0; if (!this.back) for (const z of r.zones) { if (z.a < nose + 0.15) continue; if (!zone) { zone = z; clear = z.b; } else if (z.a - clear < this.half * 2 + LINE + 0.4) clear = Math.max(clear, z.b); else break; }
-    const road0 = this.onRoad = this.street || (!this.back && !!roadAt(this.pos.x, this.pos.z)); let far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6) + (this.street ? 3 : 0); if (zone && zone.a < nose + far) far = Math.min(26, Math.max(far, clear + this.half * 2 + GAP + 0.6 - nose)); const free = this.free(far), o = this.by, still = !!o && Math.abs(o.speed || o.wheelSpeed || 0) < 0.3;
-    this.byStill = o && still && o === this.byWas ? this.byStill + dt : 0; this.byWas = o; const truck = !!o && o.driver !== undefined, onRoad = this.street || (truck && !!roadAt(this.pos.x, this.pos.z)), round = onRoad && still && this.round(o), gap = round ? this.room : onRoad && truck ? this.room - (Math.min(3, Math.abs(o.speed || 0)) / 3) * (this.room - 2.5) : this.street && o === this.ctx.player ? 1.9 : GAP;
+    const road0 = this.onRoad = this.street || (!this.back && !!roadAt(this.pos.x, this.pos.z)); let far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6) + (this.street ? 3 : 0); if (zone && zone.a < nose + far) far = Math.min(26, Math.max(far, clear + this.half * 2 + GAP + 0.6 - nose)); const free = this.free(far), o = this.by, still = !!o && pace(o) < 0.3;
+    this.byStill = o && still && o === this.byWas ? this.byStill + dt : 0; this.byWas = o; const truck = !!o && o.driver !== undefined, onRoad = this.street || (truck && !!roadAt(this.pos.x, this.pos.z)), round = onRoad && still && this.round(o), gap = round ? this.room : onRoad && truck ? this.room - (Math.min(3, pace(o)) / 3) * (this.room - 2.5) : this.street && o === this.ctx.player ? 1.9 : GAP;
     if (free < far) v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, free - gap)));
     // crossings, drives, junctions: not into one that we could not leave again, and for people we stop at the line
     this.atZebra = zone && zone.zebra >= 0 && this.speed < 0.3 && zone.a - LINE - nose < 1.2 ? zone.zebra : -1;      // (the crossing it stands before: pedestrians.js)
