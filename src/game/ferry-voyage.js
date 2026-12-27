@@ -14,7 +14,7 @@ import * as engine from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { SAIL } from './ferry-way.js';
 import { arrive } from './ferry-arrival.js';
-import { clamp, damp, lerpAngle } from './util.js';
+import { clamp, damp, disposeLater, lerpAngle } from './util.js';
 
 const DECK = 0.3, C3 = (h) => new THREE.Color(h), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
@@ -152,7 +152,7 @@ class Voyage {
   skip() { if (this.t < T.skip && !this.then) return; if (this.then) { this.then.skip(); return; } if (this.t < T.change - 0.4) { this.t = T.change - 0.4; this.shown = this.notes.length; if (!this.named) { this.named = true; this.name(); } } }
   /** All of it away, everything as it was; the game's own camera. */
   end() {
-    if (V !== this) return; V = null; this.then?.end(); this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setFarView?.(); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
+    if (V !== this) return; V = null; this.then?.end(); this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setFarView?.(); engine.setCameraShot(null); this.sky.dispose(); disposeLater(this.stage); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
     ui.film?.(false); events.emit('ferry:arrived', { level: state.shopLevel });
   }
 }

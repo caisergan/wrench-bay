@@ -159,6 +159,7 @@ export function createCar(spec, look) {
     wheels.push({ pivot, hold, spin: crowd(addDressed(hold, wheelGeo(r, wr, s.rim, hubOf(s.hub), sx, { white: s.white }), carMat, KIND.wheel)), sx, x: pivot.position.x, z: pivot.position.z, r, wr, front,
       def: 0, target: 0, worn: false, flatOn: false, flat: null, spare: null, spareOn: false, bag: null, off: false, stub: null, h: 0 });
   }
+  group.addEventListener('removed', () => { for (const w of wheels) w.flat?.g.dispose(); });      // (a flat tyre's shape is the car's own: off the graphics card with it; shown again it is sent again)
   let style = s, allFlat = false;        // rim and hub colour (a wreck stands on rusty steel wheels), all four tyres down
   function applyLook(w) {
     const white = style.white ?? s.white, o = { ...style, ...style.odd?.[wheels.indexOf(w)] }, rim = o.rim, hub = hubOf(o.hub);      // odd: a wheel that differs (its cap is lost)
