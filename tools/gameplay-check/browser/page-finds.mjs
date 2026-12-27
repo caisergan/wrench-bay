@@ -51,3 +51,5 @@ export async function take(ps, name, id, { d = 2.6, n = 18, every = 0.12, cols =
   while (!g().world.wrenches.busy && s < 4) { aim(w.x, w.z); ps.frame(1 / 60, false); s += 1 / 60; } stick.mag = 0; void wait;
   return ps.strip(name, { every, n, cols, k, cell, lift, tall: 1.15 });
 }
+/** Nothing found yet, no golden cap. */
+export async function fresh(ps) { const s = g().state; s.town.wrenches = []; s.goldCap = false; g().rebuild(); await ps.run(0.5); return g().world.wrenches.left.length; }
