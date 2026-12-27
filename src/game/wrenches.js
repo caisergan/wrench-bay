@@ -13,18 +13,24 @@ import { registerSystem } from './registry.js';
 import { clamp, damp, rand } from './util.js';
 import { hop } from './tween.js';
 
-const W = TOWN.wrench, ALL = TOWN.wrenches, PUSH = 0.3;
+const W = TOWN.wrench, ALL = TOWN.wrenches, PUSH = 0.3, STOP = 0.17;
 const { hat, hatColor, hatBadge } = M.playerLook({ goldCap: true }), GOLD_CAP = { hat, hatColor, hatBadge }, SWAP = 1.0;      // SWAP: seconds into capToss when the cap is at its highest
-// in the hand: gripped below the middle, the jaw up, its face to whoever he shows it to
-const HELD = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))), GRIP = new THREE.Vector3(0, 0.2, -0.05);
+// in the hand: gripped below the middle, the jaw up and a little outwards (clear of his cap, which is as yellow), its face to whoever he shows it to
+const HELD = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))), OUT = 0.6, GRIP = new THREE.Vector3(-0.2 * Math.sin(OUT), 0.2 * Math.cos(OUT), -0.05); HELD.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), OUT));
 
 registerSystem('wrenches', (ctx) => {
   const pl = ctx.player, have = () => state.town.wrenches, places = ALL.filter((w) => !have().includes(w.id)).map((w) => ({ w, item: null, flash: rand(...W.glint), heard: false }));
-  let act = null;                       // { q: place, step: 'reach' | 'show' | 'cap', t, len, touch }
+  let act = null;                       // { q: place, step: 'reach' | 'show' | 'cap', t, touch, push, x, z, yaw, count, all, cap }
 
   if (have().length >= ALL.length && !state.goldCap) state.goldCap = true;      // a save from before the cap
   if (state.goldCap) pl.ch.setHat(GOLD_CAP);
 
+  const shine = M.createGlint(), _v = new THREE.Vector3(); let shineT = 2;
+  /** The golden cap catches the light now and then: from up there one would take it for his old one. */
+  function shineCap(dt) {
+    if (!shine.on && (!pl.onFoot || pl.ch.suited || pl.ch.look.hat !== GOLD_CAP.hat || (shineT -= dt) > 0)) return; if (!shine.on) { shineT = rand(...W.shine); shine.flash(); }
+    pl.ch.bones.headTop.getWorldPosition(_v); shine.at(ctx.root, _v.x + 0.12, _v.y + 0.12, _v.z + 0.12); shine.update(dt, 0.75);
+  }
   function make(q) { q.item = M.createGoldenWrench().rest(q.w); ctx.root.add(q.item.group); }
 
   // ---- found
@@ -37,8 +43,7 @@ registerSystem('wrenches', (ctx) => {
       tell(count, all, cap); if (cap) pl.ch.setHat(GOLD_CAP); return;
     }
     const height = clamp(q.w.y + 0.06, 0.15, 1.2), S = M.createCharacter.MOVES.pick, slow = height < 0.5 ? 1.35 : 1; pl.ch.play('pick', { height });
-    const on = Math.min(0.17, pl.speed * 0.05), yaw = pl.group.rotation.y;          // he comes to a stand within half a step, not back
-    act = { q, count, all, cap, step: 'reach', t: 0, touch: S.touch * slow, x: pl.pos.x + Math.sin(yaw) * on, z: pl.pos.z + Math.cos(yaw) * on, yaw: Math.atan2(q.w.x - pl.pos.x, q.w.z - pl.pos.z), push: 0 };
+    act = { q, count, all, cap, step: 'reach', t: 0, touch: S.touch * slow, x: 0, z: 0, yaw: Math.atan2(q.w.x - pl.pos.x, q.w.z - pl.pos.z), push: 0 };
   }
   function tell(count, all, cap) {
     const at = pl.pos; ctx.sfxAt(all ? 'wrench-all' : 'wrench-found', at, true);
@@ -59,7 +64,8 @@ registerSystem('wrenches', (ctx) => {
     if (!pl.onFoot) { away(); return; }
     if (a.inHand) { g.position.lerp(GRIP, damp(16, dt)); g.quaternion.slerp(HELD, damp(16, dt)); }
     if (a.step === 'reach') {
-      pl.hold = { x: a.x, z: a.z, yaw: a.yaw }; if (!a.inHand && a.t >= a.touch) intoHand();
+      if (a.t < STOP) { pl.pace = 0.01; a.x = pl.pos.x; a.z = pl.pos.z; } else pl.hold = { x: a.x, z: a.z, yaw: a.yaw };      // he comes to a stand by himself first, then turns to it
+      if (!a.inHand && a.t >= a.touch) intoHand();
       if (a.t < a.touch + 0.16) return;
       next('show'); pl.ch.setActivity('holdUp', { prop: false }); pl.ch.setMood('happy'); tell(a.count, a.all, a.cap); if (a.all) { a.near = true; ctx.cam.low(0.7, 0.12); }
     }
@@ -83,7 +89,7 @@ registerSystem('wrenches', (ctx) => {
     sparks: () => places.some((q) => q.item?.group.visible && q.item.glinting),
     state: () => ({ found: have().length, busy: act?.step ?? null, cap: state.goldCap }),
     update(dt) {
-      if (!ctx.game.started || !(dt > 0) || !townOpen()) return;
+      if (!ctx.game.started || !(dt > 0)) return; shineCap(dt); if (!townOpen()) return;
       if (act) show(dt);
       const free = !act && pl.onFoot;
       for (let i = places.length - 1; i >= 0; i--) {
@@ -97,6 +103,6 @@ registerSystem('wrenches', (ctx) => {
       }
       if (act) act.q.item.update(dt);
     },
-    dispose() { if (act) away(); for (const q of places) q.item?.dispose(); },
+    dispose() { if (act) away(); shine.dispose(); for (const q of places) q.item?.dispose(); },
   };
 });

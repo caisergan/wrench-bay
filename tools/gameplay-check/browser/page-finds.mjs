@@ -39,3 +39,15 @@ export async function sheet(ps, name, { d = 2.4, cols = 4, cell = 270, tall = 1.
   }
   return `${await post(name, out)} ${list.length} places${miss.length ? ', no way to ' + miss.join() : ''}`;
 }
+
+const url = (n) => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes(n)).pop() || n, mod = (n) => import(/* @vite-ignore */ url(n));
+export const stick = { x: 0, z: 0, mag: 0 };
+export async function steer() { const { input } = await mod('/src/core/input.js'); Object.defineProperty(input, 'vector', { get: () => stick, configurable: true }); }
+/** Pushes the stick towards (x, z), called once a frame. */
+export function aim(x, z, mag = 1) { const p = g().player.pos, a = Math.atan2(x - p.x, z - p.z); stick.x = Math.sin(a); stick.z = Math.cos(a); stick.mag = mag; }
+/** He walks up to a wrench from d metres off and finds it, frame by frame: a sheet of n pictures. await q.take(ps, 'take-w04', 'w04', { n: 18, every: 0.12 }) */
+export async function take(ps, name, id, { d = 2.6, n = 18, every = 0.12, cols = 6, k = 0.34, cell = 200, lift = 0.7, wait = 0.35 } = {}) {
+  await steer(); const w = g().world.wrenches.left.find((o) => o.id === id), p = before(w, d); g().teleport(p.x, p.z); await ps.run(1.5); let s = 0;
+  while (!g().world.wrenches.busy && s < 4) { aim(w.x, w.z); ps.frame(1 / 60, false); s += 1 / 60; } stick.mag = 0; void wait;
+  return ps.strip(name, { every, n, cols, k, cell, lift, tall: 1.15 });
+}

@@ -106,14 +106,14 @@ export async function findsTake(t) {
     let steps = 0, hand = 0, far = 0, at = null, t1 = 0; G.step(20, DT, () => { if (!F().busy) walk.to(p.stand.x, p.stand.z, 0.08); else walk.halt(); return F().busy; });
     if (!F().busy) { late.push(`${w.id} not found from ${p.from.x.toFixed(1)},${p.from.z.toFixed(1)}`); continue; }
     if (!G.state.town.wrenches.includes(w.id) || !saved().town.wrenches.includes(w.id)) late.push(w.id + ' not saved at once');
-    at = { x: pl().pos.x, z: pl().pos.z }; G.step(6, DT, (dt) => { t1 += dt; steps++; hand += goldInHand(G); far += Math.hypot(pl().pos.x - at.x, pl().pos.z - at.z); at = { x: pl().pos.x, z: pl().pos.z }; return !F().busy; });
+    at = { x: pl().pos.x, z: pl().pos.z }; const a0 = at; G.step(6, DT, (dt) => { t1 += dt; steps++; hand += goldInHand(G); far += Math.hypot(pl().pos.x - at.x, pl().pos.z - at.z); at = { x: pl().pos.x, z: pl().pos.z }; return !F().busy; });
     const lv = (G.S.fameLevel() - l0) * G.C.FAME.gemsPerLevel; if (G.state.gems - g0 !== C.wrenchGems + lv || !(G.state.town.fameXp > x0)) money.push(`${w.id} gems ${G.state.gems - g0}`);
-    if (hand < 20) held.push(`${w.id} ${hand} frames in the hand`); if (goldInHand(G)) held.push(w.id + ' stays in the hand'); if (far > 0.24) moved.push(`${w.id} ${far.toFixed(2)} m`); if (t1 > 2.6) slow.push(`${w.id} ${t1.toFixed(1)} s`);
+    if (hand < 20) held.push(`${w.id} ${hand} frames in the hand`); if (goldInHand(G)) held.push(w.id + ' stays in the hand'); const net = Math.hypot(at.x - a0.x, at.z - a0.z); if (far > 0.45 || far - net > 0.05) moved.push(`${w.id} ${far.toFixed(2)} m, ${(far - net).toFixed(2)} m of it back`); if (t1 > 2.6) slow.push(`${w.id} ${t1.toFixed(1)} s`);
     if (G.log.toasts.slice(n0).some((q) => String(q).includes(`Golden wrench ${i + 1}/16`))) toasts++;
     if (F().left.some((o) => o.id === w.id)) late.push(w.id + ' still lies there');
   }
   t.ok('he walks up to fifteen with the stick and has them, saved at once', !late.length, some(late, 5)); t.ok('gems and fame for each', !money.length, some(money)); t.ok('each one is in his hand, and gone from it after', !held.length, some(held));
-  t.ok('he stands still for it', !moved.length, some(moved)); t.ok('the moment is short (under 2.6 s)', !slow.length, some(slow)); t.ok('"Golden wrench 1/16" and so on', toasts === 15, toasts); t.ok('no cap yet', !G.state.goldCap && pl().ch.look.hat === 'cap');
+  t.ok('he comes to a stand, never back', !moved.length, some(moved)); t.ok('the moment is short (under 2.6 s)', !slow.length, some(slow)); t.ok('"Golden wrench 1/16" and so on', toasts === 15, toasts); t.ok('no cap yet', !G.state.goldCap && pl().ch.look.hat === 'cap');
   // the cat knows where the last one is
   const last = F().left; t.ok('one is left', last.length === 1, last.length);
   // the sixteenth

@@ -119,8 +119,8 @@ export const TOWN = {
     { id: 'w15', x: 6.0,    z: -33.3,   y: 0.03,  yaw: 0.12,  d: 'main' },                   // the far corner of the diner's terrace
     { id: 'w16', x: 22.3,   z: -36.88,  y: 0.012, yaw: 0.35,  d: 'main' },                   // beside the showroom, half under a bush
   ],
-  // reach: he takes it from here. glint: seconds between two flashes; hear: the first soft notes within this distance, again after `again` metres. hold: seconds he shows it (a push of the stick ends it at once).
-  wrench: { reach: 1.25, glint: [2.6, 5.2], hear: 5, again: 9, hold: 1.5 },
+  // reach: he takes it from here. glint: seconds between two flashes (shine: of the golden cap); hear: the first soft notes within this distance, again after `again` metres. hold: seconds he shows it (a push of the stick ends it at once).
+  wrench: { reach: 1.25, glint: [2.6, 5.2], shine: [4, 9], hear: 5, again: 9, hold: 1.5 },
   wrenchGems: 3, wrenchFame: 5, wrenchSetGems: 30,
 };
 

@@ -186,24 +186,27 @@ export function createDropRing() {
 const goldMat = new THREE.MeshLambertMaterial({ color: 0xf6c94e, emissive: 0x7a5200 }), glintMat = new THREE.MeshBasicMaterial({ color: 0xfffbe6, side: THREE.DoubleSide });
 export const GOLD_WRENCH = { length: 0.86, thick: 0.1 };
 const star = (k) => { const q = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.05 : 0.3; q.push([Math.cos(a) * r, Math.sin(a) * r]); } k.extrude(q, 0.004, 0xffffff, 0, 0, 0, { bevel: 0, fade: 0, back: true }); };
+/** Gold catches the light: a star for 0.6 s that always faces the camera. at(parent, x, y, z) puts it there, flash() begins one. */
+export function createGlint() {
+  const m = new THREE.Mesh(shape('glint', star), glintMat); m.visible = false; let t = -1;
+  return {
+    get on() { return t >= 0; }, flash() { if (t < 0) t = 0; },
+    at(parent, x, y, z) { if (m.parent !== parent) parent.add(m); m.position.set(x, y, z); },
+    update(dt, size = 1) { if (t < 0) return; t += dt / 0.6; if (t >= 1) { t = -1; m.visible = false; return; } m.visible = true; m.scale.setScalar(size * Math.sin(t * Math.PI) + 0.01); m.rotation.set(-1.03, 0, 0.5 * t); },
+    dispose() { m.removeFromParent(); },
+  };
+}
 /** It lies on its underside (y = 0, the middle at the origin), the upper jaw towards +z. Somebody left it there: it does not float and does not turn. rest(place) puts it onto a
- *  place { x, y, z, yaw, lean }: yaw = where that jaw points, lean = how far it stands up on the other end. glint(): the light catches it, a star for half a second. */
+ *  place { x, y, z, yaw, lean }: yaw = where that jaw points, lean = how far it stands up on the other end. glint(): the light catches it. */
 export function createGoldenWrench() {
-  const group = new THREE.Group(), { length: L, thick: T } = GOLD_WRENCH; group.name = 'golden-wrench';
+  const group = new THREE.Group(), { length: L, thick: T } = GOLD_WRENCH, spark = createGlint(), _v = new THREE.Vector3(); group.name = 'golden-wrench';
   const mesh = crowd(new THREE.Mesh(shape('gold-wrench', (k) => k.extrude(wrenchPts(L, 0.112), T, 0xffffff, 0, 0, 0, { bevel: 0.02, back: true, fade: 0 })), goldMat)); mesh.castShadow = true;
   const lie = new THREE.Group(); lie.rotation.x = Math.PI / 2; lie.position.y = T; lie.add(mesh); group.add(lie); group.rotation.order = 'YXZ';
-  const spark = new THREE.Mesh(shape('glint', star), glintMat); spark.visible = false; let t = -1;
   return {
-    group, mesh,
+    group, mesh, glint: spark.flash, get glinting() { return spark.on; },
     rest({ x, y = 0, z, yaw = 0, lean = 0 }) { group.position.set(x, y, z); group.rotation.set(-lean, yaw, 0); return this; },
-    glint() { if (t < 0) t = 0; }, get glinting() { return t >= 0; },
-    update(dt = 0.016) {
-      if (t < 0) return; t += dt / 0.6; if (t >= 1) { t = -1; spark.removeFromParent(); spark.visible = false; return; }
-      const top = group.parent; if (!spark.parent && top) top.add(spark);                  // it always faces the camera, however the wrench lies
-      spark.position.set(0, T, L * 0.34).applyMatrix4(group.matrix); spark.position.y += 0.12; spark.position.z += 0.07;
-      spark.scale.setScalar(Math.sin(t * Math.PI) + 0.01); spark.rotation.set(-1.03, 0, 0.5 * t, 'XYZ'); spark.visible = true;
-    },
-    dispose() { spark.removeFromParent(); group.removeFromParent(); },
+    update(dt = 0.016) { if (!spark.on || !group.parent) return; _v.set(0, T, L * 0.34).applyMatrix4(group.matrix); spark.at(group.parent, _v.x, _v.y + 0.12, _v.z + 0.07); spark.update(dt); },
+    dispose() { spark.dispose(); group.removeFromParent(); },
   };
 }
 
