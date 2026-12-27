@@ -289,7 +289,7 @@ export class Car {
     // yield to whoever is in front of us; break deadlocks
     const b = this.findBlocker(ux, uz);
     if (b) {
-      let go = false; const pass = (who, t) => { this.ghostBy = this.pos.z < LOT ? who : 'all'; this.ghostT = t; go = true; }, lot = this.pos.z < LOT && this.fac.L.exitLaneZ !== undefined;      // (the club has no exit lane)
+      let go = false; const pass = (who, t) => { this.ghostBy = this.pos.z < LOT ? who : 'all'; this.ghostT = t; go = true; }, lot = this.pos.z < LOT && this.pos.z > -12 && !roadAt(this.pos.x, this.pos.z) && this.fac.L.exitLaneZ !== undefined;      // (the club has no exit lane)
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
       // in the street, each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past. On the lot nobody gets into each other's way (crossing.js)
       const both = !lot && b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25);

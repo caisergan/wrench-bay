@@ -3,7 +3,7 @@
 //                further than it can go: it may not get deeper, every step that leads out is free, and it is eased out gently where there is room.
 //   pocket()     is there a way out of here at all, and who shuts it?
 //   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
-//                the body inches out between them (counts.squeezed; the checks want that to stay next to never).
+//                the body inches out between them (counts.squeezed at a wheel, counts.slipped on foot; the checks want squeezed to stay next to never).
 import { clamp } from './util.js';
 
 const _n = { d: 0, x: 0, z: 0 };
@@ -83,10 +83,10 @@ export function pocket(w, pos, r, skip, where = null) {
   return { open: false, by };
 }
 
-const PRESS = 0.35, ROAM = 4, ASK = 1, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to drive on; so deep inside somebody nobody gets by driving: out after so long
+const PRESS = 0.35, ROAM = 4, ASK = 1.7, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to drive on; so deep inside somebody nobody gets by driving: out after so long
 /** One for the player. look() every frame with the body that is steered; soft = it inches out between the others now, slowly. */
 export class WayOut {
-  constructor() { this.counts = { shut: 0, squeezed: 0, freed: 0 }; this.clear(); }
+  constructor() { this.counts = { shut: 0, squeezed: 0, slipped: 0, freed: 0 }; this.clear(); }
   clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
   deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
   /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where } */
@@ -107,6 +107,6 @@ export class WayOut {
       if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }
       if (!this.shut) this.counts.shut++; this.shut += 1e-3;
     }
-    if (this.shut > ASK && this.press > PRESS) { this.soft = true; this.idle = 0; this.counts.squeezed++; }
+    if (this.shut > ASK && this.press > PRESS) { this.soft = true; this.idle = 0; this.counts[b.skip ? 'squeezed' : 'slipped']++; }
   }
 }

@@ -44,7 +44,7 @@ function thumb(G, far) {
 
 /** Into neighbour after neighbour; kinds = { name: () => the capsules of that kind right now }. */
 function trials(t, G, count, kinds, set, ready, say) {
-  const names = Object.keys(kinds), slow = [], held = [], done = {}, C0 = G.ctx.player.wayOut?.counts.squeezed ?? 0; let n = 0, worst = 0, miss = 0;
+  const names = Object.keys(kinds), slow = [], held = [], done = {}, nets = () => { const c = G.ctx.player.wayOut.counts; return c.squeezed + c.slipped; }, C0 = nets(); let n = 0, worst = 0, miss = 0;
   for (let k = 0; n < count && miss < 400; k++) {
     const name = names[k % names.length]; G.stick.mag = 0; if (!ready()) { G.step(0.5, DT); miss++; continue; }
     let list = kinds[name](); if (!list.length) { G.step(0.7, DT); miss++; list = ready() ? kinds[name]() : []; if (!list.length) continue; }
@@ -61,7 +61,7 @@ function trials(t, G, count, kinds, set, ready, say) {
     // ... and from there on their way
     if (out && ready()) { const s = { x: b.pos.x, z: b.pos.z }, on = thumb(G, 2.6); let far = 0, u = 0; track.length = 0; G.step(8, DT, (dt) => { if (!ready()) { far = 9; return true; } on(dt); if (process.env.WHY && (u += dt) % 1 < dt) track.push(`(${b.pos.x.toFixed(2)}, ${b.pos.z.toFixed(2)}) stick ${G.stick.x.toFixed(1)},${G.stick.z.toFixed(1)}`); far = Math.hypot(b.pos.x - s.x, b.pos.z - s.z); return far > 2; }); if (far <= 2 && process.env.WHY) console.log(`held: ${who()}, now ${b.pos.x.toFixed(2)}, ${b.pos.z.toFixed(2)}\n   cars ${G.ctx.capsules.filter((q) => q.owner !== b.o && toCap(b.pos.x, b.pos.z, q) < 3).map((q) => `${q.owner?.mode ?? q.owner?.kind ?? 'tow'} ${((q.ax + q.bx) / 2).toFixed(1)},${((q.az + q.bz) / 2).toFixed(1)} yaw ${(q.owner?.yaw ?? 0).toFixed(1)}`).join('; ')}\n   walls ${b.boxes.filter((q) => toBox(b.pos.x, b.pos.z, q) < 2).map((q) => `x ${q.minX.toFixed(1)}..${q.maxX.toFixed(1)} z ${q.minZ.toFixed(1)}..${q.maxZ.toFixed(1)}`).join('; ')}\n   way ${track.join(' ')}`); if (far <= 2) held.push(`${who()}: ${far.toFixed(1)} m in 8 s from ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); }
   }
-  const sq = (G.ctx.player.wayOut?.counts.squeezed ?? 0) - C0;
+  const sq = nets() - C0;
   t.ok(`${say}: ${count} places`, n >= count, `${n}: ${JSON.stringify(done)}`);
   t.ok(`${say}: out within 3 s, every time`, !slow.length, `${slow.length} of ${n}, longest ${worst.toFixed(1)} s ${slow.slice(0, 4).join(' | ')}`);
   t.ok(`${say}: and on, two metres and more`, !held.length, `${held.length} of ${n} ${held.slice(0, 4).join(' | ')}; ${sq} times between two that could not make room`);
