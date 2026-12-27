@@ -11,14 +11,14 @@ import { upgradeValue, speedBoostActive, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
-import { stepBody, stepDrawn, shapeOf, WayOut } from './room.js';
+import { stepBody, WayOut } from './room.js';
 import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { load } from './moods.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
 
 /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
  *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
-const TIGHT = 5, REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
+const REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
 export const EASE = 1.6, INCH = 1.7;      // m/s: out of somebody who came too close; between the others when shut in
 const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.4, burstTime: 1.3 };
 
@@ -352,15 +352,6 @@ export function createPlayer(ctx) {
     ch.update(dt, Math.min(1.2, speed / PLAYER.speed));
   }
 
-  /** The customer's car at the wheel: walls meet a circle, other cars what is drawn. */
-  const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false, shoved: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 }, tight = { x: 1e9, z: 0, t: 0 };      // tight.t: pushes, and in so many seconds has not got three metres away
-  function asBody(car, dt) {
-    if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; const q = atWheel.shapes[0]; q.hw = Math.min(0.72, q.hw); q.round = 0.36; q.front -= 0.04; q.back -= 0.04; }      // (its doors may stand open: not wider than a car is; a hand's breadth rounder than drawn, so that it slides along others on the narrow lot)
-    if (Math.hypot(car.pos.x - tight.x, car.pos.z - tight.z) > 3) { tight.x = car.pos.x; tight.z = car.pos.z; tight.t = 0; } else if (input.vector.mag > 0.3) tight.t += dt;
-    atWheel.soft = way.soft; const b = wheelBody; b.pos = car.pos; b.yaw = car.yaw;
-    b.turn = tight.t > TIGHT ? null : (yaw) => { _was.x = car.pos.x; _was.z = car.pos.z; car.yaw = b.yaw = stepDrawn(solidCar, car.pos, _was, atWheel, car.yaw, yaw, dt, 0); }; return b;
-  }
-
   function updateDriving(dt) {
     const car = player.car;
     const area = car.ownWay?.area?.() || car.fac.L.driveArea;
@@ -377,10 +368,8 @@ export function createPlayer(ctx) {
     let push = 0;
     solidCar.boxes = ctx.carObstacles; solidCar.bounds = area; solidCar.capsules = ctx.capsules;
     if (drv.inch = way.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
-    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, asBody(car, dt), (p, from) => {
-      const out = player.restT > REST ? 0 : EASE; if (tight.t > TIGHT) push = stepBody(solidCar, p, from, null, CAR.radius, car, out * dt, way.soft) / dt; else { stepDrawn(solidCar, p, from, atWheel, car.yaw, car.yaw, dt, out); push = stepDrawn.pushed / dt; }      // (nose to nose with somebody in the alley: past them as a circle, or both stand there for good)
-    });      // (left standing: the brake is on)
-    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, box: tight.t <= TIGHT, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
+    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, player.restT > REST ? 0 : EASE * dt, way.soft) / dt; });      // (left standing: the brake is on)
+    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
     car.wheelSpeed = drv.dSpeed;
     car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)
     car.vx = (car.pos.x - x0) / dt; car.vz = (car.pos.z - z0) / dt;

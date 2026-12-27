@@ -187,7 +187,7 @@ export class WayOut {
   constructor() { this.counts = { shut: 0, squeezed: 0, slipped: 0, freed: 0 }; this.clear(); }
   clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
   deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
-  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where, box (it meets cars as a box just now: it is eased out of whoever is in it, no need to go through them) } */
+  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where, free (s: deep inside somebody it goes through them after so long; one that meets cars as a box is eased out of them first) } */
   look(dt, b) {
     const p = b.pos;
     if (Math.hypot(p.x - this.ax, p.z - this.az) > 3) { this.ax = p.x; this.az = p.z; this.roam = 0; }
@@ -199,7 +199,7 @@ export class WayOut {
       if (!touch || this.idle > 1.5) this.clear(); return;
     }
     if (this.press < PRESS && this.roam < ROAM) { this.shut = Math.max(0, this.shut - dt); this.wait = 0; return; }
-    if (!b.box && this.press > FREE && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
+    if (this.press > (b.free ?? FREE) && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
     if ((this.wait -= dt) > 0) { if (this.shut > 0) this.shut += dt; } else {
       this.wait = 0.25; const q = pocket(b.w, p, b.r, b.skip, b.where);
       if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }

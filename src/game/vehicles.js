@@ -157,7 +157,7 @@ export class PlayerVehicle {
     const body = this.body ||= { pos: null, yaw: 0, turn: (yaw) => { this.turnTo(yaw, this.dt); body.yaw = this.yaw; } }; body.pos = this.pos; body.yaw = this.yaw; this.dt = dt; this.hung = this.towed; this.towed = null;      // (towing.js says so again every frame)
     const px = this.pos.x, pz = this.pos.z;
     const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
-    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, box: true, pushed: input.vector.mag > 0.3, v: real });
+    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, free: Infinity, pushed: input.vector.mag > 0.3, v: real });
     this.yaw = body.yaw; this.feelHeld(dt); if (this.wedged > LAST && !out.soft) { out.soft = true; out.idle = 0; out.counts.freed++; }
     this.speed = drv.dSpeed;
     if (this.opts.keepsLane) this.keepLane(dt);

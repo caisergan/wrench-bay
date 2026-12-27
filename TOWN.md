@@ -157,8 +157,8 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
 - Nobody is drawn inside anybody (`room.js`, G4g): walls and the bounds meet two circles, other cars the **box as it is drawn** (round corners, measured once from
   the model: `shapeOf`; the truck with its arm, while it tows also the bar of the wheel-lift). `stepDrawn` makes a step or a turn as far as there is room: the
   vehicle slides along, round somebody it runs straight into (1.6 m/s), or stops; whoever drives into it takes it along. Nets: jammed in with no way out, after
-  1.7 s it inches through (`WayOut`); pushed for 3.3 s against somebody without getting on, it is slim and round for the next metre and a half (at most a quarter of a metre inside) and the car on its hook comes along; after 6.5 s it inches through. A customer's car at the player's wheel does the same, with a rounder
-  nose, and after five seconds of pushing in vain passes as the old circle (the alley on the lot has room for two cars and a hand's breadth).
+  1.7 s it inches through (`WayOut`); pushed for 3.3 s against somebody without getting on, it is slim and round for the next metre and a half (at most a quarter of a metre inside) and the car on its hook comes along; after 6.5 s it inches through. A customer's car at the player's wheel
+  stays a circle for others: as the drawn box it stood nose to nose with somebody in the alley on the lot for minutes (measured, G4g).
 - Getting out: only in a parking bay (`TOWN.parking`, blue "P"). Stop inside one for 0.6 s: the vehicle straightens
   into the bay, the player hops out. At `home` the tow truck then **reverses into its shed by itself**.
 - While driving the HUD shows a hint pill ("Park in a P bay to get out") and a pointer to the nearest bay when
