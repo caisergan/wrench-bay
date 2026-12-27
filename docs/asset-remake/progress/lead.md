@@ -1,11 +1,10 @@
-# Lead: how to go on (kept current; last change 2026-12-26)
+# Lead: how to go on (kept current; last change 2026-12-27)
 
-**PAUSED by the user on 2026-12-26, 18:33 ("ajanları durdur şimdilik, daha sonra devam edicez").** Start nothing until the user says so. Both agents were stopped in the middle of their last check; nothing is merged, nothing is lost, everything is committed on their branches. Both stay open (state `stopped`).
-- `gameplay-town4` (port 5217, 43 % of its context, brief `gameplay-4b-2.md`): the standstill fix is built (4 commits, be2345d) but **not finished**: `flowLate1` and `flowLate3` still stand for 75 s. First thing when it goes on: "STOPPED" in `docs/gameplay-overhaul/progress/gameplay-town.md` on its branch. Then the merge point, then shoppers, gulls, ferry, golden wrenches (not begun).
-- `gameplay-fish` (port 5214, 49 % of its context, brief `gameplay-5c-2.md`): cat and fishing are built and filmed (`/tmp/wb-assets/g5c-fish.mp4`), 896 ok / 2 failed; open points under "STOPPED" in its `gameplay-5c.md`. It may finish its report; the time trial needs a fresh session.
-- Order of merging: the standstill fix first, then fishing, then `passDriver`, `streets1`, `streetsParks` with several sets of random numbers on both together.
-Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (a9258c4) has the standstill fault: ask for the OK to push when the fix is merged.
-Disk: 4.1 GB free on 2026-12-26: look at it before anything starts again. Long runs with `nice -n 10`.
+**Going on since 2026-12-27 (the user: look at what the agents did, give their tasks to new ones).** Running, both fresh sessions:
+- `gameplay-town5` (port 5217, brief `gameplay-4b-3.md`): finish the standstill fix (measured on 874c04b: with the default random numbers the garage still stands for good from second 389 on, `tools/gameplay-check/probe-flow.mjs`), `STATUS: MERGE POINT`, then shoppers, gulls, ferry, golden wrenches.
+- `gameplay-trial` (port 5214, brief `gameplay-5c-3.md`): close the fishing, `STATUS: MERGE POINT`, then the time trial.
+- Merging: both branches change `specials.js`, `checks/index.mjs`, TOWN.md, the check README; only the list in `checks/index.mjs` conflicts (keep both sides). After both are in: `passDriver`, `streets1`, `streetsParks` with several seeds on the merged state.
+Then: `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (7126740) has the standstill fault: ask for the OK to push when the fix is merged. Long runs with `nice -n 10`; disk 5 GB free on 2026-12-27.
 
 **After a restart of the Mac** (`/tmp` may be empty then): everything from `/tmp/wb-assets` (films, pictures) and the agents' small scripts and logs is copied to `wrench-bay-worktrees/wb-assets-keep/` (`wb-assets/`, `tmp-files/`; not on GitHub). Bring back what is needed: `cp -R .../wb-assets-keep/wb-assets /tmp/`.
 Servers: `npx vite --host 127.0.0.1 --port 5210 --strictPort` in `asset-remake`, port 5209 in `asset-baseline` (its three untracked lab files are ours: the same as here but for `docs/asset-remake/baseline-lab/`).
