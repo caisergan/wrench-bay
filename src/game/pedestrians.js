@@ -51,7 +51,7 @@ class Stroller extends Passer {
     this.legs = [[]]; r.forEach((p, i) => { if (p.cross >= 0) { const c = CROSS[p.cross], back = dist(c.a, this.legs.at(-1).at(-1) || this.pos) > dist(c.b, this.legs.at(-1).at(-1) || this.pos), a = back ? c.b : c.a, b = back ? c.a : c.b; this.legs.at(-1).push({ x: a.x, z: a.z }); this.legs.push(Object.assign([{ x: b.x, z: b.z }], { cross: p.cross })); this.legs.push([]); } const last = i > r.length - 2, s = last ? 0 : clamp(this.side, -stray(p), stray(p)); this.legs.at(-1).push({ x: p.x + s, z: p.z + s }); });
     this.nextLeg(); return true;
   }
-  nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
+  nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.from = { x: this.pos.x, z: this.pos.z }; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
   /** Somebody else's play: these points, then `then`. */
   follow(pts, then = null, yaw = null) { this.sit(false); act(this, null); this.state = 'script'; this.cross = -1; this.legs = []; this.spot = null; this.setPath(pts.map((p) => ({ x: p.x, z: p.z }))); this.then = then; this.idleYaw = yaw; }
   /** The same along the pavement, without crossing a street. false = there is no such way. */
@@ -65,12 +65,14 @@ class Stroller extends Passer {
     const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.giveWay(dt, this.sys.cars) ? this.stand(dt) : seen ? this.step(dt) : this.slide(dt);
     switch (this.state) {
       case 'walk': if (go && !this.path.length) this.arrive(); break;
-      case 'kerb': this.waitT += dt; if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
+      case 'kerb': this.waitT += dt; this.offRoad(); if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
       case 'cross': this.hurry = 1.25; if (go && !this.path.length) { this.hurry = 1; this.cross = -1; this.arrive(); } break;
       case 'stay': this.t -= dt; if (this.spot?.sit && !this.sitting && go) { this.sit(true); act(this, null); } if (this.t <= 0) this.wander(); else if ((this.actT -= dt) <= 0) { this.actT = rand(5, 9); act(this, this.actName ? null : this.spot?.sit ? SEATED[Math.floor(Math.random() * SEATED.length)] : Math.random() < 0.6 ? LOOKS[Math.floor(Math.random() * LOOKS.length)] : null); } break;
       case 'script': if (go && !this.path.length && this.then) { const f = this.then; this.then = null; f(this); } break;
     }
   }
+  /** Several wait at the same kerb: whoever is pushed aside goes along it, never down into the road. */
+  offRoad() { const a = this.from, b = this.over, x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1, on = ((this.pos.x - a.x) * x + (this.pos.z - a.z) * z) / l - 0.08; if (on > 0) { this.pos.x -= (x / l) * on; this.pos.z -= (z / l) * on; } }
   /** Waits for a car, and keeps apart from whoever waits there as well. */
   stand(dt) { const p = this.path; this.path = []; this.step(dt); this.path = p; return false; }
   /** On a street or in front of a drive: customers' cars see them. */
