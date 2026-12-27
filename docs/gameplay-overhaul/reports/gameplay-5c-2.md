@@ -1,4 +1,4 @@
-STATUS: checks still running, see the gaps marked @@
+STATUS: DONE (merged into asset-remake, ea426c3)
 
 # G5c, second session: the cat's near miss, and fishing off the pier
 
@@ -48,9 +48,7 @@ hand, onto the board beside the pier, into the bucket; on the way back he emptie
 
 ## Checks
 - New: `fishGood`, `fishClumsy`, `fishAll`, `fishLeave`, `fishBucket`, `fishReload`, `fishWorth`; `catComes` and `catWorth` adapted (the camera goes along; the player is off the lot).
-- **Whole suite**, one process, in two parts, on snapshots of this branch: @@SUITE@@
-- @@STREETS@@
-- `guideTown` alone on its own: @@GUIDE@@
+- **Whole suite, streets, `guideTown`**: Not run on this branch: the whole suite, the street comparison and `guideTown` run once on the merged state (`asset-remake`, merge ea426c3) after the standstill fix is in (the lead's decision). Before that decision two of seven parts had run here: part 3 153 ok, 2 failed (`passDriver`, `streets1`), part 4 160 ok, 0 failed.
 - Production build works. Wide browser window and the town map looked at: fine.
 
 ## Not verified, not finished

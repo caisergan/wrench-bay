@@ -81,7 +81,7 @@ export function createWorld(game) {
   /** fx helpers bound to the scene; every one is optional in models (missing ones are skipped). */
   ctx.fx = {
     poof: (p, color) => M.poof(scene, _fx.set(p.x, (p.y || 0) + 0.5, p.z), color),
-    confetti: (p) => M.confetti(scene, _fx.set(p.x, (p.y || 0) + 1.2, p.z)),
+    confetti: (p) => M.confetti(scene, _fx.set(p.x, (p.y || 0) + 1.2, p.z), p.size),
     sparks: (p) => M.sparks(scene, _fx.set(p.x, p.y || 0.8, p.z)),
     dust: (p) => (M.dust ? M.dust(scene, _fx.set(p.x, p.y || 0.3, p.z)) : M.poof(scene, _fx.set(p.x, 0.4, p.z), 0xcdbf9f)),
     sparkle: (p) => M.sparkle?.(scene, _fx.set(p.x, p.y || 1, p.z)),

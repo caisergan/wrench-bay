@@ -29,4 +29,7 @@ import './special-star.js';
 import './turn.js';
 import './cat.js';
 import './fishing.js';
+import './trial.js';
+import './wrenches.js';
+import './gulls.js';
 import './soundscape.js';   // last: it wraps ctx.sfxAt and reads what the others did

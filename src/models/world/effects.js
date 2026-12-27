@@ -110,13 +110,13 @@ export function sparks(scene, position) {
   }
 }
 const PARTY = [0xf26b5b, 0xf6c453, 0x2a9d8f, 0x5aa9e6, 0x9b8fd4, 0xfff6e6, 0x8fd1b0, 0xe98fb0];
-/** Celebration: paper scraps shot up, tumbling down, lying about for a moment. */
-export function confetti(scene, position) {
+/** Celebration: paper scraps shot up, tumbling down, lying about for a moment. size: larger scraps where the camera is far away. */
+export function confetti(scene, position, size = 1) {
   for (let i = 0; i < 46; i++) {
     const p = spawn(scene, position, PAPER, CELL.paper, PARTY[i % 8]); if (!p) return;
     const a = Math.random() * 6.283, sp = rnd(1.2, 4.4);
     p.vx = Math.cos(a) * sp; p.vz = Math.sin(a) * sp; p.vy = rnd(5, 9.5); p.drag = 2.4; p.fall = 6; p.floor = 0.03 + (i % 8) * 0.003;
-    p.life = rnd(1.8, 2.7); p.s = rnd(0.13, 0.22); p.w = i % 3 ? 0.62 : 0.34; p.a = rnd(0, 6.28); p.d = rnd(0, 6.28); p.rot = rnd(0, 6.28); p.spin = rnd(4, 10); p.y += 0.3;
+    p.life = rnd(1.8, 2.7); p.s = rnd(0.13, 0.22) * size; p.w = i % 3 ? 0.62 : 0.34; p.a = rnd(0, 6.28); p.d = rnd(0, 6.28); p.rot = rnd(0, 6.28); p.spin = rnd(4, 10); p.y += 0.3;
   }
 }
 /** Spray-paint mist in `hex`: call 20 to 30 times a second while a gun sprays, `pos` at the nozzle, `dir` = where it points (default +z). A short cone, gone 0.4 s after the last call. */

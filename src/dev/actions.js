@@ -235,7 +235,7 @@ export const ownedBusinesses = () => Object.keys(BUSINESS).filter((id) => propLe
 export function fillTills() { for (const id of ownedBusinesses()) addTill(id, tillCap(id)); save(); }
 export function emptyTills() { for (const id of ownedBusinesses()) takeTill(id); save(); }
 export function setWrenches(all) {
-  T().wrenches = all ? TOWN.wrenches.map((w) => w.id) : [];
+  T().wrenches = all ? TOWN.wrenches.map((w) => w.id) : []; state.goldCap = all;
   rebuild();
 }
 

@@ -90,24 +90,55 @@ export const TOWN = {
     { id: 'ferry',    x: 54.5,  z: 17.4,  yaw: Math.PI / 2 },
   ],
 
+  // The start of the time trial on Main Street (TRIAL in config.js): no tree, lamp or bin here (minX, maxX, minZ, maxZ): before the arch and the box, where the board stands.
+  trialStart: [[11.4, 23.4, -20.2, -19.0], [15.4, 18.6, -19.0, -17.9]],
+
   // Bus stops on the kerb on the right of the travel direction (shelter on the sidewalk, glass so the camera sees
   // through it). The bus (traffic) stops in the kerb lane next to it and opens its doors. Keep 3 m either side free.
   busStops: [
     { id: 'harbor', x: -6.0, z: 16.1, road: 'harbor', lane: LANES.harbor[1] },   // quay side of Harbor St
     { id: 'main',   x: 9.5,  z: -24.5, road: 'main',  lane: LANES.main[1] },  // north side of Main St
   ],
-  // 16 golden wrenches hidden around town (collectibles). `d` = district that must be open.
+  // 16 golden wrenches hidden around town (game/wrenches.js). `d` = district that must be open. Each one lies where somebody left it, on or against something that is there in every
+  // state of the town: x, z = its middle, y = the height of its underside there, yaw = where the jaw points, lean = how far it stands up (against an edge or a wall). Check: findsPlaces.
   wrenches: [
-    { id: 'w01', x: 2.0,   z: -15.6, d: 'harbor' }, { id: 'w02', x: -30.0, z: -15.2, d: 'harbor' },
-    { id: 'w03', x: 38.0,  z: -15.6, d: 'harbor' }, { id: 'w04', x: -15.0, z: -8.0,  d: 'harbor' },
-    { id: 'w05', x: 25.7,  z: -6.0,  d: 'harbor' }, { id: 'w06', x: 15.95, z: 10.2,  d: 'harbor' },
-    { id: 'w07', x: -26.0, z: 16.1,  d: 'harbor' }, { id: 'w08', x: 8.0,   z: 16.1,  d: 'harbor' },
-    { id: 'w09', x: 51.4,  z: 16.2,  d: 'harbor' }, { id: 'w10', x: -56.4, z: 10.4,   d: 'harbor' },
-    { id: 'w11', x: 58.6,  z: -5.6,  d: 'harbor' }, { id: 'w12', x: 59.2,  z: 22.2,  d: 'harbor' },
-    { id: 'w13', x: -43.0, z: -36.2, d: 'main' },   { id: 'w14', x: -8.5,  z: -35.0, d: 'main' },
-    { id: 'w15', x: 7.5,   z: -34.0, d: 'main' },   { id: 'w16', x: 22.5,  z: -36.0, d: 'main' },
+    { id: 'w01', x: 4.29,   z: -17.2,   y: 0.856, yaw: 2.25,  d: 'harbor' },                 // behind the garage, across two oil drums
+    { id: 'w02', x: -27.66, z: -16.93,  y: 0.368, yaw: Math.PI, lean: 1.01, d: 'harbor' },   // behind the Spray Bay, against the painter's table
+    { id: 'w03', x: 35.44,  z: -17.26,  y: 0.006, yaw: 0.05,  d: 'harbor' },                 // behind the club, parked in the empty bicycle stand
+    { id: 'w04', x: -14.22, z: -9.89,   y: 0.354, yaw: Math.PI, lean: 0.96, d: 'harbor' },   // west alley, against the crates
+    { id: 'w05', x: 34.2,   z: 9.7,     y: 0.012, yaw: 1.45,  d: 'harbor' },                 // behind the club's hedge
+    { id: 'w06', x: 20.51,  z: 6.64,    y: 0.432, yaw: 0.7,   d: 'harbor' },                 // in the park, on the rim of the fountain
+    { id: 'w07', x: -44.13, z: -8.36,   y: 0.458, yaw: 0.06,  d: 'harbor' },                 // forgotten on the bench by the Spray Bay
+    { id: 'w08', x: 10.62,  z: 16.7,    y: 0.235, yaw: 1.6,   d: 'harbor' },                 // on the quay, in a box of fish
+    { id: 'w09', x: 0.5,    z: 22.6,    y: 0.172, yaw: 0.9,   d: 'harbor' },                 // on the pier, in the coil of rope
+    { id: 'w10', x: -61.6,  z: 10.2,    y: -0.014, yaw: 0.7,  d: 'harbor' },                 // in the grass by the west tunnel
+    { id: 'w11', x: 59.9,   z: -6.4,    y: 0.008, yaw: 1.9,   d: 'harbor' },                 // behind Quick-Fit's second bay
+    { id: 'w12', x: 60.2,   z: 23.1,    y: 0.4,   yaw: Math.PI, lean: 1.187, d: 'harbor' },  // ferry square, against somebody's luggage
+    { id: 'w13', x: -33.05, z: -34.9,   y: 0.012, yaw: 0.5,   d: 'main' },                   // salvage yard, between the wrecks
+    { id: 'w14', x: -8.9,   z: -31.2,   y: 1.047, yaw: 0.04,  d: 'main' },                   // beside the diner, on the lid of the skip
+    { id: 'w15', x: 6.0,    z: -33.3,   y: 0.03,  yaw: 0.12,  d: 'main' },                   // the far corner of the diner's terrace
+    { id: 'w16', x: 22.3,   z: -36.88,  y: 0.012, yaw: 0.35,  d: 'main' },                   // beside the showroom, half under a bush
   ],
+  // reach: he takes it from here. glint: seconds between two flashes (shine: of the golden cap); hear: the first soft notes within this distance, again after `again` metres. hold: seconds he shows it (a push of the stick ends it at once).
+  wrench: { reach: 1.25, glint: [2.6, 5.2], shine: [4, 9], hear: 5, again: 9, hold: 1.5 },
   wrenchGems: 3, wrenchFame: 5, wrenchSetGems: 30,
+};
+
+// ---------------------------------------------------------------- gulls at the harbour (game/gulls.js; TOWN.md 4.10)
+export const GULLS = {
+  max: 8, view: 11,             // birds in all; metres to each side of the picture's middle within which one is seen
+  // where one can sit: x, z, y (what is under its feet there), slide = how far it may step aside along the rail or the roof. Check: gullsPerch.
+  perches: [
+    ...[-44, -54.5, -35.5, -13.5, -11.2, -9.2, 3, 6.9, 15, 20.2, 22.6, 35.2].map((x) => ({ x, z: 16.84, y: 0.966, slide: 0.3 })),      // the rail along the quay
+    ...[[-0.9, 18.32], [0.9, 18.32], [0.9, 20.87], [-0.9, 23.42], [30.25, 18.32], [27.75, 20.87], [30.25, 20.87], [27.75, 23.42], [30.25, 23.42]].map(([x, z]) => ({ x, z, y: 0.52 })),      // the piers' piles
+    ...[[50.85, 17.9], [50.85, 20.4], [50.85, 22.9], [52.1, 23.15], [54.6, 23.15], [57.1, 23.15], [-27.8, 16.62]].map(([x, z]) => ({ x, z, y: 0.45 })),      // mooring posts
+    { x: 28.5, z: 18.75, y: 3.16 }, { x: -6.7, z: 16.3, y: 2.38, slide: 0.3 }, { x: 25.9, z: 16.48, y: 1.79, slide: 0.3 }, { x: 12.58, z: 16.72, y: 0.92 }, { x: 60.4, z: 16.2, y: 2.77 },      // hut, bus shelter, bait sign, crates, ticket house
+  ],
+  bucket: 15,                   // index of the pile beside the fisherman's bucket: one likes to sit there while fish are in it
+  // what stands up into the air there: x, z, radius, height (houses, shelters, lamps, masts, the lighthouse)
+  tall: [[-6.1, 15.9, 2.0, 2.5], [57, 16.6, 2.2, 6.2], [59.8, 16.6, 2.2, 6.2], [28.4, 18.7, 1.3, 3.5], [-53.7, 25.2, 1.5, 6.2], [-1.9, 21.9, 1.6, 4.6], [9.2, 21.6, 1.8, 4.6], [-17.5, 21.3, 1.8, 4.6], [38.2, 21.2, 1.8, 4.6], [-45.1, 20, 1.8, 4.6], [-30.4, 18.6, 3, 3], [31.5, 21.3, 2.4, 3.2], [-48.4, 15.3, 1, 3.9], [25.9, 16.6, 1, 1.85]],
+  scare: { foot: 1.9, run: 2.6, walker: 0.6, car: 2.6, fast: 8, honk: 7, flock: 3.5 },      // metres: somebody walking, running, a passer-by, a car faster than `fast` m/s, a horn; one that goes up takes others within `flock` along
+  air: [7, 16], sit: [25, 80], speed: 5.4, high: [6.9, 9.9],      // seconds in the air, seconds on a perch before it moves by itself, m/s, cruising height
 };
 
 // ---------------------------------------------------------------- districts

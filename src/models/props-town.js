@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PALETTE as P } from '../config.js';
 export {
-  createForSaleSign, createHoardingPanel, createBoomGate, createChainBarrier, createParkingBay, createDropRing, createGoldenWrench,
+  createForSaleSign, createHoardingPanel, createBoomGate, createChainBarrier, createParkingBay, createDropRing, createGoldenWrench, createGlint,
   createTipTray, createCoinStack, createSafe, createCrewTable, createBusStop,
 } from './world/town-props.js';
 export { createConstructionSite } from './world/site.js';

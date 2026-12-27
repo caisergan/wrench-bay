@@ -187,6 +187,11 @@ export const MADE = {
   'catch-gold': () => ({ bus: 'player', prio: 9, duck: [-7, 1.6], parts: [...tune('kalimba', 2, [[3, 0], [5, 0.07], [6, 0.14], [8, 0.21]]), ...tune('marimba', -3, [[3, 0.32], [5, 0.33]]), ...tune('glock', -5, [[8, 0.3], [10, 0.38, -1], [11, 0.46, -2], [13, 0.54, -3], [12, 0.68, -6], [13, 0.8, -8]]), ...tune('bell', -6, [[5, 0.34], [8, 0.36, -2]])] }),
   'catch-odd': () => ({ parts: [{ id: 'bonk' }] }),
 
+  // ---- the golden wrenches: two notes so soft that one asks oneself whether they were there; found; the sixteenth
+  'wrench-near': () => ({ parts: [...tune('glock', -13, [[10, 0], [12, 0.13, -3]]), { id: 'wrench', db: -16, rate: 1.3, at: 0.02 }] }),
+  'wrench-found': () => ({ bus: 'player', prio: 8, duck: [-5, 1], parts: [{ id: 'latch', db: -3 }, ...tune('kalimba', 2, [[3, 0.03], [5, 0.1], [7, 0.17], [8, 0.26]]), ...tune('glock', -6, [[10, 0.34], [12, 0.44, -3]])] }),
+  'wrench-all': () => ({ bus: 'player', prio: 9, duck: [-8, 2], parts: [{ id: 'latch', db: -3 }, ...tune('marimba', 0, [[0, 0.03], [3, 0.04, -2], [2, 0.2, -2], [3, 0.33, -1], [5, 0.5]]), ...tune('kalimba', 2, [[5, 0.5], [7, 0.6], [8, 0.7], [10, 0.84]]), ...tune('glock', -5, [[8, 0.5], [10, 0.6, -1], [12, 0.74, -2], [13, 0.88, -3]]), ...tune('bell', -6, [[3, 0.5], [5, 0.51]])] }),
+
   // ---- the time trial: the pit's clock out in the street, its medals are metal
   'trial-light': () => ({ bus: 'player', prio: 8, parts: tune('beep', 0, [[0, 0]]) }),
   'trial-go': () => ({ bus: 'player', prio: 9, duck: [-3, 0.5], parts: tune('beep_long', 0, [[5, 0]]) }),
@@ -208,7 +213,7 @@ export const MADE = {
 /** Shortest time between two of the same name (ms), as before. */
 export const MIN_GAP = { charge: 90, pickup: 60, pay: 60, coin: 45, drop: 50, cash: 80, click: 40, clickUp: 40, wrench: 90, honk: 200, engine: 250, lift: 300, fix: 80, spray: 200, wash: 300, polish: 150, winch: 300, radio: 400, gull: 600, coins: 120, thud: 100, build: 160, bell: 200, horn: 250, boothShut: 400, boothOpen: 400, slideDoor: 250, suitUp: 500, suitOff: 500, call: 1000, homecoming: 600, gate: 900, fame: 900, perfect: 900, ferry: 1500, 'express-beat': 200, 'fault-knock': 150, tarp: 500, 'perfect-turn': 120, 'gate-pass': 150, cone: 180, 'flame-rev': 700, 'flame-pop': 60, 'polish-wipe': 120, 'club-flash': 250, 'star-fill': 250, 'star-crack': 400,
   'plate-up': 400, 'plate-take': 60, 'plate-down': 50, tip: 60, 'terrace-clap': 1500, 'lunch-open': 200, 'lunch-table': 80, 'lunch-done': 400, 'pump-nozzle': 200, 'pump-perfect': 200, 'pump-stop': 200, 'globe-on': 1500, 'pit-ready': 600, 'pit-go': 500, 'wheel-off': 90, 'wheel-on': 90, 'wheel-drop': 90, 'pit-gun': 120, 'pit-done': 900, 'pit-record': 1500,
-  'bus-stop': 900, 'bus-go': 900, 'ferry-in': 2000, 'rod-cast': 300, 'float-plop': 200, 'float-dip': 300, 'rod-strike': 250, 'fish-out': 300, 'fish-away': 400, 'catch-new': 500, 'catch-gold': 900, 'catch-odd': 300, 'trial-light': 200, 'trial-go': 500, 'trial-lap': 500, 'trial-medal': 900, 'trial-record': 1500, 'ghost-by': 900, 'cat-meow': 500, 'cat-chirp': 400, 'cat-eat': 120, 'cat-jump': 200, 'cat-land': 150, 'cat-coin': 600, 'cat-yawn': 1200 };
+  'bus-stop': 900, 'bus-go': 900, 'ferry-in': 2000, 'rod-cast': 300, 'float-plop': 200, 'float-dip': 300, 'rod-strike': 250, 'fish-out': 300, 'fish-away': 400, 'catch-new': 500, 'catch-gold': 900, 'wrench-near': 700, 'wrench-found': 900, 'wrench-all': 900, 'catch-odd': 300, 'trial-light': 200, 'trial-go': 500, 'trial-lap': 500, 'trial-medal': 900, 'trial-record': 1500, 'ghost-by': 900, 'cat-meow': 500, 'cat-chirp': 400, 'cat-eat': 120, 'cat-jump': 200, 'cat-land': 150, 'cat-coin': 600, 'cat-yawn': 1200 };
 /** Two of the same name closer than this (ms) count as a run. */
 export const RUN = { coin: 700, cash: 2600, pay: 400, charge: 400, 'classic-crank': 1600, 'fault-flicker': 300, 'fault-wobble': 300, 'flame-pop': 400, tip: 1500, 'lunch-table': 900 };
 

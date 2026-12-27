@@ -17,7 +17,7 @@ export { updateLeaks } from './leak.js';
 // Harbor Town buildings + town kit (buildings agent)
 export {
   createForSaleSign, createConstructionSite, createHoardingPanel, createBoomGate, createChainBarrier, createParkingBay,
-  createDropRing, createGoldenWrench, createTipTray, createCoinStack, createSafe, createCrewTable, createBusStop,
+  createDropRing, createGoldenWrench, createGlint, createTipTray, createCoinStack, createSafe, createCrewTable, createBusStop,
 } from './props-town.js';
 export {
   createTowShed, createWashArches, createWashKiosk, createLoungeAnnex, createPaintHall, createSprayBooth, createPaintTank, createPaintFeed,

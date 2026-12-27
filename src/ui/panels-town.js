@@ -131,7 +131,7 @@ export function buildTownPanels(hud) {
       grid.appendChild(html(`<div class="fm-car ${got ? 'got' : ''}"><span class="kit-blister">${pic(c.id) || ICON.car}</span><b>${got ? c.name : '???'}</b></div>`));
     }
     if (have.length || !C.PROPERTIES.junkyard.soon) frag.appendChild(wall);
-    // golden wrenches: nothing in the world hands them out yet, so the row only shows for a save that has some
+    // golden wrenches (game/wrenches.js): nobody says that there are any, so the row comes with the first one that was found
     const found = T.wrenches(), total = C.TOWN.wrenches.length;
     const wr = html(`<div class="fm-sec"><h3>Golden wrenches <em>${found.length}/${total}</em></h3><div class="fm-wr"></div></div>`);
     const dots = wr.querySelector('.fm-wr');
