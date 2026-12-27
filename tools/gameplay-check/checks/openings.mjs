@@ -3,11 +3,11 @@ import { bootGame, src } from '../lib/world.mjs';
 import { stageSave } from './specials.mjs';
 
 export async function openings(t) {
-  const save = await stageSave('town'); delete save.town.props.junkyard; const G = await bootGame(save), rec = () => G.ctx.town.prop('junkyard'); G.step(2); G.S.addCash(1e7); G.game.giveFame(20); G.step(1); G.game.buy('junkyard');
+  const save = await stageSave('town'); delete save.town.props.junkyard; const G = await bootGame(save), rec = () => G.ctx.town.prop('junkyard'); G.step(2); G.S.addCash(1e7); G.game.giveFame(20); G.step(1); G.engine.camTarget.set(-34, 0, -33); G.game.buy('junkyard');      // (he looks at it: where nobody looks the wrecks take their time)
   let ready = null; G.step(20, 1 / 30, () => { ready = rec().site?.ready || ready; return !rec().site; }); t.ok('the building is made while its site stands', !!ready && rec().building === ready, `site ${!!rec().site}`);
   t.ok('the first wrecks are chosen by then', G.state.town.yard.stands.filter(Boolean).length === 3); let most = 0, had = G.ctx.yard.stands.filter((s) => s.id).length; const seen = [had];
   G.step(1, 1 / 30, () => { const n = G.ctx.yard.stands.filter((s) => s.id).length; most = Math.max(most, n - had); had = n; seen.push(n); return false; }); t.ok('the yard fills one stand a frame', had === 3 && most <= 1, seen.slice(0, 6).join(' '));
-  G.S.save(); const again = JSON.parse(JSON.stringify(G.state)); const ids = again.town.yard.stands.map((s) => s.id).join(); G.game.rebuild(); G.step(1); t.ok('after a load the same three stand there', G.ctx.yard.stands.map((s) => s.id).join() === ids && G.ctx.yard.stands.every((s) => s.pad), ids);
+  G.S.save(); const again = JSON.parse(JSON.stringify(G.state)); const ids = again.town.yard.stands.map((s) => s.id).join(); G.game.rebuild(); G.engine.camTarget.set(0, 0, 0); G.step(3); t.ok('after a load the same three stand there, looked at or not', G.ctx.yard.stands.map((s) => s.id).join() === ids && G.ctx.yard.stands.every((s) => s.pad), ids);
 }
 
 /** Special jobs: never less than by average cars, about two minutes of a big town, the kinds in their order, and no pay that feeds itself. */
