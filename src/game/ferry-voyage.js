@@ -124,7 +124,7 @@ class Voyage {
     p.y = DECK; this.hero.group.rotation.set(0, w.yaw, 0); this.hero.update(dt, v); return !q;
   }
   update(ctx, dt) {
-    this.t += dt; const { t, cargo } = this; if (this.then) { this.then.update(ctx, dt); return; }
+    this.t += dt; const { t, cargo } = this; const me = ctx.player; if (!this.then && me.mode !== 'aboard') { me.mode = 'aboard'; me.group.visible = false; } if (this.then) { this.then.update(ctx, dt); return; }
     this.move(dt, SAIL, t); const there = this.walk(dt); if (there && !this.waved) { this.waved = true; this.hero.setWaving(true); } if (this.waved && !this.rest && t > T.wave) { this.rest = true; this.hero.setWaving(false); }
     cargo.truck?.update?.(dt, 0); cargo.classic?.update?.(dt, 0); cargo.cat?.update?.(dt, 0); cargo.hand?.update(dt, 0); for (const f of cargo.folk || []) f.update?.(dt, this.ship.group.position);
     while (this.notes[this.shown] && t >= this.notes[this.shown][0]) { const [, , i, n] = this.notes[this.shown++]; ui.sfx(i === n - 1 ? 'sail-home' : 'sail-light', { n: Math.round((i * 9) / Math.max(1, n - 1)), haptic: true }); if (i === n - 1) { this.hero.play?.('goodbye'); } }
@@ -142,7 +142,7 @@ class Voyage {
   skip() { if (this.t < T.skip && !this.then) return; if (this.then) { this.then.skip(); return; } if (this.t < T.change - 0.4) { this.t = T.change - 0.4; this.shown = this.notes.length; if (!this.named) { this.named = true; this.name(); } } }
   /** All of it away, everything as it was; the game's own camera. */
   end() {
-    if (V !== this) return; V = null; this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
+    if (V !== this) return; V = null; this.then?.end(); this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
     ui.film?.(false); events.emit('ferry:arrived', { level: state.shopLevel });
   }
 }

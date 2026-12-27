@@ -16,6 +16,7 @@ import { registerSystem } from './registry.js';
 import { IN, OUT, LINES } from './ferry-way.js';
 import { act } from './moods.js';
 import { sailing } from './ferry-voyage.js';
+import { createBoarding } from './ferry-board.js';
 import { clamp, damp, detach, lerpAngle, rand } from './util.js';
 
 const D = M.FERRY_DOCK, DECK = 0.3, HINGE = -5.5, TIP = -5.5 - 1.4 * Math.cos(Math.asin(DECK / 1.4)), H1 = LANES.harbor[1];
@@ -31,7 +32,7 @@ const HAND = { at: [2.16, DECK, -5.02], look: { role: 'sailor', shirt: 0x2f4d6b,
 
 registerSystem('ferry', (ctx) => {
   const wk = ctx.walkers, st = ctx.streets, tr = ctx.traffic, pl = ctx.player, pose = {}, aboard = { cars: [], folk: [] }, queue = [], folk = [];
-  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, opened = false, prep = null, due = 0, hand = null, handT = 0, looks = false, bar = null, heel = 0, moving = [], sent = 0, called = 0;
+  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, opened = false, prep = null, due = 0, hand = null, handT = 0, looks = false, bar = null, trip = null, heel = 0, moving = [], sent = 0, called = 0;
   const me = () => (pl.vehicle || pl.car || pl).pos, terminal = () => ctx.town?.building('ferry'), at = (x, z) => ({ x, z }), go = (s) => { step = s; stepT = 0; blockT = honkT = 0; };
   const left = () => (phase === 'away' ? F.away - t + IN.time : phase === 'in' ? IN.time - t : 0);      // seconds until it lands
 
@@ -114,7 +115,7 @@ registerSystem('ferry', (ctx) => {
       const c = moving[i]; if (c.gone) { moving.splice(i, 1); continue; } if (c.pos.x < 53.6) ride(c); else flat(c.group);
       if (c.blockT > 0) ask(dt, c.by);
       if (c.ferry === 'off') { if (c.pos.z < 17.4) { c.polite = c.keep = false; c.cruise = 6; flat(c.group); c.ferry = null; moving.splice(i, 1); } continue; }
-      if (c.landed) { moving.splice(i, 1); const own = c.release(); stow(own, c.kind, c.slot, false); }
+      if (c.landed) { moving.splice(i, 1); const own = c.release(), q = stow(own, c.kind, c.slot, false); if (c.ferry === 'mine') { q.mine = true; trip?.landed(c); } }
     }
   }
 
@@ -151,12 +152,13 @@ registerSystem('ferry', (ctx) => {
   // ---------------------------------------------------------------- the clock
   /** Those who get off are on board before it comes into the picture: one body at a time. */
   function prepare(dt) { if (!prep) prep = { n: 0, people: Math.round(rand(...F.people.off)), t: 0 }; if ((prep.t -= dt) > 0) return; prep.t = 0.25; const k = prep.n++; if (k < 2) { const kind = kindBeside(aboard.cars[0]?.kind); stow(tr.fleet.take(kind), kind, k, true); } else if (k - 2 < prep.people) passenger(k - 2); }
-  function unload() { for (const c of aboard.cars.slice()) { unstow(c); tr.fleet.give(c.kind, c.own); } for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; prep = null; }
+  function unload() { for (const c of aboard.cars.slice()) { unstow(c); if (!c.mine) tr.fleet.give(c.kind, c.own); } for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; prep = null; }
   /** Nobody looks and nobody is near: only the clock goes on. */
-  function sleep() { unload(); for (const c of moving) if (c.ferry && !c.gone) c.leave(); moving.length = 0; for (const c of queue) if (!c.gone) c.leave(); queue.length = 0; for (const q of folk) drop(q.w); folk.length = 0; }
+  function sleep() { if (trip) { trip.cancel(); trip = null; } for (const c of aboard.cars.slice()) if (c.mine) unstow(c); unload(); for (const c of moving) if (c.ferry && !c.gone) c.leave(); moving.length = 0; for (const c of queue) if (!c.gone) c.leave(); queue.length = 0; for (const q of folk) drop(q.w); folk.length = 0; }
   function begin(p, from = 0) { phase = p; t = from; go(p === 'quay' ? 'land' : ''); if (p === 'away') { unload(); gull?.stop(); gull = null; S.group.visible = wake.root.visible = false; sent = called = 0; } if (p === 'in') S.moor(false); if (p === 'out') { if (!awake) { S.moor(false); setRamp(0); setGate(0); } else ctx.gulls?.scare?.({ x: 45, z: 20.3 }, 7); } }
   /** People and cars for the next one, spread over the time before it lands. */
   function invite() {
+    if (trip) return;      // (the next one is his)
     const l = left(); if (sent < 2 && l < F.lane.call[sent] && callCar()) sent++;
     if (called < due && l < 58 - called * 12 && waiter(called)) called++;
   }
@@ -170,16 +172,17 @@ registerSystem('ferry', (ctx) => {
         if (cars.length) { if (!last || last.pos.z < 17.9) driveOff(cars[0]); } else if (!moving.length) { const o = out.find((q) => !q.going); if (o && stepT > 0.4) { stepT = 0.4 - rand(0.75, 1.2); walkOff(o); } else if (!out.length) go('open'); } break;
       case 'open': setGate(gate + dt / GATE_T); if (gate >= 1) go('on'); break;      // (it swings up: whoever leans on it is in nobody's way)
       case 'on': {      // then on: the cars, then whoever waits on foot
-        const c = queue[0], busy = moving.length > 0, i = [0, 1].find((n) => !aboard.cars.some((q) => q.slot === n) && !moving.some((q) => q.slot === n)), late = t > F.quay - SHUT;
+        const c = queue[0], busy = moving.length > 0, i = [0, 1].find((n) => !aboard.cars.some((q) => q.slot === n) && !moving.some((q) => q.slot === n)), late = trip ? trip.aboard : t > F.quay - SHUT;
+        const mine = trip && !busy && !(c && c.waits1) && !folk.some((o) => o.go || o.there) ? trip.next() : null; if (mine) { mine.rolls = true; goAboard(mine, mine.slotFor === 0 && aboard.cars.some((q) => q.slot === 0) ? 1 : mine.slotFor); break; }
         if (c?.waits1 && i !== undefined && !late && (!last || last.pos.x < 50)) { queue.shift(); goAboard(c, i); }
         else if (!busy && !(c && !late && c.waits1)) { const q = folk.find((o) => o.there && !o.go); if (q && stepT > 0.5) { stepT = 0.5 - rand(0.8, 1.3); walkOn(q); } }
-        if (called === due && t > 30 && t < F.quay - 30) { called++; if (!waiter(3, true)) called--; }      // (one of them is always late, and runs)
-        if (late && !busy && !aboard.folk.some((o) => o.coming) && !folk.some((o) => o.go || (o.there && t < F.quay))) go('shut'); break;
+        if (!trip && called === due && t > 30 && t < F.quay - 30) { called++; if (!waiter(3, true)) called--; }      // (one of them is always late, and runs)
+        if (late && !busy && !aboard.folk.some((o) => o.coming) && !folk.some((o) => o.go || (o.there && t < F.quay && !trip))) go('shut'); break;
       }
       case 'shut':
         if (gate > 0) { if (clear(dt, LINE, 0.12)) setGate(gate - dt / GATE_T); else setGate(Math.min(1, gate + dt / GATE_T)); break; }
         if (ramp > 0) { if (ramp < 1 || clear(dt, F.ramp)) { if (ramp >= 1) ctx.sfxAt('gate', { x: 50, z: 20 }); setRamp(ramp - dt / RAMP_T); } break; }
-        if (stepT < 1) break; if (handT < 90) { ropes(); handT = 99; } S.moor(false); if (stepT > 1.6) { ctx.sfxAt('ferry', { x: 45, z: 20.3 }); wave(3); handT = 6; begin('out'); } break;
+        if (stepT < 1) break; if (handT < 90) { ropes(); handT = 99; } S.moor(false); if (stepT > 1.6) { ctx.sfxAt('ferry', { x: 45, z: 20.3 }); wave(3); handT = 6; if (trip?.aboard) { const B = trip; trip = null; for (const o of aboard.folk.slice()) if (o.coming) { aboard.folk.splice(aboard.folk.indexOf(o), 1); drop(o.w); } B.start(); break; } begin('out'); } break;
     }
   }
   /** The player came while it lies there: everything is as it would be in the middle of its stay. */
@@ -193,7 +196,7 @@ registerSystem('ferry', (ctx) => {
   /** On the square he sees the ship: the picture moves over towards it and draws back, as far as he stays in it himself. Without a ship it rests on the water before the berth. */
   const eye = { x: 0, z: 0, k: 0, far: 0 };
   function look(dt) {
-    const L = F.look, p = pl.pos, on = pl.onFoot && p.x > L.minX && p.z > L.minZ && !ctx.fishing?.busy; if (!on) { if (looks) { looks = false; if (pl.onFoot) ctx.cam.lead(0, 0, 1); engine.setCameraBounds({ ...TOWN.camClamp }); } return; }
+    const L = F.look, p = pl.pos, on = pl.onFoot && p.x > (trip ? 42 : L.minX) && p.z > L.minZ && !ctx.fishing?.busy; if (!on) { if (looks) { looks = false; if (pl.onFoot) ctx.cam.lead(0, 0, 1); engine.setCameraBounds({ ...TOWN.camClamp }); } return; }
     if (!looks) { looks = true; eye.x = eye.z = eye.k = eye.far = 0; engine.setCameraBounds({ ...TOWN.camClamp, maxZ: L.maxZ }); }
     const there = phase !== 'away' && awake && S.group.position.z < 42, k = (eye.k += ((there ? 1 : 0) - eye.k) * damp(1.2, dt)), q = there ? S.group.position : D, e = damp(2.5, dt);
     // (while it turns before the quay it is farthest away: as long as he stands still the picture goes over as far as it can without losing him)
@@ -203,6 +206,12 @@ registerSystem('ferry', (ctx) => {
 
   // ---------------------------------------------------------------- the system
   const sys = {
+    /** He has the ticket and wants to go: the next one is his, and it comes soon. false: he is on his way already. */
+    board() {
+      if (trip || sailing()) return false; make(); if (phase === 'away') { begin('in'); t = 6.5; prep = { n: 99 }; ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
+      trip = createBoarding(ctx, lend); if (phase === 'quay' && step === 'shut') go('down'); return true;
+    },
+    get trip() { return trip; },
     get phase() { return phase; }, get step() { return step; }, get t() { return t; }, get ship() { return S; }, get ramp() { return ramp; }, get gate() { return gate; }, aboard, queue, folk, moving,
     state: () => ({ phase, step, t: +t.toFixed(1), left: +left().toFixed(0), awake, ramp: +ramp.toFixed(2), gate: +gate.toFixed(2), queue: queue.length, waiting: folk.length, cars: aboard.cars.map((c) => (c.off ? 'off' : 'on')).join(), people: aboard.folk.length, moving: moving.length, blockT: +blockT.toFixed(1), text }),
     /** (dev, checks) straight to the beginning of a part. */
@@ -210,17 +219,20 @@ registerSystem('ferry', (ctx) => {
     update(dt, time) {
       const V = sailing(); if (V && dt > 0) { V.update(ctx, dt); return; }      // (he is at sea: everything else about the ferry rests)
       if (!townOpen() || !(dt > 0)) return; if (!opened) { opened = true; setGate(0); }
-      t += dt; if (phase === 'away' && t >= F.away) { begin('in'); if (awake) ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
+      t += dt * (trip && phase !== 'quay' ? (phase === 'in' ? 1.35 : 2) : 1); if (trip && phase === 'away') { begin('in'); t = 6.5; prep = { n: 99 }; } if (phase === 'away' && t >= F.away) { begin('in'); if (awake) ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
       const p = me(), was = awake; awake = ctx.near(at(46, 20), 9) || Math.hypot(p.x - 50, p.z - 19) < F.reach; if (awake !== was) { if (awake) wakeUp(); else if (!moving.some((c) => ctx.near(c.pos, 3))) sleep(); else awake = true; }
       if (phase === 'in' && t >= IN.time) { begin('quay'); if (awake) ctx.sfxAt('ferry-in', { x: 47, z: 20.3 }); } if (phase === 'out' && t >= Math.min(OUT.time, 24)) begin('away');
       if (!awake) { if (phase === 'quay' && t > F.quay) begin('out'); if (S.group.visible) S.group.visible = wake.root.visible = false; if (looks) look(dt); return; }
       if (phase !== 'away') sail(dt, time);
       // (the horn has sent some of them up: one that is in the air near the ship goes along; none is taken from its perch)
       if (phase === 'out' && !gull && t > 1.5 && t < 11) { const G = ctx.gulls, a = G?.list?.find((g) => g.state === 'air'); if (a && Math.hypot(a.pos.x - S.group.position.x, a.pos.z - S.group.position.z) < 16) gull = G.follow(S.group, { back: 5.5, up: 4.6 }); } if ((phase === 'away' && left() < 62) || phase === 'in') { if (!prep || prep.n < 2 + prep.people) prepare(dt); invite(); }
-      if (phase === 'quay') quay(dt); drives(dt); sign(dt); look(dt);
+      if (trip) { trip.update(dt); trip.lift(); if (Math.hypot(p.x - 51, p.z - 19) > F.reach - 4 && !trip.aboard) { trip.cancel(); trip = null; for (const c of aboard.cars.slice()) if (c.mine) unstow(c); } }
+      if (phase === 'quay') quay(dt); if (sailing()) return; drives(dt); sign(dt); look(dt);
     },
-    dispose() { off(); sleep(); gull?.stop(); if (looks) { looks = false; ctx.cam?.lead(0, 0, 1); } if (S) { detach(S.group); wake.dispose(); detach(wake.root); } },
+    dispose() { off(); if (sailing()?.ship === S) { aboard.cars.length = 0; for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; S = wake = null; } sleep(); gull?.stop(); if (looks) { looks = false; ctx.cam?.lead(0, 0, 1); } if (S) { detach(S.group); wake.dispose(); detach(wake.root); } },
   };
+  /** What the boarding needs of the ship. */
+  const lend = { ship: () => S, wake: () => wake, hand: () => hand, phase: () => phase, step: () => step, ramp: () => ramp, aboard, moving, ride, height, warm(g) { try { S.group.parent.add(g); g.visible = true; engine.renderer?.compile?.(g, engine.camera, engine.scene); } catch { /* (then with the first picture) */ } g.removeFromParent(); } };
   const off = events.on('town:opened', () => { phase = 'away'; t = F.away - F.first; });
   make(); setRamp(0);      // (behind the title screen, also while the town is still closed: no pause when it opens)
   if (townOpen()) { phase = 'quay'; t = 34; step = 'on'; }      // (a loaded town: it lies at the quay)

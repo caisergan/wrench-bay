@@ -1,0 +1,123 @@
+// Going aboard for good (TOWN.md 4.15). He has the ticket and said "Set sail!": the ferry comes at once, people of his own bring what comes along through the waiting lane onto the deck (a
+// finished classic, then his tow truck with the cat on it) and line up along the quay; then the deck is open for him, on foot or at the wheel of his truck. As soon as he is on it the barrier
+// closes, the ramp comes up, he may walk about, and with the horn the voyage begins (ferry-voyage.js). Until that moment nothing has happened yet: whoever walks away keeps ticket and truck.
+//   createBoarding(ctx, F) -> { stage: 'come' | 'load' | 'open' | 'aboard', update(dt), height(x, z), start(), cancel() }      F: what ferry.js lends (ship, slots, lane, ramp ...)
+import * as THREE from 'three';
+import * as M from '../models/index.js';
+import { CLASSICS, FERRY, LANES, RESCUE, TOWN } from '../config.js';
+import { propLevel, state } from '../core/state.js';
+import { ui } from '../ui/index.js';
+import { setSail } from './ferry-voyage.js';
+import { shirtOf } from './getin.js';
+import { angleDiff, clamp, damp, detach, lerpAngle } from './util.js';
+
+const D = M.FERRY_DOCK, H1 = LANES.harbor[1], at = (x, z) => ({ x, z }), DECK = 0.3, TRUCK_AT = [-0.98, DECK, -3.35], CAT_AT = [0.42, DECK, -4.45], SIDE = 2.12;
+/** The deck he may walk on, the ramp (world, with the ship at its berth). */
+const FLOOR = { minX: 42.55, maxX: 49.45, minZ: D.z - 2.36, maxZ: D.z + 2.36 }, RAMP = { minX: 49.4, maxX: 50.95, minZ: D.z - 1.62, maxZ: D.z + 1.62 };
+/** People of his who wave: who they work for (null: always there), look, place. Their places lie along the rail, two on the pier, some on the square. */
+const CREW = [['tow', () => M.towDriverLook(), 51.45, 17.5], ['garage', () => M.mechanicLook(0), 52.6, 22.9], ['diner', () => M.waitressLook(0), 54.1, 22.95], ['paint', () => M.painterLook(0), 46.6, 16.35], ['garage', () => M.valetLook(), 44.9, 16.4], ['vip', () => M.hostLook(), 41.3, 16.35],
+  ['garage', () => M.mechanicLook(1), 38.6, 16.4], ['diner', () => M.cookLook(), 35.2, 16.4], ['quickfit', () => M.pitCrewLook(0), 33.4, 16.35], ['gas', () => M.attendantLook(), 29.6, 23.9], ['garage', () => M.mechanicLook(2), 28.3, 23.7]];
+/** What is left of a box when a rectangle is cut out of it. */
+function cut(b, r) {
+  if (r.maxX <= b.minX || r.minX >= b.maxX || r.maxZ <= b.minZ || r.minZ >= b.maxZ) return [b]; const out = [], x0 = Math.max(b.minX, r.minX), x1 = Math.min(b.maxX, r.maxX);
+  if (r.minX > b.minX) out.push({ ...b, maxX: r.minX }); if (r.maxX < b.maxX) out.push({ ...b, minX: r.maxX }); if (r.minZ > b.minZ) out.push({ ...b, minX: x0, maxX: x1, maxZ: r.minZ }); if (r.maxZ < b.maxZ) out.push({ ...b, minX: x0, maxX: x1, minZ: r.maxZ }); return out;
+}
+/** Somebody of the crew: walks to their place, looks at the ship, waves when it leaves. */
+class Friend {
+  constructor(look, x, z, from, root) { this.ch = M.createCharacter(look); this.g = this.ch.group; this.way = from ? [[x, from[1]], [x, z]] : []; this.g.position.set(from ? from[0] : x, z > 23.5 ? 0.12 : 0, from ? from[1] : z); this.yaw = Math.PI / 2; this.wait = 0.2 + Math.random() * 1.1; root.add(this.g); }
+  update(dt, ship, wave = true) {
+    const p = this.g.position, w = this.way[0]; let v = 0, yaw = Math.atan2(ship.x - p.x, ship.z - p.z);
+    if (w) { const dx = w[0] - p.x, dz = w[1] - p.z, d = Math.hypot(dx, dz), s = 2.3 * dt; if (d <= s) { p.x = w[0]; p.z = w[1]; this.way.shift(); } else { p.x += (dx / d) * s; p.z += (dz / d) * s; } yaw = Math.atan2(dx, dz); v = 0.85; }
+    else if (wave && (this.wait -= dt) < 0 && !this.on) { this.on = true; this.ch.setWaving(true); }
+    this.yaw = lerpAngle(this.yaw, yaw, damp(7, dt)); this.g.rotation.y = this.yaw; this.ch.update(dt, v);
+  }
+}
+
+export function createBoarding(ctx, F) {
+  const pl = ctx.player, folk = [], root = new THREE.Group(), convoy = []; ctx.root.add(root);
+  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', catDown = false, driven = null, evening = null, called = false, over = false;
+  const say = (text) => { if (text !== told) { told = text; ui.hint?.(text || null); } };
+
+  // ---------------------------------------------------------------- what comes along
+  /** The dearest classic in his showroom (the others follow with the next one). */
+  function classic() {
+    const worth = (k) => CLASSICS.find((q) => q.id === k.id)?.value || 0, c = (state.town.show?.cars || []).slice().sort((a, b) => worth(b) - worth(a))[0]; if (!c) return null;
+    try { const m = M.createCar({ type: c.id, color: c.paint?.hex ?? c.hex }); m.setProblems?.([]); return m; } catch { return null; }
+  }
+  /** His own truck stands somewhere: it is taken from there. Not while somebody drives it. */
+  function fetchTruck() {
+    const v = ctx.vehicles.get?.('tow'); if (!v || v.mode !== 'parked' || real) return false; const seen = ctx.near(v.pos, 3), bay = v.bay === 'ferry'; if (seen && !bay) return false;
+    const north = Math.abs(angleDiff(v.yaw, Math.PI)) < 0.6, B = TOWN.parking.find((b) => b.id === 'ferry'), L = FERRY.lane; was = { x: v.pos.x, z: v.pos.z, yaw: v.yaw, bay: v.bay }; real = v; v.mode = 'away'; v.group.visible = false; v.pos.set(0, 0, -300); v.setPointer?.(false);
+    const m = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))), half = RESCUE.truck.length / 2; m.setDriver?.(shirtOf(M.towDriverLook()));
+    const C = state.cat; if (C?.stage >= 4) { cat = M.createCat(C.coat || 'ginger'); cat.group.position.set(0, 0.92, -1.0); cat.setState('sit', { now: true }); m.group.add(cat.group); }
+    const nose = L.nose + half + (convoy[0] ? convoy[0].half * 2 + L.gap : 0), into = [at(L.inn, H1), at(L.inn, L.z), at(nose, L.z)];
+    const legs = !seen ? null : north ? [{ pts: [at(B.x, B.z), at(B.x, H1), ...into], radius: L.radius }] : [{ pts: [at(B.x, B.z), at(B.x, H1), at(50.4, H1)], back: true, radius: 2.6 }, { pts: [at(50.4, H1), ...into], radius: L.radius }];
+    send(m, { width: RESCUE.truck.width, length: RESCUE.truck.length }, into, legs, 2); return true;
+  }
+  /** Into the waiting lane, from where nobody looks. */
+  function send(m, dims, into, legs, slot) {
+    const pts = legs ? null : ctx.traffic.unseen([at(TOWN.edge.westX, H1), ...into]) || [at(TOWN.edge.westX, H1), ...into], own = { model: m, dims, lamps: null };
+    const c = ctx.traffic.drive({ kind: 'delivery', own, speed: 6, legs: legs || [{ pts, radius: FERRY.lane.radius }], onStop: (q, i) => { if (i + 1 < q.legs.length && !q.sailing) { q.go(); return; } q.waits1 = true; } });
+    c.keep = c.polite = true; c.ferry = 'mine'; c.slotFor = slot; c.sailing = !legs || legs.length < 2; convoy.push(c); return c;
+  }
+  function fetchClassic() { const m = classic(); if (!m) return; const d = m.dims, L = FERRY.lane; m.setDriver?.(shirtOf(M.valetLook())); send(m, d, [at(L.inn, H1), at(L.inn, L.z), at(L.nose + d.length / 2, L.z)], null, 0); }
+
+  // ---------------------------------------------------------------- the deck as ground
+  function openDeck(ramp = true) {
+    closeDeck(); solids = { out: [], put: [] }; const O = ctx.obstacles;
+    for (const b of O.slice()) { let l = [b]; for (const r of ramp ? [FLOOR, RAMP] : [FLOOR]) l = l.flatMap((q) => cut(q, r)); if (l.length === 1 && l[0] === b) continue; solids.out.push(b); ctx.solids.remove(b); for (const q of l) solids.put.push(ctx.solids.add(q)); }
+    for (const c of F.aboard.cars) { const [x, z] = FERRY.slots[c.slot], h = (c.own.dims?.length || 2.8) / 2, w = (c.own.dims?.width || 1.5) / 2; solids.put.push(ctx.solids.add({ minX: x - h, maxX: x + h, minZ: z - w, maxZ: z + w })); }
+    solids.put.push(ctx.solids.add({ minX: 48.3, maxX: 49.4, minZ: D.z + 1.95, maxZ: FLOOR.maxZ }));      // (the deckhand and his bollard)
+  }
+  function closeDeck() { if (!solids) return; for (const b of solids.put) ctx.solids.remove(b); for (const b of solids.out) ctx.solids.add(b); solids = null; }
+  const on = (p, x1 = FLOOR.maxX) => p.x > FLOOR.minX - 0.4 && p.x < x1 && p.z > FLOOR.minZ - 0.4 && p.z < FLOOR.maxZ + 0.4;
+
+  const B = {
+    get stage() { return stage; }, get convoy() { return convoy; }, get aboard() { return stage === 'aboard'; }, folk,
+    /** The convoy still has something to bring onto the ship. */ get loading() { return convoy.some((c) => !c.landed && !c.gone); }, cat: () => cat, evening: () => evening,
+    /** Next in the lane that may roll on now, or null. */ next() { const c = convoy.find((q) => !q.rolls); return c?.waits1 ? c : null; },
+    landed(c) { c.landed = true; c.model.setDriver?.(null); },
+    update(dt) {
+      t += dt; const p = pl.pos, ship = F.ship().group.position;
+      // everything new is made one thing a frame, with pauses: his crew, the evening
+      if ((madeT -= dt) < 0 && made <= CREW.length + 1) {
+        madeT = 0.3; if (made === 0) { evening = M.createEvening(); F.warm(evening.group); } else if (made === 1) M.townLamps(ctx.root.parent); else { const [id, look, x, z] = CREW[made - 2]; if (id === 'garage' || propLevel(id) > 0) { let from = null; const pier = z > 23; if (ctx.near(at(x, z), 1.5)) for (let u = Math.min(x, 47) - 6; u > -30; u -= 3) if (!ctx.near(at(u, 15.75), 1.5)) { from = [u, x > 50 && z > 20 ? 15.75 : 15.75]; break; } void pier; const f = new Friend(look(), x, z, from, root); if (from && x > 50) f.way = z < 20 ? [[50.4, 15.75], [x, z]] : [[52.4, 15.75], [52.4, 19.6], [x, z]]; folk.push(f); } } made++;
+      }
+      for (const f of folk) f.update(dt, ship, false); cat?.update(dt, 0);
+      if (!called && t > 0.4) { called = true; fetchClassic(); }
+      if (!real && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && t > 1.2 && convoy.length < 2) fetchTruck();
+      if (cat && !catDown && convoy.some((c) => c.slotFor === 2 && c.landed)) { catDown = true; F.ship().deck.attach(cat.group); cat.jump(new THREE.Vector3(...CAT_AT), { yaw: Math.PI }); }
+      const ready = F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading;
+      if (stage === 'come' && F.phase() === 'quay') stage = 'load';
+      if (stage === 'load' && ready) { stage = 'open'; openDeck(); }
+      if (stage === 'open' && !ready && !on(p, RAMP.maxX)) { stage = 'load'; closeDeck(); }
+      const w = pl.vehicle?.id === 'tow' ? pl.vehicle : null;
+      say(stage === 'aboard' ? null : stage === 'open' ? (w ? 'Drive aboard' : 'Go aboard') : w ? 'The ferry is coming: drive aboard' : 'The ferry is coming for you');
+      const g = ctx.guide; if (stage === 'open' && !w) g?.show?.('sail', { pos: at(50.4, D.z - 0.3), icon: 'ferry', zone: { w: 1.7, d: 2.6, r: 0.3 }, rank: g.RANK?.bay, key: 'sail' }); else g?.hide?.('sail', true);
+      // he is on it
+      if (stage === 'open') {
+        if (w && on(w.pos, 48.2) && Math.abs(w.speed) < 0.8) hadT += dt; else if (pl.onFoot && on(p, 48.95)) hadT += dt; else hadT = 0;
+        if (hadT > 0.3) { stage = 'aboard'; openDeck(false); if (w) parkOnDeck(w); ctx.guide?.hide?.('sail', true); }
+      }
+      if (driven && !driven.out) { const v = driven.v; driven.t += dt; const k = clamp(driven.t / 0.7, 0, 1), e = k * k * (3 - 2 * k), [x, z] = FERRY.slots[2]; v.pos.x = driven.x + (x - driven.x) * e; v.pos.z = driven.z + (z - driven.z) * e; v.yaw = driven.yaw + angleDiff(driven.yaw, driven.to) * e; if (k >= 1) { driven.out = true; pl.exitVehicle(); } }
+    },
+    /** How high he, or his truck, stands: after the world has moved them. */
+    lift() {
+      const v = pl.vehicle?.id === 'tow' ? pl.vehicle : driven?.v; if (v && v.pos.x < RAMP.maxX + 2 && v.pos.x > 40 && v.pos.z > 18 && v.pos.z < 22.8) F.ride({ pos: v.pos, yaw: v.yaw, axle: 1.1, group: v.group }); else if (v) v.group.rotation.x = 0;
+      if (solids && pl.mode === 'foot') pl.group.position.y = on(pl.pos, RAMP.maxX) ? F.height(pl.pos.x, pl.pos.z) : 0;
+    },
+    /** The horn has gone: everything that is on the deck belongs to the voyage from now on. */
+    start() {
+      say(null); closeDeck(); over = true; const S = F.ship(), hero = M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })), q = new THREE.Vector3().copy(pl.pos); S.group.updateMatrixWorld(true); S.deck.worldToLocal(q); hero.group.position.set(clamp(q.x, -SIDE, SIDE), DECK, clamp(q.z, -5, 1.2)); hero.group.rotation.y = pl.group.rotation.y - S.group.rotation.y; S.deck.add(hero.group);
+      let truck = F.aboard.cars.find((c) => c.slot === 2)?.own.model || null; if (!truck && driven) { truck = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))); driven.v.group.visible = false; truck.group.position.set(...TRUCK_AT); truck.group.rotation.set(0, 0, 0); S.deck.add(truck.group); }
+      if (!cat && state.cat?.stage >= 4) { cat = M.createCat(state.cat.coat || 'ginger'); cat.group.position.set(...CAT_AT); cat.group.rotation.y = Math.PI; cat.setState('sit', { now: true }); S.deck.add(cat.group); }
+      return setSail(ctx, { ship: S, wake: F.wake(), truck, classic: F.aboard.cars.find((c) => c.slot === 0 && c.mine)?.own.model || null, cat, folk, hand: F.hand(), sky: evening, hero: { who: hero, yaw: hero.group.rotation.y } });
+    },
+    /** He has walked away, or the ferry sleeps: as if nothing had been said. */
+    cancel() {
+      if (over) return; over = true; say(null); closeDeck(); ctx.guide?.hide?.('sail', true); for (const c of convoy) if (!c.gone) { c.release(); } convoy.length = 0; if (cat) cat.dispose?.(); detach(root); evening?.dispose(); if (real) { real.pos.set(was.x, 0, was.z); real.yaw = was.yaw; real.bay = was.bay; real.mode = 'parked'; real.group.visible = true; real.syncTransform?.(); }
+    },
+  };
+  function parkOnDeck(v) { const to = Math.abs(angleDiff(v.yaw, -Math.PI / 2)) < Math.PI / 2 ? -Math.PI / 2 : Math.PI / 2; pl.drive.dSpeed = 0; v.speed = 0; v.mode = 'aboard'; ctx.cam?.lead(0, 0, 1); driven = { v, x: v.pos.x, z: v.pos.z, yaw: v.yaw, to, t: 0, out: false }; }
+  return B;
+}

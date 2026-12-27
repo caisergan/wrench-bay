@@ -25,7 +25,7 @@ const EAST = 12, sea = Array.from({ length: 60 }, (_, i) => { const z = FAR + 6 
 const berth = line([...sea, [X, Y0], ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);      // between the quay and the open water
 const LEFT = 0.75, R2 = 19;
 const E0 = [X + R2 - R2 * Math.cos(LEFT), Y0 + R2 * Math.sin(LEFT)], away = line([...run([E0[0] + Math.sin(LEFT) * 52, E0[1] + Math.cos(LEFT) * 52], E0), ...arc(X + R2, Y0, R2, Math.PI - LEFT, Math.PI, 24), ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);
-const coming = line([[58, 96], ...run([58, 96], [40, 40])]);
+const coming = line([[60.6, 91], ...run([60.6, 91], [30, 43])]);
 export const LINES = [round, back, berth, away, coming];
 
 /** legs: [{ line, from, to, back, top(s left, s done) = m/s it wants there, acc, brake }] -> a table over time. */

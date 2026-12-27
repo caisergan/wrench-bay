@@ -21,13 +21,13 @@ export async function cast(off = 0) {
   const who = M.createCharacter(M.playerLook({ goldCap: !!S.goldCap })); who.group.position.set(0.9, 0.3, -2.2); ship.deck.add(who.group); ctx.player.group.visible = false;
   const looks = [M.towDriverLook(), M.mechanicLook(0), M.waitressLook(0), M.painterLook(0), M.valetLook(), M.hostLook(), M.mechanicLook(1), M.cookLook(), M.pitCrewLook(0), M.attendantLook(), M.mechanicLook(2)], at = [[51.45, 17.5], [52.6, 22.9], [54.1, 22.95], [46.6, 16.35], [44.9, 16.4], [41.3, 16.35], [38.6, 16.4], [35.2, 16.4], [33.4, 16.35], [29.6, 23.9], [28.3, 23.7]];
   const folk = looks.map((l, i) => { const ch = M.createCharacter(l); ch.group.position.set(at[i][0], i > 8 ? 0.12 : 0, at[i][1]); ctx.root.add(ch.group); ch.group.rotation.y = -Math.PI / 2; setTimeout(() => {}, 0); let w = 0.3 + (i % 4) * 0.35; return { ch, update(dt, p) { if ((w -= dt) < 0 && !this.on) { this.on = true; ch.setWaving(true); } ch.group.rotation.y = Math.atan2(p.x - at[i][0], p.z - at[i][1]); ch.update(dt, 0); } }; });
-  return (window.voyage = Y.setSail(ctx, { ship, wake, truck, cat, folk, hero: { who } }));
+  window.sailing = Y.sailing; return (window.voyage = Y.setSail(ctx, { ship, wake, truck, cat, folk, hero: { who } }));
 }
 /** Load the slot anew from the clean copy; go: name of what to run after it (the tool answers at once, the pictures come through the receiver). */
 export function run(fn) { window.__out = null; fn().then((x) => { window.__out = x ?? 'ok'; }, (e) => { window.__out = String(e?.stack || e); }); }
 /** Single moments of the voyage in the full picture, side by side: at = seconds. */
 export async function moments(name, at, w = 430) {
   const v = window.voyage, src = G().engine.renderer.domElement, h = Math.round((w * src.height) / src.width), out = document.createElement('canvas'), c = out.getContext('2d'), I = G().engine.renderer.info.render, calls = []; out.width = w * at.length; out.height = h;
-  for (let i = 0; i < at.length; i++) { while (v.t < at[i]) window.ps.frame(1 / 60, v.t + 1 / 60 >= at[i]); c.drawImage(src, i * w, 0, w, h); c.fillStyle = '#000a'; c.fillRect(i * w, 0, 44, 22); c.fillStyle = '#fff'; c.font = '600 15px system-ui'; c.fillText(v.t.toFixed(1), i * w + 6, 16); calls.push(I.calls); await new Promise((r) => setTimeout(r, 0)); }
+  for (let i = 0; i < at.length; i++) { while (v.t < at[i] && window.sailing()) window.ps.frame(1 / 60, v.t + 1 / 60 >= at[i]); c.drawImage(src, i * w, 0, w, h); c.fillStyle = '#000a'; c.fillRect(i * w, 0, 44, 22); c.fillStyle = '#fff'; c.font = '600 15px system-ui'; c.fillText(v.t.toFixed(1), i * w + 6, 16); calls.push(I.calls); await new Promise((r) => setTimeout(r, 0)); }
   await window.ps.post(name, out); return `${out.width}x${h}, calls ${calls.join()}`;
 }
