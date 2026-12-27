@@ -296,8 +296,15 @@ export function drawScene() {
 }
 /** Shaders of materials that have never been drawn, n of them: started now, the card's driver works them out beside the game; drawn first in the picture they stop it for 10 to 50 ms. Returns how many are left. */
 export function warmShaders(n = 2) {
-  const list = [], seen = new Set(); scene.traverseVisible((o) => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!renderer.properties.get(m).currentProgram) list.push(o); });
+  const list = [], seen = new Set(); const ask = (o) => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!renderer.properties.get(m).currentProgram) list.push(o); };
+  scene.traverseVisible(ask); for (const o of scene.children) if (o.name === 'crowd') ask(o);      // (rows made by dryLook() are hidden until a picture shows them)
+ 
   const some = list.slice(0, n); if (some.length) renderer.compile({ traverse: (fn) => some.forEach(fn), traverseVisible() {} }, camera, scene); return list.length - some.length;
+}
+/** The same for pictures: one that has never been on the graphics card is sent there now (a floor of 2000 pixels: 10 ms). Returns whether there may be more. */
+export function warmTexture() {
+  let t = null; scene.traverseVisible((o) => { if (t || !o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const q = [m.map, m.alphaMap, m.emissiveMap]; for (const k in m.uniforms) q.push(m.uniforms[k]?.value); for (const x of q) if (x?.isTexture && !x.isRenderTargetTexture && x.version > 0 && renderer.properties.get(x).__version === undefined) { t = x; return; } } });
+  if (t) renderer.initTexture(t); return !!t;
 }
 /** What a picture from this camera would need, without drawing it: equal things get their rows (models/crowd.js), whose materials warmShaders() then finds. */
 export function dryLook(cam) { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, cam); scene.onAfterRender(); }

@@ -8,6 +8,7 @@ import { UNLOCKS, PROPERTIES, SERVICES, DISTRICTS, TOWN } from '../config.js';
 import { createWorld } from './world.js';
 import { updateTweens } from './tween.js';
 import { disposeSome } from './util.js';
+import { sailing } from './ferry-voyage.js';
 import { resetPartialPayments, padPosition } from './pads.js';
 import { auditPlaces } from './registry.js';
 
@@ -30,17 +31,23 @@ export function initGame() {
   events.on('ui:play', () => { play = true; });
   if (!play) warmCars(() => play);
 
-  events.on('shop:changed', () => {
-    world.dispose();
-    resetPartialPayments();
+  let next = false;
+  function build() {
+    next = false;
     world = createWorld(game);
     // nextShop() resets state.cash without an event: resync the HUD
     events.emit('cash:changed', { cash: state.cash, delta: 0 });
+  }
+  events.on('shop:changed', () => {
+    if (!next) world.dispose();
+    resetPartialPayments();
+    if (sailing()) next = true; else build();      // (on the voyage the next town is made in the next frame: both at once are a hitch, and the mist hides that nothing moves meanwhile)
   });
 
   const dbg = { timeScale: 1 };
   onUpdate((dt, t) => {
     disposeSome(engine.scene);      // (what is left of the town before this one)
+    if (next) { build(); return; }
     // debug: __game.timeScale = 4 runs 4 simulation steps per frame
     const n = Math.max(1, Math.min(8, dbg.timeScale | 0));
     for (let i = 0; i < n; i++) {

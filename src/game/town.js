@@ -490,7 +490,7 @@ export function createTown(ctx) {
   // ---- the ticket is bought: a teal pad at the pier asks again whenever the player steps on it, so "Not yet" (or a
   // reload before sailing) never costs the ticket
   let boarding = null;
-  const away = () => { if (!ctx.ferry?.board?.() && !ctx.ferry?.trip) nextShop(); };      // (ferry.js: he goes aboard himself; nextShop() comes in the middle of the voyage)
+  const away = () => { if (owns('ferry') && !ctx.ferry?.board?.() && !ctx.ferry?.trip) nextShop(); };      // (ferry.js: he goes aboard himself; nextShop() comes in the middle of the voyage; without the ticket, in the town after this one, the window has nothing to say)
   function sail() { if (ctx.ferry?.trip) return; if (ui.showFerry) ui.showFerry(away); else away(); }
   function refreshBoarding() {
     if (boarding || !townOpen() || !owns('ferry') || recs.ferry.systems.some((s) => s.onLevel)) return;
