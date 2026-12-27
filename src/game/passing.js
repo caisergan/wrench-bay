@@ -130,7 +130,7 @@ export class LaneKeeper {
     if (step < DODGE) { if (gap < 7) { this.to(need, clamp(gap - 0.4, 2.2, 6)); this.out = true; this.passes = false; this.side = 0; } return; }
     const line = passLine(r, -own, this.width), way = ((g.to - u + half + SPARE) / Math.max(1, top - g.v)) * top; if (!turn && g.v > 1 && way > 60) return; if (turn && g.v > 1 && way > this.rest + 12) return;
     // it has to look before it goes: indicator first, then out, 6 to 10 m before it
-    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || gap < 2.4 + speed * 0.3) return;
+    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || (gap < 2.4 + speed * 0.3 && Math.abs(this.lat - line) > 0.7)) return;      // (still over there, on its way back: it needs no room to swing out)
     const end = Math.min(g.to + half, u + left); if (!laneFree(ctx, r, me, u, line, half, this.hw, end, speed) || this.people(u, end)) return;
     this.to(line, clamp(gap - 0.9, 1.6, 8)); this.out = this.passes = true; this.signT = 0.9;
   }

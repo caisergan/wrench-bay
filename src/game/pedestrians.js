@@ -92,9 +92,11 @@ registerSystem('walkers', (ctx) => {
     clear(i, who) {
       const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
       for (const o of cars) { if (z > 0 && o.mode === 'exiting' && x - o.pos.x > 0 && x - o.pos.x < 14 && o.pos.z > 9 && (o.speed || 0) > 0.4) return false;      // (one that comes out of a drive will be here in a moment)
-        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 1.5 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can: before the crossing, not on it)
+        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (v < 0.4 && side < 2.6 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 1.5 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can: before the crossing, not on it)
       return !who || true;
     },
+    /** Somebody at a wheel stands right on it: they drive off it first. Whoever waits at the kerb for them has no turn yet, or both wait for each other. */
+    shut(i) { const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2; return cars.some((o) => { const dx = x - o.pos.x, dz = z - o.pos.z, s = Math.sin(o.yaw), k = Math.cos(o.yaw); return Math.abs(o.speed || o.wheelSpeed || 0) < 0.4 && Math.abs(dx * k - dz * s) < 2.6 && Math.abs(dx * s + dz * k) < 2.6; }); },
     onIt: (i, me1) => list.some((o) => o !== me1 && o.state === 'cross' && o.cross === i),
     /** The next place for somebody: one of the spots nobody has, rather in the part of the town where the player is. away = somewhere nobody looks. */
     somewhere(who, away) {
@@ -111,7 +113,7 @@ registerSystem('walkers', (ctx) => {
     update(dt, time) {
       if (!townOpen()) return; crowd.player(dt, time);
       if ((carT -= dt) <= 0) { carT = 0.1; cars.length = 0; const near = (c) => ctx.near(c.pos, 15); for (const c of tr.cars) if (!c.gone && near(c)) cars.push(c); for (const c of ctx.allCars) if (c.mode !== 'gone' && near(c)) cars.push(c); for (const v of ctx.vehicles.list) if (v.mode !== 'parked' && near(v)) cars.push(v); }
-      tr.zebras.fill(0); for (const s of list) if (s.cross >= 0) { if (s.state === 'cross') { tr.zebras[s.cross]++; turn[s.cross] = CARS; } else if (s.waitT > 0.2 && turn[s.cross] <= 0) tr.zebras[s.cross]++; }
+      tr.zebras.fill(0); for (const s of list) if (s.cross >= 0) { if (s.state === 'cross') { tr.zebras[s.cross]++; turn[s.cross] = CARS; } else if (s.waitT > 0.2 && turn[s.cross] <= 0 && !sys.shut(s.cross)) tr.zebras[s.cross]++; }
       // After somebody has crossed it is the cars' turn. It lasts until whoever has waited long for a gap in the street behind the crossing has got one (`HOLD` seconds more at most)
       for (let i = 0; i < turn.length; i++) { if (tr.zebras[i]) held[i] = 0; else if (turn[i] > 0) { if (turn[i] < 1 && held[i] < HOLD && tr.cars.some((c) => c.atZebra === i && c.wait > 4)) held[i] += dt; else turn[i] -= dt; } }
       for (const s of list) s.update(dt);

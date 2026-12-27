@@ -9,6 +9,17 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
   `asset-remake` with balance (c8cfe70) is in it.
 - **Paused here** (the user's wish: all agents stop after their current task). Nothing of the ferry, the gulls or the wrenches was begun: "Next, in this order" below is untouched.
 
+## Fifth session (gameplay-town5): the standstill at its cause (design as built: TOWN.md 4.10b)
+**Cause**: the valet drove into the exit lane although it was full. He stood on it, nose to tail with the car that wanted off the same lift, and everybody else behind. Until 6 s were over; then he drove *through* the others: on be2345d cars stood inside each other for 16 to 44 % of the time (valet and exit lane, up to 1.5 m deep).
+The player's pushing made the valet roll back again and again (`askRoom`), his 6 s never ran out: that is why hands off the stick let it run.
+**One rule** (`src/game/crossing.js`, 70 lines): the exit lane is a crossing. Who crosses it asks for all the ground he needs and goes when it is free; the lane stops before ground somebody asked for. One waits only for cars further down the lane, so no ring is possible.
+**Taken out**: `askRoom`, `giveRoom`, `leaned`, `canGo`, `canRoll`, `ROLLS`, `roomPast`, squeezing past customers on the lot. **Kept**: `stepBody` and `WayOut` (the net below), `goRound` (only for the player's car left standing), `solid()`.
+**Measured**, late garage, 25 minutes, 14 sets of random numbers: no pause over 22 s, 250 to 267 cars (262 before), the garage's own cars never in each other in half of the runs, else under 0.3 % of the time.
+Traps:
+- `rest()` and `free()` must use the same distance (`AIR`): a car that is a hand's breadth too near for one and not near enough for the other makes both wait for ever.
+- The player's claim is the way he takes from where he is, not only the column before the lift: whoever he leans on must be "on it", else that car yields to him and he waits for it.
+- `standT` (no half metre in n seconds) is what counts as standing, not the stick.
+
 ## Fourth session: the garage that stood still for good (design as built: TOWN.md 4.10b)
 Cause, a chain of four: (1) after 6 s of waiting a car backing off a lift was allowed to "squeeze past" the player's car, drove into it and pushed it into the next one; (2) the collision step pushed the player back into the same place
 from every side, so no stick direction moved it; (3) a lounge guest at the kerb waited for the player's car (its `speed` was what the stick asked for, 4.7 m/s against a wall) and the front car waited for the guest: his limit of 2.5 s let him
