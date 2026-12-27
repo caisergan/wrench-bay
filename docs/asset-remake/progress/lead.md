@@ -7,6 +7,10 @@
 Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (a9258c4) has the standstill fault: ask for the OK to push when the fix is merged.
 Disk: 4.1 GB free on 2026-12-26: look at it before anything starts again. Long runs with `nice -n 10`.
 
+**After a restart of the Mac** (`/tmp` may be empty then): everything from `/tmp/wb-assets` (films, pictures) and the agents' small scripts and logs is copied to `wrench-bay-worktrees/wb-assets-keep/` (`wb-assets/`, `tmp-files/`; not on GitHub). Bring back what is needed: `cp -R .../wb-assets-keep/wb-assets /tmp/`.
+Servers: `npx vite --host 127.0.0.1 --port 5210 --strictPort` in `asset-remake`, port 5209 in `asset-baseline` (its three untracked lab files are ours: the same as here but for `docs/asset-remake/baseline-lab/`).
+On GitHub since 2026-12-27 (the user's OK for all work up to then): `asset-remake`, and as a backup the two branches that are not merged yet, `mc/agent-gameplay-1564524633482209` and `mc/agent-world-2971029662677688`.
+
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
 **Per finished agent**: read its report, `git cherry-pick $(git rev-list --reverse --no-merges <base>..<branch>)` here (or `git merge --no-ff` if the agent merged `asset-remake` itself), run side by side: `asset-check` for its types or
