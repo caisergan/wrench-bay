@@ -329,7 +329,7 @@ export class Car {
     vt *= clamp((align + 0.25) / 1.25, 0.14, 1);
     if (this.reverse) vt = Math.min(vt, this.maxSpeed * 0.62);
     if (this.reverse && (this.mode === 'reversing' || this.mode === 'ride')) vt = Math.min(vt, this.backOut());
-    const cross = this.sys.cross, gap = (this.mode === 'toPickup' && !cross.rounds(this)) || (this.mode === 'valet' && !cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ - 2) ? cross.rest(this) : this.mode === 'reversing' && !cross.goes(this) ? cross.rest(this, true) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
+    const cross = this.sys.cross, gap = (this.mode === 'toPickup' && !cross.rounds(this)) || (this.mode === 'valet' && !this.wentOver && !cross.goes(this) && !cross.rounds(this) && this.pos.z > this.fac.L.exitLaneZ - 2) ? cross.rest(this) : this.mode === 'reversing' && !cross.goes(this) ? cross.rest(this, true) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
 
     // (a wreck is set down at the end of the way in: until it has rolled into the line nobody comes nearer, or it cannot get out)
     const down = this.sys.setDown && (this.mode === 'arriving' || this.mode === 'offerIn') && !this.rescue && Math.abs(this.pos.x - this.fac.L.carEntry[0].x) < 1.4 ? this.pos.z - DOWN : -1; if (down > -0.3 && down < 6) { vt = Math.min(vt, follow(Math.max(0, down), 0, 0, 5)); if (down < 0.3) this.waits = 1; }
@@ -414,7 +414,7 @@ export class Car {
         break;
       case 'valet':
         // (sits in the car and waits for the moment to drive over the exit lane in one go)
-        if (this.asks) { this.waits = 1; if (this.backT > 0) { this.drive(dt); break; } if (!this.mayGo(dt)) { this.stand(dt); break; } this.asks = false; }
+        if (this.asks) { this.waits = 1; if (this.backT > 0) { this.drive(dt); break; } if (!this.mayGo(dt)) { this.stand(dt); break; } this.asks = false; this.wentOver = true; }      // (wentOver: it has had its ground, from then on it does not stop in the middle for those who ask)
         if (this.pos.z < L.exitLaneZ - LINE) this.sys.cross.done(this);
         if (this.drive(dt) && this.onArrive) { const f = this.onArrive; this.onArrive = null; f(this); }
         break;

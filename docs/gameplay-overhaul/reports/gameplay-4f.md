@@ -34,7 +34,8 @@ Not red, but in the table: out of the picture, club entrance against wash exit a
   The same fault in the Spray Bay (`dayNormal` set 1, over ten minutes) went with it.
 - **Long whole games are in the watchdog**: `dayBusy`, `dayNormal`, `dayIdle`, 75 minutes each from the first screwdriver on (`until=90` as `--until 90`), 40 s of computing per game.
 - On the merged state, standard numbers, green: passDriver, offersGarage2, offersLate3, projectGt, flowLate1 to 4, ferryTurns1 to 4, ferryBlocked, ferryReload, ferryWay, trialLap, streetsKerb, shutIn, wayOutLane, leftAtTheWheel, dinerStaff, driveSmooth.
-NET2
+- 80 more runs on the merged state (passDriver, projectGt, offersGarage2, offersLate2, offersLate3 and the three long games, sets 0 to 9): 8 red. One stood **for good** (offersLate3 set 4: a valet on his way round somebody stopped before ground that others only asked for): repaired in the last commit. projectGt set 5 by its check (Open 2), the other six are short overlaps, five of them the fetched car (Open 1).
+- After that last repair: offersLate3 sets 4, 0, 1, offersGarage2, passDriver, projectGt, flowLate1 to 4, the seven ferry jobs, shutIn, leftAtTheWheel green; dayBusy and dayNormal set 1 without a standstill. **The ten sets were not run again after it.**
 
 ## The whole suite
 Once, on 94f7a92 (before the merge, without `guideTown`): 1973 ok, 7 failed in 5 jobs. **It was not run again on the merged state.**

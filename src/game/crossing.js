@@ -59,7 +59,7 @@ export function createCrossing(ctx, fac) {
     /** The player at a wheel asks for the ground before the nearest free lift, as long as they get on. */
     update(dt) {
       const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null;
-      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : k.via ? !(k.car.path[0]?.via || (k.car.mode === 'toPickup' && Math.abs(k.car.pos.z - fac.L.exitLaneZ) > 0.4)) : !ASKS.has(k.car.mode)) list.splice(i, 1); }
+      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : k.via ? !(k.car.path[0]?.via || (k.car.mode === 'valet' && k.car.pos.z > fac.L.exitLaneZ - 2.3) || (k.car.mode === 'toPickup' && Math.abs(k.car.pos.z - fac.L.exitLaneZ) > 0.4)) : !ASKS.has(k.car.mode)) list.splice(i, 1); }
       if (!car) return;
       const p = car.pos, z = fac.L.exitLaneZ; let to = null;
       if (pl.standT < GIVEN && p.z < z + 3.4 && p.z > z - 2.4) for (const l of fac.bays.list) if (l?.canCapture && Math.abs(l.x - p.x) < Math.min(2.3, to ? Math.abs(to.x - p.x) : 9)) to = l;
