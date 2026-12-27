@@ -17,6 +17,12 @@ Everything is committed (9b16a95). Fishing is playable and filmed. Open before i
 - Other random numbers (`/tmp/wb-final.txt`, cut off): `catBusy` seed 7: one frame under the player's car (191.7 s, cat 5.1, 3.4, car 6.1, 3.6); `catLate` seeds 5 and 8: only two things done in 6 minutes (rest 344 s); `fishGood` seed 0: 14/15, times per kind.
 - `streets1`, `streetsParks` fail now and then with other random numbers, before fishing as well (3 of 5 sets before, 2 of 5 after).
 
+### Third session, 2026-12-27: closing the fishing, held up by the disk (under 3 GB free for over half an hour)
+Done: cat repaired (four faults, see report), `catBusy`, `catLate`, `catCrew` 30 of 30 on seeds 0 to 9; `catWorth` green on seeds 0 to 6; the fishing jobs and `catComes` green on seeds 4 to 6 (0 to 3 were run in the session before). `fishGood` 14/15 was no failure: `LONG=1` printed its times as one, now it only prints.
+Whole suite in seven parts on a snapshot of the final code (`/tmp/wb-snap/now`): part 3 has 153 ok, 2 failed (`passDriver`, `streets1`: street, not ours), part 4 has 160 ok, 0 failed. Streets on this branch, seeds 0 to 3: `streets1` red on 0 and 2, `streetsParks` and `passDriver` red on 0, the other eight runs green.
+**Left before the merge**, one after the other, each a few minutes, refuses to start under 3 GB: `zsh /tmp/wb-snap/all.sh s1`, `s2`, `s5`, `s6`, `s7` (suite), `b0`, `b4`, `n4` (streets before and now), `g` (guideTown alone). Then `@@SUITE@@`, `@@STREETS@@`, `@@GUIDE@@` in the report, a production build, commit, `STATUS: MERGE POINT`.
+If `/tmp/wb-snap` is gone: `git archive HEAD src tools package.json | tar x -C <dir>` and a link to node_modules, the same with 31824c3 for "before".
+
 ## Next: the time trial (what fishing taught, and where the pieces are)
 1. **Pieces**: models `createTrialArch`, `createStartLine`, `createGhostCar`, `createMedal`, `createTrialBoard` (CONTRACTS.md 4a, example `src/models/lab/play-trial.js`). Streets: `ctx.streets.calm(id, n)` thins the traffic out while something runs
    (made for this), `rightOfWay(ctx, car)` in `special-road.js` lets whoever is still there give way, gates and lines of the test drive in `special-drive.js`, cars pass a slow truck by themselves (`passing.js`).

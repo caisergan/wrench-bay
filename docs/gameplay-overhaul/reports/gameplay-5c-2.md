@@ -1,4 +1,4 @@
-STATUS: DONE
+STATUS: checks still running, see the gaps marked @@
 
 # G5c, second session: the cat's near miss, and fishing off the pier
 
