@@ -239,7 +239,7 @@ export const FERRY = {
   wait: [[51.3, 17.05], [50.9, 17.3], [51.3, 17.72], [51.35, 17.4]],     // people who wait for it, at the edge of the glass roof: not farther east, cars that come off pass there
   walk: { from: [[47.5, 15.95], [50.9, 15.95]], ramp: [51.15, 18.35] },  // their way from the quay's pavement to the ramp
   people: { on: [3, 4], off: [3, 4] }, honk: [5, 11],                    // how many; seconds until the horn when somebody stands in the way, seconds between two
-  look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6], down: 8, zoom: [1.12, 1.48] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship)
+  look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6, 9.6], down: 8, zoom: [1.12, 1.48, 1.62], turn: [11, 26] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship, while it turns: seconds of its way in)
 };
 
 // ---------------------------------------------------------------- properties

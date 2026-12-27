@@ -23,16 +23,22 @@ const RAMP_T = 2.6, GATE_T = 1.3, WALK = 1.55, SHUT = 13;      // seconds the ra
 const RAIL = [[2.17, -1.1, 1], [2.17, 0.35, 1], [-2.17, -1.1, -1], [-2.17, 0.35, -1], [2.17, -2.5, 1], [-2.17, -2.5, -1]];
 const wayIn = (x, z) => [[-1.25, -5.45], [Math.sign(x) * 2.1, -4.25], [x, z]], wayOut = (x) => [[Math.sign(x) * 2.1, -4.25], [-1.25, -5.45], [-1.25, TIP - 0.06]];
 const KINDS = ['car', 'car', 'taxi', 'car', 'delivery'];
+/** Another kind than the one beside it: never two alike side by side. */
+const kindBeside = (other, n = KINDS.length) => { const l = KINDS.slice(0, n).filter((k) => k !== other); return l[Math.floor(Math.random() * l.length)]; };
+/** The deckhand: navy jumper, white peaked cap. He stands between the bollard and the ramp. */
+const HAND = { at: [2.16, DECK, -5.02], look: { role: 'sailor', shirt: 0x2f4d6b, longSleeves: true, pants: 0x2b3440, shoe: 0x1d1a1a, skin: 0xd99a6c, hair: 0xb9b4a8, hairStyle: 'short', beard: 0xb9b4a8, beardStyle: 'full', hat: 'valet', hatColor: 0xfaf6ec, hatBadge: 0xf6c12f } };
 
 registerSystem('ferry', (ctx) => {
   const wk = ctx.walkers, st = ctx.streets, tr = ctx.traffic, pl = ctx.player, pose = {}, aboard = { cars: [], folk: [] }, queue = [], folk = [];
-  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, opened = false, prep = null, due = 0, looks = false, bar = null, heel = 0, moving = [], sent = 0, called = 0;
+  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, opened = false, prep = null, due = 0, hand = null, handT = 0, looks = false, bar = null, heel = 0, moving = [], sent = 0, called = 0;
   const me = () => (pl.vehicle || pl.car || pl).pos, terminal = () => ctx.town?.building('ferry'), at = (x, z) => ({ x, z }), go = (s) => { step = s; stepT = 0; blockT = honkT = 0; };
   const left = () => (phase === 'away' ? F.away - t + IN.time : phase === 'in' ? IN.time - t : 0);      // seconds until it lands
 
   // ---------------------------------------------------------------- the ship
   function make() {
-    if (S) return; S = M.createFerry(); wake = M.createFerryWake(LINES.map((l, i) => ({ line: l, from: [24, 0, 30][i], to: l.len }))); S.group.add(wake.hull); S.deck.rotation.order = 'YXZ'; S.group.visible = false; ctx.root.add(S.group, wake.root);
+    if (S) return; S = M.createFerry(); wake = M.createFerryWake(LINES.map((l, i) => ({ line: l, from: [24, 0, 30][i], to: l.len }))); S.group.add(wake.hull); S.deck.rotation.order = 'YXZ'; S.group.visible = false;
+    hand = M.createCharacter(HAND.look); hand.group.position.set(...HAND.at); hand.group.rotation.y = Math.PI; S.deck.add(hand.group);
+    ctx.root.add(S.group, wake.root);
     try { engine.renderer?.compile?.(wake.root, engine.camera, engine.scene); engine.renderer?.compile?.(S.group, engine.camera, engine.scene); } catch { /* (no picture yet: then with the first one) */ }
   }
   /** Where it is now, how it leans. */
@@ -40,8 +46,14 @@ registerSystem('ferry', (ctx) => {
     if (phase === 'quay') { pose.x = D.x; pose.z = D.z; pose.yaw = D.yaw; pose.v = pose.turn = 0; pose.line = 1; pose.s = LINES[1].len; } else (phase === 'in' ? IN : OUT).at(t, pose);
     const g = S.group; g.position.set(pose.x, 0, pose.z); g.rotation.y = pose.yaw; g.visible = ctx.near(g.position, 9); if (!g.visible && phase !== 'quay') { wake.root.visible = false; return; } wake.root.visible = true;
     power += (clamp(Math.abs(pose.v) / 2.7, 0, 1) - power) * damp(1.6, dt); heel += (clamp(pose.turn * pose.v * 0.045, -0.05, 0.05) - heel) * damp(1.2, dt); if (power < 0.004) power = 0;
-    S.update(dt, time, phase === 'quay' ? 0.35 : 1, heel, clamp(pose.v, 0, 6) * 0.004); wake.sail(pose.line ?? 1, pose.s || 0, phase === 'out' ? -1 : 1, power, pose.v < -0.02 ? -1 : 1); wake.update(time); S.group.updateMatrixWorld(true);
+    S.update(dt, time, phase === 'quay' ? 0.35 : 1, heel, clamp(pose.v, 0, 6) * 0.004); wake.sail(pose.line ?? 1, pose.s || 0, phase === 'out' ? -1 : 1, power, pose.v < -0.02 ? -1 : 1); wake.update(time); handLives(dt); S.group.updateMatrixWorld(true);
   }
+  /** The deckhand: looks aft while it backs in, makes the rope fast and casts it off, shows the cars the way, has time in between. */
+  function handLives(dt) {
+    if ((handT -= dt) <= 0) { handT = rand(5, 9); const busy = phase === 'quay' && moving.some((c) => c.pos.x < 54); hand.setActivity(busy ? null : phase === 'quay' ? (hand.idle = !hand.idle) ? 'wait' : null : phase === 'in' && t > IN.time - 9 ? 'attention' : null); if (busy) hand.play('pointWay'); }
+    const to = phase === 'quay' && moving.length ? Math.PI * 0.75 : Math.PI; hand.group.rotation.y = lerpAngle(hand.group.rotation.y, to, damp(3, dt)); hand.update(dt, 0);
+  }
+  const ropes = () => { hand.setActivity(null); hand.play('putDown', { height: 0.3 }); handT = 3; };
   /** Height of the ground at a place of the ship's own coordinates (quay, ramp, deck), before it rocks. */
   const floor = (z) => (z > HINGE ? DECK : z < TIP ? 0 : (DECK * (z - TIP)) / (HINGE - TIP));
   /** The same in the world with the ship at its berth: how high a wheel stands at x, z. */
@@ -78,7 +90,7 @@ registerSystem('ferry', (ctx) => {
   }
   /** Somebody in the street traffic wants to go aboard: along the quay, round the ticket house, into the lane. */
   function callCar() {
-    const i = queue.length; if (i > 1 || st.limit() < 4 || st.list.length >= st.limit() || taken()) return false; const L = F.lane, kind = KINDS[Math.floor(Math.random() * (i ? 3 : KINDS.length))], half = TRAFFIC_TYPES[kind].size[1] / 2, x = L.nose + half + (i ? queue[0].half * 2 + L.gap : 0), r = st.lines.find((l) => l.id === 'quayOuter');
+    const i = queue.length; if (i > 1 || st.limit() < 4 || st.list.length >= st.limit() || taken()) return false; const L = F.lane, kind = kindBeside(queue[0]?.kind, i ? 3 : KINDS.length), half = TRAFFIC_TYPES[kind].size[1] / 2, x = L.nose + half + (i ? queue[0].half * 2 + L.gap : 0), r = st.lines.find((l) => l.id === 'quayOuter');
     const pts = [at(TOWN.edge.westX, H1), at(L.inn, H1), at(L.inn, L.z), at(x, L.z)], c = st.send(kind, { line: r.id, to: () => 58 - TOWN.edge.westX, plan: (rail, s) => (s > 116 ? null : [{ pts, from: s, radius: L.radius }, { pts, radius: L.radius }]) });
     if (!c) return false; c.keep = true; c.ferry = 'queue'; c.plan = { stop() { c.waits1 = true; c.street = false; const k = st.list.indexOf(c); if (k >= 0) st.list.splice(k, 1); } }; queue.push(c); return true;
   }
@@ -137,7 +149,7 @@ registerSystem('ferry', (ctx) => {
 
   // ---------------------------------------------------------------- the clock
   /** Those who get off are on board before it comes into the picture: one body at a time. */
-  function prepare(dt) { if (!prep) prep = { n: 0, people: Math.round(rand(...F.people.off)), t: 0 }; if ((prep.t -= dt) > 0) return; prep.t = 0.25; const k = prep.n++; if (k < 2) { const kind = KINDS[Math.floor(Math.random() * KINDS.length)]; stow(tr.fleet.take(kind), kind, k, true); } else if (k - 2 < prep.people) passenger(k - 2); }
+  function prepare(dt) { if (!prep) prep = { n: 0, people: Math.round(rand(...F.people.off)), t: 0 }; if ((prep.t -= dt) > 0) return; prep.t = 0.25; const k = prep.n++; if (k < 2) { const kind = kindBeside(aboard.cars[0]?.kind); stow(tr.fleet.take(kind), kind, k, true); } else if (k - 2 < prep.people) passenger(k - 2); }
   function unload() { for (const c of aboard.cars.slice()) { unstow(c); tr.fleet.give(c.kind, c.own); } for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; prep = null; }
   /** Nobody looks and nobody is near: only the clock goes on. */
   function sleep() { unload(); for (const c of moving) if (c.ferry && !c.gone) c.leave(); moving.length = 0; for (const c of queue) if (!c.gone) c.leave(); queue.length = 0; for (const q of folk) drop(q.w); folk.length = 0; }
@@ -151,7 +163,7 @@ registerSystem('ferry', (ctx) => {
   function quay(dt) {
     stepT += dt; const cars = aboard.cars.filter((c) => c.off), out = aboard.folk.filter((o) => o.off), last = moving[moving.length - 1];
     switch (step) {
-      case 'land': if (stepT > 1.1) { S.moor(true); go('down'); } break;
+      case 'land': if (stepT > 0.45 && !hand.playing && handT < 90) { ropes(); handT = 99; } if (stepT > 1.1) { S.moor(true); handT = 2; go('down'); } break;
       case 'down': if (clear(dt, F.ramp)) { if (!ramp) ctx.sfxAt('gate', { x: 50, z: 20 }); setRamp(ramp + dt / RAMP_T); if (ramp >= 1) go('off'); } break;
       case 'off':      // first off: the cars one behind the other, then the people
         if (cars.length) { if (!last || last.pos.z < 17.9) driveOff(cars[0]); } else if (!moving.length) { const o = out.find((q) => !q.going); if (o && stepT > 0.4) { stepT = 0.4 - rand(0.75, 1.2); walkOff(o); } else if (!out.length) go('open'); } break;
@@ -166,24 +178,26 @@ registerSystem('ferry', (ctx) => {
       case 'shut':
         if (gate > 0) { if (clear(dt, LINE, 0.12)) setGate(gate - dt / GATE_T); else setGate(Math.min(1, gate + dt / GATE_T)); break; }
         if (ramp > 0) { if (ramp < 1 || clear(dt, F.ramp)) { if (ramp >= 1) ctx.sfxAt('gate', { x: 50, z: 20 }); setRamp(ramp - dt / RAMP_T); } break; }
-        if (stepT < 1) break; S.moor(false); if (stepT > 1.6) { ctx.sfxAt('ferry', { x: 45, z: 20.3 }); wave(3); begin('out'); } break;
+        if (stepT < 1) break; if (handT < 90) { ropes(); handT = 99; } S.moor(false); if (stepT > 1.6) { ctx.sfxAt('ferry', { x: 45, z: 20.3 }); wave(3); handT = 6; begin('out'); } break;
     }
   }
   /** The player came while it lies there: everything is as it would be in the middle of its stay. */
   function wakeUp() {
-    due = Math.round(rand(...F.people.on)) - 1; const load = () => { for (const i of [0, 1]) if (!S.group.visible && Math.random() < 0.85) { const kind = KINDS[Math.floor(Math.random() * KINDS.length)]; stow(tr.fleet.take(kind), kind, i, false); } };
+    due = Math.round(rand(...F.people.on)) - 1; const load = () => { for (const i of [0, 1]) if (!S.group.visible && Math.random() < 0.85) { const kind = kindBeside(aboard.cars[0]?.kind); stow(tr.fleet.take(kind), kind, i, false); } };
     if (phase === 'out' && t < 3) load(); if (phase === 'quay') { S.moor(true); prep = { n: 99 }; load(); if (t < F.quay - SHUT - 4) { setRamp(1); setGate(1); go('on'); called = 0; sent = 2; while (called < due && !ctx.near(at(51, 17), 2) && waiter(called)) called++; } else { setRamp(0); setGate(0); go('shut'); } } else { setRamp(0); setGate(0); } }
 
   // ---------------------------------------------------------------- the sign, the camera
   let text = '', textT = 0;
   function sign(dt) { if ((textT -= dt) > 0) return; textT = 0.5; const l = left(), s = phase === 'quay' ? (step === 'shut' || t > F.quay - SHUT ? 'DEPARTING' : step === 'on' ? 'BOARDING' : 'ARRIVED') : phase === 'out' ? 'BON VOYAGE' : l > 40 ? `IN ${Math.ceil(l / 60)} MIN` : 'ARRIVING'; if (s !== text) { text = s; terminal()?.setNext?.(s); } }
   /** On the square he sees the ship: the picture moves over towards it and draws back, as far as he stays in it himself. Without a ship it rests on the water before the berth. */
-  const eye = { x: 0, z: 0, k: 0 };
+  const eye = { x: 0, z: 0, k: 0, far: 0 };
   function look(dt) {
     const L = F.look, p = pl.pos, on = pl.onFoot && p.x > L.minX && p.z > L.minZ && !ctx.fishing?.busy; if (!on) { if (looks) { looks = false; if (pl.onFoot) ctx.cam.lead(0, 0, 1); engine.setCameraBounds({ ...TOWN.camClamp }); } return; }
-    if (!looks) { looks = true; eye.x = eye.z = eye.k = 0; engine.setCameraBounds({ ...TOWN.camClamp, maxZ: L.maxZ }); }
+    if (!looks) { looks = true; eye.x = eye.z = eye.k = eye.far = 0; engine.setCameraBounds({ ...TOWN.camClamp, maxZ: L.maxZ }); }
     const there = phase !== 'away' && awake && S.group.position.z < 42, k = (eye.k += ((there ? 1 : 0) - eye.k) * damp(1.2, dt)), q = there ? S.group.position : D, e = damp(2.5, dt);
-    eye.x += (clamp((q.x - p.x) * 0.62, -L.side[0] - (L.side[1] - L.side[0]) * k, 0) - eye.x) * e; eye.z += (clamp((q.z - 4 - p.z) * 0.6, -4, L.down * k) - eye.z) * e; ctx.cam.lead(eye.x, eye.z, L.zoom[0] + (L.zoom[1] - L.zoom[0]) * k);
+    // (while it turns before the quay it is farthest away: as long as he stands still the picture goes over as far as it can without losing him)
+    const turns = there && phase === 'in' && t > L.turn[0] && t < L.turn[1] && !(pl.speed > 0.3) && p.x > 52, T = (eye.far += ((turns ? 1 : 0) - eye.far) * damp(turns ? 0.9 : 1.6, dt));
+    eye.x += (clamp((q.x - p.x) * (0.62 + 0.38 * T), -L.side[0] - (L.side[1] - L.side[0]) * k - (L.side[2] - L.side[1]) * T, 0) - eye.x) * e; eye.z += (clamp((q.z - 4 - p.z) * 0.6, -4, L.down * k) - eye.z) * e; ctx.cam.lead(eye.x, eye.z, L.zoom[0] + (L.zoom[1] - L.zoom[0]) * k + (L.zoom[2] - L.zoom[1]) * T);
   }
 
   // ---------------------------------------------------------------- the system
