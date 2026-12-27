@@ -13,7 +13,7 @@ Film: `/tmp/wb-assets/g5c-fish.mp4` (62 s, 3.6 MB, no sound). Picture: `../pictu
   - Seeds 5 and 8, only two things done in six minutes: the cat *was* dull there. A busy player is on foot for a few seconds at a time, and the cat only thought of following at the moment a nap ended; it had wanted to for 340 s. Now it gets up from its nap for somebody on foot within 9 m once following is more than 20 s overdue.
   - One frame under the tail of a car the valet turned out of the lane: a car somebody is getting into now counts as one that is about to swing round.
   - It fled from a car across the very lift that car was driving at: the lift itself now counts as dangerous, not only the floor in front of it.
-- `catBusy`, `catLate`, `catCrew` with the default and up to nine other sets of random numbers: @@CAT@@
+- `catBusy`, `catLate`, `catCrew` with the default and nine other sets of random numbers (seeds 0 to 9): 30 of 30 green on the final version. `catWorth`, red in the last whole run before, is green on seeds 0 to 3.
 - **Does somebody who knows nothing of it notice it?** No, not as it was: on its first visit it sat outside the picture for all 45 s while the player worked at the lifts. Now it comes while its place is in the picture (outside by a pillar, then inside by the wall, on the side the
   player sees), calls with a small bubble, and a visit that was not seen for 5 s does not count. Measured with the working bot: first seen about a minute after it is due. Once it is yours it was in the picture 107 of 180 s.
 
@@ -33,8 +33,8 @@ hand, onto the board beside the pier, into the bucket; on the way back he emptie
 | Fish flew back to the box from the middle of the street | the bucket is emptied in a third of a second, in passing |
 
 - **Learnt without text**: the first fish waits 4 s and never gets off; during the first three a white stick shows the thumb what to do.
-- **Numbers** (checks, a good thumb): about 20 s from cast to cast, 60 of 60 caught; a slow thumb (0.6 s) two of three; who never lets go loses the strong ones. All fourteen kinds: half of 200 simulated players have them after @@FULL@@.
-- **Pay**: @@PAY@@ of what special jobs bring in the same time, tied to `rewardFor`, booked as a gift. All fourteen: 25 gems and a little fish on the cap.
+- **Numbers** (checks, a good thumb): about 20 s from cast to cast, 60 of 60 caught; a slow thumb (0.6 s) two of three; who never lets go loses the strong ones. All fourteen kinds: half of 200 simulated players have them after 38 catches, nine of ten after 43 (the golden one: half after 29, the last after 39).
+- **Pay**: 0.52 of what special jobs bring in the same time ($716 against $1380 a minute in the check's town), tied to `rewardFor`, booked as a gift. All fourteen: 25 gems and a little fish on the cap.
 - **A hungry cat** gets one of the fish: it stays in the bucket for 40 s, the bowl is filled with it for nothing.
 - **It costs** 80 draw calls while fishing, 207 on the quay.
 
@@ -43,6 +43,8 @@ hand, onto the board beside the pier, into the bucket; on the way back he emptie
 - **Lines outside my files**: `town.js` two (import of `without`, one line in the static boxes: the pier is cut out of the water box). `config.town.js`: `TOWN.bounds.maxZ` 23.5 -> 26.4, `TOWN.water` reaches to z 27 and has a second box in front of the ferry square, new `TOWN.pier`.
   `specials.js` one condition. `engine.js` `setCameraTilt`, `world.js` `ctx.cam.low`, `platform.js` a vibration for the bite, `ui/nudge.js`, `ui.calm`, `models/play/fishing.js` two (red rod, the line's lowest point).
 - No car and no truck fits onto the pier (1.24 m).
+- **The player's car is thrown** (existing, not from this work; for whoever owns `player.js`, `collision.js`, `cars.js`): `catBusy` with SEED=7 at 191.7 s. A finished car rolls up in the exit lane (`toPickup`, 8.0, 3.0) into the player's car that stands at the edge of the drive area (7.47, 3.65).
+  `resolveCircle` pushes it out of the other car, the edge clamps it back in, until it slips off the end in two frames: 0.46 m, then 0.95 m. A limit on how far one frame may push, or the rolling car waiting for the player's, would end it. Seen once in ten garages of seven minutes.
 
 ## Checks
 - New: `fishGood`, `fishClumsy`, `fishAll`, `fishLeave`, `fishBucket`, `fishReload`, `fishWorth`; `catComes` and `catWorth` adapted (the camera goes along; the player is off the lot).
