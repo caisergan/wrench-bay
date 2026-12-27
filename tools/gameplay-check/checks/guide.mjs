@@ -20,8 +20,9 @@ async function ways(t, G, targets, name) {
   const still = ctx.capsules.filter((c) => c.owner && Math.abs(c.owner.speed || 0) < 0.1);
   const inCar = (x, z, r = 0.1) => still.some((c) => { const sx = c.bx - c.ax, sz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / (sx * sx + sz * sz || 1e-6))); return Math.hypot(x - c.ax - sx * k, z - c.az - sz * k) < c.r + r; });
   const home = targets.find(([id]) => id === 'board')[1], walks = reach(ctx, home.x, home.z, (x, z) => circleHitsBoxes(x, z, 0.36, solid) || inCar(x, z, 0.36));
+  const sure = name === 'town' ? [{ x: 0.1, z: 25.5 }, { x: -0.2, z: 21 }] : [];      // (always: the end of the pier, where he fishes)
   for (let i = 0; i < 200; i++) {
-    let a; do a = { x: B.minX + 0.5 + Math.random() * (B.maxX - B.minX - 1), z: B.minZ + 0.5 + Math.random() * (B.maxZ - B.minZ - 1) }; while (!walks(a.x, a.z) || circleHitsBoxes(a.x, a.z, 0.36, ctx.obstacles) || inCar(a.x, a.z, 0.36));      // (where a person can get to and fits)
+    let a = sure[i]; if (!a) do a = { x: B.minX + 0.5 + Math.random() * (B.maxX - B.minX - 1), z: B.minZ + 0.5 + Math.random() * (B.maxZ - B.minZ - 1) }; while (!walks(a.x, a.z) || circleHitsBoxes(a.x, a.z, 0.36, ctx.obstacles) || inCar(a.x, a.z, 0.36));      // (where a person can get to and fits)
     for (const [id, p] of targets) {
       w.seek(a, p); let sum = 0;
       while (w.state === 'busy') { const t0 = performance.now(); w.step(); const d = performance.now() - t0; slices.push(d); sum += d; }
