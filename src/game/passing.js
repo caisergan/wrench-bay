@@ -112,10 +112,10 @@ export class LaneKeeper {
   to(lat, len) { this.a = this.lat; this.b = lat; this.run = 0; this.len = len; }
   /** Every frame: decides, moves the line on. turn: what comes after this stretch leads across the other lane. top: how fast we would like to go. */
   think(dt, speed, top, turn) {
-    const ctx = this.car.ctx, r = this.r, c = middle(r), me = this.car, own = this.lane < c ? -1 : 1, left = this.rest + (turn ? 0.5 : 60), u = this.u, half = this.half; this.run += speed * dt; this.blink += dt; this.sees = false;
+    const ctx = this.car.ctx, r = this.r, c = middle(r), me = this.car, own = this.lane < c ? -1 : 1, left = this.rest + (turn ? 0.5 : 60), u = this.u, half = this.half; this.run += speed * dt; this.blink += dt; this.sees = this.cramped = false;
     const g = ahead(ctx, r, me, u, this.lane, this.hw + 0.12, this.out ? half + SPARE : -half + 0.2, half + SEE, half * 2 + SPARE, this.g);
-    // (a small step round something at the kerb, and that has pulled out before us meanwhile: decide again, now it takes the other lane)
-    if (this.out && !this.passes && g.hit && g.round && g.v > 0.5 && g.from > u + half + 0.8 && (this.lane - ((own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18))) * own >= DODGE) { this.out = false; this.waitT = 0; }
+    // (a small step round something at the kerb, and that has pulled out before us meanwhile, or stands there now and wants to back up: decide again, now it takes the other lane)
+    if (this.out && !this.passes && g.hit && g.round && (g.v > 0.5 ? g.from > u + half + 0.8 : speed < 0.1) && (this.lane - ((own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18))) * own >= DODGE) { this.out = false; this.waitT = 0; }
     if (this.out) {
       // back again when they are a car's length behind us; whoever turns off across this lane anyway stays
       this.signal(this.signT > 0 ? this.side : 0, dt); this.signT -= dt; const block = g.hit && (g.round || g.v < 1.5) && g.to > u - half - SPARE && g.from < u + left;
@@ -130,7 +130,7 @@ export class LaneKeeper {
     if (step < DODGE) { if (gap < 7) { this.to(need, clamp(gap - 0.4, 2.2, 6)); this.out = true; this.passes = false; this.side = 0; } return; }
     const line = passLine(r, -own, this.width), way = ((g.to - u + half + SPARE) / Math.max(1, top - g.v)) * top; if (!turn && g.v > 1 && way > 60) return; if (turn && g.v > 1 && way > this.rest + 12) return;
     // it has to look before it goes: indicator first, then out, 6 to 10 m before it
-    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; if (gap > OUT || this.waitT < 0.5 || (gap < 2.4 + speed * 0.3 && Math.abs(this.lat - line) > 0.7)) return;      // (still over there, on its way back: it needs no room to swing out)
+    const side = -own * r.dir * (r.axis === 'x' ? 1 : -1) > 0 ? -1 : 1; this.side = side; this.signal(side, dt); this.waitT += dt; const tight = gap < 2.4 + speed * 0.3 && Math.abs(this.lat - line) > 0.7; this.cramped = tight && this.waitT > 2.5; if (gap > OUT || this.waitT < 0.5 || tight) return;      // (still over there, on its way back: it needs no room to swing out. cramped: it backs up for that, cars.js)
     const end = Math.min(g.to + half, u + left); if (!laneFree(ctx, r, me, u, line, half, this.hw, end, speed) || this.people(u, end)) return;
     this.to(line, clamp(gap - 0.9, 1.6, 8)); this.out = this.passes = true; this.signT = 0.9;
   }

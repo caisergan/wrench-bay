@@ -186,7 +186,7 @@ export class Car {
     this.bodyT += dt; const w = B.who, own = !!w.fac;      // own: a customer's car, the player drives it
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
     if (this.bodyT > (own ? 2 : 5) && !this.bodyHonk && byPlayer(w) && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
-    if (st && this.bodyT > 2.5 && B.d < (round ? 2.7 : 1.2) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
+    if (st && this.bodyT > 2.5 && (B.d < (round ? 2.7 : 1.2) || this.keeper.cramped) && !(this.backT > 0) && this.freeBehind()) this.backT = 1.7;
     if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
     if (own && !st && !this.reverse && this.bodyT > 1.5 && w.speed < 0.4 && (this.roundT -= dt) <= 0) { this.roundT = 0.5; if (this.goRound(w)) { this.bodyT = 0; return 1; } }
     if (byPlayer(w) && this.bodyT > 6 && this.ctx.player.standT > AWAY && !st) { this.throughT = 3; this.creep = true; return 0; }      // left standing with the player in it, and there is no way round: past it at walking pace
