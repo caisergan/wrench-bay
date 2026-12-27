@@ -43,7 +43,7 @@ export function watchBodies(G) {
       if (o.key === call?.tow || o.name === 'call hooking' || o.name === 'call dropping') continue;
       own.forEach((b, k) => {
         const d = deepest(b, o), was = old.get(o.key), mine = d > 0.03 && was?.own[k] ? Math.max(0, deepest(b, was.o) - deepest(was.own[k], was.o)) : 0; if (d > 0.01) r.touched++; r.worst = Math.max(r.worst, d); const id = `${k}`; let m = run.get(o.key); if (!m) { if (d <= IN) return; run.set(o.key, m = {}); }
-        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0, mine: 0, theirs: 0 }; e.n++; e.mine += mine; e.theirs += Math.max(0, d - deepest(b, was?.o || o)); r.secs += dt; if (d > e.deep) { e.deep = d; e.say = `${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
+        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0, mine: 0, theirs: 0 }; e.n++; e.mine += mine; e.theirs += Math.max(0, d - deepest(b, was?.o || o)); r.secs += dt; if (pl.wayOut.soft) e.soft = true; if (d > e.deep) { e.deep = d; e.say = `${e.soft ? 'SHUT IN ' : ''}${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
         else if (m[id]) { if (m[id].n > FRAMES) r.bumps.push({ ...m[id], s: m[id].n * dt }); m[id] = null; }
       }); now.set(o.key, { o, own });
     }
