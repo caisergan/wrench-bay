@@ -23,16 +23,23 @@ function toCapsule(x, z, c, o = _n) {
 export const gapTo = (x, z, c) => toCapsule(x, z, c).d - c.r;
 
 // ---- bodies as they are drawn: boxes with round corners. The player's vehicle and the car on its hook meet other cars like this (walls: circles, as before).
-const ROUND = 0.25, ARCH = 0.72;      // radius of the corners; a car is this wide to each side, wheel arches included (dims.width of the small ones leaves them out)
+const ROUND = 0.25, ARCH = 0.72;      // radius of the corners; a car is this wide to each side, wheel arches included (where nobody can be measured)
 const core = () => ({ x: 0, z: 0, s: 0, c: 1, w: 0, l: 0, r: ROUND });
 /** shape = { hw, back, front } (metres from the middle) standing at (x, z), yaw -> its core box: what is left without the round rim. */
 export function coreOf(shape, x, z, yaw, o = core()) {
   const s = Math.sin(yaw), c = Math.cos(yaw), m = (shape.front - shape.back) / 2; o.r = Math.min(shape.round ?? ROUND, shape.hw);
   o.x = x + s * m; o.z = z + c * m; o.s = s; o.c = c; o.w = shape.hw - o.r; o.l = (shape.front + shape.back) / 2 - o.r; return o;
 }
+const looks = new WeakMap();
+/** How long and wide somebody's car is drawn (once per car; an open door does not count). */
+function looksOf(k) {
+  const g = k.owner?.kind || k.owner?.fac ? k.owner.group : null; if (!g) return null; let q = looks.get(g); if (q) return q;
+  const l = Math.hypot(k.bx - k.ax, k.bz - k.az) / 2 + k.r; if (l - k.r < 0.05) return null; const m = shapeOf(g, 2 * k.r, 2 * l, -l - 0.7, l + 0.7);
+  q = m ? { w: clamp(m.hw, k.r - 0.05, k.r + 0.1), a: clamp(m.front, l - 0.25, l + 0.7), b: clamp(m.back, l - 0.25, l + 0.7) } : { w: Math.max(k.r, k.r > 0.5 ? ARCH : 0), a: l, b: l }; looks.set(g, q); return q;
+}
 export function coreOfCapsule(k, o = core()) {
   const dx = k.bx - k.ax, dz = k.bz - k.az, l = Math.hypot(dx, dz); o.x = (k.ax + k.bx) / 2; o.z = (k.az + k.bz) / 2;
-  if (l < 0.05) { o.s = 0; o.c = 1; o.w = o.l = 0; o.r = k.r; } else { const w = k.r > 0.5 ? Math.max(k.r, ARCH) : k.r; o.s = dx / l; o.c = dz / l; o.r = Math.min(ROUND, k.r); o.w = w - o.r; o.l = l / 2 + k.r - o.r; } return o;
+  if (l < 0.05) { o.s = 0; o.c = 1; o.w = o.l = 0; o.r = k.r; } else { const w = k.r > 0.5 ? Math.max(k.r, ARCH) : k.r; o.s = dx / l; o.c = dz / l; o.r = Math.min(ROUND, k.r); o.w = w - o.r; o.l = l / 2 + k.r - o.r; const q = looksOf(k); if (q) { const m = (q.a - q.b) / 2; o.w = q.w - o.r; o.l = (q.a + q.b) / 2 - o.r; o.x += o.s * m; o.z += o.c * m; } } return o;
 }
 /** Nearest corner of a to box b, a's way off b (sign -1: the other way round). */
 function corners(a, b, sign, o) {

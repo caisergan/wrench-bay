@@ -3,7 +3,11 @@
 import { boot } from './town-life.mjs';
 import { hookNow, RING } from './pass.mjs';
 import { bodies, deepest, outline } from '../lib/bodies.mjs';
-import { src } from '../lib/world.mjs';
+import { race, town as trialTown } from './trial.mjs';
+import { stageSave } from './specials.mjs';
+import { createBot } from '../lib/bot.mjs';
+import { flow } from '../lib/flow.mjs';
+import { bootGame, src } from '../lib/world.mjs';
 
 const IN = 0.1, FRAMES = 2, f2 = (v) => v.toFixed(2), rnd = (a, b) => a + (b - a) * Math.random();
 
@@ -38,18 +42,18 @@ export function watchBodies(G) {
       if (o.key === call?.tow || o.name === 'call hooking' || o.name === 'call dropping') continue;
       own.forEach((b, k) => {
         const d = deepest(b, o), was = old.get(o.key), mine = d > 0.03 && was?.own[k] ? Math.max(0, deepest(b, was.o) - deepest(was.own[k], was.o)) : 0; if (d > 0.01) r.touched++; r.worst = Math.max(r.worst, d); const id = `${k}`; let m = run.get(o.key); if (!m) { if (d <= IN) return; run.set(o.key, m = {}); }
-        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0, mine: 0 }; e.n++; e.mine += mine; r.secs += dt; if (d > e.deep) { e.deep = d; e.say = `${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
+        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0, mine: 0, theirs: 0 }; e.n++; e.mine += mine; e.theirs += Math.max(0, d - deepest(b, was?.o || o)); r.secs += dt; if (d > e.deep) { e.deep = d; e.say = `${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
         else if (m[id]) { if (m[id].n > FRAMES) r.bumps.push({ ...m[id], s: m[id].n * dt }); m[id] = null; }
       }); now.set(o.key, { o, own });
     }
     old = now;
   }, { r, end(dt) { for (const m of run.values()) for (const k in m) if (m[k]?.n > FRAMES) r.bumps.push({ ...m[k], s: m[k].n * dt }); r.bumps.sort((a, b) => b.deep - a.deep); return r; } });
 }
-const list = (l, n) => `${l.length} times, ${l.reduce((a, b) => a + b.s, 0).toFixed(1)} s in all${l.length ? `, ${l.slice(0, n).map((b) => `${b.say} for ${b.s.toFixed(2)} s`).join(' | ')}` : ''}`;
-/** mine: the thumb's vehicle went in (by more than half a hand while they were in each other); the others drove into it. */
-const byMe = (b) => b.mine > 0.05;
+const list = (l, n) => `${l.length} times, ${l.reduce((a, b) => a + b.s, 0).toFixed(1)} s in all${l.length ? `, ${l.slice(0, n).map((b) => `${b.say} (${f2(b.mine)} by it, ${f2(b.theirs)} by them) for ${b.s.toFixed(2)} s`).join(' | ')}` : ''}`;
+/** Whose steps led deeper: the thumb's vehicle went in, or somebody drove into it. */
+const byMe = (b) => b.mine > 0.05 && b.mine >= b.theirs;
 export const tell = (r) => `deepest ${f2(r.worst)} m; more than ${IN} m for more than ${FRAMES} frames, the truck did it: ${list(r.bumps.filter(byMe), 4)}; THEY did it: ${list(r.bumps.filter((b) => !byMe(b)), 5)}; shoved ${f2(r.shove)} m/s (${r.shoveAt}); pushed on the spot ${r.stuck.toFixed(1)} s (${r.stuckAt})`;
-let R = null; const gameDeep = (V, o) => { const c = o.capsule; if (!R || !c) return '-'; const a = R.coreOf(V.shape, V.pos.x, V.pos.z, V.yaw), b = R.coreOfCapsule(c); return f2(a.r + b.r - R.between(a, b).d); };
+let R = null; const gameDeep = (V, o) => { const c = o.capsule; if (!R || !c) return '-'; return (V.towed ? V.towed.truckShapes() : [V.shape]).map((h) => { const a = R.coreOf(h, V.pos.x, V.pos.z, V.yaw), b = R.coreOfCapsule(c); return f2(a.r + b.r - R.between(a, b).d); }).join(); };
 /** TRACE='from,to from,to': who is how deep in the player's bodies, frame by frame. */
 function trace(G) {
   if (!process.env.TRACE) return; if (G.time > Math.max(...process.env.TRACE.split(/[ ,]/).map(Number)) + 0.1) process.exit(0); if (!process.env.TRACE.split(' ').some((q) => { const [a, b] = q.split(',').map(Number); return G.time > a && G.time < b; })) return; const V = G.ctx.player.vehicle, B = bodies(G), me = B.one(V), wo = G.ctx.player.wayOut, call = G.ctx.rescue?.calls.find((c) => c.tow && c.truck === V), tw = call && B.tow(call.tow);
@@ -77,4 +81,16 @@ const towing = (fps, secs = 1200, more = 0) => async (t) => {
   G.ctx.rescue.paused = true; const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(secs, dt, () => { trace(G); if (!pl.vehicle) return true; G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return false; });
   judge(t, `towing ${(secs / 60).toFixed(0)} minutes, ${fps} frames a second`, w, dt); t.ok('the car is still on the hook', hk.call.state === 'towing', hk.call.state);
 };
+/** The time trial in the busy town: twelve laps by the thumb of the trial's own check. */
+export async function truckTrial(t) {
+  R = await src('game/room.js'); const G = await trialTown(), w = watchBodies(G); let n = 0; for (let i = 0; i < 6 && n < 12; i++) n += (await race(G, 3, {}, (dt) => { if (G.ctx.trial.phase !== 'run') return; const p = G.ctx.player.vehicle.pos; G.engine.camTarget.set(p.x, 0, p.z); w(dt); })).laps.length;
+  judge(t, `time trial, ${n} laps`, w, 1 / 30); t.ok('laps were driven', n >= 9, `${n}`);
+}
+/** The customer's car at the player's wheel, on the lot of the late garage: 20 minutes with a player who works and drives. */
+const lot = (k) => async (t) => {
+  R = await src('game/room.js'); for (let i = 0; i < k; i++) Math.random(); const G = await bootGame(await stageSave('late')); G.C.SPECIALS.first = 1e9; const bot = createBot(G, { work: true, turn: 0.7 }), w = watchBodies(G), f = flow(G); let at = 0; G.ctx.player.teleport(0, 2.4);
+  G.step(1200, 1 / 30, (dt) => { bot.step(dt); f(dt); w(dt); if (G.ctx.player.mode === 'driving') at += dt; return false; }); const r = w.end(1 / 30); if (process.env.SAY) console.log(`lot ${k}: at the wheel ${at.toFixed(0)} s, ${f.cars} cars; ${tell(r)}`);
+  const secs = r.bumps.reduce((a, b) => a + b.s, 0); t.ok('at the wheel for a while', at > 60, `${at.toFixed(0)} s`); t.ok('the customer\'s car on the lot: hardly ever drawn inside another one', secs < at * LOT_IN, `${secs.toFixed(1)} s of ${at.toFixed(0)}: ${tell(r)}`);
+};
+const LOT_IN = 0.02; export const truckLot = lot(0), truckLot2 = lot(5);
 export const truckLaps30 = laps(30), truckLaps60 = laps(60), truckTow30 = towing(30, 600), truckTow30b = towing(30, 600, 7), truckTow60 = towing(60, 600), truckTow60b = towing(60, 600, 7), truckClassic = laps(60, 'hotrod');
