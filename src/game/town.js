@@ -467,7 +467,7 @@ export function createTown(ctx) {
       rec.level = level;
       let handled = false;
       for (const s of rec.systems) if (s.onLevel) { s.onLevel(level, true); handled = true; }
-      if (!handled) { refreshBoarding(); sail(); }
+      if (!handled) { refreshBoarding(); ctx.fx.confetti({ ...at, size: 1.5 }); ctx.fx.confetti({ x: at.x - 1.6, z: at.z + 1, size: 1 }); ctx.player.ch?.cheer?.(); tween({ duration: 0.01, delay: 1.5, onComplete: sail }); }      // (what he has worked for all the time: first the joy, then the window)
       return;
     }
     if (level === 1) startSite(rec);

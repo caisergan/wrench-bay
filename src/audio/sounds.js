@@ -177,7 +177,7 @@ export const MADE = {
 
   // the voyage: every place that puts its lights on is a note higher; the garage, the last one, a warm chord; the name of the next town in the morning
   'sail-light': (x) => ({ bus: 'player', parts: [...tune('kalimba', 0, [[Math.min(9, x.n || 0), 0]]), ...tune('glock', -13, [[Math.min(12, (x.n || 0) + 3), 0.04]])] }),
-  'sail-home': () => ({ bus: 'player', prio: 8, duck: [-5, 1.8], parts: [...tune('marimba', 0, [[0, 0], [2, 0.03], [3, 0.06], [5, 0.1]]), ...tune('kalimba', 1, [[5, 0.16], [7, 0.3], [8, 0.46], [10, 0.66]]), ...tune('bell', -8, [[5, 0.12]])] }),
+  'sail-home': () => ({ bus: 'player', prio: 8, duck: [-5, 1.8], parts: [...tune('marimba', -5, [[0, 0], [2, 0.05], [3, 0.1], [5, 0.16]]), ...tune('kalimba', -3, [[5, 0.24], [7, 0.38], [8, 0.54], [10, 0.74]]), ...tune('bell', -13, [[5, 0.16]])] }),
   'sail-town': () => ({ bus: 'player', prio: 8, duck: [-4, 1.4], parts: [...tune('kalimba', 2, [[0, 0], [3, 0.1], [5, 0.2], [7, 0.34]]), ...tune('glock', -7, [[8, 0.48], [10, 0.6, -2]]), ...tune('bell', -9, [[7, 0.34]])] }),
 
   // ---- fishing. The bite is the one sound here nobody may miss: always in front, twice quickly. shy = it only nibbles: once, far softer

@@ -202,7 +202,8 @@ export async function paintAndFerry(t) {
   S.save(); S.load(); G.game.rebuild(); again();
   t.ok('ferry: and after a reload', asked === 3, `asked ${asked}`);
   const level = state.shopLevel;
-  sail(); G.step(0.5);
+  sail(); G.step(0.5); t.ok('ferry: it comes for him, nothing has happened yet', !!G.ctx.ferry.trip && state.shopLevel === level);
+  G.step(120, 1 / 30, () => G.ctx.ferry.trip?.stage === 'open'); G.ctx.player.teleport(47.4, 21.3); G.step(30, 1 / 30, () => state.shopLevel > level); G.step(20);      // (the whole way: checks/ferry-sail.mjs)
   t.ok('ferry: sailing goes to the next town', state.shopLevel === level + 1 && !state.town.open);
   const b = S.repairPayout(['tire'], {}).total / S.collectionMult(), a = G.C.PROBLEMS.tire.price;
   t.row('PROPERTIES.ferry.1', 'everything pays 3x in the next town', `a tyre job pays ${usd(a)} -> ${usd(b)} (without fame, upgrades and collection)`, Math.abs(b / a - 3) < 0.05);
