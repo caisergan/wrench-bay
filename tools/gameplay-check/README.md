@@ -74,6 +74,7 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 
 `browser/page-fish.mjs`: fishing in the page, `hands(20)` plays with a real finger on the glass and keeps a diary.
 
+`browser/page-finger.mjs`: the test player plays in the page with a real finger (pointer events) and watches whether cars drive through each other or jump.
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 
 `lib/guide-bot.mjs` only follows the guide; `browser/page-guide.mjs` lets it play in the page and freezes the game at a target for a look (`pg.stopAt('part')`).
