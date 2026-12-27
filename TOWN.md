@@ -84,9 +84,10 @@ their gameplay exists (4.3). Their rows below are the plan. Until then the way t
 | $60K, fame 12 / $100K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each ($70K .. $270K). |
 | $4M, fame 21, everything owned | Ferry | He sails to the next town (4.15): `nextShop()` (3x), town resets, collection, gems, cat and showroom stay; the truck waits under its tarpaulin, so its place is called "Tow Shed" there. |
 
-Balance (measured 2026-12-25 with `tools/balance`, report `docs/gameplay-overhaul/reports/balance.md`): town opens after ~19 min, garage complete
-~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). Money and fame for the ferry arrive
-within ten minutes of each other. `node tools/balance/curve.mjs` shows the whole curve in a minute: run it after every change of a price or an income.
+Balance (measured 2026-12-27 with `tools/balance`, reports `docs/gameplay-overhaul/reports/balance.md`, `docs/asset-remake/reports/finish-3.md`): town opens after ~19 min, garage complete
+~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). The money for the ferry is
+there 5 to 25 minutes before the fame. `node tools/balance/curve.mjs` shows the whole curve in two to three minutes: run it after every change of a price or an income.
+No toy may beat the garage: `node tools/balance/toys.mjs`.
 
 ## 3. The map
 See the ASCII map at the top of `src/config.town.js`. Facts every area must respect:

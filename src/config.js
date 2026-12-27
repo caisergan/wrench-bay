@@ -379,7 +379,7 @@ export const FISHING = {
   wait: [2, 6.2], again: [1.6, 4], bite: 1.05, leave: 0.42,      // seconds to the bite; after a miss; the float stays under this long; the stick held this long while nothing is on the line = walk away
   first: { wait: 3.2, bite: 4, len: 4.5 },                     // the first fish of a life: patient, close, never gets away
   absent: 14,                                                  // seconds without a pull on the stick: the fish swims off
-  share: 0.063,                                                // an average catch brings this part of a special job (measured: tools/balance)
+  share: 0.04,                                                 // an average catch brings this part of a special job: a minute of it stays below a minute of one's own hands in the garage at every stage (tools/balance/toys.mjs)
   fresh: 2.8, gold: 38,                                        // kinds not on the board yet come this much more often; the golden one after so many catches at the latest
   gems: { bottle: 1, all: 25 },
   shoal: { after: [6, 10], fish: [3, 4], wait: [0.7, 1.3] },   // now and then a shoal comes by: so many bite one after the other, without looking twice

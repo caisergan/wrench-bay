@@ -49,6 +49,7 @@ when the app goes to the background and offline earnings when it comes back, hap
 bundled font (works offline), app icon and launch screen.
 
 Icon and launch screen: `resources/icon.png` is rendered from the game's models by `src/models/icon.html` (run
-`npm run dev`, screenshot that page at 1024x1024). `resources/splash.png` is the icon centred on a 2732x2732
-background. After changing either: `npx capacitor-assets generate --ios`.
+`npm run dev`, save that page's canvas, 1024x1024, without an alpha channel). `resources/splash.png` and
+`splash-dark.png` are the logo centred on a 2732x2732 background. After changing either:
+`npx capacitor-assets generate --ios`.
 
