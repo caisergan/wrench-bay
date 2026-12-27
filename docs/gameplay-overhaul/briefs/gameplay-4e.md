@@ -1,0 +1,13 @@
+# Role `gameplay`, G4e: Pump & Go shoppers, the cat on the bonnet, a truck that never stands in a car
+
+A fresh session (`gameplay-shop`). Port 5214, receiver 5314, worktree `mc-agent-world-2971029662677688`. Read `docs/asset-remake/briefs/common.md`, `gameplay-4c.md` (rules, step 3 and "Check"), `../progress/gameplay-4c.md` (traps), "Next, in this order" number 1 and the traps in `../progress/gameplay-town.md`, then `src/game/gas.js`.
+**You own** `gas.js` and the people of Pump & Go, `cat*.js`, `towing.js`, new `checks/shop*.mjs`. **Not yours**: `traffic.js`, `passing.js`, `cars.js`, `room.js`, `pedestrians.js`, `town.js` (the town and ferry agents, port 5217): one line at most, named in the report.
+
+## 1. `catPlayer` is red by chance (small, first)
+"it sleeps on the warm bonnet, the sand stands still" fails on 4 of 6 sets of random numbers (SEED 5 to 10), also before the wrenches. Find out whether the cat (it does not come although it could) or the check (the scene is not what it thinks) is wrong. Repair the cause, never lower what is asked. Green with SEED 1 to 10.
+## 2. Shoppers (step 3 of `gameplay-4c.md`)
+Level 5's fruit stand gets people who look, take something, pay, leave with a bag; a driver strolls to the kiosk while his car is being filled and comes back with a bag before he drives off. Real order, nobody walks through a pump, a hose or a car, nobody is left behind, no car waits for ever for its driver. A filled car on its **whole** way (in from the street, pump, kiosk, out) looked at in the browser. Money as it is (`balance`): what they buy is part of what the place earns, not on top, or say in the report what it adds.
+## 3. The truck in a car
+Driving fast into a standing or slow car, the truck (or the wreck on its hook) can be drawn up to 0.29 m inside it (`../reports/gameplay-5c-3.md`, numbers and how measured). Since the standstill fix the truck moves with `stepBody` (`room.js`). Measure again (12 busy laps and 20 minutes of ordinary towing); if more than 0.1 m is left, close it where it belongs (the shape used for the truck, the wreck's circles in `towing.js`), without a jolt and without a place where the player gets stuck (`wayOutTruck`, `flowLate1..4`, `passHook`, `passHook2`, `trialLap` must stay green).
+
+One commit each. After 1 and 2: `STATUS: MERGE POINT`. `WORKERS=2` at most with `nice -n 10`, one silent game tab at a time, closed after each look, no simulators, never push. Picture `../pictures/g4e-*.jpg`, film `/tmp/wb-assets/g4e.mp4` (silent, under 6 MB; copy to `wb-assets-keep/wb-assets/`). Progress `../progress/gameplay-4e.md`, report `../reports/gameplay-4e.md`. Hand off at 55 %.
