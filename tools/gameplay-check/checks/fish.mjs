@@ -44,7 +44,7 @@ export async function fishGood(t) {
   const G = await pier(), f = () => G.ctx.fishing, w = watch(G);
   G.step(2, DT, () => { w.look(); return f().phase === 'cast'; }); t.ok('standing at the rest is enough: the line goes out', f().phase === 'cast', f().phase);
   const first = play(G, w, 1, { lag: 2.2 }); t.ok('the first fish waits even for a slow thumb', first.got === 1, show(first)); t.ok('... and is on the board', Object.keys(G.state.fish.best).join() === 'perch');
-  const r = play(G, w, 60, { lag: 0.3, spread: 0.3 }); t.ok('somebody who plays well catches nearly every fish', r.got >= 56, show(r)); t.ok('one fish takes 14 to 26 s, cast to cast', r.mean > 14 && r.mean < 26, show(r)); if (process.env.LONG) { const by = {}; for (const l of r.log) (by[l.id] ||= []).push(l.tussle); t.ok('(times)', false, Object.entries(by).map(([k, v]) => `${k} ${v.length} x ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} s`).join(', ') + ' ' + show(r)); }
+  const r = play(G, w, 60, { lag: 0.3, spread: 0.3 }); t.ok('somebody who plays well catches nearly every fish', r.got >= 56, show(r)); t.ok('one fish takes 14 to 26 s, cast to cast', r.mean > 14 && r.mean < 26, show(r)); if (process.env.LONG) { const by = {}; for (const l of r.log) (by[l.id] ||= []).push(l.tussle); console.log('     (times) ' + Object.entries(by).map(([k, v]) => `${k} ${v.length} x ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} s`).join(', ') + ' ' + show(r)); }
   const n = G.ctx.fishing.props.board ? Object.keys(G.state.fish.best).length : 0; t.ok('the board fills: 9 to 14 of 14 after sixty', n >= 9, `${n} of 14`); w.judge(t, 'well');
 }
 export async function fishClumsy(t) {
