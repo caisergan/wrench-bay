@@ -4,6 +4,31 @@ STATUS: MERGE POINT
 
 Branch `mc/agent-world-2971029662677688`, not pushed. How it works: TOWN.md 4.21. Film: `/tmp/wb-assets/g5c-trial.mp4` (35 s, 5.2 MB, silent; copy in `wb-assets-keep/wb-assets/`). Pictures: `../pictures/g5c-trial-{start,gates,harbor,pavement,ghost,gold}.jpg`.
 
+## After the merge: the gate at West Avenue / Harbor Street (lead's note on film second 27)
+Measured with the real shapes (capsules) in the busy town, stage `late`, second truck. "Ordinary driving" is the same line without a lap.
+
+1. **Gates in other people's way.** Before: the cones of gate 7 (this corner) and gate 8 (the next one) had cars in them in all four sets of nine laps, gate 8 more often. Now gate 7 stands on the inner lane only (metre 96), gate 8 behind the crossing on East Avenue (198); 9 and 10 moved along (205.5, 213.5). The other two corners met nobody.
+   A dustcart, a taxi and a delivery van from before the lap also drove through the first gates on Main Street. So a gate does not stand while a car is there or will be there before the player; one that never stood counts for nothing. If a car hits a cone all the same, it flies.
+   Now: 36 laps, no car within 5 cm of a standing cone, none knocked over by others. New in `trialLap` (nine laps each run).
+2. **Truck into car: older than the lap, collision left alone.**
+
+| deepest in each series | lap | ordinary driving |
+|---|---|---|
+| busy town, 60 frames a second, 5 or 6 rounds each | 0.29, 0.29, 0.28, 0.07, 0.00 m | 0.29, 0.23, 0.11, 0.03, 0.01, 0.00 m |
+| busy town, 30 frames a second | 0.29, 0.28, 0.21, 0.16 m | 0.29, 0.09 m, and once 0.44 m (a taxi drives into the first truck, which is nearly standing) |
+
+   Mostly at the same place: beside a leaving customer at the corner Harbor Street / East Avenue, for up to about a second. Into a lone standing shape: up to 0.10 m at 8.6 m/s, up to 0.19 m at 14 m/s (only at 30 frames, car across the road). My guess, not proven: truck and car move one after the other within a frame.
+   Two things were the lap's and are repaired: the push off the pavement moved the truck without asking the collision (likely the cause of one bump of 1.49 m, not seen since), and the truck's picture grew by up to 12 cm at every shove, also right beside a car.
+3. **Is that corner free?** Before, some car stood or drove on it in 49 % of the frames in which he came out (257 of 522). Now 3 % (21 of 779): cars wait before it from 2.3 s before he comes out. The same at East Avenue / Main Street.
+   Also: a customer turning into the club's drive pushed him off the street and the lap ended. For a second after a bump that time no longer counts.
+
+- **Film** made anew (34 s, 5.1 MB): cars wait at that corner in both laps. Picture: `../pictures/g5c-trial-corner.jpg`.
+- **Checks**: `trialLap`, `trialLeave`, `trialReload`, `trialSeen`, `trialRules`, `saves`, `openings`, `specialRules`, `driveRules`, `fishLeave` green; `trialLap` on seeds 0, 1, 2, 7, 8, 9 in its last form, 3 to 6 before the last change to the check. One seed went red on the way: the check's blind truck stood behind a bus; it now drives again.
+- **Not checked**: whether waiting cars ever hold up the garage noticeably (they wait 3 to 4 s a lap). The whole suite was not run. No person has driven it.
+- **Files**: only mine (`trial.js`, `trial-lap.js`, `TRIAL` in `config.js`, the check and the page script). Where numbers below differ (places of gates 7 to 10, film), these here hold.
+
+---
+
 **No person has driven it.** All laps come from scripts: a thumb with the game's own handling, and a finger on the glass (real pointer events). That finger reacts 0.27 s late and sees only the picture for two laps, then knows the way and is 0.15 s late. So part of what it "learns" between lap 1 and lap 3 is built into the script.
 
 ## What there is
