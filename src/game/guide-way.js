@@ -14,9 +14,9 @@ import { LAYOUT, PAINT, TOWN } from '../config.js';
 
 export const CELL = 0.4;
 const FAR = 1.6, SLICE = 0.55, REACH = 34, PTS = 160;
-/** r: how close to a solid it may come (m); wide: closer than this costs more; keep: what the finished line must keep (its corners too). */
+/** r: how close to a solid it may come (m; on foot a hair under 0.42, what the middle of the pier keeps, as the grid's numbers are rounded); wide: closer than this costs more; keep: what the finished line must keep (its corners too). */
 const MODES = {
-  foot: { r: 0.42, wide: 0.75, keep: 0.34, corner: 1.0 },
+  foot: { r: 0.419, wide: 0.75, keep: 0.34, corner: 1.0 },
   car: { r: 0.88, wide: 1.1, keep: 0.8, corner: 1.6 },
   truck: { r: 0.95, wide: 1.4, keep: 0.86, corner: 2.4 },
 };
