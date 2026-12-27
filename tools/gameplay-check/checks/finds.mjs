@@ -101,13 +101,14 @@ export async function findsTake(t) {
   const G = follow(await bootGame(await stateOf('town'), { env: true })), W = G.C.TOWN.wrenches, C = G.C.TOWN, pl = () => G.ctx.player, F = () => G.ctx.wrenches, floor = ground(G), walk = await createWalker(G);
   const late = [], money = [], held = [], moved = [], slow = []; let toasts = 0; G.events.on('wrench:found', (e) => { if (e.total !== 16) late.push('total ' + e.total); });
   if (G.ctx.rescue) G.ctx.rescue.paused = true;
+  const vips = () => G.state.stats.vips;      // (the crew finishes a VIP meanwhile: its gem is not the wrench's)
   for (let i = 0; i < 15; i++) {
-    const w = W[i], p = spots(G, floor, w), g0 = G.state.gems, x0 = G.state.town.fameXp, l0 = G.S.fameLevel(), n0 = G.log.toasts.length; pl().teleport(p.from.x, p.from.z); G.step(0.3);
+    const w = W[i], p = spots(G, floor, w), g0 = G.state.gems, x0 = G.state.town.fameXp, l0 = G.S.fameLevel(), v0 = vips(), n0 = G.log.toasts.length; pl().teleport(p.from.x, p.from.z); G.step(0.3);
     let steps = 0, hand = 0, far = 0, at = null, t1 = 0; G.step(20, DT, () => { if (!F().busy) walk.to(p.stand.x, p.stand.z, 0.08); else walk.halt(); return F().busy; });
     if (!F().busy) { late.push(`${w.id} not found from ${p.from.x.toFixed(1)},${p.from.z.toFixed(1)}`); continue; }
     if (!G.state.town.wrenches.includes(w.id) || !saved().town.wrenches.includes(w.id)) late.push(w.id + ' not saved at once');
     at = { x: pl().pos.x, z: pl().pos.z }; const a0 = at; G.step(6, DT, (dt) => { t1 += dt; steps++; hand += goldInHand(G); far += Math.hypot(pl().pos.x - at.x, pl().pos.z - at.z); at = { x: pl().pos.x, z: pl().pos.z }; return !F().busy; });
-    const lv = (G.S.fameLevel() - l0) * G.C.FAME.gemsPerLevel; if (G.state.gems - g0 !== C.wrenchGems + lv || !(G.state.town.fameXp > x0)) money.push(`${w.id} gems ${G.state.gems - g0}`);
+    const lv = (G.S.fameLevel() - l0) * G.C.FAME.gemsPerLevel + (vips() - v0) * G.C.ECONOMY.vipGems; if (G.state.gems - g0 !== C.wrenchGems + lv || !(G.state.town.fameXp > x0)) money.push(`${w.id} gems ${G.state.gems - g0}`);
     if (hand < 20) held.push(`${w.id} ${hand} frames in the hand`); if (goldInHand(G)) held.push(w.id + ' stays in the hand'); const net = Math.hypot(at.x - a0.x, at.z - a0.z); if (far > 0.45 || far - net > 0.05) moved.push(`${w.id} ${far.toFixed(2)} m, ${(far - net).toFixed(2)} m of it back`); if (t1 > 2.6) slow.push(`${w.id} ${t1.toFixed(1)} s`);
     if (G.log.toasts.slice(n0).some((q) => String(q).includes(`Golden wrench ${i + 1}/16`))) toasts++;
     if (F().left.some((o) => o.id === w.id)) late.push(w.id + ' still lies there');
