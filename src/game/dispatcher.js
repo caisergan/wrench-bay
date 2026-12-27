@@ -118,10 +118,10 @@ class TruckDriver {
       if (ig && Math.hypot((c.ax + c.bx) / 2 - ig.x, (c.az + c.bz) / 2 - ig.z) < 1.0) continue;
       if (segDist(x, z, c.ax, c.az, c.bx, c.bz) < rad + c.r) return o || c;
       // a moving car: where it will be in a moment (so we never pull out in front of it)
-      const vx = o?.vx || 0, vz = o?.vz || 0;
+      const v0 = o?.back ? -(o.speed || 0) : o?.speed || 0, vx = o?.vx ?? Math.sin(o?.yaw || 0) * v0, vz = o?.vz ?? Math.cos(o?.yaw || 0) * v0;      // (the town's traffic knows only its speed)
       if (vx * vx + vz * vz > 0.25) {
-        const k = 0.9;
-        if (segDist(x, z, c.ax + vx * k, c.az + vz * k, c.bx + vx * k, c.bz + vz * k) < rad + c.r) return o || c;
+        // (three moments of it: a car beside us is a length further in half a second, and we would turn off across its nose)
+        for (let k = 0.3; k < 1; k += 0.3) if (segDist(x, z, c.ax + vx * k, c.az + vz * k, c.bx + vx * k, c.bz + vz * k) < rad + c.r) return o || c;
       }
     }
     const pl = ctx.player;
