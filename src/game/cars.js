@@ -329,6 +329,8 @@ export class Car {
     return false;
   }
 
+  /** Comes to a stop and waits as it stands: it does not turn on the spot. */
+  stand(dt) { this.speed = Math.max(0, this.speed - BRAKE * dt); this.vx = Math.sin(this.yaw) * this.speed; this.vz = Math.cos(this.yaw) * this.speed; this.pos.x += this.vx * dt; this.pos.z += this.vz * dt; this.wheelSpeed = this.speed; }
   coast(dt) {
     this.speed = Math.max(0, this.speed - BRAKE * dt);
     this.vx = this.vz = 0;
@@ -363,7 +365,7 @@ export class Car {
         break;
       case 'valet':
         // (sits in the car and waits for the moment to drive over the exit lane in one go)
-        if (this.asks) { this.waits = 1; if (!this.sys.cross.ask(this, [this.pos, ...this.path])) { this.coast(dt); break; } this.asks = false; }
+        if (this.asks) { this.waits = 1; if (!this.sys.cross.ask(this, [this.pos, ...this.path])) { this.stand(dt); break; } this.asks = false; }
         if (this.pos.z < L.exitLaneZ - LINE) this.sys.cross.done(this);
         if (this.drive(dt) && this.onArrive) { const f = this.onArrive; this.onArrive = null; f(this); }
         break;

@@ -15,6 +15,8 @@ function look(dt) {
   const c = pl.mode === 'driving' && pl.car?.mode === 'driven' ? pl.car.pos : null; if (c && c === body) { const d = Math.hypot(c.x - lx, c.z - lz); seen.far = Math.max(seen.far, d); if (d > 13 * dt + 0.06) seen.jumps.push(`${d.toFixed(2)} m t${seen.t.toFixed(0)}`); } body = c; if (c) { lx = c.x; lz = c.z; }
 }
 export async function ready() {
+  const w = (ms) => new Promise((r) => { setTimeout(r, ms); }); while (!g()?.world?.facilities?.garage?.cars) await w(200); await w(2500);      // (loaded, and the welcome sheet is there)
+  for (const b of document.querySelectorAll('button')) if (/Collect/.test(b.textContent)) b.click();
   const C = await import(/* @vite-ignore */ url('/src/config.js')), S = await import(/* @vite-ignore */ url('/src/core/state.js')), { onUpdate, root: r } = await import(/* @vite-ignore */ url('/src/core/engine.js')), { events } = await import(/* @vite-ignore */ url('/src/core/events.js')).catch(() => ({}));
   const { createBot } = await import('/tools/gameplay-check/lib/bot.mjs'), { findWay } = await import(/* @vite-ignore */ url('/src/game/way.js')); root = r; ps = await import('/tools/gameplay-check/browser/page-strip.mjs');
   bot = createBot({ stick, S, C, findWay, get ctx() { return g().world; } }, { work: true, turn: 0.6 }); events?.on?.('car:repaired', (e) => { if (e.facility === 'garage') { seen.cars++; last = 0; } });
