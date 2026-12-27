@@ -26,11 +26,12 @@ export class Walker {
       if (laneZ !== null && this.pos.z > laneZ - 1.05) this.pos.z = Math.min(this.pos.z, Math.max(laneZ - 1.05, this.pos.z - 6 * dt));      // not into the next car in the lane
       return true;
     }
+    if (this.wayMine > 0) this.wayMine -= dt; else if (this.wayT > 2.5) this.wayMine = 3;      // (waited for one that stands: past it now, it is not coming)
     if (!w || (this.wayT || 0) > 2.5) { if (this.wayT) this.wayT = Math.max(0, this.wayT - dt * (w ? 0.4 : 9)); return false; }
     const dx = w.x - this.pos.x, dz = w.z - this.pos.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, 0.75), x = this.pos.x + dx / d * r, z = this.pos.z + dz / d * r;
     for (const c of cars) {
       // somebody is getting in or pulls out of the lane: not past its nose now (whoever is there already hurries on)
-      if (c.mode === 'boarding' || c.mode === 'valet' || c.mode === 'driven') {
+      if ((c.mode === 'boarding' || c.mode === 'valet' || c.mode === 'driven') && !(this.wayMine > 0 && Math.abs(c.speed) < 1)) {
         const inWay = (px, pz) => Math.abs(px - c.pos.x) < 1.7 && pz < c.pos.z && pz > c.pos.z - 3.6;
         if (inWay(this.pos.x, this.pos.z)) this.hurry = 1.8;
         else if (inWay(x, z)) { this.wayT = (this.wayT || 0) + dt; return true; }

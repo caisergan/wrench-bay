@@ -95,7 +95,7 @@ class TrafficCar {
   /** Metres of free line ahead of the bumper (at most `far`), and who ends it (`by`). */
   free(far) {
     const r = this.rail, ctx = this.ctx, w = this.width / 2, nose = this.s + this.half, sys = this.sys, reach = far + this.half + 2, X = this.pos.x, Z = this.pos.z; this.by = null; this.cross = false; sys.clear();
-    for (const c of shapes(ctx)) { if (c.owner === this || (c === ctx.keepOff && Math.min(c.ax, c.bx) - 1.6 < X && Math.max(c.ax, c.bx) + 1.6 > X && Math.min(c.az, c.bz) - 1.6 < Z && Math.max(c.az, c.bz) + 1.6 > Z) || Math.abs((c.ax + c.bx) / 2 - X) > reach || Math.abs((c.az + c.bz) / 2 - Z) > reach) continue; sys.put(c.ax, c.az, c.bx, c.bz, c.r, c.owner);
+    for (const c of shapes(ctx, this)) { if (c.owner === this || (c === ctx.keepOff && Math.min(c.ax, c.bx) - 1.6 < X && Math.max(c.ax, c.bx) + 1.6 > X && Math.min(c.az, c.bz) - 1.6 < Z && Math.max(c.az, c.bz) + 1.6 > Z) || Math.abs((c.ax + c.bx) / 2 - X) > reach || Math.abs((c.az + c.bz) / 2 - Z) > reach) continue; sys.put(c.ax, c.az, c.bx, c.bz, c.r, c.owner);
       // (a truck that comes across: seen where it will be in a moment, with what hangs on it)
       const o = c.owner; if (o?.driver !== undefined && this.blockT < 3) { const vx = c.vx ?? o.vx ?? 0, vz = c.vz ?? o.vz ?? 0, v = Math.hypot(vx, vz), side = v > 1 ? Math.abs(vx * Math.cos(this.yaw) - vz * Math.sin(this.yaw)) / v : 0; if (side > 0.2 && c !== o.capsule) sys.near[sys.n - 1].r += SWING; if (side > 0.2) sys.put(c.ax + vx * 0.65, c.az + vz * 0.65, c.bx + vx * 0.65, c.bz + vz * 0.65, c.r, o, true); } }
     for (const m of ctx.movers) { if (m.owner === this || m.hidden || m.owner?.capsule || Math.abs(m.pos.x - X) > reach || Math.abs(m.pos.z - Z) > reach) continue; sys.put(m.pos.x, m.pos.z, m.pos.x, m.pos.z, Math.min(m.ped && !m.tow ? 1 : 0.85, m.radius ?? 1), m.owner || m); }      // (whoever has a body of their own is in the first list)
@@ -161,6 +161,7 @@ class TrafficCar {
   relane(dt, top) {
     if (this.back || this.laneT > 0) return false; const p = this.pos, r = roadAt(p.x, p.z); if (!r) return false;
     const ax = r.axis === 'x', dir = r.dir, u = (ax ? p.x : p.z) * dir, v = ax ? p.z : p.x, f = ax ? Math.sin(this.yaw) : Math.cos(this.yaw); if (f * dir < 0.995) return false;
+    if (this.road0 !== r) { this.road0 = r; this.lane0 = this.lat0 = undefined; }      // (round a corner: the lane it left was one of the other street, a place there means nothing here)
     const c = middle(r), near = v < c === r.lanes[0] < c ? 0 : 1, mine = this.lane0 ?? near, hw = this.width / 2, g = ahead(this.ctx, r, this, u, r.lanes[mine], hw + 0.12, this.lane0 === undefined ? 0.2 - this.half : this.half + SPARE, this.half + SEE, this.half * 2 + SPARE, _g), gap = g.from - u - this.half;
     let to, L, mineStays = false;
     if (this.lane0 !== undefined) {      // we are beside them or past them
