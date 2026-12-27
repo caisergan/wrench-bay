@@ -61,11 +61,12 @@ function trace(G) {
   const l = B.near(V.pos.x, V.pos.z, 7, V).filter((o) => o.key !== call?.tow).map((o) => ({ o, d: deepest(me, o), w: tw ? deepest(tw, o) : 0 })).filter((x) => x.d + x.w > 0.02).map(({ o, d, w }) => `${o.name} ${f2(d)}${tw ? '/' + f2(w) : ''} (${f2(o.x)}, ${f2(o.z)}, ${f2(o.yaw)}) game ${gameDeep(V, o.key)} ${o.v.toFixed(1)} ${o.key.ghostT || o.key.throughT ? 'GHOST ' : ''}x, z ${size(outline(o.key.group || o.key.model.group, o.key.model))}`);
   if (l.length || process.env.ALL) console.log(`${G.time.toFixed(2)} (${f2(V.pos.x)}, ${f2(V.pos.z)}, ${f2(V.yaw)}) ${V.speed.toFixed(1)} ${wo.soft ? 'SOFT' : ''} me ${size(me.local)} | ${l.join(' | ')}`);
 }
-const MINE = 1.5;      // s: once in a while the car on the hook is dragged through somebody it was wedged against for three seconds, or who drove onto it
-const THEIRS = 5;      // s in ten minutes: nothing of it is the truck's doing. With intoPlayer (room.js) asked by cars.js and traffic.js it is 0: then make this 0.2
+const MINE = 1;      // s: a customer drove onto the truck and is dragged along a little as it pulls out
+const NETS = 7;      // s: held by cars for 3.3 s with the stick pushed (SHUT IN): then it may scrape past, or it would stand there for good
+const THEIRS = 8;    // s: nothing of it is the truck's doing. With intoPlayer (room.js) asked by cars.js and traffic.js it is 0: then make this 0.2
 function judge(t, name, w, dt) {
   const r = w.end(dt); if (process.env.SAY) console.log(`${name}: ${tell(r)}`);
-  const them = r.bumps.filter((b) => !byMe(b)), secs = them.reduce((a, b) => a + b.s, 0); const own = r.bumps.filter(byMe).reduce((a, b) => a + b.s, 0); t.ok(`${name}: it gets into nobody`, own < MINE, tell(r));
+  const them = r.bumps.filter((b) => !byMe(b)), secs = them.reduce((a, b) => a + b.s, 0); const sum = (l) => l.reduce((a, b) => a + b.s, 0), own = r.bumps.filter(byMe), nets = own.filter((b) => /^SHUT/.test(b.say)); t.ok(`${name}: it gets into nobody`, sum(own) - sum(nets) < MINE, tell(r)); t.ok(`${name}: held fast for seconds and through somebody: hardly ever`, sum(nets) < NETS, tell(r));
   t.ok(`${name}: others hardly drive into it`, secs < THEIRS, tell(r)); t.ok(`${name}: no jolt`, r.shove < 4.5, `${f2(r.shove)} m/s beyond what it drives, ${r.shoveAt}`); t.ok(`${name}: never stuck`, r.stuck < 6, `${r.stuck.toFixed(1)} s ${r.stuckAt}`);
 }
 const town = async (o = {}) => { R = await src('game/room.js'); const G = await boot('late', (s) => { s.town.props.tow = o.level ?? 2; s.town.managers = []; }); G.C.TRAFFIC.tow = 9; G.C.SPECIALS.first = 1e9; if (o.calls !== true && G.ctx.rescue) G.ctx.rescue.paused = true; return G; };

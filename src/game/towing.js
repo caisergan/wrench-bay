@@ -15,7 +15,7 @@ import { angleDiff, clamp } from './util.js';
 import { shapeOf, coreOf, coreOfCapsule, between, closing } from './room.js';
 import { EASE } from './player.js';
 
-const _c = new THREE.Vector3(), ROOM = 3e-4;
+const _c = new THREE.Vector3(), ROOM = 3e-4, LOOSE = 0.3;      // m: deeper than before by so much is nothing; the truck was held fast by it for seconds: so deep it may scrape along
 const hitchCache = new WeakMap();   // truck model -> Map(boom * 1000 -> { y, z })
 
 /** Local position (y, z) of a tow truck model's hitch at boom value k (measured once per model and k). */
@@ -64,7 +64,7 @@ export class Tow {
     const A = Math.hypot(c, span);
     this.Lh = Math.sqrt(Math.max(0.04, A * A - (c + lift) * (c + lift)));
     this.half = Math.max(0, this.L / 2 - this.W / 2);
-    this.shape = shapeOf(model.group, this.W, this.L); this.me = coreOf(this.shape, 0, 0, 0); this.near = []; this.n = 0; this.short = 0;      // short: metres it would be deeper in somebody after the last solve()
+    this.shape = shapeOf(model.group, this.W, this.L); this.me = coreOf(this.shape, 0, 0, 0); this.near = []; this.n = 0; this.short = 0; this.at = { x: 0, z: 0, h: 0 };      // short: metres it would be deeper in somebody after the last solve()
     this.boom = boom;                       // the lift value the hitch hangs at while towing
     this.hz = hitchLocal(truck.model, boom).z;
     this.hzModel = truck.model;
@@ -112,16 +112,18 @@ export class Tow {
       // between a wall and somebody: no deeper in the wall than it was will do, else no way at all would be left
       if (round && this.lack(Fx, Fz, h) > ROOM && this.wallAt(Fx, Fz, h0) <= this.wallAt(this.Fx, this.Fz, this.h) + 1e-3) h = h0;
     }
-    this.short = this.lack(Fx, Fz, h); return h;
+    this.short = this.lack(Fx, Fz, h); this.at.x = Fx; this.at.z = Fz; this.at.h = h; return h;
   }
+  /** How deep it is in somebody there (at = { x, z, h } of the last solve). */
+  inside(at) { let m = 0; for (let i = 0; i < this.n; i++) m = Math.max(m, -this.air(this.near[i], at.x, at.z, at.h)); return m; }
   /** Metres it would be deeper in somebody than it is. */
   lack(Fx, Fz, h) { let m = 0; for (let i = 0; i < this.n; i++) m = Math.max(m, this.near[i].d0 - this.air(this.near[i], Fx, Fz, h)); return m; }
   /** How deep its middle and rear circles are in walls. */
   wallAt(Fx, Fz, h) {
     let m = 0; for (let i = 0; i < 2; i++) { const di = this.ax + (i ? this.half : 0); _c.set(Fx - Math.sin(h) * di, 0, Fz - Math.cos(h) * di); const x = _c.x, z = _c.z; resolveCircle(_c, this.W / 2, this.ctx.obstacles, this.ctx.bounds, null, null); m = Math.max(m, Math.hypot(_c.x - x, _c.z - z)); } return m;
   }
-  /** Would the car on the hook have room if the truck stood there? */
-  fits(x, z, yaw, dt) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < ROOM; }
+  /** Would the car on the hook have room if the truck stood there? loose: a scrape will do. */
+  fits(x, z, yaw, dt, loose = false) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < ROOM || (loose && this.inside(this.at) < LOOSE); }
   /** The car's middle and rear out of walls: the rear axle moves by the push, levered about F. */
   offWalls(Fx, Fz, h, yaw) {
     const ctx = this.ctx, r = this.W / 2;

@@ -58,6 +58,8 @@ export function between(a, b, o = _n) {
   }
   o.d = best; if (best > 0) { o.d = 1e9; corners(a, b, 1, o); corners(b, a, -1, o); } return o;
 }
+/** The same, slim and all round: it slips past where the drawn one is held. */
+export const slim = (q) => ({ hw: q.hw - 0.1, round: q.hw - 0.1, front: q.front - 0.25, back: q.back - 0.25 });
 /** The outline of a model from above: half width (without the mirrors), front and back from its middle. from, to: only this stretch of it (z), as it is. */
 export function shapeOf(group, width, length, from = -9, to = 9) {
   let x = 0, a = -9, b = -9, v = 0, w = 0; const lo = 0.25, hi = 1.2; group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = inv.clone();
@@ -125,10 +127,11 @@ export function stepBody(w, p, from, offs, r, skip, ease, soft = false, own = nu
 const SWING = 1.2, _turn = { shapes: null, yaw0: 0, yaw1: 0 };      // m/s: a turn may push the vehicle aside that fast
 /**
  * One step of a vehicle the player steers, drawn as b.shapes: to p, or turning from yaw0 to yaw1, as far as there is room for both (halved, and halved again: it slides along or stops).
- * b = { shapes, offs, r (its circles against walls), ends(yaw) sets them, skip, soft, fits(x, z, yaw)? = has what hangs on it room there? }. -> the yaw it got to; stepDrawn.pushed as stepBody returns it.
+ * b = { shapes, offs, r (its circles against walls), ends(yaw) sets them, skip, soft, shoved = whoever drives into it takes it along, fits(x, z, yaw)? = has what hangs on it room there? }. -> the yaw it got to; stepDrawn.pushed as stepBody returns it, held = it hardly got on, and a car is why.
  */
 export function stepDrawn(w, p, from, b, yaw0, yaw1, dt, out) {
-  const x = p.x - from.x, z = p.z - from.z, far = Math.hypot(x, z), h = tryStep(w, p, from, b, yaw0, yaw1, dt, out), got = far > 1e-4 ? ((p.x - from.x) * x + (p.z - from.z) * z) / far : far; if (yaw0 !== yaw1 || b.soft || far < 1e-4 || got > far * 0.3) return h;
+  const x = p.x - from.x, z = p.z - from.z, far = Math.hypot(x, z); if (yaw0 === yaw1) stepDrawn.held = false; const h = tryStep(w, p, from, b, yaw0, yaw1, dt, out), got = far > 1e-4 ? ((p.x - from.x) * x + (p.z - from.z) * z) / far : far; if (yaw0 !== yaw1 || b.soft || far < 1e-4 || got > far * 0.3) return h;
+  for (let i = 0; i < n; i++) if (near[i].k < 0 && measure(near[i], p, b.offs || ONE).d < near[i].full + 0.05) stepDrawn.held = true;
   // straight into somebody: along them, to the side it stands on already, as a round nose would
   let e = null, most = 0.5; for (let i = 0; i < n; i++) { const q = near[i]; if (q.k >= 0) continue; const m = measure(q, p, b.offs || ONE), on = -(m.x * x + m.z * z) / far; if (m.d < q.full + 0.03 && on > most) { most = on; e = q; } } if (!e) return h;
   const side = (p.x - e.body.x) * z - (p.z - e.body.z) * x < 0 ? -1 : 1, l = Math.max(0, Math.min(far * 4, SLIP * dt) - stepBody.eased), was = stepDrawn.pushed, X = p.x, Z = p.z; _from.x = X; _from.z = Z; p.x += (side * z * l) / far; p.z -= (side * x * l) / far; tryStep(w, p, _from, b, h, h, dt, 0); stepDrawn.pushed = was; return h;
@@ -137,11 +140,11 @@ const SLIP = 1.6, _from = { x: 0, z: 0 };      // m/s
 function tryStep(w, p, from, b, yaw0, yaw1, dt, out) {
   const x = p.x, z = p.z, far = Math.hypot(x - from.x, z - from.z), turns = yaw0 !== yaw1, ease = turns ? 0 : out * dt, d = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0)), o = _turn; o.shapes = b.shapes; o.yaw0 = yaw0;      // (who came too close is left while it drives, not once more while it turns)
   for (let k = 1, i = 0; ; i++, k = i === 4 ? 0 : k / 2) {
-    const h = yaw0 + d * k; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k; b.ends?.(h); o.yaw1 = h; const push = stepBody(w, p, from, b.offs, b.r, b.skip, ease, b.soft, o, turns ? 0 : dt); if (!i) stepDrawn.pushed = push;
+    const h = yaw0 + d * k; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k; b.ends?.(h); o.yaw1 = h; const push = stepBody(w, p, from, b.offs, b.r, b.skip, ease, b.soft, o, turns || !b.shoved ? 0 : dt); if (!i) stepDrawn.pushed = push;
     if (!k || b.soft) return h;
     // its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car
     if ((turns && push > SWING * dt) || stepBody.short > 2e-4 || Math.hypot(p.x - from.x, p.z - from.z) > far + stepBody.eased + (turns ? SWING : 0.3) * dt) continue;
-    if (!b.fits || b.fits(p.x, p.z, h)) return h;
+    if (!b.fits || b.fits(p.x, p.z, h)) return h; if (!turns) stepDrawn.held = true;
   }
 }
 
@@ -184,7 +187,7 @@ export class WayOut {
   constructor() { this.counts = { shut: 0, squeezed: 0, slipped: 0, freed: 0 }; this.clear(); }
   clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
   deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
-  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where, box (it meets cars as a box: it is eased out of whoever is in it, so it waits longer before it goes through them) } */
+  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where, box (it meets cars as a box just now: it is eased out of whoever is in it, no need to go through them) } */
   look(dt, b) {
     const p = b.pos;
     if (Math.hypot(p.x - this.ax, p.z - this.az) > 3) { this.ax = p.x; this.az = p.z; this.roam = 0; }
@@ -196,7 +199,7 @@ export class WayOut {
       if (!touch || this.idle > 1.5) this.clear(); return;
     }
     if (this.press < PRESS && this.roam < ROAM) { this.shut = Math.max(0, this.shut - dt); this.wait = 0; return; }
-    if (this.press > (b.box ? 2 * FREE : FREE) && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
+    if (!b.box && this.press > FREE && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
     if ((this.wait -= dt) > 0) { if (this.shut > 0) this.shut += dt; } else {
       this.wait = 0.25; const q = pocket(b.w, p, b.r, b.skip, b.where);
       if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }

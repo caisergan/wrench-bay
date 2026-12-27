@@ -353,7 +353,7 @@ export function createPlayer(ctx) {
   }
 
   /** The customer's car at the wheel: walls meet a circle, other cars what is drawn. */
-  const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 }, tight = { x: 1e9, z: 0, t: 0 };      // tight.t: pushes, and in so many seconds has not got three metres away
+  const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false, shoved: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 }, tight = { x: 1e9, z: 0, t: 0 };      // tight.t: pushes, and in so many seconds has not got three metres away
   function asBody(car, dt) {
     if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; const q = atWheel.shapes[0]; q.hw = Math.min(0.72, q.hw); q.round = 0.36; q.front -= 0.04; q.back -= 0.04; }      // (its doors may stand open: not wider than a car is; a hand's breadth rounder than drawn, so that it slides along others on the narrow lot)
     if (Math.hypot(car.pos.x - tight.x, car.pos.z - tight.z) > 3) { tight.x = car.pos.x; tight.z = car.pos.z; tight.t = 0; } else if (input.vector.mag > 0.3) tight.t += dt;
@@ -380,7 +380,7 @@ export function createPlayer(ctx) {
     const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, asBody(car, dt), (p, from) => {
       const out = player.restT > REST ? 0 : EASE; if (tight.t > TIGHT) push = stepBody(solidCar, p, from, null, CAR.radius, car, out * dt, way.soft) / dt; else { stepDrawn(solidCar, p, from, atWheel, car.yaw, car.yaw, dt, out); push = stepDrawn.pushed / dt; }      // (nose to nose with somebody in the alley: past them as a circle, or both stand there for good)
     });      // (left standing: the brake is on)
-    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, box: true, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
+    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, box: tight.t <= TIGHT, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
     car.wheelSpeed = drv.dSpeed;
     car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)
     car.vx = (car.pos.x - x0) / dt; car.vz = (car.pos.z - z0) / dt;

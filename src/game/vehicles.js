@@ -18,7 +18,7 @@ import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
 import { joystickDrive, EASE, INCH } from './player.js';
 import { circleHitsBoxes } from './collision.js';
-import { stepDrawn, shapeOf } from './room.js';
+import { stepDrawn, shapeOf, slim } from './room.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 import { Walker } from './walker.js';
@@ -27,7 +27,7 @@ import { manoeuvre, trackStep } from './roads.js';
 import { laneFree, roadAt } from './passing.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
-const HELD = 3;      // s
+const HELD = 3.3, LAST = 6.5;      // s without getting on although the stick is pushed: slim, and through them
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
 const _w = new THREE.Vector3(), _f = new THREE.Vector3();
 const _side = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -96,7 +96,7 @@ export class PlayerVehicle {
     this.group = this.model.group;
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.yaw;
-    this.shape = shapeOf(this.group, this.width, this.length); this.alone = [this.shape];
+    this.shape = shapeOf(this.group, this.width, this.length); this.alone = [this.shape]; this.slim = null;
     this.pos = this.group.position;   // the model's position IS the vehicle position from now on
     this.mover.pos = this.pos;
     this.ctx.root.add(this.group);
@@ -126,14 +126,16 @@ export class PlayerVehicle {
    * the step ends where that car would be pushed into somebody and cannot swing out of the way.
    */
   collide(p, from, dt, yaw = this.yaw) {
-    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, tow = this.hung, b = this.step ||= { offs: o, r: this.r, skip: this, shapes: null, soft: false, ends: (h) => { const x = Math.sin(h) * this.halfSeg, z = Math.cos(h) * this.halfSeg; o[0].x = x; o[0].z = z; o[1].x = -x; o[1].z = -z; }, fits: (x, z, h) => !this.hung || this.wedged > HELD || this.hung.fits(x, z, h, this.dt || 1 / 60) };
+    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, tow = this.hung, b = this.step ||= { offs: o, r: this.r, skip: this, shapes: null, soft: false, ends: (h) => { const x = Math.sin(h) * this.halfSeg, z = Math.cos(h) * this.halfSeg; o[0].x = x; o[0].z = z; o[1].x = -x; o[1].z = -z; }, fits: (x, z, h) => !this.hung || this.hung.fits(x, z, h, this.dt || 1 / 60, this.wedged > HELD) };
     w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; b.shapes = tow ? tow.truckShapes() : this.alone; b.soft = this.playerIn && this.ctx.player.wayOut.soft;
-    return stepDrawn(w, p, from, b, this.yaw, yaw, dt, EASE);
+    if (this.wedged > HELD) b.shapes = this.slim ||= [slim(this.shape)];
+    b.shoved = this.driver !== 'player' || input.vector.mag > 0.1;      // (standing: the brake is on)
+    const h = stepDrawn(w, p, from, b, this.yaw, yaw, dt, EASE); if (yaw === this.yaw) this.held = stepDrawn.held; return h;
   }
-  /** wedged: seconds in which the stick was pushed and it got nowhere (half a metre) with a car on the hook. Then that car comes along whoever it scrapes, for the next metre and a half. */
+  /** wedged: seconds in which the stick was pushed, a car was in the way and it got nowhere (half a metre). Then, for the next metre and a half, it is slim and round for others and pulls the car on its hook along whoever it scrapes. */
   feelHeld(dt) {
     const a = this.heldAt ||= { x: 1e9, z: 0 }, d = Math.hypot(this.pos.x - a.x, this.pos.z - a.z);
-    if (!this.hung || d > (this.wedged > HELD ? 1.5 : 0.5)) { a.x = this.pos.x; a.z = this.pos.z; this.wedged = 0; } else if (input.vector.mag > 0.3) this.wedged += dt;
+    if (d > (this.wedged > HELD ? 1.5 : 0.5)) { a.x = this.pos.x; a.z = this.pos.z; this.wedged = 0; } else if (input.vector.mag > 0.3 && (this.held || this.wedged > HELD)) this.wedged += dt; else this.wedged = Math.max(0, this.wedged - dt);
   }
   /** Turns to yaw, or as far as there is room. */
   turnTo(yaw, dt) { _t.copy(this.pos); this.yaw = this.collide(this.pos, _t, dt, yaw); }
@@ -156,7 +158,7 @@ export class PlayerVehicle {
     const px = this.pos.x, pz = this.pos.z;
     const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
     out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, box: true, pushed: input.vector.mag > 0.3, v: real });
-    this.yaw = body.yaw; this.feelHeld(dt);
+    this.yaw = body.yaw; this.feelHeld(dt); if (this.wedged > LAST && !out.soft) { out.soft = true; out.idle = 0; out.counts.freed++; }
     this.speed = drv.dSpeed;
     if (this.opts.keepsLane) this.keepLane(dt);
     this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;
