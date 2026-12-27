@@ -20,6 +20,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v)), smooth = (k) => k * k * (3 -
 /** Half of the hull seen from above, bow to stern corner. */
 const half = new Outline([[0, 5.48], [0.8, 5.28], [1.6, 4.55], [2.2, 3.45], [2.52, 2.1], [2.59, 0.6], [2.59, -1.5], [2.59, -3.5], [2.59, -5.3], [0, -5.3]]);
 const SIDE = [5.48, 5.3, 4.9, 4.3, 3.6, 2.8, 1.9, 0.9, -0.6, -2.1, -3.6, -5.1].map((z, i) => { const p = half.at(half.sAtZ(z)); return i ? { x: p.x, z: p.z, nx: p.nx, nz: p.nz } : { x: 0, z, nx: 0, nz: 1 }; });
+/** The waterline seen from above, bow to stern corner (the foam round it: ferry-wake.js). */
+export const WATERLINE = [...SIDE.map((p) => [Math.max(0, p.x - p.nx * 0.05), p.z - p.nz * 0.05]), [2.54, -5.5]];
 const at = (p, i, y) => [Math.max(0, p.x - p.nx * i), y, p.z - p.nz * i];
 
 const quadUp = (k, x0, x1, z0, z1, y, col) => k.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col);
@@ -148,6 +150,13 @@ function names() {
   return (cache.name = { geo, mat: new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }) });
 }
 
+/** Two mooring ropes from the stern to the posts on the quay, for the ship at its berth (they belong to the group that does not rock). */
+function ropeGeo() {
+  if (cache.rope) return cache.rope;
+  const k = new Kit(); k.with({ surf: 'matte' }, () => { for (const [x, tx] of [[2.2, 2.6], [-2.2, -2.4]]) { const a = [x, DECK_Y + 0.22, -4.75], b = [tx, 0.34, FERRY_DOCK.x - 50.85], m = [(a[0] + b[0]) / 2, 0.26, (a[2] + b[2]) / 2]; k.tube([a, m, b], 0.035, 0xd9b36a, 5); k.lathe([[0.1, 0], [0.15, 0.03], [0.1, 0.07]], 0xd9b36a, b[0], 0.28, b[2], 'y', 9); } });
+  return (cache.rope = k.finish().geometry({}, ['body']));
+}
+
 export function createFerry() {
   const group = new THREE.Group(), ship = new THREE.Group();      // the ship bobs and rolls; the outer group belongs to gameplay
   group.add(ship);
@@ -161,12 +170,14 @@ export function createFerry() {
   let rampK = -1;
   function setRamp(k = 0) { k = clamp01(k); if (k !== rampK) { rampK = k; ramp.rotation.x = lerp(RAMP_UP, RAMP_DOWN, smooth(k)); } }
   setRamp(0);
-  function update(dt, time = 0) {
-    ship.position.y = Math.sin(time * 1.25) * 0.035 + Math.sin(time * 2.1 + 1.3) * 0.012;
-    ship.rotation.z = Math.sin(time * 0.85 + 0.6) * 0.011;          // roll
-    ship.rotation.x = Math.sin(time * 0.7 + 1.9) * 0.006;           // pitch
+  const ropes = add(ropeGeo(), carMat, group); ropes.castShadow = true; ropes.visible = false;
+  /** Swell. calm: 1 = open water, less at the quay with the ramp down; heel, trim: radians it leans in a turn, lifts its bow under way. */
+  function update(dt, time = 0, calm = 1, heel = 0, trim = 0) {
+    ship.position.y = (Math.sin(time * 1.25) * 0.035 + Math.sin(time * 2.1 + 1.3) * 0.012) * calm;
+    ship.rotation.z = Math.sin(time * 0.85 + 0.6) * 0.011 * calm + heel;          // roll
+    ship.rotation.x = Math.sin(time * 0.7 + 1.9) * 0.006 * calm - trim;           // pitch
     radar.rotation.y = time * 1.8;
   }
   update(0, 0);
-  return { group, setRamp, update, ramp: { tipLocal: new THREE.Vector3(0, 0, RAMP_TIP_Z), width: RAMP_W }, dock: FERRY_DOCK, deckY: DECK_Y };
+  return { group, deck: ship, setRamp, get rampK() { return rampK; }, moor(on) { ropes.visible = !!on; }, update, slope: { hinge: -LEN / 2, tip: RAMP_TIP_Z }, ramp: { tipLocal: new THREE.Vector3(0, 0, RAMP_TIP_Z), width: RAMP_W }, dock: FERRY_DOCK, deckY: DECK_Y };
 }

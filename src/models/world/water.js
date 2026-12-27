@@ -6,8 +6,8 @@ import { WATER_Y } from './terrain.js';
 
 const X0 = -64, Z0 = 16.5, W = 128, D = 16, PPM = 8, FAR = 4, STEEP = 4;       // STEEP: no distance function changes faster than this many metres per metre
 let noise = null;
-/** Soft tiling hills, 96 x 96. */
-function noiseTex() {
+/** Soft tiling hills, 96 x 96 (the ferry's wake uses them too). */
+export function noiseTex() {
   if (noise) return noise;
   const n = 96, d = new Uint8Array(n * n * 4), w = [[1, 2, 0.4], [2, -1, 1.9], [3, 1, 4.1], [-1, 3, 2.6], [2, 3, 5.3], [4, -2, 0.9], [-3, 4, 3.3]];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let v = 0; w.forEach(([a, b, p], k) => { v += Math.sin(((a * i + b * j) / n) * Math.PI * 2 + p) / (1.6 + k * 0.35); }); d.fill(Math.max(0, Math.min(255, 128 + v * 52)), (j * n + i) * 4, (j * n + i) * 4 + 4); }

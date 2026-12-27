@@ -10,7 +10,7 @@
 //   ctx.traffic.drive({ look, legs: [{ pts: [{ x, z }], back, speed }], onStop(car, i), onGone(car) }) -> TrafficCar     a leg ends standing; car.go() starts the next
 //        instead of pts a leg may have { line: a rail other cars use too (sys.line(pts)), from, to } = the stretch of it in metres; kind: 'taxi' .. = one of TRAFFIC_TYPES instead of look
 //   ctx.traffic.visit('gas' | 'quickfit', { look, onStop }) -> TrafficCar      from the street to the place's post (VISITS) and, after go(), away again
-//   TrafficCar: { group, model, pos, yaw, speed, stopped, leg, engine, hold (true = stay), go(), remove() }
+//   TrafficCar: { group, model, pos, yaw, speed, stopped, leg, engine, hold (true = stay), polite (waits for the player as long as it takes: the ferry), go(), remove() }
 import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { DRIVE, TOWN, TRAFFIC, TRAFFIC_TYPES, VISITS } from '../config.js';
@@ -61,7 +61,7 @@ let ids = 0;
 
 class TrafficCar {
   constructor(sys, o) {
-    const own = o.kind ? sys.fleet.take(o.kind, o.look) : null, m = this.model = own ? own.model : M.createCar(o.look), d = own?.dims || m.dims; this.own = own; this.kind = o.kind || null; this.sys = sys; this.ctx = sys.ctx; this.id = ++ids; this.o = o; this.look = o.look;
+    const own = o.own || (o.kind ? sys.fleet.take(o.kind, o.look) : null), m = this.model = own ? own.model : M.createCar(o.look), d = own?.dims || m.dims; this.own = own; this.kind = o.kind || null; this.sys = sys; this.ctx = sys.ctx; this.id = ++ids; this.o = o; this.look = o.look;
     this.group = m.group; this.pos = m.group.position; this.half = d.length / 2; this.width = d.width; this.axle = d.length * 0.31;
     if (!own) { m.setProblems?.([]); m.setDriver?.(shirtOf(M.randomCustomerLook?.() ?? null)); }
     this.legs = o.legs.map((l) => ({ ...l, rail: facts(l.line || rail(l.pts, l.radius)) })); this.leg = -1; this.street = !!o.street; this.cruise = o.speed || 0; this.s = 0; this.speed = 0; this.yaw = 0; this.stopped = false; this.hold = false; this.blockT = 0; this.gone = false; this.wait = 0; this.wheelSpeed = 0;
@@ -220,10 +220,10 @@ class TrafficCar {
       if (this.lane0 !== undefined || (o && this.round(o) && o !== this.ctx.player)) this.relane(dt, top); else this.slowT = 0;
       if (this.byStill > 2 && round && free < this.room - 0.9 && this.speed < 0.1 && !(this.backed > 0)) { if (this.canBack()) { this.backT = 1.6 + (this.room - free) / 1.2; this.backed = 12; } else this.tail?.askBack?.(1); }      // (nose to nose, or too close to get round it)
     }
-    if (this.nudge > 0) { this.nudge -= dt; v = Math.min(v, 0.5); this.shoo(); } else if (this.blockT > (this.street ? 3.6 : 2) && this.blockedBy === this.ctx.player) this.nudge = 3.4;
+    if (this.nudge > 0) { this.nudge -= dt; v = Math.min(v, 0.5); this.shoo(); } else if (!this.polite && this.blockT > (this.street ? 3.6 : 2) && this.blockedBy === this.ctx.player) this.nudge = 3.4;
     if (this.hold) v = 0;
     const by = free < gap + 0.6 && this.speed < 0.3 ? o : null; if (by !== this.blockedBy) this.honked = false; this.blockedBy = by; this.blockT = by ? this.blockT + dt : 0;
-    if (by === this.ctx.player && this.street && this.blockT > 1.6 && !this.honked) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
+    if (by === this.ctx.player && this.street && !this.polite && this.blockT > 1.6 && !this.honked) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
     this.speed += clamp(v - this.speed, -BRAKE * 1.9 * dt, ACC * dt); if (this.speed < 0.02 && v < 0.05) this.speed = 0;
     this.s = Math.min(this.end, this.s + this.speed * dt); this.wheelSpeed = this.speed * (this.back ? -1 : 1);
     this.place(); this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
@@ -249,6 +249,8 @@ class TrafficCar {
   /** side: 1 = left, -1 = right (as the car looks), 0 = off. */
   signal(side, dt) { if (side !== this.turn) { this.turn = side; this.blink = 0; } this.blink += dt; const on = side !== 0 && this.blink % 0.72 < 0.4; this.lamps[0].visible = on && side > 0; this.lamps[1].visible = on && side < 0; }
   anim(dt) { if (this.ctx.near(this.pos, 3)) this.model.update(dt, this.wheelSpeed); }
+  /** Somebody else takes the body over (the ferry's deck): off the street, not back into the fleet. */
+  release() { if (this.gone) return this.own; this.gone = true; detach(this.group); this.lamps[0].visible = this.lamps[1].visible = false; for (const m of this.movers) { const i = this.ctx.movers.indexOf(m); if (i >= 0) this.ctx.movers.splice(i, 1); } return this.own; }
   leave() { if (!this.gone) { this.remove(); this.o.onGone?.(this); } }
   remove() { if (this.gone) return; this.gone = true; detach(this.group); if (this.own) { this.lamps[0].visible = this.lamps[1].visible = false; this.sys.fleet.give(this.kind, this.own); } for (const m of this.movers) { const i = this.ctx.movers.indexOf(m); if (i >= 0) this.ctx.movers.splice(i, 1); } }
 }
