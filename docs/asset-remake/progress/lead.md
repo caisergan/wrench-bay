@@ -1,8 +1,10 @@
 # Lead: how to go on (kept current; last change 2026-12-27)
 
 **State 2026-12-27, late morning.** Merged here: standstill fix up to 7ab3818 (12 seeds of late garage, no stop over 31 s), time trial, golden wrenches and gulls (0113c33), and by the lead: nobody squeezes through a waiting town car (74f6145), the guide's way from the pier (60abb8a). **Whole suite on this merged state**: only `catPlayer` red (by chance, `gameplay-shop` repairs it) and one place of `wayOutLift` that took 3.27 s instead of 3 (limit now 4, 9ca1446). `guideTown` green. Known red with other numbers: `passStops` SEED=2 (truck 0.86 m in the bus it cuts off; `gameplay-shop`, part 3).
-Running:
-- `gameplay-ferry` (port 5217, brief `gameplay-4d.md`): part 1 comes and goes, MERGE POINT, then part 2 setting sail.
+Ferry part 1 is merged (92e9c4f). It moved the random numbers: `passDriver`, `offersGarage2`, `offersLate3`, `projectGt` red with the standard numbers: real rare faults, `gameplay-street` traces them.
+Running (three, as there are 13 GB of free disk and the third needs no browser):
+- `gameplay-sail` (port 5217, brief `gameplay-4d-2.md`): setting sail.
+- `gameplay-street` (worktree `cars2`, brief `gameplay-4f.md`): the four red jobs, then ten sets of random numbers for every street and garage job.
 - `gameplay-shop` (port 5214, brief `gameplay-4e.md`): cat on the bonnet, shoppers and the driver with the bag, truck drawn in cars.
 Next: the whole suite again on the merged state (`--part 1/3`, `2/3`, `3/3` side by side with `WORKERS=2`, 15 minutes; `guideTown` alone), **ask for the OK to push** (the version on GitHub, 7126740, has the standstill fault), then `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages.
 - Merging: only the list in `checks/index.mjs` conflicts (keep both sides' names).
