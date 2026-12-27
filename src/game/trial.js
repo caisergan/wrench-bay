@@ -23,7 +23,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 registerSystem('trial', (ctx) => createTrial(ctx));
 
 function createTrial(ctx) {
-  const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [], aside = new Set(), corners = T.corners.list.map((c) => ({ s: c.s, stops: LANES[c.lanes].map((z) => ({ pos: { x: c.x, y: 0, z }, radius: 0.7, ped: true, hidden: true })) }));
+  const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), _was = new THREE.Vector3(), gates = [], past = [], aside = new Set(), corners = T.corners.list.map((c) => ({ s: c.s, stops: LANES[c.lanes].map((z) => ({ pos: { x: c.x, y: 0, z }, radius: 0.7, ped: true, hidden: true })) }));
   let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '', arrows = null, squash = 0, puff = 0, dusty = 1, due = null, slow = 1, party = 0, partyT = 0;
 
   // ---- what stands there
@@ -143,7 +143,7 @@ function createTrial(ctx) {
       if (to) o.cur = Math.max(o.cur, K.speed); if (o.path.length) o.back = { t: 0.4, way: to ? [to] : [] }; else if (to) o.away = { x: to.x, z: to.z, x0: o.away?.x0 ?? o.pos.x, z0: o.away?.z0 ?? o.pos.z, t: 0.5 }; else if (o.away) o.away.t = 0.5;
       keep(2.6, 0.7); if (need > K.air && need < 2.6 && ds > 0) slow = Math.min(slow, clamp((ds - L - 0.8) / 5, 0, 1));      // (no room to either side: a bus there, the wall here. It brakes for them)
     }
-    if (off) { const most = (K.push + Math.max(0, -Math.sign(off) * drift)) * dt, m = clamp(off * Math.min(1, 18 * dt), -most, most); V.pos.x += Math.cos(h) * m; V.pos.z -= Math.sin(h) * m; V.collide(V.pos); }
+    if (off) { const most = (K.push + Math.max(0, -Math.sign(off) * drift)) * dt, m = clamp(off * Math.min(1, 18 * dt), -most, most); _was.copy(V.pos); V.pos.x += Math.cos(h) * m; V.pos.z -= Math.sin(h) * m; V.collide(V.pos, _was, dt); }
   }
 
   // ---- every frame
