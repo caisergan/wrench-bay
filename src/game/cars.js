@@ -283,7 +283,7 @@ export class Car {
     const align = Math.cos(angleDiff(this.yaw, faceYaw));
     vt *= clamp((align + 0.25) / 1.25, 0.14, 1);
     if (this.reverse) vt = Math.min(vt, this.maxSpeed * 0.62);
-    if (this.mode === 'reversing') vt = Math.min(vt, this.backOut(dt));
+    if (this.reverse && (this.mode === 'reversing' || this.mode === 'ride')) vt = Math.min(vt, this.backOut());
     const cross = this.sys.cross, gap = this.mode === 'toPickup' ? cross.rest(this) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
 
     // yield to whoever is in front of us; break deadlocks

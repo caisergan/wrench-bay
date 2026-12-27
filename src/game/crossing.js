@@ -8,7 +8,7 @@ import { gapTo } from './room.js';
 
 const R = CAR.width / 2, HALF = (CAR.length - CAR.width) / 2, AIR = 0.03, LOOK = 5;      // AIR: nearer than that to the ground is on it (for the one who asks and for the one in the lane alike, or both wait)
 const GIVEN = 3, LEFT = 10, PARKED = 8;      // s without getting on: the ground is kept that long for the player at a wheel; then the car counts as left standing; s of waiting for something else that stands there: one goes round it (cars.js)
-const FLOW = new Set(['toPickup', 'waitOwner', 'washWait', 'washDrive', 'exiting', 'reversing', 'valet']);      // they drive on by themselves
+const FLOW = new Set(['toPickup', 'waitOwner', 'washWait', 'washDrive', 'exiting', 'reversing', 'valet', 'offerIn']), ASKS = new Set(['valet', 'reversing', 'offerIn', 'ride']);      // FLOW: they drive on by themselves; ASKS: modes in which a car asks (cars.js, specials.js)
 
 /** Two capsules: metres of air between them (the short one is a car, three places of it are enough). */
 const air = (car, way) => {
@@ -51,8 +51,9 @@ export function createCrossing(ctx, fac) {
     },
     /** The player at a wheel asks for the ground before the nearest free lift, as long as they get on. */
     update(dt) {
-      for (let i = list.length - 1; i >= 0; i--) { const c = list[i].car; list[i].t += dt; if (c.mode === 'gone' || (c.mode !== 'valet' && c.mode !== 'reversing' && c.mode !== 'driven')) list.splice(i, 1); }
-      const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null; if (!car) return;
+      const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null;
+      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : !ASKS.has(k.car.mode)) list.splice(i, 1); }
+      if (!car) return;
       const p = car.pos, z = fac.L.exitLaneZ; let to = null;
       if (pl.standT < GIVEN && p.z < z + 3.4 && p.z > z - 2.4) for (const l of fac.bays.list) if (l?.canCapture && Math.abs(l.x - p.x) < Math.min(2.3, to ? Math.abs(to.x - p.x) : 9)) to = l;
       if (!to) { X.done(car); return; }
