@@ -25,7 +25,7 @@ export function createCrossing(ctx, fac) {
     for (const o of list) if (o !== k && o.go && o.way.some((a) => k.way.some((b) => air(a, b) < 0 || air(b, a) < 0))) return false;
     for (const c of ctx.capsules) {
       const o = c.owner; if (o === k.car) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
-      if (v > 0.5) { const d = v * v / 11 + 0.2; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
+      if (v > 0.5) { const d = v * v / 9 + 0.3; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
       if (k.way.some((w) => air(s, w) < AIR)) return false;
     }
     return true;
@@ -43,7 +43,7 @@ export function createCrossing(ctx, fac) {
     rest(car) {
       let best = 99;
       for (const k of list) {
-        if (k.car === car || k.way.some((w) => air(car.capsule, w) < AIR)) continue;      // (on it already: on, off it)
+        if (k.car === car) continue; if (k.way.some((w) => air(car.capsule, w) < AIR)) { if (k.go) return 0; continue; }      // (on it already: on, off it; a hand's breadth too far while somebody goes: not one further)
         for (let d = 0; d < Math.min(LOOK, best); d += 0.25) { car.wayPoint(d + HALF, _q, false); if (k.way.some((w) => gapTo(_q.x, _q.z, w) < R + 0.1)) { best = Math.max(0, d - 0.25); break; } }
       }
       return best;

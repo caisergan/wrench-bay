@@ -419,7 +419,7 @@ export class Valet extends Walker {
   pathToBay(car, lift, sx) {
     const L = this.L, b = L.bossSpot, z = L.exitLaneZ + 2.3, over = b && this.ctx.specials?.current && lift.x > b.x && sx < b.x - 3, last = { x: lift.x, z: lift.z + 3.2 };     // over: round the car on the boss spot
     if (Math.abs(L.pickupStop.x - lift.x) < CAR.length + 0.1) return [...(sx < lift.x - 3.5 ? [{ x: sx + 0.8, z: over ? z + 0.7 : z }, { x: lift.x - 2.9, z }] : [{ x: lift.x - 2.4, z: z - 0.7 }]), { x: lift.x - 0.6, z: L.exitLaneZ }, { x: lift.x, z: lift.z + 4.6 }, last];      // (behind whoever stands at the pick-up stop)
-    const d = lift.x - sx; return [...(Math.abs(d) < 1.6 ? [{ x: sx + d * 0.5 + 0.1, z }] : [{ x: sx + Math.sign(d) * 0.8, z: over ? z + 0.7 : z }, { x: lift.x, z }]), { x: lift.x, z: lift.z + 5.2 }, last];
+    const d = lift.x - sx; return [...(Math.abs(d) < 1.6 ? [{ x: sx + d * 0.5 + 0.1, z }] : [{ x: sx + (d > 0 ? 0.8 : 0.3), z: over ? z + 0.7 : z }, { x: lift.x, z }]), { x: lift.x, z: lift.z + 5.2 }, last];
   }
 
   /** The lift has our car: get out, behind its post, and walk back to the stand. */

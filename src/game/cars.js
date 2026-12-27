@@ -213,14 +213,6 @@ export class Car {
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */
   roomFor(o, st) { const q = _w; for (let d = 0.4; d < 5.4; d += 0.5) { this.wayPoint(d, q, st); if (gapTo(q.x, q.z, o.capsule) < CAP_R - 0.05) return false; } return true; }
-  /** ... and every other car as well: then we need not wait for somebody who only stands close to our way. The end of the way: with our whole length along the lane. */
-  roomPast(st) {
-    const q = _w, p = this.path, end = p[p.length - 1]; for (const o of this.ctx.allCars) {
-      if (o === this || o.mode === 'gone' || Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) > 8.5) continue; const c = o.capsule, now = gapTo(this.pos.x, this.pos.z, c), leaves = o.speed > 0.3 && o.mode !== 'driven'; if (leaves) return false;
-      for (let d = 0.4; d < 5.4; d += 0.4) { this.wayPoint(d, q, st); const g = gapTo(q.x, q.z, c); if (g < CAP_R + 0.06 && g < now) return false; }
-      if (this.mode === 'reversing') for (const k of [-0.65, 0.65]) if (gapTo(end.x + k, end.z, c) < CAP_R + 0.06) return false;
-    } return true;
-  }
   /** Truck or towed car leans on us and neither gets on: we roll aside at walking pace, as long as there is room. */
   makeRoom(dt, w) {
     const m = this.capsule, X = this.pos.x, Z = this.pos.z; for (const c of this.ctx.capsules) {
@@ -257,7 +249,7 @@ export class Car {
   /** Backing off a lift: up to the edge of the exit lane, over it only when our whole place there is free (crossing.js). -> how fast */
   backOut() {
     const L = this.fac.L, z = L.exitLaneZ, rest = z - LINE - this.pos.z; if (rest > 2.6 || rest < -0.3) return 99;
-    const x = this.path[this.path.length - 1].x; return this.sys.cross.ask(this, [{ x: this.pos.x, z: z - 0.6 }, { x, z: z + 0.65 }, { x, z }, { x: x + 0.65, z }]) ? 99 : follow(Math.max(0, rest), 0, 0, 5);
+    const x = this.path[this.path.length - 1].x; return this.sys.cross.ask(this, [{ x: this.pos.x, z: z - 0.6 }, { x, z: z + 0.65 }, { x: x - 0.65, z }, { x: x + 0.65, z }]) ? 99 : follow(Math.max(0, rest), 0, 0, 5);
   }
   /** The player's car at p cannot get out of where it stands, and we are one of those round it (room.js): away from it along our own axis, as far as there is room. */
   askRoom(p) { if (!ROLLS.has(this.mode) || (this.mode === 'washDrive' && this.wash?.phase !== 'approach') || (this.mode === 'queued' && this.claim) || (this.mode === 'waitOwner' && this.owner?.state === 'boarding') || this.special) return; this.askT = 0.5; this.askAt.x = p.x; this.askAt.z = p.z; }
@@ -320,16 +312,16 @@ export class Car {
     // yield to whoever is in front of us; break deadlocks
     const b = this.findBlocker(ux, uz);
     if (b) {
-      let go = false; const pass = (who, t) => { this.ghostBy = this.pos.z < LOT ? who : 'all'; this.ghostT = t; go = true; };
+      let go = false; const pass = (who, t) => { this.ghostBy = lot ? who : 'all'; this.ghostT = t; go = true; }, lot = this.pos.z < LOT;
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
-      // each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past
-      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25); else if (b.capsule && this.ghostT <= 0 && this.blockT > 0.9 && this.speed < 0.1 && b.speed < 0.1 && b.mode !== 'boarding' && this.pos.z < LOT && this.roomPast(st)) pass('all', 0.25);
+      // in the street, each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past. On the lot nobody gets into each other's way (crossing.js)
+      const both = !lot && b !== 'player' && b !== 'ped' && b.blockedBy === this, mutual = both && this.id < b.id && (this.blockT > 2.5 || !st && !roadAt(this.pos.x, this.pos.z)); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25);
       if (b === 'player') {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) pass('player', 1);
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)
-      } else if (mutual || (this.blockT > 6 && !stays(b) && !b.waits)) { pass(b, 1.6); if (this.pos.z < LOT && this.sys.squeezed) this.sys.squeezed.push(`${this.mode}+${b.mode} ${this.pos.x.toFixed(1)},${this.pos.z.toFixed(1)}`); }   // never ghost through a car held on purpose (at the pick-up stop, before the wash)
+      } else if (mutual || (!lot && this.blockT > 6 && !stays(b) && !b.waits)) pass(b, 1.6);   // never ghost through a car held on purpose (at the pick-up stop, before the wash)
       if (!go) vt = 0;
     } else { this.blockT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }
     this.waits = b === 'ped' || (b && b !== 'player' && stays(b)) ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
@@ -514,7 +506,7 @@ export function createCars(ctx, fac) {
     /** true = a test-drive car crosses the lot right now: for these seconds nobody backs off a lift and the valet waits (special-drive.js). */
     clearWay: false,
     /** Who drives over the exit lane, or backs into it, and when (crossing.js). */
-    cross: createCrossing(ctx, fac), squeezed: [],
+    cross: createCrossing(ctx, fac),
     /** Paused spawner (e.g. a facility that is not built yet). */
     paused: false,
 
