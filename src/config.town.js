@@ -230,7 +230,7 @@ export const STOPS = {
 
 // The ferry (game/ferry.js, the ship's way: game/ferry-way.js; TOWN.md 4.15). Berth: FERRY_DOCK of the model; all places in world coordinates with the ship at its berth.
 export const FERRY = {
-  first: 9, quay: 96, away: 84,                                          // seconds: after the town has opened it comes; at the quay (people may stretch it); out of sight
+  first: 9, quay: 108, away: 80,                                         // seconds: after the town has opened it comes; at the quay (people may stretch it); out of sight
   reach: 40,                                                             // m: farther away than this and out of the picture nobody comes or goes, only the clock runs
   gate: { x: 53.8, minZ: 20.05, maxZ: 22.4 },                            // the barrier across the waiting lane
   ramp: { minX: 50.0, maxX: 51.3, minZ: 18.3, maxZ: 22.3 },              // where the ramp comes down: free, or it waits
