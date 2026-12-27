@@ -5,7 +5,7 @@
 - [x] Small ones: yard, buildings, special jobs' pay, `PAINT.spawnInterval`, `polishBonus`
 - [x] Cat: visits, bowl, acts, walking, save, sounds, checks, pictures, film
 - [x] **Fishing** (second session)
-- [ ] **Time trial** (traffic is merged: can come next)
+- [ ] **Time trial**: built, checks green, not yet seen in the game (fourth part below)
 
 ## Second session, 2026-12-26: the cat's near miss, fishing. Report: `../reports/gameplay-5c-2.md`
 Fishing is done and documented in TOWN.md 4.20. Nothing is half-done. Open for a person: is it still fun on the third day, and how do sound and vibration feel (tabs are silent).
@@ -16,6 +16,11 @@ Everything is committed (9b16a95). Fishing is playable and filmed. Open before i
 - Whole suite: 896 ok, 2 failed: `catWorth` (said to be repaired since: run it again) and `passDriver` (street, 5 stuck behind the tow truck, default random numbers; the other agent changes exactly this: check it after the merge).
 - Other random numbers (`/tmp/wb-final.txt`, cut off): `catBusy` seed 7: one frame under the player's car (191.7 s, cat 5.1, 3.4, car 6.1, 3.6); `catLate` seeds 5 and 8: only two things done in 6 minutes (rest 344 s); `fishGood` seed 0: 14/15, times per kind.
 - `streets1`, `streetsParks` fail now and then with other random numbers, before fishing as well (3 of 5 sets before, 2 of 5 after).
+
+### Third session, part 2: the time trial. Report: `../reports/gameplay-5c-3.md`, how it works: TOWN.md 4.21
+Done: rules (`trial-lap.js`), scene (`trial.js`), save, sounds, learning without text, five checks, page script. **Next, in this order**: the eight looks listed in the report (needs a game tab), tune `TRIAL.look`, `.medals`, `.pace` by hand-driven laps, film, pictures, then `STATUS: DONE`.
+Traps: customers' cars drive in on Harbor Street's OUTER lane and out on the inner one; `rightOfWay` brakes the car in front of you; `V.slowK` is the only handle on a vehicle's speed (0 holds it); after `V.speed = 0` in a check the drive state still rolls for a second (wait before you put it somewhere); the engine's camera trails by v / 5 metres, `look()` adds that.
+Try-out: `/tmp/wb-snap/laps.mjs <seed> <laps> '{}' '{"see":15,"lag":0.24,"slip":0.1}'` prints lap times in the town, where steps are lost, who is under the wheels (`LV=1` first truck).
 
 ### Third session, 2026-12-27: closing the fishing, held up by the disk (under 3 GB free for over half an hour)
 Done: cat repaired (four faults, see report), `catBusy`, `catLate`, `catCrew` 30 of 30 on seeds 0 to 9; `catWorth` green on seeds 0 to 6; the fishing jobs and `catComes` green on seeds 4 to 6 (0 to 3 were run in the session before). `fishGood` 14/15 was no failure: `LONG=1` printed its times as one, now it only prints.
