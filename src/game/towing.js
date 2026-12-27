@@ -42,7 +42,7 @@ function liftShapes(truck, boom) {
   const model = truck.model; let r = liftCache.get(model); if (r) return r; r = [truck.shape];
   if (model?.setBoom && model.hitch) {
     const prev = model.rescueBoom ?? 0; model.setBoom(boom); const body = shapeOf(truck.group, 0, 0, -2.1, 9), bar = shapeOf(truck.group, 0, 0, -9, -2.3); model.setBoom(prev);
-    if (body) r = [{ ...truck.shape, back: Math.min(truck.shape.back, body.back) }]; if (bar) r.push(bar);
+    if (body) r = [{ ...truck.shape, back: Math.min(truck.shape.back, body.back) }]; if (bar) r.push({ ...bar, round: 0.1 });
   }
   liftCache.set(model, r); return r;
 }
