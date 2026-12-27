@@ -301,7 +301,7 @@ export class Car {
   /** At a wheel, thumb on the stick, that near? */
   playerNear(d) { const p = this.ctx.player, a = p.wheelAt; return !!a && p.restT < 1 && Math.hypot(a.x - this.pos.x, a.z - this.pos.z) < d; }
   /** Nobody drives into what the player steers: a step from there to here that leads deeper into it is not made (room.js); if only its tail would swing into it, it drives on without turning for now. Past a car that was left standing: at walking pace (clearRoad). */
-  keepOut(x0, z0, yaw0) { if (this.throughT > 0 || STILL.has(this.mode) || !intoPlayer(this.ctx, this, x0, z0, yaw0, this.nudgeT > 0 ? 0.1 : 0)) return; this.yaw = yaw0; if (!intoPlayer(this.ctx, this, x0, z0, yaw0)) return; this.pos.x = x0; this.pos.z = z0; this.speed = this.vx = this.vz = this.wheelSpeed = 0; }
+  keepOut(x0, z0, yaw0) { if (this.throughT > 0 || STILL.has(this.mode) || !intoPlayer(this.ctx, this, x0, z0, yaw0, this.nudgeT > 0 ? 0.1 : 0)) return; this.yaw = yaw0; if (!intoPlayer(this.ctx, this, x0, z0, yaw0)) return; this.pos.x = x0; this.pos.z = z0; this.shutT = 0.4; this.speed = this.vx = this.vz = this.wheelSpeed = 0; }
   freeBehind() {
     this.tail = null; const e = this.reverse ? -1 : 1, s = Math.sin(this.yaw) * e, c = Math.cos(this.yaw) * e, pl = this.ctx.player, folk = (p, r) => { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, on = -(dx * s + dz * c); return on > 0 && on < 3.6 + r && Math.abs(dx * c - dz * s) < CAP_R + r; };
     if ((pl.onFoot && folk(pl.pos, 0.4)) || this.ctx.movers.some((m) => m.ped && !m.hidden && !m.owner?.capsule && m.ignore !== this && folk(m.pos, m.radius ?? 0.4))) return false; for (const k of this.ctx.capsules) { if (k.owner === this) continue; for (const [x, z] of [[k.ax, k.az], [k.bx, k.bz]]) { const dx = x - this.pos.x, dz = z - this.pos.z, on = -(dx * s + dz * c); if (on > 0 && on < 4.4 && Math.abs(dx * c - dz * s) < CAP_R + k.r) { this.tail = k.owner; return false; } } } return true;
@@ -330,6 +330,7 @@ export class Car {
       const A = 2 + this.speed * 0.22, l = K.at(A) - K.lat; dx = x ? A * K.r.dir : l; dz = x ? l : A * K.r.dir;
     }
     const m = Math.hypot(dx, dz), d = st ? Math.max(0.05, K.rest) : m;
+    if (last && !st && d < 0.45 && this.shutT > 0 && this.mode === 'reversing') { this.path.shift(); this.speed = this.vx = this.vz = 0; return true; }      // (the player stands on the last bit: from here on it drives forward)
     if (last && !st && d < 0.03) {
       this.pos.x = wp.x; this.pos.z = wp.z;
       this.path.shift();
@@ -418,7 +419,7 @@ export class Car {
 
   // ------------------------------------------------------------ per-frame
   update(dt) {
-    if (this.ghostT > 0) this.ghostT -= dt; if (this.nudgeT > 0) this.nudgeT -= dt; if (this.letT > 0) this.letT -= dt;
+    if (this.ghostT > 0) this.ghostT -= dt; if (this.nudgeT > 0) this.nudgeT -= dt; if (this.shutT > 0) this.shutT -= dt; if (this.letT > 0) this.letT -= dt;
     const sys = this.sys, L = this.fac.L;
     switch (this.mode) {
       case 'arriving':

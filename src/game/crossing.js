@@ -19,7 +19,6 @@ const air = (car, way) => {
 
 export function createCrossing(ctx, fac) {
   const list = [], _far = { ax: 0, az: 0, bx: 0, bz: 0, r: R }, _q = { x: 0, z: 0 };
-  const _on = { ax: 0, az: 0, bx: 0, bz: 0, r: R }, later = (w) => { const x = w.bx - w.ax, z = w.bz - w.az, l = Math.hypot(x, z) || 1, d = Math.min(1, l); _on.ax = w.ax + (x / l) * d; _on.az = w.az + (z / l) * d; _on.bx = w.bx; _on.bz = w.bz; _on.r = w.r; return _on; };
   const find = (car) => list.find((k) => k.car === car);
   const laid = (pts, r = R) => pts.slice(1).map((p, i) => ({ ax: pts[i].x, az: pts[i].z, bx: p.x, bz: p.z, r }));
   /** Everybody's real shape; whoever drives also needs the metres he brakes in. */
@@ -28,9 +27,8 @@ export function createCrossing(ctx, fac) {
     for (const c of ctx.capsules) {
       const o = c.owner; if (o === k.car || (k.wheel && (o?.asks || !FLOW.has(o?.mode))) || (ctx.player.standT > LEFT && (o === ctx.player.car || o === ctx.player.vehicle)) || (k.t > PARKED && !FLOW.has(o?.mode) && !(Math.abs(o?.speed || 0) > 0.3))) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
       if (v > 0.5) { const d = v * v / 9 + 0.3; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
-      // (the player leans on him where he stands: that is in his way only if it still is a metre on. Or he waits for them, and they for him)
-      const lean = (o === ctx.player.vehicle || o === ctx.player.car) && k.car.capsule && air(k.car.capsule, c) < 0.35;
-      if (k.way.some((w, i) => air(s, lean && !i ? later(w) : w) < AIR)) return false;
+      // (whom he touches already where he stands, a car in the line beside him or a truck that leans on him, is in his way only if the way leads nearer to them. Or he waits for them for good)
+      const d0 = k.car.capsule ? air(c, k.car.capsule) : 9, lim = d0 < 0.35 ? Math.min(AIR, d0 - 0.02) : AIR; if (k.way.some((w) => air(s, w) < lim)) return false;
     }
     return true;
   }
