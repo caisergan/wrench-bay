@@ -152,7 +152,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       const cars = garage.cars, k = C.bonnet, car = cars.lane[0]; if (!car || !fits(car)) return null;
       const spot = M.createCatSpot(car); if (!spot || spot.height > 1.12) { wait.bonnet = 8; return null; }
       const from = (s) => { const q = spot.from(s, new THREE.Vector3()); return walk.free(q.x, q.z) && walk.calm(q.x, q.z) ? q : null; }, side = () => ['R', 'front', 'L'].find(from);
-      const s0 = side(); if (!s0 || dist(from(s0)) > 16) { wait.bonnet = 3; return null; }
+      const s0 = side(); if (!s0 || dist(from(s0)) > k.far) { wait.bonnet = 3; return null; }
       car.claim = 'cat'; const sand = car.patienceOn; car.patienceOn = false; wait.bonnet = rand(...k.every);
       const wanted = () => cars.lane[0] !== car || cars.gap !== null || !!car.path.length || cars.clearWay || pl.driving
         || (pl.onFoot && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - (car.pos.z - 1.5)) < 1.3) || (!garage.staff.valet && Math.hypot(pl.pos.x - car.pos.x, pl.pos.z - car.pos.z) < 5);

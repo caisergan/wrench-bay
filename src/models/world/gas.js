@@ -26,13 +26,21 @@ const plan = (l) => ({
   ki: { x0: -60.7, x1: l >= 2 ? -55.7 : -56.7, zB: PL.minZ + 0.35, zF: l >= 5 ? -1.9 : -2.5, h: l >= 5 ? 3.7 : 3.0 }, tower: l >= 3 ? 5.6 : 4.6,
 });
 const BAY = { x0: -55.2, x1: -51.5, zB: PL.minZ + 0.35, zF: -3.05, h: 2.9, a: -54.95, b: -52.6 };
+const HATCH = { off: 1.84, y: 1.0 }, CRATE = { x0: 0.75, gap: 0.86 };
 const PAY = { x: -52.0, z: -2.72 }, TOWER = { x: -51.7, z: 5.4 };
 /** What stands on the plot at this level, as boxes { minX, maxX, minZ, maxZ }. */
 export function gasSolids(level = 1) {
   const p = plan(level), b = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ }), out = [b(p.ki.x0, p.ki.x1, p.ki.zB, p.ki.zF), b(ISL - 0.55, ISL + 0.55, ...p.is), b(TOWER.x - 0.3, TOWER.x + 0.3, TOWER.z - 0.2, TOWER.z + 0.2), b(PAY.x - 0.3, PAY.x + 0.3, PAY.z - 0.25, PAY.z + 0.25)];
   if (level >= 3) out.push(b(BAY.x0, BAY.x1, BAY.zB, BAY.zF));
   if (level >= 4) out.push(b(-60.85, -60.35, 0.9, 5.9));
+  if (level >= 5) out.push(b(CRATE.x0 + p.ki.x0 - 0.4, CRATE.x0 + p.ki.x0 + 2 * CRATE.gap + 0.4, p.ki.zF, p.ki.zF + 0.67));
   return out;
+}
+/** Where things are sold: hatch { x, y, z } = the shelf under the shop window (z = the wall), line = where people stand for it (the first one right at it), crates = in front of
+ *  the fruit (level 5; else empty). */
+export function gasShop(level = 1) {
+  const { ki } = plan(level), x = ki.x1 - HATCH.off, z = ki.zF, far = level >= 5 ? 1.12 : 0.74;
+  return { hatch: { x, y: HATCH.y, z }, line: [{ x, z: z + 0.74 }, { x: x + 0.32, z: z + 1.48 }, { x: x + 0.05, z: z + 2.2 }, { x: x - 0.55, z: z + 2.55 }], crates: level >= 5 ? [0, 1, 2].map((i) => ({ x: ki.x0 + CRATE.x0 + i * CRATE.gap, z: z + far })) : [] };
 }
 
 // ---------------------------------------------------------------- drawn faces
@@ -96,12 +104,13 @@ function kiosk(k, n, g, sheet, p, lvl) {
   n.at(0, 0, zF, 0, () => plasterWall(n, { x0, x1, y1: h, c: CREAM, step: 3, ys: [0, 0.8, h] })); for (const [x, r, a, b] of [[x0, -R90, zB, zF], [x1, R90, -zF, -zB]]) n.at(x, 0, 0, r, () => plasterWall(n, { x0: a, x1: b, y1: h, c: CREAM, step: 4, ys: [0, 0.8, h] }));
   plinth(n, [[x0, zB], [x0, zF], [x1, zF], [x1, zB]], DEEP, { h: 0.45, out: 0.06 }); n.shaded([corner({ axis: 'z', at: zF, r: 0.9, k: 0.25 }), corner({ axis: 'x', at: x1, r: 0.9, k: 0.2 })], () => n.sheet(w, d, 0xbfd3cb, cx, h + 0.02, cz, { nx: 4, nz: 4 }));
   coping(k, [[x0, zB], [x0, zF], [x1, zF], [x1, zB]], TEAL, { y: h, t: 0.26, h: 0.24, over: 0.12, r: 0.07, closed: true });
-  // front: shop window with the cashier, door at the pump side
+  // front: shop window with the cashier and a shelf before them, door at the pump side
   const dx = x1 - 0.72, a = x0 + 0.35, b = dx - 0.72; n.push(0, 0, zF, 0); k.push(0, 0, zF, 0);
   n.box(b - a + 0.16, 1.44, 0.07, DEEP, (a + b) / 2, 0.62, 0.035, { r: 0, open: 'z' }); sheet.face('shop', b - a, 1.28, n, (a + b) / 2, 1.34, 0.078, { bright: 1.2 }); n.box(b - a + 0.3, 0.09, 0.22, TONE.mustard, (a + b) / 2, 0.56, 0.11, { r: 0, open: 'z' });
+  n.box(0.72, 0.06, 0.4, TONE.mustard, x1 - HATCH.off, HATCH.y - 0.06, 0.24, { r: 0.02, open: 'z' }); for (const s of [-1, 1]) n.box(0.05, 0.2, 0.26, DEEP, x1 - HATCH.off + s * 0.27, HATCH.y - 0.26, 0.17, { r: 0, open: 'yz' });
   n.box(1.12, 2.18, 0.07, DEEP, dx, 0.02, 0.035, { r: 0, open: 'yz' }); sheet.face('door', 0.98, 2.04, n, dx, 1.06, 0.076, { bright: 1.15 }); n.box(1.3, 0.08, 0.4, 0xd9d2c2, dx, 0, 0.2, { r: 0, open: 'yz' });
   if (lvl >= 5) awning(n, { x: cx, y: 2.92, w: w - 0.1, out: 0.85, drop: 0.4, c1: TEAL, c2: CREAM, stripe: 0.7, skirt: 0.17, ribs: 0 }); else awning(n, { x: (a + b) / 2, y: 2.6, w: b - a + 0.3, out: 0.55, drop: 0.28, c1: TEAL, c2: CREAM, stripe: 0.62, skirt: 0.14, ribs: 0 });
-  if (lvl >= 5) { for (let i = 0; i < 3; i++) { const x = x0 + 0.75 + i * 0.86; n.box(0.8, 0.5, 0.5, 0xb97f48, x, 0, 0.42, { r: 0, open: 'yz' }); n.box(0.7, 0.05, 0.42, [RED, TONE.mustard, 0x7fb55a][i], x, 0.52, 0.42, { r: 0, rx: 0.25, open: 'y' }); for (let j = 0; j < 2; j++) n.ball(0.14, 0.12, 0.14, [RED, 0xf0a93c, 0x7fb55a][i], x - 0.16 + j * 0.32, 0.62, 0.42, { detail: 0 }); } }
+  if (lvl >= 5) { for (let i = 0; i < 3; i++) { const x = x0 + CRATE.x0 + i * CRATE.gap; n.box(0.8, 0.5, 0.5, 0xb97f48, x, 0, 0.42, { r: 0, open: 'yz' }); n.box(0.7, 0.05, 0.42, [RED, TONE.mustard, 0x7fb55a][i], x, 0.52, 0.42, { r: 0, rx: 0.25, open: 'y' }); for (let j = 0; j < 2; j++) n.ball(0.14, 0.12, 0.14, [RED, 0xf0a93c, 0x7fb55a][i], x - 0.16 + j * 0.32, 0.62, 0.42, { detail: 0 }); } }
   n.pop(); k.pop();
   // the name on the roof's edge, the giant pump behind it
   const nw = lvl >= 3 ? 4.4 : 3.5, nh = nw * 0.29; for (const s of [k, n, g]) s.push(cx - (lvl >= 2 ? 0.2 : 0.1), h - 0.36, zF + 0.16, 0, 1, -0.22); k.extrude(rectPts(nw, nh, 0.22, true), 0.16, TONE.mustard, 0, 0, -0.08, { n: 2, bevel: 0.03, fade: 0.1 }); sheet.face('name', nw - 0.22, nh - 0.2, k, 0, nh / 2, 0.092, { bright: 1.15 }); if (lvl >= 3) for (let i = 0; i < 6; i++) for (const q of [0.05, nh - 0.05]) g.ball(0.08, 0.08, 0.08, [0xffe08c, 0xfffbe8], (i / 5 - 0.5) * (nw - 0.5), q, 0.1, { detail: 0, fade: 0 }); for (const s of [k, n, g]) s.pop();
@@ -139,6 +148,9 @@ const IDLE = () => part('gas|idle', (k) => {
   const [x, y, z] = REST.at; k.tube([[...REST.out], [0.52, 1.06, -0.17, 0.16], [0.52, 0.3, -0.05, 0.2], [0.44, 0.34, 0.12, 0.1], [x + 0.02, y - 0.12, z]], 0.036, TONE.rubber, 0, 0, 0, { sides: 4, bendN: 1, caps: false });
   k.box(0.09, 0.26, 0.09, RED, x + 0.01, y - 0.02, z, { r: 0 }); k.box(0.06, 0.12, 0.06, 0x2b3036, x + 0.03, y - 0.14, z, { r: 0, open: 'Y' });
 });
+/** One of the crates' fruit (0 to 2), for a hand. */
+const FRUIT = (i) => part('gas|fruit' + i, (k) => { k.ball(0.095, 0.088, 0.095, [RED, 0xf0a93c, 0x7fb55a][i], 0, 0, 0, { detail: 1, fade: 0 }); }, []);
+export const createFruit = (i = 0) => piece(FRUIT(i));
 const NEEDLE = () => part('gas|needle', (k) => { k.extrude([[-0.05, -0.1], [0.05, -0.1], [0.018, 0.47], [-0.018, 0.47]], 0.03, RED, 0, 0, 0, { bevel: 0, fade: 0 }); k.at(0, 0, 0.012, 0, () => k.cyl(0.085, 0.085, 0.035, INK, 0, 0, 0, { seg: 10, r: 0 }), 1, R90); }, []);
 const LIT = () => part('gas|globe', (k) => { k.ball(GLOBE.r + 0.015, GLOBE.r * 0.96 + 0.015, GLOBE.r + 0.015, [0xff9d14, 0xffe88f], 0, 0, 0, { detail: 1, fade: 0 }); }, []);
 const RAYS = () => part('gas|rays', (k) => { for (let i = 0; i < 7; i++) { const a = -0.1 + (i / 6) * (Math.PI + 0.2), r0 = 0.72, r1 = i % 2 ? 0.98 : 1.14, c = Math.cos(a), s = Math.sin(a); k.box(0.1, r1 - r0, 0.06, 0xffd45e, c * r0, s * r0, 0, { rz: a - R90, r: 0.03, fade: 0 }); } }, []);

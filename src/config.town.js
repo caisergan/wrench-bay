@@ -693,6 +693,13 @@ export const GAS = {
   row: 3, globe: 60,                                       // round numbers in a row that light the globe on the roof; seconds it stays lit without another one
   tip: 3, tipRow: 3.8,                                   // average garage cars per round number / while the globe is lit
   toGarage: 4,                                             // every so many cars drives on to the garage as a customer (instead of the next one that would come)
+  // the hatch of the kiosk and, from level 5, the fruit in front of it (game/gas-shop.js): only to look at, they pay with what the place earns anyway
+  shop: {
+    chance: 0.5, out: 2, pace: 1.9, hurry: 1.45,           // this part of the drivers gets out while the car is filled, so many at once; m/s, and so much faster once the car is full
+    first: [6, 14], every: [14, 26], shoppers: 2, far: 45, // s until somebody on the pavement (at most `far` m away) comes over for some fruit; so many at once
+    gate: { x: -56.5, z: 10.9 }, inn: [{ x: -56.55, z: 8.5 }, { x: -56.85, z: 7.5 }, { x: -58.15, z: 7.3 }, { x: -58.0, z: 5.6 }, { x: -58.0, z: 0.7 }],      // between the P bay and the cars, then along the pumps' far side
+    off: [{ x: -58.25, z: 0.5 }, { x: -58.25, z: 7.4 }, { x: -56.95, z: 7.55 }, { x: -56.75, z: 8.5 }, { x: -56.7, z: 10.9 }],
+  },
 };
 
 // Quick-Fit Express (game/quickfit.js). Bay 0 is where the player's pit stop is, bay 1 comes with level 2. Ways: in, and out again: they back off the lift, tail to one
