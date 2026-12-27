@@ -7,6 +7,7 @@ import { state, addCash, isUnlocked, markUnlocked, openTown, openDistrict, addFa
 import { UNLOCKS, PROPERTIES, SERVICES, DISTRICTS, TOWN } from '../config.js';
 import { createWorld } from './world.js';
 import { updateTweens } from './tween.js';
+import { disposeSome } from './util.js';
 import { resetPartialPayments, padPosition } from './pads.js';
 import { auditPlaces } from './registry.js';
 
@@ -39,6 +40,7 @@ export function initGame() {
 
   const dbg = { timeScale: 1 };
   onUpdate((dt, t) => {
+    disposeSome(engine.scene);      // (what is left of the town before this one)
     // debug: __game.timeScale = 4 runs 4 simulation steps per frame
     const n = Math.max(1, Math.min(8, dbg.timeScale | 0));
     for (let i = 0; i < n; i++) {

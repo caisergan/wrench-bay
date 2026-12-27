@@ -19,7 +19,7 @@ import { clamp, damp, lerpAngle } from './util.js';
 const DECK = 0.3, C3 = (h) => new THREE.Color(h), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
 /** Seconds of the voyage: when the camera has come down, lets the ship go, when the first and the last place light up, when the mist closes and the town changes. */
-export const T = { down: 2.6, wave: 4.8, lamps: 3.6, first: 4.9, last: 9.7, go: 7.8, far: 12.6, mist: 12.6, change: 14.2, skip: 2 };
+export const T = { down: 2.6, wave: 4.8, lamps: 3.6, first: 4.9, last: 9.7, go: 7.8, far: 12.6, mist: 12.6, change: 14.2, skip: 2, still: 7.8 };      // (still: from here on the sun is so weak that the shadows may stand)
 
 // ---------------------------------------------------------------- the time of day: lights, haze, sky
 const mood = (o) => ({ ...o, hemi: C3(o.hemi), floor: C3(o.floor), sunC: C3(o.sunC), low: C3(o.low), mid: C3(o.mid), high: C3(o.high), glow: C3(o.glow).multiplyScalar(o.glowK ?? 1) });
@@ -76,6 +76,7 @@ class Voyage {
     this.reach = { ...engine.viewReach }; Object.assign(engine.viewReach, { x: Math.max(62, this.reach.x), back: Math.max(64, this.reach.back), front: Math.max(60, this.reach.front) });      // (from the sea one sees the whole town: everybody in it lives)
     this.hero = cargo.hero.who; this.hw = { path: [cargo.hero.to || [1.18, -4.5]], yaw: cargo.hero.yaw ?? Math.PI };
     this.lamps(); engine.setCameraShot((cam, centre, dt) => this.look(cam, centre, dt)); ui.film?.(true); if (typeof window !== 'undefined' && window.addEventListener) { this.touch = (e) => { if (e.type === 'keydown' && (e.repeat || e.key === 'Escape')) return; this.skip(); }; window.addEventListener('pointerdown', this.touch); window.addEventListener('keydown', this.touch); }
+    for (const f of ctx.facilityList || []) f.cars.paused = true;      // (nobody new sets out for a town he is leaving: a car's first shape takes 25 ms)
     light(this, MOOD.day, MOOD.day, 0);
   }
   // ---- which light goes on when
@@ -135,20 +136,23 @@ class Voyage {
     cargo.truck?.update?.(dt, 0); cargo.classic?.update?.(dt, 0); cargo.cat?.update?.(dt, 0); this.crew(dt); for (const f of cargo.folk || []) f.update?.(dt, this.ship.group.position);
     while (this.notes[this.shown] && t >= this.notes[this.shown][0]) { const [, , i, n] = this.notes[this.shown++]; ui.sfx(i === n - 1 ? 'sail-home' : 'sail-light', { n: Math.round((i * 9) / Math.max(1, n - 1)), haptic: true }); if (i === n - 1) { this.hero.play?.('goodbye'); } }
     if (t < 3) light(this, MOOD.day, MOOD.gold, smooth(0.2, 3, t)); else if (t < 6) light(this, MOOD.gold, MOOD.dusk, smooth(3, 6, t)); else if (t < 10) light(this, MOOD.dusk, MOOD.blue, smooth(6, 9.8, t)); else light(this, MOOD.blue, MOOD.mist, smooth(T.mist - 0.7, T.change - 0.1, t));
+    engine.setFarView?.({ small: 0.016 * smooth(4, 7, t), still: t > T.still }); if (t > T.still && !this.noon) this.noon = this.leaveShadows(ctx); else if (this.noon?.length && t > T.still + 0.1) { for (const o of this.noon) o.castShadow = true; this.noon.length = 0; }
     if (t > T.skip && !this.asked) { this.asked = true; ui.film?.(true, 'skip'); }
     if (t > T.mist && !this.named) { this.named = true; this.name(); }
     if (t >= T.change) this.change();
   }
+  /** Whoever drives just now leaves no shadow on the street when the shadows stand still. */
+  leaveShadows(ctx) { const out = []; for (const c of ctx.traffic?.cars || []) if (!c.gone && c.speed > 0.1) c.group.traverse((o) => { if (o.castShadow) { o.castShadow = false; out.push(o); } }); return out; }
   /** The next town's name, over the mist. */
   name() { ui.sailTitle?.({ name: SHOP_NAMES[(state.shopLevel + 1) % SHOP_NAMES.length], mult: `Everything pays x${ECONOMY.shopMultiplier}` }); }
   /** One night at sea: the next town. Saved in the same moment. */
   change() {
-    if (this.then) return; this.sky.clear(); const { cargo } = this; cargo.folk = []; this.hero.setWaving(false); this.then = arrive(this); nextShop();
+    if (this.then) return; engine.setFarView?.(); this.sky.clear(); const { cargo } = this; cargo.folk = []; this.hero.setWaving(false); this.then = arrive(this); nextShop();
   }
   skip() { if (this.t < T.skip && !this.then) return; if (this.then) { this.then.skip(); return; } if (this.t < T.change - 0.4) { this.t = T.change - 0.4; this.shown = this.notes.length; if (!this.named) { this.named = true; this.name(); } } }
   /** All of it away, everything as it was; the game's own camera. */
   end() {
-    if (V !== this) return; V = null; this.then?.end(); this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
+    if (V !== this) return; V = null; this.then?.end(); this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setFarView?.(); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
     ui.film?.(false); events.emit('ferry:arrived', { level: state.shopLevel });
   }
 }

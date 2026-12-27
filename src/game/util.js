@@ -20,6 +20,16 @@ export function disposeTree(obj) {
   obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
 }
 
+let dying = null;
+/** The same for a whole world (300 geometries, 16 ms), a few every frame: disposeSome() does the work. What the next world uses as well (the models keep their shapes) stays. */
+export function disposeLater(obj) { if (dying) disposeSome(null, Infinity); dying = new Set(); obj.traverse((o) => { if (o.geometry) dying.add(o.geometry); }); dying.fresh = true; }
+export function disposeSome(scene, n = 12) {
+  if (!dying) return;
+  if (dying.fresh) { dying.fresh = false; scene?.traverse((o) => { if (o.geometry) dying.delete(o.geometry); }); if (n < Infinity) return; }
+  for (const g of dying) { if (n-- <= 0) return; dying.delete(g); g.dispose(); }
+  dying = null;
+}
+
 /** Is p (x, z) on a floor mat of size { w, d } centred at c? The player's centre may overhang by PLAYER.matReach. */
 export function onMat(p, c, size, reach = PLAYER.matReach) {
   return Math.abs(p.x - c.x) < size.w / 2 + reach && Math.abs(p.z - c.z) < size.d / 2 + reach;

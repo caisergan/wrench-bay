@@ -222,6 +222,15 @@ function fameLock(need) {
 const TOW_FIRST = { name: PROPERTIES.tow.name, blurb: PROPERTIES.tow.blurb, label: PROPERTIES.tow.levels[0].label };
 const TOW_LATER = { name: 'Tow Shed', blurb: 'A home for your truck, and rescue calls around town', label: 'Your truck is back at work! Rescue calls incoming' };
 
+/** The chains round the lot until the town opens. */
+const CHAINS = [
+  { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
+  { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
+  { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
+];
+const lengthOf = (s) => (s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0);
+export const chainLengths = () => CHAINS.map(lengthOf);
+
 export function createTown(ctx) {
   { const T = state.shopLevel > 0 ? TOW_LATER : TOW_FIRST, P = PROPERTIES.tow; P.name = T.name; P.blurb = T.blurb; P.levels[0].label = T.label; }
   const root = new THREE.Group();
@@ -309,13 +318,8 @@ export function createTown(ctx) {
 
   /** Chain barriers along the lot edges until the town opens (decor; the legacy bounds do the blocking). */
   function placeBarriers() {
-    const segs = [
-      { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
-      { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
-      { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
-    ];
-    for (const s of segs) {
-      const len = s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0;
+    for (const s of CHAINS) {
+      const len = lengthOf(s);
       const m = makeModel('createChainBarrier', [len]);
       if (!m) continue;
       const g = m.group;

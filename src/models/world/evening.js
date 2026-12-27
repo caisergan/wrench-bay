@@ -75,17 +75,23 @@ export function createEvening() {
   };
 }
 
-let found = null;
-/** The static town is built once: read once. Lamps: whatever shines by itself (layer 0), one point per lamp; windows: the drawn faces of the houses behind Main Street and on the hill. */
-export function townLamps(scene) {
-  if (found) return found; const lamps = [], windows = [], cellsOf = ['house:win', 'house:lit'].map(cellOf).filter(Boolean), v = new THREE.Vector3();
-  scene.traverse((o) => {
-    const t = o.isMesh && o.geometry.attributes.tex, p = t && o.geometry.attributes.position; if (!t || t.count !== p.count) return; o.updateWorldMatrix(true, false);
-    for (let i = 0; i < t.count; i++) {
+let found = null, job = null;
+/**
+ * The static town is built once: read once. Lamps: whatever shines by itself (layer 0), one point per lamp; windows: the drawn faces of the houses behind Main Street and on the hill.
+ * room: how many corners this call may look at (25 ms for all of them): null until it is through, call it again. Without: all that is left, at once.
+ */
+export function townLamps(scene, room = Infinity) {
+  if (found) return found;
+  if (!job) { const list = []; scene.traverse((o) => { const t = o.isMesh && o.geometry.attributes.tex; if (t && o.geometry.attributes.position?.count === t.count) list.push(o); }); job = { list, m: 0, i: 0, lamps: [], windows: [], cells: ['house:win', 'house:lit'].map(cellOf).filter(Boolean) }; if (room < Infinity) return null; }
+  const { list, lamps, windows, cells } = job, v = new THREE.Vector3();
+  for (; job.m < list.length; job.m++, job.i = 0) {
+    const o = list[job.m], t = o.geometry.attributes.tex, p = o.geometry.attributes.position; o.updateWorldMatrix(true, false);
+    for (let i = job.i; i < t.count; i++) {
+      if (--room < 0) { job.i = i; return null; }
       const l = t.getZ(i);
       if (l < 0.5) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y < 1.6) continue; let q = null; for (const e of lamps) if (Math.abs(e[0] - v.x) < 0.7 && Math.abs(e[2] - v.z) < 0.7 && Math.abs(e[1] - v.y) < 0.9) { q = e; break; } if (!q) lamps.push(q = [v.x, v.y, v.z, 1]); else { q[3]++; q[0] += (v.x - q[0]) / q[3]; q[1] += (v.y - q[1]) / q[3]; q[2] += (v.z - q[2]) / q[3]; } }
-      else for (const [x, y, w, h, layer] of cellsOf) if (l === layer) { const a = t.getX(i) * CELL_PX, b = t.getY(i) * CELL_PX; if (a < x - 1 || a > x + w + 1 || b < y - 1 || b > y + h + 1 || i + 3 >= t.count) continue; let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { v.fromBufferAttribute(p, i + k).applyMatrix4(o.matrixWorld); X += v.x / 4; Y += v.y / 4; Z += v.z / 4; } windows.push([X, Y, Z]); i += 3; break; }
+      else for (const [x, y, w, h, layer] of cells) if (l === layer) { const a = t.getX(i) * CELL_PX, b = t.getY(i) * CELL_PX; if (a < x - 1 || a > x + w + 1 || b < y - 1 || b > y + h + 1 || i + 3 >= t.count) continue; let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { v.fromBufferAttribute(p, i + k).applyMatrix4(o.matrixWorld); X += v.x / 4; Y += v.y / 4; Z += v.z / 4; } windows.push([X, Y, Z]); i += 3; break; }
     }
-  });
-  return (found = { lamps, windows });
+  }
+  job = null; return (found = { lamps, windows });
 }
