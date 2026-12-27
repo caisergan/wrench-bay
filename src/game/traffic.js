@@ -161,6 +161,7 @@ class TrafficCar {
   relane(dt, top) {
     if (this.back || this.laneT > 0) return false; const p = this.pos, r = roadAt(p.x, p.z); if (!r) return false;
     const ax = r.axis === 'x', dir = r.dir, u = (ax ? p.x : p.z) * dir, v = ax ? p.z : p.x, f = ax ? Math.sin(this.yaw) : Math.cos(this.yaw); if (f * dir < 0.995) return false;
+    if (this.road0 !== r) { this.road0 = r; this.lane0 = this.lat0 = undefined; }      // (round a corner: the lane it left was one of the other street, a place there means nothing here)
     const c = middle(r), near = v < c === r.lanes[0] < c ? 0 : 1, mine = this.lane0 ?? near, hw = this.width / 2, g = ahead(this.ctx, r, this, u, r.lanes[mine], hw + 0.12, this.lane0 === undefined ? 0.2 - this.half : this.half + SPARE, this.half + SEE, this.half * 2 + SPARE, _g), gap = g.from - u - this.half;
     let to, L, mineStays = false;
     if (this.lane0 !== undefined) {      // we are beside them or past them

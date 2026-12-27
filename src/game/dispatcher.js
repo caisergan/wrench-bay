@@ -25,7 +25,6 @@ import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
 import { shedManoeuvre } from './vehicles.js';
 import { getRoads, PathFollower } from './roads.js';
-import { roadAt } from './passing.js';
 import { Walker } from './walker.js';
 import { popIn, tween } from './tween.js';
 import { act } from './moods.js';
@@ -421,7 +420,8 @@ class Dispatcher {
     const c = this.call?.spot, t = this.truck; let k = null;
     if (c && t.mode === 'auto' && (this.phase === 'out' || this.phase === 'kerb' || this.phase === 'hookWait') && (this.phase === 'kerb' || Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 17)) {
       const r = Object.values(TOWN.roads).find((q) => Math.abs(q.axis === 'x' ? c.z - q.z : c.x - q.x) < 3.2), x = r?.axis === 'x';
-      if (r && roadAt(t.pos.x, t.pos.z) === r) { k = this.zone ||= { ax: 0, az: 0, bx: 0, bz: 0, r: 0.8, owner: { driver: 'crew', mode: 'auto', speed: 0, vx: 0, vz: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, capsule: null } }; k.owner.capsule = k; k.truck = t; const l = r.lanes[1], u = (x ? c.x : c.z) - r.dir * 0.3, back = ((x ? t.pos.x - c.x : t.pos.z - c.z) * r.dir) - TRUCK_LEN / 2 - 1.2, e = u + r.dir * (this.phase === 'kerb' && back < 28 ? Math.max(1, back) : 8.6); if (x) { k.ax = u; k.bx = e; k.az = k.bz = l; } else { k.az = u; k.bz = e; k.ax = k.bx = l; } k.owner.pos.x = (k.ax + k.bx) / 2; k.owner.pos.z = (k.az + k.bz) / 2; k.owner.yaw = Math.atan2(x ? r.dir : 0, x ? 0 : r.dir); }
+      if (r && Math.abs(x ? t.pos.z - r.z : t.pos.x - r.x) < r.halfWidth + 1.2) {      // (at the kerb he is half off the street: it is his until he hooks up)
+        k = this.zone ||= { ax: 0, az: 0, bx: 0, bz: 0, r: 0.8, owner: { driver: 'crew', mode: 'auto', speed: 0, vx: 0, vz: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, capsule: null } }; k.owner.capsule = k; k.truck = t; const l = r.lanes[1], u = (x ? c.x : c.z) - r.dir * 0.3, back = ((x ? t.pos.x - c.x : t.pos.z - c.z) * r.dir) - TRUCK_LEN / 2 - 1.2, e = u + r.dir * (this.phase === 'kerb' && back < 28 ? Math.max(1, back) : 8.6); if (x) { k.ax = u; k.bx = e; k.az = k.bz = l; } else { k.az = u; k.bz = e; k.ax = k.bx = l; } k.owner.pos.x = (k.ax + k.bx) / 2; k.owner.pos.z = (k.az + k.bz) / 2; k.owner.yaw = Math.atan2(x ? r.dir : 0, x ? 0 : r.dir); }
     }
     if (k || this.ctx.keepOff === this.zone) this.ctx.keepOff = k;
   }
