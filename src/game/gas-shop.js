@@ -17,10 +17,11 @@ import { angleDiff, detach, rand } from './util.js';
 
 const S = GAS.shop, X = GAS.lane, _v = new THREE.Vector3();
 /** At the wheel, now on foot. */
-class Driver extends Passer { constructor(ctx, v) { super(ctx, M.createCharacter(v.look), S.pace); this.v = v; this.state = 'out'; this.t = 0; this.mover = { pos: this.pos, radius: 0.34, ped: true, hidden: false, owner: this }; }
-  /** Bending round somebody: not into a car. */
+class Driver extends Passer { constructor(ctx, v) { super(ctx, M.createCharacter(v.look), S.pace); this.v = v; this.state = 'out'; this.t = 0; this.hose = [0, 0]; this.mover = { pos: this.pos, radius: 0.34, ped: true, hidden: false, owner: this }; }
+  among(x, z) { return x > -56.5 && x < X && z > this.hose[0] && z < this.hose[1]; }
+  /** Bending round somebody: not into a car, and not in between car and pump, where the hose is. */
   cost(vx, vz, others) {
-    let c = super.cost(vx, vz, others); const v = Math.hypot(vx, vz); if (v < 0.05) return c; const x = this.pos.x + (vx / v) * 0.35, z = this.pos.z + (vz / v) * 0.35;
+    let c = super.cost(vx, vz, others); const v = Math.hypot(vx, vz); if (v < 0.05) return c; const x = this.pos.x + (vx / v) * 0.35, z = this.pos.z + (vz / v) * 0.35; if (this.among(x, z) && !this.among(this.pos.x, this.pos.z)) c += 4;
     for (const o of this.ctx.traffic.cars) if (Math.abs(o.pos.x - x) < 3 && Math.abs(o.pos.z - z) < 3) { const a = Math.sin(o.yaw), k = Math.cos(o.yaw), dx = x - o.pos.x, dz = z - o.pos.z; if (Math.abs(dx * k - dz * a) < o.width / 2 + 0.2 && Math.abs(dx * a + dz * k) < o.half + 0.2) c += 3; }
     return c;
   }
@@ -61,12 +62,18 @@ export function createGasShop(ctx, { till, cars }) {
   const EAST = X + 1.38, WEST = X - 1.35, usual = () => Math.min(...GAS.places[lvl - 1]) - 1.95;
   /** Behind the last car at the pumps: z of its tail. */
   const tail = () => { let z = usual() + 0.5; for (const { car: c } of cars()) if (c.pos.z > 0.3 && c.pos.z < 7) z = Math.min(z, c.pos.z - c.half); return z; };
-  const noseOf = (c) => c.pos.z + c.half * Math.cos(c.yaw) + (c.width / 2) * Math.abs(Math.sin(c.yaw));
-  /** A car that cannot drive up far enough to leave the way across free (somebody stands in front of it) waits a step back: people walk through between the two. */
+  const BEND = -5.8, noseOf = (c) => c.pos.z + c.half * Math.cos(c.yaw) + (c.width / 2) * Math.abs(Math.sin(c.yaw));
+  /** z of the tail of the last one before this car, once they all stand (those on their way in counted where they will stop). 99 = nobody. */
+  function ahead(v) {
+    let z = 99; const l = cars().filter((q) => q !== v && q.car.pos.z < 7.5 && (q.state !== 'come' || (q.car.pos.x < v.car.pos.x - 0.5 && (v.car.pos.x > -49.2 || q.car.pos.z > v.car.pos.z)))).sort((a, b) => b.car.pos.z - a.car.pos.z);
+    for (const { state, s, car: c } of l) z = (state === 'come' ? Math.min(s.z, z - 0.75 - c.half) : c.pos.z) - c.half; return z;
+  }
+  /** Where a car waits that has no place at the pumps yet: a step back from the last one, so people walk through between the two; and with a tail too long for that (it would stand
+   *  across the pavement) still on the avenue, before the bend. */
   function holds(v) {
-    const c = v.car; if (v.state !== 'come' || c.pos.z > 0.3 || c.pos.x > -49) return false;
-    let end = v.s.z; for (const { car: o } of cars()) if (o !== c && o.pos.z > 0.3 && o.pos.z < 7.5) end = Math.min(end, o.pos.z - o.half - 0.75 - c.half); if (end - c.half > usual() + 0.2) return false;
-    const left = tail() - 1.2 - noseOf(c); return left > -0.6 && left < (c.speed * c.speed) / 6 + 0.05;
+    const c = v.car, z = c.pos.z > 0.3 ? 99 : ahead(v), brake = (c.speed * c.speed) / 6 + 0.05; v.out = false; if (v.state !== 'come' || Math.min(v.s.z, z - 0.75 - c.half) - c.half > usual() + 0.2) return false;
+    if (c.pos.x > -49.2) { const left = BEND - c.pos.z; v.out = left > -0.4 && z - 0.92 < (c.half - 1.4) * 0.9; return v.out && left < brake; }
+    const left = z - 0.92 - noseOf(c); v.out = left > -0.6; return v.out && left < brake;
   }
   /** Where the lane can be crossed right now: behind the last car or any other, before the next one, and nobody about to come through. null = wait (t: for so long already). */
   function gap(t = 0) {
@@ -77,14 +84,15 @@ export function createGasShop(ctx, { till, cars }) {
   const boss = (z) => { const p = ctx.player; return p.onFoot && p.speed < 0.5 && Math.abs(p.pos.z - z) < 0.6 && p.pos.x > WEST - 0.3 && p.pos.x < EAST + 0.3; };
   /** The other way, when the lane stays shut: before the first car, round the pumps' far side to the hatch. */
   const round = () => { const z = Math.max(...GAS.places[lvl - 1]) + 2.1; return [{ x: EAST, z }, { x: X - 1.85, z }, { x: -58.15, z: Math.min(z, 7.35) }, { x: -58.0, z: 0.6 }]; };
-  const open = (z, air) => cars().every((v) => clear(v.car, z, v.state === 'come', air));
+  const open = (z, air) => cars().every((v) => clear(v.car, z, v.state === 'come' && !v.out, air));      // (out: it has no place yet and stops before the way across)
   function clear(c, z, comes, air) {
     if (c.gone || c.pos.z > z + 5 || c.pos.z < z - 9 || c.pos.x < X - 3) return true; const a = Math.sin(c.yaw), k = Math.cos(c.yaw);
     for (let x = WEST + 0.1; x < EAST; x += 0.3) { const dx = x - c.pos.x, dz = z - c.pos.z; if (Math.abs(dx * k - dz * a) < c.width / 2 + air && Math.abs(dx * a + dz * k) < c.half + air) return false; }
-    return !(comes && c.speed > 0.3 && c.pos.z - c.half < z && Math.hypot(X - c.pos.x, z - c.pos.z) - c.half < 0.4 + c.speed * 2.2);
+    const v = c.hold || c.blockT > 1 ? c.speed : Math.max(c.speed, 1.6);      // (one that stands and is free to go sets off any moment)
+    return !(comes && v > 0.3 && c.pos.z - c.half < z && Math.hypot(X - c.pos.x, z - c.pos.z) - c.half < 0.4 + v * 2.2);
   }
   function offer(v) {
-    if (v.trip || !live || drivers.length >= S.out || line.length > 1 || Math.random() > S.chance) return false;
+    if (v.trip || !live || drivers.length >= S.out || line.length || Math.random() > S.chance) return false;
     const d = v.trip = new Driver(ctx, v); drivers.push(d); root.add(d.group); d.enter(); ctx.movers.push(d.mover); counts.drivers++; d.bought = () => { d.state = 'west'; d.t = 0; send(d); };
     getOut(d, v.car.model, { side: 'L', time: DOOR.customer, onDone: () => { if (d.state !== 'out') return; d.state = 'east'; d.t = 0; send(d); } });
     return true;
@@ -93,11 +101,11 @@ export function createGasShop(ctx, { till, cars }) {
   function send(d) {
     const z = d.z, side = usual() + 0.75, door = { x: EAST - 0.05, z: d.v.car.pos.z - 0.5 };
     if (d.state === 'east') go(d, [door, { x: EAST, z: side }], -Math.PI / 2); else if (d.round) go(d, d.state === 'over' ? round() : round().reverse(), d.state === 'over' ? Math.PI : 0); else if (d.state === 'over') go(d, [{ x: X + 1.25, z }, { x: WEST, z }], -Math.PI / 2);
-    else if (d.state === 'west') go(d, [{ x: WEST, z: usual() }], Math.PI / 2); else if (d.state === 'back') go(d, [{ x: WEST, z }, { x: X + 1.25, z }], Math.PI / 2); else if (d.state === 'home') go(d, [{ x: EAST, z: Math.min(z + 0.5, door.z) }, door], 0);
+    else if (d.state === 'west') go(d, [{ x: WEST - 0.1, z: Math.min(usual(), tail() - 0.4) }], Math.PI / 2); else if (d.state === 'back') go(d, [{ x: WEST, z }, { x: X + 1.25, z }], Math.PI / 2); else if (d.state === 'home') go(d, [{ x: EAST, z: Math.min(z + 0.5, door.z) }, door], 0);
   }
   function walkDriver(d, dt) {
     if (d.state === 'out' || d.state === 'in') { d.ch.update(dt, 0); if (d.bag && (d.t += dt) > 0.2) throwIn(d); return; }
-    const v = d.v, idle = d.step(dt); d.t += dt; d.hurry = v.k >= 1 || v.by === 'player' ? S.hurry : 1;
+    const v = d.v, idle = d.step(dt); d.t += dt; d.hose[0] = tail() + 0.1; d.hose[1] = Math.max(...GAS.places[lvl - 1]) + 1.5; d.hurry = v.k >= 1 || v.by === 'player' ? S.hurry : 1;
     if ((d.state === 'east' || d.state === 'west') && idle) { d.lookT = (d.lookT || 0) + dt; const z = d.lookT > 0.2 ? gap(d.lookT) : null; if (z !== null || d.lookT > 4) { if ((d.round = z === null)) counts.round++; d.z = z ?? usual(); d.lookT = 0; d.state = d.state === 'east' ? 'over' : 'back'; d.t = 0; send(d); } }
     else if ((d.state === 'over' || d.state === 'back') && idle) { d.t = 0; const r = d.round; d.round = false; if (d.state === 'over') join(d); else { d.state = 'home'; if (r) go(d, [{ x: EAST - 0.05, z: d.v.car.pos.z - 0.5 }], 0); else send(d); } }
     // (stuck half-way across: the boss stands there. Back, and round the other way)

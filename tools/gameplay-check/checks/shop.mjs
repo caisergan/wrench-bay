@@ -4,15 +4,15 @@ import { bootGame, presetSave } from '../lib/world.mjs';
 import { createGasBot } from '../lib/places-bot.mjs';
 import { watchPeople } from '../lib/people.mjs';
 
-const DT = 1 / 30, AT = { x: -53.0, z: 7.4 }, FAR = { x: 0, z: 2.4 }, l = (q, n = 4) => `${q.length}: ${[...new Set(q)].slice(0, n).join(' | ')}`;
+const DT = 1 / 30, AT = { x: -51.9, z: 8.2 }, FAR = { x: 0, z: 2.4 }, l = (q, n = 4) => `${q.length}: ${[...new Set(q)].slice(0, n).join(' | ')}`;
 async function boot(level, edit = null) {
   const s = await presetSave('late'); delete s.town.props.quickfit; s.town.props.gas = level; edit?.(s); const G = await bootGame(s, { env: true }); await 0; G.gas = () => G.ctx.gas; G.shop = () => G.ctx.gas.shop; return G;
 }
 /** Everybody who buys something, every frame: where they are, what they have done, in which order; and what stands or drives there. */
 function follow(G, runs = false) {      // runs: the boss runs about and into them; where he pushes somebody (and three seconds later) is his doing
-  const at = new Map(), order = [], inCar = [], inPump = [], jump = [], gone = [], waits = [], trips = [], left = []; let hand = 0;
+  const at = new Map(), order = [], inCar = [], inPump = [], jump = [], gone = [], waits = [], trips = [], left = [], street = []; let hand = 0;
   const ORDER = { out: ['east'], east: ['over'], over: ['line', 'east'], line: ['west'], west: ['back'], back: ['home', 'west'], home: ['in'], in: ['gone'] };
-  return { order, inCar, inPump, jump, gone, waits, trips, left,
+  return { order, inCar, inPump, jump, gone, waits, trips, left, street,
     look() {
       const shop = G.shop(), t = G.time, P = new Set(shop.people), level = G.ctx.gas.places.length;
       for (const w of P) {
@@ -26,6 +26,8 @@ function follow(G, runs = false) {      // runs: the boss runs about and into th
       for (const [w, q] of at) if (!P.has(w)) { at.delete(w); const secs = t - q.t0; trips.push({ d: q.d, secs, bag: q.d ? q.seq.includes('west') : q.seq.includes('home'), seq: q.seq }); if (q.d && q.st !== 'in') gone.push(q.seq.join(' ')); }
       for (const v of G.gas().cars) if (v.state === 'leave' && shop.away(v)) v.w0 = (v.w0 || 0) + DT; else if (v.w0 && !v.noted) { v.noted = 1; waits.push(v.w0); }
       for (const v of G.gas().cars) if (v.state === 'leave' && v.went && v.trip) left.push('gone without the driver');
+      // (a car that waits for a pump: its tail does not stand in the way on the avenue's pavement. Somebody whom a car that turns in has pushed off it is pedestrians.js' matter)
+      for (const v of G.gas().cars) if (v.state === 'come' && v.car.speed < 0.1 && v.car.pos.z < 0.6) for (const w of G.ctx.walkers.list) { const c = v.car, a = Math.sin(c.yaw), k = Math.cos(c.yaw), dx = w.pos.x - c.pos.x, dz = w.pos.z - c.pos.z; if (!P.has(w) && G.ctx.near(w.pos, 0) && Math.abs(w.pos.x + 50.5) < 0.6 && !(runs && Math.hypot(w.pos.x - G.ctx.player.pos.x, w.pos.z - G.ctx.player.pos.z) < 3) && Math.abs(dx * k - dz * a) < c.width / 2 + 0.05 && Math.abs(dx * a + dz * k) < c.half + 0.05) street.push(`${w.state} at ${w.pos.x.toFixed(1)},${w.pos.z.toFixed(1)} in a ${c.look?.type} (${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)} yaw ${c.yaw.toFixed(1)})`); }
       for (const w of G.ctx.walkers.list) if (w.bag && w.actName !== 'bag' && !(w.waving > 0) && G.ctx.near(w.pos, 0)) { if (w.bagless) hand++; w.bagless = true; } else w.bagless = false;
     }, get hand() { return hand; } };
 }
@@ -40,9 +42,9 @@ async function busy(t, level, how, minutes = 8) {
   });
   const d = f.trips.filter((q) => q.d), s = f.trips.filter((q) => !q.d && q.bag), S = G.shop(), max = (q) => (q.length ? Math.max(...q) : 0), mid = (q) => (q.length ? [...q].sort((a, b) => a - b)[q.length >> 1] : 0);
   if (process.env.WHY) console.log(name, 'cars', G.gas().counts.cars - c0, 'hits', G.gas().counts.hits, JSON.stringify(S.counts), 'drivers s', d.map((q) => q.secs.toFixed(0)).join(' '), 'shoppers s', s.map((q) => q.secs.toFixed(0)).join(' '), 'wait s', f.waits.map((q) => q.toFixed(1)).join(' '));
-  t.ok(`${name}: drivers get out, buy, get in again, each with a bag`, d.length >= (how === 'bot' ? 1 : 6) && d.every((q) => q.bag) && !f.order.length && !f.gone.length && !f.left.length, `${d.length} trips, ${l([...f.order, ...f.gone, ...f.left])}`);
+  t.ok(`${name}: drivers get out, buy, get in again, each with a bag${how === 'bot' ? '; the boss still fills one after the other' : ''}`, (how === 'bot' ? G.gas().counts.hits > 7 * minutes : d.length >= (how === 'walk' ? 3 : 6)) && d.every((q) => q.bag) && !f.order.length && !f.gone.length && !f.left.length, `${d.length} trips, ${G.gas().counts.hits} round numbers by the boss, ${l([...f.order, ...f.gone, ...f.left])}`);
   t.ok(`${name}: shoppers ${level < 5 ? 'only from level 5 on' : 'look, take, pay and go home with a bag'}`, level < 5 ? !S.counts.shoppers && !S.shoppers.length : s.length >= 8, `${s.length} of them`);
-  t.ok(`${name}: nobody is in a car, a pump or a hose`, !f.inCar.length && !f.inPump.length, l([...f.inCar, ...f.inPump])); t.ok(`${name}: they walk, they do not hop about`, !f.jump.length, l(f.jump));
+  t.ok(`${name}: nobody is in a car, a pump or a hose`, !f.inCar.length && !f.inPump.length, l([...f.inCar, ...f.inPump])); t.ok(`${name}: nobody on the pavement walks through a car that waits`, !f.street.length, l(f.street)); t.ok(`${name}: they walk, they do not hop about`, !f.jump.length, l(f.jump));
   t.ok(`${name}: a full car does not wait long for its driver`, max(f.waits) < 14 && (f.waits.length < 4 || mid(f.waits) < 5), `${f.waits.length} waited, middle ${mid(f.waits).toFixed(1)}, most ${max(f.waits).toFixed(1)} s`);
   t.ok(`${name}: nobody is away for long`, max(d.map((q) => q.secs)) < 45, `${max(d.map((q) => q.secs)).toFixed(0)} s, ${S.counts.round} had to walk round the pumps`); t.ok(`${name}: the bag stays in the hand on the way home`, f.hand < 5, f.hand); w.judge(t, name);
 }

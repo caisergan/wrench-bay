@@ -75,6 +75,11 @@ registerPropertySystem('gas', (ctx, prop) => {
     v.car = ctx.traffic?.visit('gas', { look: look(), there: !!there, inn: [...(there ? [] : [{ x: TOWN.roads.west.lanes[1], z: -2.8 }, { x: X, z: -0.2 }]), ...(there ? [{ x: X, z: s.z - 3.4 }] : []), { x: X, z: s.z }], away: [{ pts: [{ x: X, z: s.z }, ...OUT] }], onStop: () => stop(v), onGone: () => { cars = cars.filter((q) => q !== v); } });
     if (!v.car) return false; v.look = M.randomCustomerLook(); v.car.model.setDriver?.(shirtOf(v.look)); n++; cars.push(v); return true;
   }
+  /** The car at the front pump is a long one: this one cannot get to its mark. Half a metre short of it is as good (else it would stand there unserved until the front one has gone). */
+  function near(v, dt) {
+    const c = v.car, short = v.s.z - c.pos.z; v.shortT = c.speed < 0.05 && short > 0.04 && short < 0.8 && Math.abs(c.pos.x - X) < 0.1 && cars.some((q) => q !== v && q.state !== 'come' && q.car.stopped && q.car.pos.z > c.pos.z && q.car.pos.z < c.pos.z + 5) ? (v.shortT || 0) + dt : 0;
+    if (v.shortT > 0.4) { c.end = c.s; const l = c.legs[c.leg + 1]; if (l) l.from = 0.01 - short; }      // (it sets off again from where it stands)
+  }
   function stop(v) { if (v.state !== 'come') return; v.state = 'open'; v.t = 0; v.car.hold = false; v.s.v = v; v.round = GAS.round[Math.floor(Math.random() * GAS.round.length)]; v.flap = M.createFlap(v.car.model, 'R'); v.flap.open(true); v.flap.spot(v.spot = new THREE.Vector3()); v.yaw = v.spot.yaw; }
   /** Full: the driver pays; the hose goes home, then the car. */
   function full(v, mine = false) {
@@ -176,7 +181,7 @@ registerPropertySystem('gas', (ctx, prop) => {
       const at = (pl.vehicle || pl.car || pl).pos, d = Math.hypot(at.x - MID.x, at.z - MID.z);
       if (!live && d < GAS.live && ctx.traffic) start(); else if (live && d > GAS.live + 4 && !ctx.near(_v.set(MID.x, 0, MID.z), 6) && !cars.some((v) => (v.state !== 'leave' || shop.away(v)) && ctx.near(v.car.pos, 3)) && !shop.seen()) sleep();
       for (const v of cars) {
-        v.t += dt; v.flap?.update(dt); if (v.state === 'come') v.car.hold = shop.holds(v);
+        v.t += dt; v.flap?.update(dt); if (v.state === 'come') { v.car.hold = shop.holds(v); near(v, dt); }
         if (v.state === 'open' && !v.asked && v.t > 0.55) { v.asked = true; if ((1 - v.k) * GAS.fill[level - 1] > 8 && (!here() || (handT <= 0 && Math.hypot(pl.pos.x - v.car.pos.x, pl.pos.z - v.car.pos.z) > 3))) shop.offer(v); }      // (not when it is nearly full already, not while the boss fills one after the other or stands at this car: one they have filled goes at once)
         if (v.owes && !shop.away(v)) pays(v);
         if (v.state === 'leave' && !v.went && v.t > 0.45 && !shop.away(v)) { v.went = v.car.go(); v.garage = served % GAS.toGarage === 0; v.flap?.remove(); v.flap = null; }
@@ -190,7 +195,7 @@ registerPropertySystem('gas', (ctx, prop) => {
         for (const s of stands) if (s.hose && s.at !== 'rest') s.hose.set(s.pump.outlet, s.hose.nozzle.hoseEnd, dt); for (const v of cars) if (v.last && v.s.hose && v.s.at !== 'rest') v.s.hose.set(v.s.pump.outlet, v.s.hose.nozzle.hoseEnd, dt);
         if (lit > 0 && (lit -= dt) <= 0) G.setGlobe(false); G.update(dt);
         // the ring and the counter stand over the car that is being filled
-        if (shut > 0 && !play) shut -= dt; const on = play || shut > 0; if (play) { ring.group.position.set(X + 0.2, 1.3, play.s.z - 0.2); count.place(X + 0.2, 1.02, play.s.z - 0.2); } count.setVisible(!!on && (!play || play.t >= 0.3)); ring.update(dt, viewSize.w, viewSize.h);
+        if (shut > 0 && !play) shut -= dt; const on = play || shut > 0; if (play) { ring.group.position.set(X + 0.2, 1.3, play.car.pos.z - 0.2); count.place(X + 0.2, 1.02, play.car.pos.z - 0.2); } count.setVisible(!!on && (!play || play.t >= 0.3)); ring.update(dt, viewSize.w, viewSize.h);
       }
       till.update(dt, live); guide.update(dt);
     },
