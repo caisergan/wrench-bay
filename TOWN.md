@@ -404,7 +404,7 @@ A late garage stood still for good: the valet drove off into the exit lane altho
 - **The exit lane is a crossing** (`crossing.js`, `sys.cross`). Whoever drives over it (valet, player) or backs into it (a car off its lift) asks for all the ground he needs to get right through, and goes when all of it is free (`ask`). The cars in the exit lane stop before ground somebody has asked for (`rest`); whoever is on it
   already drives on, off it. So one only ever waits for cars further down the lane, and those drive off at its end: no ring is possible. Until then the valet sits in the car in its lane slot, the car off the lift stands under the roof. Between the two lanes nobody ever stops, so the player always gets out there.
 - **The player at a wheel asks too**, without knowing it: within 2.3 m of a free lift's column the exit lane leaves a gap for them, as long as they get on (`player.standT` < 3 s: seconds without moving half a metre, *whatever the stick says*).
-- **Nobody squeezes past anybody on the lot** (z < 10.5) any more. In the street the rules of 4.10 (passing) hold. The club has no exit lane and keeps its own order.
+- **Nobody squeezes past anybody on the lot** (z < 10.5) any more. In the street the rules of 4.10 (passing) hold. The club has no exit lane and keeps its own order. A special customer's car waits at the edge of the lot until it gets over the exit lane to the boss spot in one go.
 - **Left standing** (`standT` > 10 s, stick at rest or pushed against something): the player's car does not hold the crossing any more; cars drive round it where there is room (`goRound`), else past it at walking pace. Something else that stands there (a truck): after 8 s.
 - **The lane lets the player out** (`letOut`): with the player's car in front of the lane's first car or behind the lane, everybody in it backs up 2.5 m, the same polite gap a pushed wreck gets.
 - The valet's way: between the two lanes to the lift, then straight over the exit lane; to the last lift behind whoever stands at the pick-up stop. That lift's cars back out 2.9 m before the stop (`depart`).
@@ -412,7 +412,7 @@ A late garage stood still for good: the valet drove off into the exit lane altho
   `WayOut` (`player.wayOut`) is the net below: shut in on all sides and pushing for more than a second, the body inches out between the others (1.7 m/s). `counts.shut / squeezed / freed`: the checks want `squeezed` next to never.
 - **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck): they brake, wait, honk once after 2 s.
 - **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`).
-- Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `leftAtTheWheel`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
+- Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `leftAtTheWheel`, `notThrown`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:

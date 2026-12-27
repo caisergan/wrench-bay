@@ -15,6 +15,13 @@ The player's pushing made the valet roll back again and again (`askRoom`), his 6
 **One rule** (`src/game/crossing.js`, 70 lines): the exit lane is a crossing. Who crosses it asks for all the ground he needs and goes when it is free; the lane stops before ground somebody asked for. One waits only for cars further down the lane, so no ring is possible.
 **Taken out**: `askRoom`, `giveRoom`, `leaned`, `canGo`, `canRoll`, `ROLLS`, `roomPast`, squeezing past customers on the lot. **Kept**: `stepBody` and `WayOut` (the net below), `goRound` (only for the player's car left standing), `solid()`.
 **Measured**, late garage, 25 minutes, 14 sets of random numbers: no pause over 22 s, 250 to 267 cars (262 before), the garage's own cars never in each other in half of the runs, else under 0.3 % of the time.
+**In the street** (old faults that other random numbers brought up; the street rules themselves are those of 31824c3):
+- The hired truck looked at where a moving car is now and in 0.9 s, nothing between, and never at the town's traffic (it has `speed`, no `vx`): it turned off across the nose of a car beside it, and both stood for good. Now three moments of that second, everybody (`hitAt` in dispatcher.js).
+- People at a crossing waited for a car that stood on it, the car waited for the people: whoever waits for a standing car has no turn yet (`shut` in pedestrians.js).
+- A car on its way back to its lane when the truck stops again may pull out again at once (`think` in passing.js).
+- Strollers: keep apart while they wait for a car (`stand`), are not pushed off the kerb into the road (`offRoad`), do not step aside into a wall (`aside`).
+**The thrown car** (`catBusy` SEED=7, other agent's finding): `resolveCircle` pushed the player's car out of a car that rolled into it, at the edge of the lot in one jump. `notThrown` shows 0.90 m in one frame on 31824c3, none now (`stepBody` never moves it by more than its own step plus 5 cm). The watchdog (`flow.mjs`) looks for it in every long run.
+**Checks changed**: thumb in `stuck.mjs` keeps its goal; `streets*`: the line at a pump has a limit of its own (45 s: whoever stands behind a car that is being filled is not stuck); `stops`: a second round where luck decides (which stop, whom the taxi brings). Out of the bus over four sets of random numbers: 34 people, 32 on 31824c3.
 Traps:
 - `rest()` and `free()` must use the same distance (`AIR`): a car that is a hand's breadth too near for one and not near enough for the other makes both wait for ever.
 - The player's claim is the way he takes from where he is, not only the column before the lift: whoever he leans on must be "on it", else that car yields to him and he waits for it.
