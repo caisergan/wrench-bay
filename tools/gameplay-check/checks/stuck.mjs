@@ -21,21 +21,21 @@ const inWall = (G, b, x, z) => { let m = 0; for (const q of b.boxes) for (const 
 
 /** Eyes and thumb: the way to the nearest free ground that is `far` metres off, looked for again five times a second; no way = straight at it. */
 function thumb(G, far) {
-  const S = 0.25, N = 22, W = 2 * N + 1; let t = 0, dx = 0, dz = 0;
+  const S = 0.25, N = 22, W = 2 * N + 1, at0 = body(G).pos, home = { x: at0.x, z: at0.z }; let t = 0, dx = 0, dz = 0;      // (metres from where it begins: measured from where it is now, the goal would jump from side to side)
   return (dt) => {
     const b = body(G), p = b.pos;
     if ((t -= dt) <= 0) {
-      t = 0.2; const x0 = p.x, z0 = p.z, car0 = inCar(G, b, x0, z0) + 0.04, wall0 = Math.max(0.03, inWall(G, b, x0, z0) + 0.02), prev = new Int32Array(W * W).fill(-1), q = [N * W + N]; prev[q[0]] = q[0]; let goal = -1, near = 1e9, aim = null;
+      t = b.o ? 0.2 : 0.06; const x0 = p.x, z0 = p.z, car0 = inCar(G, b, x0, z0) + 0.04, wall0 = Math.max(0.03, inWall(G, b, x0, z0) + 0.02), prev = new Int32Array(W * W).fill(-1), q = [N * W + N]; prev[q[0]] = q[0]; let goal = -1, near = 1e9, aim = null;
       for (let a = 0; a < q.length && goal < 0; a++) {
         const k = q[a], i = k % W, j = (k / W) | 0;
         for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
           const I = i + u, J = j + v, m = J * W + I; if (I < 0 || J < 0 || I >= W || J >= W || prev[m] >= 0) continue; const x = x0 + (I - N) * S, z = z0 + (J - N) * S; if (inWall(G, b, x, z) > wall0) continue;
-          const c = inCar(G, b, x, z), d = Math.hypot(x - x0, z - z0); if (c < 0.03 && d >= far && d < near) { near = d; aim = { x, z }; } if (c > Math.min(car0, a ? 0.06 + car0 * Math.max(0, 1 - d) : car0)) continue;
-          prev[m] = k; q.push(m); if (c < 0.03 && d >= far) { goal = m; break; }
+          const c = inCar(G, b, x, z), d = Math.hypot(x - x0, z - z0), D = Math.hypot(x - home.x, z - home.z); if (c < 0.03 && D >= far && d < near) { near = d; aim = { x, z }; } if (c > Math.min(car0, a ? 0.06 + car0 * Math.max(0, 1 - d) : car0)) continue;
+          prev[m] = k; q.push(m); if (c < 0.03 && D >= far) { goal = m; break; }
         }
       }
       if (goal >= 0) { const way = []; for (let k = goal; k !== N * W + N; k = prev[k]) way.unshift(k); const k = way[Math.min(way.length - 1, 2)]; aim = { x: x0 + ((k % W) - N) * S, z: z0 + (((k / W) | 0) - N) * S }; }
-      else { near = 1e9; aim = null; for (let k = 0; k < W * W; k++) { const x = x0 + ((k % W) - N) * S, z = z0 + (((k / W) | 0) - N) * S, d = Math.hypot(x - x0, z - z0); if (d >= far && d < near && inWall(G, b, x, z) < 0.03 && inCar(G, b, x, z) < 0.03) { near = d; aim = { x, z }; } } }      // no way: straight at the nearest free ground
+      else { near = 1e9; aim = null; for (let k = 0; k < W * W; k++) { const x = x0 + ((k % W) - N) * S, z = z0 + (((k / W) | 0) - N) * S, d = Math.hypot(x - x0, z - z0); if (Math.hypot(x - home.x, z - home.z) >= far && d < near && inWall(G, b, x, z) < 0.03 && inCar(G, b, x, z) < 0.03) { near = d; aim = { x, z }; } } }      // no way: straight at the nearest free ground
       if (aim) { const l = Math.hypot(aim.x - x0, aim.z - z0) || 1; dx = (aim.x - x0) / l; dz = (aim.z - z0) / l; }
     }
     G.stick.x = dx; G.stick.z = dz; G.stick.mag = 1;
@@ -59,7 +59,7 @@ function trials(t, G, count, kinds, set, ready, say) {
     let T = 0, out = false; const track = [], pl = G.ctx.player; G.step(3, DT, (dt) => { T += dt; if (!ready()) { out = true; return true; } go(dt); if (process.env.WHY && T % 0.3 < dt) track.push(`   ${T.toFixed(1)} s (${b.pos.x.toFixed(2)}, ${b.pos.z.toFixed(2)}) stick ${G.stick.x.toFixed(1)},${G.stick.z.toFixed(1)} v ${pl.drive.dSpeed.toFixed(1)} in ${inCar(G, b, b.pos.x, b.pos.z).toFixed(2)} press ${pl.wayOut.press.toFixed(1)} shut ${pl.wayOut.shut.toFixed(1)} soft ${pl.wayOut.soft} | ${G.ctx.capsules.filter((q) => q.owner !== b.o && toCap(b.pos.x, b.pos.z, q) < 3.2).map((q) => `${q.owner?.mode ?? q.owner?.kind ?? 'tow'} ${((q.ax + q.bx) / 2).toFixed(1)},${((q.az + q.bz) / 2).toFixed(1)} v${(q.owner?.speed || 0).toFixed(1)}`).join('; ')}`); out = inCar(G, b, b.pos.x, b.pos.z) < 0.07 && inWall(G, b, b.pos.x, b.pos.z) < 0.05; return out; });
     n++; done[name] = (done[name] || 0) + 1; if (!out && process.env.WHY) console.log(who() + '\n' + track.join('\n')); worst = Math.max(worst, T); if (!out) slow.push(`${who()}: still ${inCar(G, b, b.pos.x, b.pos.z).toFixed(2)} m in a car, ${inWall(G, b, b.pos.x, b.pos.z).toFixed(2)} in a wall after 3 s, moved ${Math.hypot(b.pos.x - from.x, b.pos.z - from.z).toFixed(2)} m`);
     // ... and from there on their way
-    if (out && ready()) { const s = { x: b.pos.x, z: b.pos.z }, on = thumb(G, 2.6); let far = 0; G.step(8, DT, (dt) => { if (!ready()) { far = 9; return true; } on(dt); far = Math.hypot(b.pos.x - s.x, b.pos.z - s.z); return far > 2; }); if (far <= 2) held.push(`${who()}: ${far.toFixed(1)} m in 8 s from ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); }
+    if (out && ready()) { const s = { x: b.pos.x, z: b.pos.z }, on = thumb(G, 2.6); let far = 0, u = 0; track.length = 0; G.step(8, DT, (dt) => { if (!ready()) { far = 9; return true; } on(dt); if (process.env.WHY && (u += dt) % 1 < dt) track.push(`(${b.pos.x.toFixed(2)}, ${b.pos.z.toFixed(2)}) stick ${G.stick.x.toFixed(1)},${G.stick.z.toFixed(1)}`); far = Math.hypot(b.pos.x - s.x, b.pos.z - s.z); return far > 2; }); if (far <= 2 && process.env.WHY) console.log(`held: ${who()}, now ${b.pos.x.toFixed(2)}, ${b.pos.z.toFixed(2)}\n   cars ${G.ctx.capsules.filter((q) => q.owner !== b.o && toCap(b.pos.x, b.pos.z, q) < 3).map((q) => `${q.owner?.mode ?? q.owner?.kind ?? 'tow'} ${((q.ax + q.bx) / 2).toFixed(1)},${((q.az + q.bz) / 2).toFixed(1)} yaw ${(q.owner?.yaw ?? 0).toFixed(1)}`).join('; ')}\n   walls ${b.boxes.filter((q) => toBox(b.pos.x, b.pos.z, q) < 2).map((q) => `x ${q.minX.toFixed(1)}..${q.maxX.toFixed(1)} z ${q.minZ.toFixed(1)}..${q.maxZ.toFixed(1)}`).join('; ')}\n   way ${track.join(' ')}`); if (far <= 2) held.push(`${who()}: ${far.toFixed(1)} m in 8 s from ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); }
   }
   const sq = (G.ctx.player.wayOut?.counts.squeezed ?? 0) - C0;
   t.ok(`${say}: ${count} places`, n >= count, `${n}: ${JSON.stringify(done)}`);
@@ -95,11 +95,12 @@ export async function wayOutFoot(t) {
 /** The pocket that held a garage for good: patio, the edge of the lot, a car before and one behind, and nobody of them can roll. Then the same with room. */
 export async function shutIn(t) {
   const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), cars = G.ctx.cars, pl = G.ctx.player, L = G.ctx.facilities.garage.L; G.step(20, DT);
+  const no = (why) => { if (process.env.WHY) console.log('not built:', why); return null; };
   const build = (fixed) => {
     cars.paused = true; for (const c of cars.list.slice()) if (c.mode !== 'lift') cars.remove(c);
-    const mine = cars.spawn({ problems: ['tire'] }, true); if (!mine) return null; G.stick.mag = 0; mine.pos.set(0, 0, 6); mine.path = []; pl.teleport(0, 4.4); if (!pl.enterCar(mine)) return null; G.step(1.5, DT);
+    let mine = null; for (let i = 0; i < 8 && !mine; i++) { mine = cars.spawn({ problems: ['tire'] }, true); if (!mine) G.step(1, DT); } if (!mine) return no('no car from the tunnel'); G.stick.mag = 0; mine.pos.set(0, 0, 6); mine.path = []; pl.teleport(0, 4.4); if (!pl.enterCar(mine)) return no(`${pl.mode}, does not get in`); G.step(1.5, DT);
     for (const x of [8.3, 6.32, 3.26]) {
-      const c = cars.spawn({ problems: ['tire'] }, true); if (!c) return null; cars.leaveLane(c); c.pos.set(x, 0, L.exitLaneZ); c.yaw = Math.PI / 2; c.path = []; c.mode = fixed ? 'held' : 'toPickup'; if (!fixed) c.setPath([{ ...L.pickupStop }], { restYaw: Math.PI / 2 }); if (fixed) c.askRoom = null; c.updateCapsule();
+      const c = cars.spawn({ problems: ['tire'] }, true); if (!c) return no(`no car for ${x}`); cars.leaveLane(c); c.pos.set(x, 0, L.exitLaneZ); c.yaw = Math.PI / 2; c.path = []; c.mode = fixed ? 'held' : 'toPickup'; if (!fixed) c.setPath([{ ...L.pickupStop }], { restYaw: Math.PI / 2 }); if (fixed) c.askRoom = null; c.updateCapsule();
     }
     mine.pos.set(7.85, 0, 3.65); pl.drive.dSpeed = 0; mine.updateCapsule(); return mine;
   };
@@ -130,7 +131,7 @@ export async function leftAtTheWheel(t) {
     let car = null; G.stick.mag = 0; G.step(90, DT, () => { car = cars.lane.find((c) => cars.isWaiting(c)); return !!car && pl.onFoot && fac.bays.freeCount() > 0; }); if (!car || !pl.enterCar(car)) { bad.push(`no car for ${x}, ${z}`); continue; } G.step(1.2, DT);
     const b = body(G); let k = 0; for (; k < 200 && (inCar(G, b, x, z) > 0 || pl.mode !== 'driving'); k++) G.step(0.2, DT); car.pos.x = x; car.pos.z = z; car.yaw = pl.drive.vYaw = Math.random() * 6.283; car.updateCapsule();
     const f = flow(G); G.step(100, DT, (dt) => { f(dt); }); f.off(); const off = Math.hypot(car.pos.x - x, car.pos.z - z); n.push(f.cars); if (off > far) { far = off; where = `${x}, ${z} -> ${car.pos.x.toFixed(1)}, ${car.pos.z.toFixed(1)}`; } if (process.env.WHY) console.log(`${x}, ${z} -> ${car.pos.x.toFixed(1)}, ${car.pos.z.toFixed(1)}: ${f.cars} cars, dry ${f.dry.toFixed(0)}`); if (f.dry > 60) bad.push(`at ${x}, ${z}: ${f.dry.toFixed(0)} s without a car, ${f.at}`);
-    if (pl.car) { pl.stepOut('L'); G.step(1.5, DT); cars.remove(car); }
+    if (pl.car) { pl.stepOut('L'); G.step(1.5, DT); cars.remove(car); pl.teleport(0, -6.5); }      // (away from the lane: there he would get into the next one)
   }
   t.ok('eight places, 100 s each: something is finished every minute', !bad.length, `${n.join(', ')} cars; ${bad.slice(0, 2).join(' | ')}`); t.ok('... and nobody pushes the car across the lot', far < 2.5, `${far.toFixed(1)} m at most, ${where}`);
 }

@@ -500,6 +500,14 @@ export function createCars(ctx, fac) {
   noLift.setVisible(false);
   const _v = new THREE.Vector3();
 
+  /** The player drove round the front of the lane, or behind it: those in it back up a little, so the way he came in stays open. */
+  let opened = false;
+  function letOut() {
+    const pl = ctx.player, p = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car.pos : null, X = L.queueSlots[0].x;
+    const shut = !!p && L.exitLaneZ !== undefined && ((p.x > X + 0.8 && p.z > LANE_Z - 1.5) || p.z > LANE_Z + 0.9);
+    if (shut && sys.gap === null) { opened = true; sys.makeWay(0); } else if (!shut && opened) { opened = false; if (sys.gap === 0) sys.makeWay(null); }
+  }
+
   const sys = {
     ctx, fac, list, lane, laneZ: LANE_Z,
     get queued() { return lane; },
@@ -631,7 +639,7 @@ export function createCars(ctx, fac) {
       }
       // ---- entities
       for (let i = list.length - 1; i >= 0; i--) list[i].update(dt);
-      sys.cross.update();
+      sys.cross.update(); letOut();
       sys.updateRings(dt);
     },
 

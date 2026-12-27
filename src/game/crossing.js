@@ -7,7 +7,7 @@ import { CAR } from '../config.js';
 import { gapTo } from './room.js';
 
 const R = CAR.width / 2, HALF = (CAR.length - CAR.width) / 2, AIR = 0.03, LOOK = 5;      // AIR: nearer than that to the ground is on it (for the one who asks and for the one in the lane alike, or both wait)
-const GIVEN = 3;      // s: the ground is kept that long for a player who does not get on
+const GIVEN = 3, LEFT = 10;      // s without getting on: the ground is kept that long for the player at a wheel; then the car counts as left standing (one goes round it, cars.js)
 
 /** Two capsules: metres of air between them (the short one is a car, three places of it are enough). */
 const air = (car, way) => {
@@ -24,7 +24,7 @@ export function createCrossing(ctx, fac) {
   function free(k) {
     for (const o of list) if (o !== k && o.go && o.way.some((a) => k.way.some((b) => air(a, b) < 0 || air(b, a) < 0))) return false;
     for (const c of ctx.capsules) {
-      const o = c.owner; if (o === k.car) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
+      const o = c.owner; if (o === k.car || (o?.mode === 'driven' && ctx.player.standT > LEFT)) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
       if (v > 0.5) { const d = v * v / 9 + 0.3; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
       if (k.way.some((w) => air(s, w) < AIR)) return false;
     }
