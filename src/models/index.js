@@ -26,7 +26,7 @@ export {
 } from './buildings-home.js';
 export {
   createJunkyard, createDepot, createDiner, createAcademy, createShowroom, createGasStation, createQuickFit,
-  createFerryTerminal, gasSolids, quickfitSolids, tablesOf, roofSeats,
+  createFerryTerminal, createFruit, gasShop, gasSolids, quickfitSolids, tablesOf, roofSeats,
 } from './buildings-main.js';
 export { createTowTruck, createTrafficVehicle, createFerry } from './vehicles.js';
 export { createWarningTriangle, createTowZone, createPhone } from './props-rescue.js';
