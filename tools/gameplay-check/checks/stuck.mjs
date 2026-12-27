@@ -124,6 +124,20 @@ export async function backOff(t) {
   t.ok('cars that leave: none stands in another', sum < frames * 0.002, `${sum} of ${frames} frames, deepest ${deep.toFixed(2)} m ${at} ${JSON.stringify(over)}`);
 }
 
+/** A finished car rolls up in the exit lane right through the player's car, which stands or pushes at the edge of the lot: it is never thrown out at the side (on 31824c3 this check shows 0.90 m in one frame). */
+export async function notThrown(t) {
+  own(17); const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), cars = G.ctx.cars, pl = G.ctx.player, L = G.ctx.facilities.garage.L; let far = 0, at = '', n = 0;
+  G.step(20, DT); cars.paused = true;
+  for (let k = 0; k < 40; k++) {
+    for (const c of cars.list.slice()) if (c.mode !== 'lift' && c !== pl.car) cars.remove(c); if (!pl.car) { let mine = null; for (let i = 0; i < 8 && !mine; i++) { mine = cars.spawn({ problems: ['tire'] }, true); if (!mine) G.step(1, DT); } mine.pos.set(0, 0, 6); mine.path = []; pl.teleport(0, 4.4); G.stick.mag = 0; pl.enterCar(mine); G.step(1.5, DT); }
+    let c = null; for (let i = 0; i < 8 && !c; i++) { c = cars.spawn({ problems: ['tire'] }, true); if (!c) G.step(1, DT); } if (!c || pl.mode !== 'driving') continue; cars.leaveLane(c); c.pos.set(2 + Math.random() * 2, 0, L.exitLaneZ); c.yaw = Math.PI / 2; c.mode = 'toPickup'; c.setPath([{ ...L.pickupStop }], { restYaw: Math.PI / 2 }); c.updateCapsule();
+    const car = pl.car, a = (k % 4) * Math.PI / 2; car.pos.set(6.4 + Math.random() * 1.45, 0, L.exitLaneZ + (Math.random() - 0.5) * 2.4); car.yaw = pl.drive.vYaw = Math.random() * 6.283; pl.drive.dSpeed = 0; car.updateCapsule(); n++;
+    // (nobody brakes: as if it had been let through, the worst there is)
+    G.step(2 * DT, DT); let x = car.pos.x, z = car.pos.z; G.step(3, DT, () => { c.throughT = c.ghostT = 1; c.ghostBy = 'all'; c.creep = false; G.stick.x = Math.sin(a); G.stick.z = Math.cos(a); G.stick.mag = k % 8 < 4 ? 1 : 0; if (pl.car !== car || car.mode !== 'driven') return true; const d = Math.hypot(car.pos.x - x, car.pos.z - z); if (d > far) { far = d; at = `(${x.toFixed(2)}, ${z.toFixed(2)}) -> (${car.pos.x.toFixed(2)}, ${car.pos.z.toFixed(2)}), the other one at ${c.pos.x.toFixed(2)}`; } x = car.pos.x; z = car.pos.z; return false; });
+  }
+  t.ok('a car drives through the player at the edge of the lot, 40 times: nobody is thrown', n >= 36 && far < 0.4, `${n} times, ${far.toFixed(2)} m in one frame at most ${at}`);      // (0.4: at the wheel 12 m/s)
+}
+
 /** The phone is put down at the wheel, anywhere on the lot: the garage goes on round the car. */
 export async function leftAtTheWheel(t) {
   own(16); const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), fac = G.ctx.facilities.garage, cars = fac.cars, pl = G.ctx.player, bad = [], n = []; G.step(40, DT); let far = 0, where = '';
