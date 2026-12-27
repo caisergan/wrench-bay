@@ -62,7 +62,7 @@ class Stroller extends Passer {
     const seen = this.ctx.near(this.pos, 2); this.waveT -= dt; this.mover.hidden = !(this.state === 'cross' || this.inDrive());
     if (this.waving > 0) { this.waving -= dt; this.targetYaw = Math.atan2(this.at.x - this.pos.x, this.at.z - this.pos.z); this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(9, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, 0); return; }
     // cars that come out of a drive or right at us
-    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.giveWay(dt, this.sys.cars) ? (this.ch.update(dt, 0), false) : seen ? this.step(dt) : this.slide(dt);
+    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.giveWay(dt, this.sys.cars) ? this.stand(dt) : seen ? this.step(dt) : this.slide(dt);
     switch (this.state) {
       case 'walk': if (go && !this.path.length) this.arrive(); break;
       case 'kerb': this.waitT += dt; if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
@@ -71,6 +71,8 @@ class Stroller extends Passer {
       case 'script': if (go && !this.path.length && this.then) { const f = this.then; this.then = null; f(this); } break;
     }
   }
+  /** Waits for a car, and keeps apart from whoever waits there as well. */
+  stand(dt) { const p = this.path; this.path = []; this.step(dt); this.path = p; return false; }
   /** On a street or in front of a drive: customers' cars see them. */
   inDrive() { const p = this.pos; return this.path.length > 0 && p.z > 10.9 && p.z < 11.7 && ((Math.abs(p.x + 12) < 1.6) || Math.abs(p.x - 13.5) < 1.6 || Math.abs(p.x + 42.2) < 1.6 || Math.abs(p.x + 18.7) < 1.6 || Math.abs(p.x - 29.4) < 1.6 || Math.abs(p.x - 43.6) < 1.6 || Math.abs(p.x - 26.2) < 1.6); }
   arrive() {
