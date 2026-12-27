@@ -360,7 +360,7 @@ export const CAT_LIFE = {
   asks: [40, 70],
   sun: [{ x: -10.1, z: 2.3, yaw: 1.1 }, { x: 8.6, z: -1.8, yaw: -0.9 }, { x: -8.75, z: -2.6, yaw: 1.4 }],      // in the sun by the door
   bench: { x: 0.06, y: 0.442, z: 0.62, side: 0.92 },      // on the south bench of the crew table (its own space), up and down at its east end: a mechanic stands in front of it
-  bonnet: { every: [70, 130], lie: [20, 32], warm: 6 },      // a car at the front of the lane that has just parked
+  bonnet: { every: [70, 130], lie: [20, 32], warm: 6, far: 19 },      // a car at the front of the lane that has just parked; far: from every place in `sun` it has to be near enough (the one by the west wall is 17.5 m away)
   follow: { every: [25, 50], last: [18, 35], near: 1.5, miss: 20, see: 9 },      // miss, see: this long overdue it gets up from its nap when the player is on foot this near
   rub: { still: 4, every: 45 },            // round the player's legs when they have stood still this long
   pet: { reach: 0.95, still: 0.35 },
