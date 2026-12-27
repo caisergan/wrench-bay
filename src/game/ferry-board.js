@@ -37,7 +37,7 @@ class Friend {
 
 export function createBoarding(ctx, F) {
   const pl = ctx.player, folk = [], root = new THREE.Group(), convoy = []; ctx.root.add(root);
-  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', body = null, hero = null, views = 0, viewT = 0, late = false, catDown = false, driven = null, evening = null, called = false, over = false;
+  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', body = null, hero = null, views = 0, viewT = 0, late = false, catDown = false, askT = 0, held = false, own1 = null, driven = null, evening = null, called = false, over = false;
   const say = (text) => { if (text !== told) { told = text; ui.hint?.(text || null); } };
 
   // ---------------------------------------------------------------- what comes along
@@ -49,22 +49,30 @@ export function createBoarding(ctx, F) {
   /** His own truck stands somewhere: it is taken from there. Not while somebody drives it. */
   function fetchTruck() {
     const v = ctx.vehicles.get?.('tow'); if (!v || v.mode !== 'parked' || real) return false; const seen = ctx.near(v.pos, 3), bay = v.bay === 'ferry' || v.bay === 'quickfit'; if ((seen && !bay) || (seen && v.bay === 'quickfit' && Math.sin(v.yaw) < 0)) return false;      // (the two places in view of the square; nose to the west at Quick-Fit it would stand in the visitors' way: then it follows with the next one)
-    const north = Math.abs(angleDiff(v.yaw, Math.PI)) < 0.6, B = TOWN.parking.find((b) => b.id === v.bay), L = FERRY.lane; was = { x: v.pos.x, z: v.pos.z, yaw: v.yaw, bay: v.bay }; real = v; v.mode = 'away'; v.group.visible = false; v.pos.set(0, 0, -300); v.setPointer?.(false);
-    const m = body, half = RESCUE.truck.length / 2; m.setDriver?.(shirtOf(M.towDriverLook()));
+    const north = Math.abs(angleDiff(v.yaw, Math.PI)) < 0.6, B = TOWN.parking.find((b) => b.id === v.bay), L = FERRY.lane, half = RESCUE.truck.length / 2, nose = L.nose + half + (convoy[0] ? convoy[0].half * 2 + L.gap : 0), into = [at(L.inn, H1), at(L.inn, L.z), at(nose, L.z)], pts = seen ? null : wayIn(into); if (!seen && !pts) return false;
+    was = { x: v.pos.x, z: v.pos.z, yaw: v.yaw, bay: v.bay }; real = v; v.mode = 'away'; v.group.visible = false; v.pos.set(0, 0, -300); v.setPointer?.(false);
+    const m = body; m.setDriver?.(shirtOf(M.towDriverLook()));
     if (cat) { cat.group.position.set(0, 0.92, -1.0); m.group.add(cat.group); }
-    const nose = L.nose + half + (convoy[0] ? convoy[0].half * 2 + L.gap : 0), into = [at(L.inn, H1), at(L.inn, L.z), at(nose, L.z)];
     const legs = !seen ? null : B.id === 'quickfit' ? [{ pts: [at(B.x, B.z), at(52.4, B.z)], back: true }, { pts: [at(52.4, B.z), at(55.6, B.z), at(55.6, H1), ...into], radius: L.radius }] : north ? [{ pts: [at(B.x, B.z), at(B.x, H1), ...into], radius: L.radius }] : [{ pts: [at(B.x, B.z), at(B.x, H1), at(50.4, H1)], back: true, radius: 2.6 }, { pts: [at(50.4, H1), ...into], radius: L.radius }];
-    send(m, { width: RESCUE.truck.width, length: RESCUE.truck.length }, into, legs, 2); return true;
+    send(m, { width: RESCUE.truck.width, length: RESCUE.truck.length }, pts, legs, 2); return true;
   }
   /** The real truck stands again where it stood. */
   function bringBack() { if (!real) return; real.pos.set(was.x, 0, was.z); real.yaw = was.yaw; real.bay = was.bay; real.mode = 'parked'; real.group.visible = true; real.syncTransform?.(); real = null; }
-  /** Into the waiting lane, from where nobody looks. */
-  function send(m, dims, into, legs, slot) {
-    const pts = legs ? null : ctx.traffic.unseen([at(TOWN.edge.westX, H1), ...into]) || [at(TOWN.edge.westX, H1), ...into], own = { model: m, dims, lamps: null };
+  /** The way into the waiting lane from where nobody looks, or from the tunnel; null while somebody drives or stands where it would begin (asked twice a second; both cars begin at the same place, so the classic stays in front). */
+  function wayIn(into) {
+    if (t < askT) return null; askT = t + 0.5; const all = [at(TOWN.edge.westX, H1), ...into], busy = (p) => ctx.traffic.cars.some((c) => !c.gone && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < 8) || ctx.allCars.some((c) => Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < 8) || ctx.vehicles.list.some((v) => v.group.visible && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 8);
+    const w = ctx.traffic.unseen(all) || all; held = busy(w[0]); return held ? null : w;
+  }
+  /** Into the waiting lane: pts from wayIn(), or legs from the place where it stands. */
+  function send(m, dims, pts, legs, slot) {
+    const own = { model: m, dims, lamps: null };
     const c = ctx.traffic.drive({ kind: 'delivery', own, speed: 6, legs: legs || [{ pts, radius: FERRY.lane.radius }], onStop: (q, i) => { if (i + 1 < q.legs.length && !q.sailing) { q.go(); return; } if (q.legs.length > 1) { q.legs = [q.legs.at(-1)]; q.leg = 0; } q.waits1 = true; } });
     c.keep = c.polite = true; c.ferry = 'mine'; c.slotFor = slot; c.sailing = !legs || legs.length < 2; convoy.push(c); return c;
   }
-  function fetchClassic() { const m = F.room() ? classic() : null; if (!m) return; const d = m.dims, L = FERRY.lane; m.setDriver?.(shirtOf(M.valetLook())); send(m, d, [at(L.inn, H1), at(L.inn, L.z), at(L.nose + d.length / 2, L.z)], null, 0); }
+  function fetchClassic() {
+    if (!F.room()) return true; const L = FERRY.lane; own1 ||= classic(); if (!own1) return true; const d = own1.dims, pts = wayIn([at(L.inn, H1), at(L.inn, L.z), at(L.nose + d.length / 2, L.z)]); if (!pts) return false;
+    own1.setDriver?.(shirtOf(M.valetLook())); send(own1, d, pts, null, 0); return true;
+  }
 
   // ---------------------------------------------------------------- the deck as ground
   function openDeck(ramp = true) {
@@ -91,12 +99,12 @@ export function createBoarding(ctx, F) {
       }
       if (made > CREW.length + 3 && views < VIEWS.length * 3 && (viewT -= dt) < 0) { viewT = 0.2; F.look(...VIEWS[Math.floor(views / 3)], [46, 62, 300][views % 3]); views++; }      // (what the voyage will see first is on the graphics card before it sees it)
       for (const f of folk) f.update(dt, ship, false); if (cat?.group.parent) cat.update(dt, 0);
-      if (!called && t > 0.4) { called = true; fetchClassic(); }
-      if (!real && !late && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && made > CREW.length + 3 && convoy.length < 2) fetchTruck();
+      if (!called && t > 0.4) called = fetchClassic();
+      if (!real && !late && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && made > CREW.length + 3 && called && convoy.length < 2) fetchTruck();
       // somebody stands in its way and does not move for half a minute: then the ship does not wait for it any longer
       for (const c of convoy) if (!c.waits1 && !c.rolls && !c.gone && c.by !== pl) { c.stood = c.speed < 0.05 ? (c.stood || 0) + dt : 0; if (c.stood > 30) { c.release(); if (c.slotFor === 2) { late = true; if (cat) { detach(cat.group); catDown = true; } bringBack(); } } }
       if (cat && !catDown && convoy.some((c) => c.slotFor === 2 && c.landed)) { catDown = true; F.ship().deck.attach(cat.group); cat.jump(new THREE.Vector3(...CAT_AT), { yaw: Math.PI }); }
-      const ready = F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading && F.quiet();
+      const ready = !(held && t < 50) && F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading && F.quiet();
       if (stage === 'come' && F.phase() === 'quay') stage = 'load';
       if (stage === 'load' && ready) { stage = 'open'; openDeck(); }
       if (stage === 'open' && !ready && !on(p, RAMP.maxX)) { stage = 'load'; closeDeck(); }
