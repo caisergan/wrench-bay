@@ -12,3 +12,16 @@ export async function eye(name, ...views) {
   });
   await window.ps.post(name, out); return `${out.width}x${h}, draw calls ${calls.join()}`;
 }
+/** Everything on deck at once, without the way there (while one works on the picture): the voyage begins on the spot. */
+export async function cast(off = 0) {
+  const g = G(), ctx = g.world, M = await import('/src/models/index.js'), Y = await import('/src/game/ferry-voyage.js'), F = ctx.ferry; g.teleport(51.6, 19.2); g.ferry('out'); await window.ps.run(0.1);
+  const ship = M.createFerry(); ship.deck.rotation.order = 'YXZ'; const W = await import('/src/game/ferry-way.js'), wake = M.createFerryWake(W.LINES.map((l, i) => ({ line: l, from: [24, 0, 30, 0, 0][i], to: l.len }))); ship.group.add(wake.hull); F.ship.group.visible = false;
+  const S = g.state, truck = M.createTowTruck(Math.min(2, S.town.props.tow || 1)); truck.group.position.set(-0.98, 0.3, -3.35); ship.deck.add(truck.group);
+  const cat = M.createCat('ginger'); cat.group.position.set(0.42, 0.3, -4.45); cat.group.rotation.y = Math.PI; cat.setState('sit', { now: true }); ship.deck.add(cat.group);
+  const who = M.createCharacter(M.playerLook({ goldCap: !!S.goldCap })); who.group.position.set(0.9, 0.3, -2.2); ship.deck.add(who.group); ctx.player.group.visible = false;
+  const looks = [M.towDriverLook(), M.mechanicLook(0), M.waitressLook(0), M.painterLook(0), M.valetLook(), M.hostLook(), M.mechanicLook(1), M.cookLook(), M.pitCrewLook(0), M.attendantLook(), M.mechanicLook(2)], at = [[51.45, 17.5], [52.6, 22.9], [54.1, 22.95], [46.6, 16.35], [44.9, 16.4], [41.3, 16.35], [38.6, 16.4], [35.2, 16.4], [33.4, 16.35], [29.6, 23.9], [28.3, 23.7]];
+  const folk = looks.map((l, i) => { const ch = M.createCharacter(l); ch.group.position.set(at[i][0], i > 8 ? 0.12 : 0, at[i][1]); ctx.root.add(ch.group); ch.group.rotation.y = -Math.PI / 2; setTimeout(() => {}, 0); let w = 0.3 + (i % 4) * 0.35; return { ch, update(dt, p) { if ((w -= dt) < 0 && !this.on) { this.on = true; ch.setWaving(true); } ch.group.rotation.y = Math.atan2(p.x - at[i][0], p.z - at[i][1]); ch.update(dt, 0); } }; });
+  return (window.voyage = Y.setSail(ctx, { ship, wake, truck, cat, folk, hero: { who } }));
+}
+/** Load the slot anew from the clean copy; go: name of what to run after it (the tool answers at once, the pictures come through the receiver). */
+export function run(fn) { window.__out = null; fn().then((x) => { window.__out = x ?? 'ok'; }, (e) => { window.__out = String(e?.stack || e); }); }

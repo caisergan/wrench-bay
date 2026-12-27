@@ -20,6 +20,10 @@ export function setCameraLead() {}
 export function setCameraFocus() {}
 export function setCameraZoom() {}
 export function setCameraTilt() {}
+let shot = null;
+export function setCameraShot(fn) { shot = fn; if (fn) fn(camera, camTarget, 0); }
+export const inShot = () => !!shot;
+export function gamePose(at, look) { at.copy(CAMERA_OFFSET).add(camTarget); look.copy(camTarget); }
 export function applyPerf() {}
 export function start() {}
 export function leadForScreenY() { return 0; }

@@ -106,7 +106,18 @@ const camPinned = camParam ? camParam.split(',').map(Number) : null;
 if (camPinned) camTarget.set(camPinned[0] || 0, 0, camPinned[1] || 0);
 
 const _off = new THREE.Vector3(), X_AXIS = new THREE.Vector3(1, 0, 0);
+// A scene with a camera of its own (the ferry's voyage). fn(camera, centre, dt) sets place, direction and lens every frame, and where the shadows are needed most (centre, on the ground;
+// it is camTarget meanwhile). null: the follow camera again, at once where it belongs.
+let shot = null;
+export function setCameraShot(fn) { if (shot && !fn) { shot = null; camera.far = 140; resize(); updateCamera(0, true); } else shot = fn; }
+/** Where the game's own camera would stand for the followed object, settled: at = its place, look = what it looks at. A shot begins or ends there without a jump. */
+export function gamePose(at, look) {
+  const f = focus || followObj?.position || camTarget, C = townClamp || CAM_CLAMP, lx = focus ? 0 : leadGoal.x, lz = focus ? 0 : leadGoal.y;
+  const x = THREE.MathUtils.clamp(townClamp ? f.x + lx : f.x * 0.85 + lx, C.minX, C.maxX), z = THREE.MathUtils.clamp(f.z + lz, C.minZ, C.maxZ);
+  at.copy(CAMERA_OFFSET).multiplyScalar(zoomGoal); at.x += x; at.z += z; look.set(x, 0, z - 1.2);
+}
 function updateCamera(dt, snap = false) {
+  if (shot) { shot(camera, camTarget, dt); if (isBrowserView()) placeSun(camTarget.x + shadowCentre.x, camTarget.z + shadowCentre.y, SUN_DIST); else placeSun(camTarget.x, camTarget.z, PHONE_SUN_DIST); return; }
   const kl = snap ? 1 : 1 - Math.exp(-dt * 2.2);
   lead.lerp(leadGoal, kl);
   zoom += (zoomGoal - zoom) * kl; tilt += (tiltGoal - tilt) * kl;

@@ -15,6 +15,7 @@ import * as engine from '../core/engine.js';
 import { registerSystem } from './registry.js';
 import { IN, OUT, LINES } from './ferry-way.js';
 import { act } from './moods.js';
+import { sailing } from './ferry-voyage.js';
 import { clamp, damp, detach, lerpAngle, rand } from './util.js';
 
 const D = M.FERRY_DOCK, DECK = 0.3, HINGE = -5.5, TIP = -5.5 - 1.4 * Math.cos(Math.asin(DECK / 1.4)), H1 = LANES.harbor[1];
@@ -36,7 +37,7 @@ registerSystem('ferry', (ctx) => {
 
   // ---------------------------------------------------------------- the ship
   function make() {
-    if (S) return; S = M.createFerry(); wake = M.createFerryWake(LINES.map((l, i) => ({ line: l, from: [24, 0, 30][i], to: l.len }))); S.group.add(wake.hull); S.deck.rotation.order = 'YXZ'; S.group.visible = false;
+    if (S) return; S = M.createFerry(); wake = M.createFerryWake(LINES.map((l, i) => ({ line: l, from: [24, 0, 30, 0, 0][i], to: l.len }))); S.group.add(wake.hull); S.deck.rotation.order = 'YXZ'; S.group.visible = false;
     hand = M.createCharacter(HAND.look); hand.group.position.set(...HAND.at); hand.group.rotation.y = Math.PI; S.deck.add(hand.group);
     ctx.root.add(S.group, wake.root);
     try { engine.renderer?.compile?.(wake.root, engine.camera, engine.scene); engine.renderer?.compile?.(S.group, engine.camera, engine.scene); } catch { /* (no picture yet: then with the first one) */ }
@@ -207,6 +208,7 @@ registerSystem('ferry', (ctx) => {
     /** (dev, checks) straight to the beginning of a part. */
     skip(p) { make(); sleep(); sent = called = 0; due = Math.round(rand(...F.people.on)) - 1; setGate(0); setRamp(0); S.moor(false); if (p === 'quay') { begin('in', IN.time - 0.2); } else begin(p, 0); if (p === 'out') prep = { n: 99 }; return sys.state(); },
     update(dt, time) {
+      const V = sailing(); if (V && dt > 0) { V.update(ctx, dt); return; }      // (he is at sea: everything else about the ferry rests)
       if (!townOpen() || !(dt > 0)) return; if (!opened) { opened = true; setGate(0); }
       t += dt; if (phase === 'away' && t >= F.away) { begin('in'); if (awake) ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
       const p = me(), was = awake; awake = ctx.near(at(46, 20), 9) || Math.hypot(p.x - 50, p.z - 19) < F.reach; if (awake !== was) { if (awake) wakeUp(); else if (!moving.some((c) => ctx.near(c.pos, 3))) sleep(); else awake = true; }
