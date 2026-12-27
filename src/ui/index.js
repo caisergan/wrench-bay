@@ -14,6 +14,7 @@ import { flags } from './uistate.js';
 import { closeOpenModal, anyModalOpen } from './modal.js';
 import { nudge } from './nudge.js';
 import { canChooseView, viewForced } from '../core/view.js';
+import { film, title } from './voyage.js';
 
 let panels = null;
 
@@ -51,6 +52,8 @@ export const ui = {
   showGarageComplete() { panels && panels.showGarageComplete(); },
   /** Ferry confirm modal; "Set sail!" calls onSail (core: nextShop) and emits ui:sail. */
   showFerry(onSail) { panels && panels.showFerry(onSail); },
+  /** The voyage: the game's own things out of the picture (film(true), film(true, 'skip') = with the hint, film(false)); the next town's name: sailTitle({ name, mult }), 'mult', null. */
+  film, sailTitle: title,
   levelUp(level, unlocks) { panels && panels.levelUp(level, unlocks); },
   perfect(total) { panels && panels.perfect(total); },
   /** Welcome-back modal. No argument: real pendingOffline(). With { amount, seconds }: a preview (dev). */

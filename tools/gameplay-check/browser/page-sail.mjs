@@ -25,3 +25,9 @@ export async function cast(off = 0) {
 }
 /** Load the slot anew from the clean copy; go: name of what to run after it (the tool answers at once, the pictures come through the receiver). */
 export function run(fn) { window.__out = null; fn().then((x) => { window.__out = x ?? 'ok'; }, (e) => { window.__out = String(e?.stack || e); }); }
+/** Single moments of the voyage in the full picture, side by side: at = seconds. */
+export async function moments(name, at, w = 430) {
+  const v = window.voyage, src = G().engine.renderer.domElement, h = Math.round((w * src.height) / src.width), out = document.createElement('canvas'), c = out.getContext('2d'), I = G().engine.renderer.info.render, calls = []; out.width = w * at.length; out.height = h;
+  for (let i = 0; i < at.length; i++) { while (v.t < at[i]) window.ps.frame(1 / 60, v.t + 1 / 60 >= at[i]); c.drawImage(src, i * w, 0, w, h); c.fillStyle = '#000a'; c.fillRect(i * w, 0, 44, 22); c.fillStyle = '#fff'; c.font = '600 15px system-ui'; c.fillText(v.t.toFixed(1), i * w + 6, 16); calls.push(I.calls); await new Promise((r) => setTimeout(r, 0)); }
+  await window.ps.post(name, out); return `${out.width}x${h}, calls ${calls.join()}`;
+}

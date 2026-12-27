@@ -23,7 +23,7 @@ const round = line([[C[0] + r, FAR], ...run([C[0] + r, FAR], [C[0] + r, C[1]]), 
 const back = line([STOP, ...run(STOP, TAN), ...arc(D.x, Y0, R, -Math.PI / 2 - PAST, -Math.PI / 2, 20)], LEAD);
 const EAST = 12, sea = Array.from({ length: 60 }, (_, i) => { const z = FAR + 6 - i, u = Math.max(0, Math.min(1, (z - Y0 - 1) / 27)); return [X + EAST * u * u * (3 - 2 * u), z]; }).filter((p) => p[1] > Y0 + 0.5);      // (off the arc it swings back to the east: so it stays longer in the picture)
 const berth = line([...sea, [X, Y0], ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);      // between the quay and the open water
-const LEFT = 0.88, R2 = 19;
+const LEFT = 0.75, R2 = 19;
 const E0 = [X + R2 - R2 * Math.cos(LEFT), Y0 + R2 * Math.sin(LEFT)], away = line([...run([E0[0] + Math.sin(LEFT) * 52, E0[1] + Math.cos(LEFT) * 52], E0), ...arc(X + R2, Y0, R2, Math.PI - LEFT, Math.PI, 24), ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);
 const coming = line([[58, 96], ...run([58, 96], [40, 40])]);
 export const LINES = [round, back, berth, away, coming];

@@ -7,7 +7,7 @@
 //   voyage.update(ctx, dt)        every frame, by whichever ferry system is alive      voyage.skip()
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { LAYOUT, PAINT, PROPERTIES, TOWN, VIP } from '../config.js';
+import { ECONOMY, LAYOUT, PAINT, PROPERTIES, SHOP_NAMES, TOWN, VIP } from '../config.js';
 import { nextShop, state } from '../core/state.js';
 import { events } from '../core/events.js';
 import * as engine from '../core/engine.js';
@@ -19,7 +19,7 @@ import { clamp, damp, lerpAngle } from './util.js';
 const DECK = 0.3, C3 = (h) => new THREE.Color(h), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
 /** Seconds of the voyage: when the camera has come down, lets the ship go, when the first and the last place light up, when the mist closes and the town changes. */
-export const T = { down: 2.6, wave: 4.6, lamps: 3.6, first: 4.7, last: 9.6, go: 8.4, far: 13.2, mist: 11.9, change: 13.5, skip: 2 };
+export const T = { down: 2.6, wave: 4.8, lamps: 3.6, first: 4.9, last: 9.7, go: 7.8, far: 12.6, mist: 12.6, change: 14.2, skip: 2 };
 
 // ---------------------------------------------------------------- the time of day: lights, haze, sky
 const mood = (o) => ({ ...o, hemi: C3(o.hemi), floor: C3(o.floor), sunC: C3(o.sunC), low: C3(o.low), mid: C3(o.mid), high: C3(o.high), glow: C3(o.glow).multiplyScalar(o.glowK ?? 1) });
@@ -87,8 +87,8 @@ class Voyage {
     for (let i = 0; i < n - 1; i++) { const t = T.first + ((T.last - T.first - 0.9) * i) / Math.max(1, n - 1); let k = wait.findIndex((id) => { const r = PLACES[id].r; return this.sees(t + 0.3, (r.x0 + r.x1) / 2, 2, (r.z0 + r.z1) / 2); }); if (k < 0) k = 0; slots.push([wait.splice(k, 1)[0], t]); } slots.push(['garage', T.last]);
     slots.forEach(([id, t], i) => {
       const { r, c, sign, open } = PLACES[id], w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, big = id === 'garage' ? 1.35 : 1, m = Math.max(1, Math.round(w / 4.6));
-      S.pool(cx, cz + 0.4, w * 0.62, d * 0.66, c, t, (open ? 0.5 : 0.85) * big); for (let j = 0; j < m; j++) { const x = r.x0 + ((j + 0.5) * w) / m; S.lamp(x, open ? 2.6 : 2.0, cz + d * 0.1, 4.4 * big, c, t + j * 0.05, 0.62 * big); if (cz > -14) S.streak(x, Z, 0.75, 15 + 5 * big, c, t + j * 0.05, 0.5 * big); }
-      if (sign) { S.lamp(sign[0], sign[1], sign[2] + 0.6, 5.2 * big, sign[3], t + 0.12, 0.8 * big); if (sign[2] > -14) S.streak(sign[0], Z, 1.6 * big, 24, sign[3], t + 0.12, 0.6 * big); } this.notes.push([t, id, i, n]);
+      S.pool(cx, cz + 0.4, w * 0.6, d * 0.62, c, t, (open ? 0.45 : 0.9) * big); S.room(cx, 1.5, cz, w * 0.62, 4.6, c, t, (open ? 0.35 : 0.62) * big); for (let j = 0; j < m; j++) { const x = r.x0 + ((j + 0.5) * w) / m; S.lamp(x, open ? 2.6 : 2.3, cz - d * 0.3, 2.6 * big, c, t + j * 0.05, 0.6 * big); if (cz > -14) S.streak(x, Z, 0.75, 15 + 5 * big, c, t + j * 0.05, 0.5 * big); }
+      if (sign) { S.room(sign[0], sign[1], sign[2] + 0.6, 5.4 * big, 2.6 * big, sign[3], t + 0.12, 0.7 * big); if (sign[2] > -14) S.streak(sign[0], Z, 1.6 * big, 24, sign[3], t + 0.12, 0.6 * big); } this.notes.push([t, id, i, n]);
     });
     // street lamps from the east to the west, as the view goes over them; windows here and there
     lamps.forEach(([x, y, z], i) => { if (y > 7 || z > 24) return; const t = T.lamps + (55 - x) * 0.028 + (i % 3) * 0.12; S.lamp(x, y, z, 1.5, 0xffe2a6, t, 0.85); if (z > 9) S.streak(x, Z, 0.34, 11, 0xffd890, t, 0.5); });
@@ -100,10 +100,10 @@ class Voyage {
   shipAt(t) { SAIL.at(Math.min(t, SAIL.time - 0.05), this.pose); return this.pose; }
   camAt(t, out, look) {
     const g = this.ship.group, keep = { x: g.position.x, z: g.position.z, y: this.camYaw }, s = this.shipAt(t); g.position.x = s.x; g.position.z = s.z; this.camYaw = s.yaw;
-    const k = smooth(0, T.down, t), far = smooth(T.go, T.far + 0.6, t), rise = smooth(2.5, 9, t);
-    onShip(this, 1.15 - 0.5 * rise, 4.5 + 0.7 * rise, 2.0 + 1.1 * rise, _p1); onShip(this, 0.45 - 0.45 * rise, 2.15 + 0.9 * rise, -9, _l1);
+    const k = smooth(0, T.down, t), far = smooth(T.go, T.far + 1.4, t), rise = smooth(2.5, 8, t);
+    onShip(this, 1.15 - 0.35 * rise, 4.4 + 0.5 * rise, 2.0 + 2.2 * rise, _p1); onShip(this, 0.45 - 0.35 * rise, 2.0 + 0.35 * rise, -9, _l1);
     if (k < 1) mixCam(this.from.p, this.from.l, _p1, _l1, k, _p1, _l1);
-    if (far > 0) { onShip(this, -1.5, 5.2 + 13 * far, 3 + 23 * far, _p2); onShip(this, -1, 2.6 - 6 * far, -40, _l2); mixCam(_p1, _l1, _p2, _l2, far, _p1, _l1); }
+    if (far > 0) { onShip(this, 0.2, 5 + 9 * far, 4.2 + 19 * far, _p2); onShip(this, -2 * far, 2.6 - 2.5 * far, -40, _l2); mixCam(_p1, _l1, _p2, _l2, far, _p1, _l1); }
     out.copy(_p1); look.copy(_l1); g.position.x = keep.x; g.position.z = keep.z; this.camYaw = keep.y;
   }
   look(cam, centre, dt) {
@@ -128,20 +128,22 @@ class Voyage {
     this.move(dt, SAIL, t); const there = this.walk(dt); if (there && !this.waved) { this.waved = true; this.hero.setWaving(true); } if (this.waved && !this.rest && t > T.wave) { this.rest = true; this.hero.setWaving(false); }
     cargo.truck?.update?.(dt, 0); cargo.classic?.update?.(dt, 0); cargo.cat?.update?.(dt, 0); cargo.hand?.update(dt, 0); for (const f of cargo.folk || []) f.update?.(dt, this.ship.group.position);
     while (this.notes[this.shown] && t >= this.notes[this.shown][0]) { const [, , i, n] = this.notes[this.shown++]; ui.sfx(i === n - 1 ? 'sail-home' : 'sail-light', { n: Math.round((i * 9) / Math.max(1, n - 1)), haptic: true }); if (i === n - 1) { this.hero.play?.('goodbye'); } }
-    if (t < 3) light(this, MOOD.day, MOOD.gold, smooth(0.2, 3, t)); else if (t < 6) light(this, MOOD.gold, MOOD.dusk, smooth(3, 6, t)); else if (t < 10) light(this, MOOD.dusk, MOOD.blue, smooth(6, 9.8, t)); else light(this, MOOD.blue, MOOD.mist, smooth(T.mist - 1.2, T.change - 0.1, t));
+    if (t < 3) light(this, MOOD.day, MOOD.gold, smooth(0.2, 3, t)); else if (t < 6) light(this, MOOD.gold, MOOD.dusk, smooth(3, 6, t)); else if (t < 10) light(this, MOOD.dusk, MOOD.blue, smooth(6, 9.8, t)); else light(this, MOOD.blue, MOOD.mist, smooth(T.mist - 0.7, T.change - 0.1, t));
     if (t > T.skip && !this.asked) { this.asked = true; ui.film?.(true, 'skip'); }
-    if (t > T.mist && !this.named) { this.named = true; ui.sailTitle?.(true); }
+    if (t > T.mist && !this.named) { this.named = true; this.name(); }
     if (t >= T.change) this.change();
   }
+  /** The next town's name, over the mist. */
+  name() { ui.sailTitle?.({ name: SHOP_NAMES[(state.shopLevel + 1) % SHOP_NAMES.length], mult: `Everything pays x${ECONOMY.shopMultiplier}` }); }
   /** One night at sea: the next town. Saved in the same moment. */
   change() {
     if (this.then) return; this.sky.clear(); const { cargo } = this; cargo.folk = []; this.hero.setWaving(false); this.then = arrive(this); nextShop();
   }
-  skip() { if (this.t < T.skip && !this.then) return; if (this.then) { this.then.skip(); return; } if (this.t < T.change - 0.4) { this.t = T.change - 0.4; this.shown = this.notes.length; ui.sailTitle?.(true); this.named = true; } }
+  skip() { if (this.t < T.skip && !this.then) return; if (this.then) { this.then.skip(); return; } if (this.t < T.change - 0.4) { this.t = T.change - 0.4; this.shown = this.notes.length; if (!this.named) { this.named = true; this.name(); } } }
   /** All of it away, everything as it was; the game's own camera. */
   end() {
     if (V !== this) return; V = null; this.lit.back(); Object.assign(engine.viewReach, this.reach); engine.setCameraShot(null); this.sky.dispose(); this.ship.group.removeFromParent(); this.wake.root.removeFromParent(); this.stage.removeFromParent(); if (this.touch) { window.removeEventListener('pointerdown', this.touch); window.removeEventListener('keydown', this.touch); }
-    ui.film?.(false); ui.sailTitle?.(false); events.emit('ferry:arrived', { level: state.shopLevel });
+    ui.film?.(false); events.emit('ferry:arrived', { level: state.shopLevel });
   }
 }
 const _p1 = V3(0, 0, 0), _l1 = V3(0, 0, 0), _p2 = V3(0, 0, 0), _l2 = V3(0, 0, 0);
