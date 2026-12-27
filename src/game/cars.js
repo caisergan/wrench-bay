@@ -193,18 +193,19 @@ export class Car {
     this.creep = false; if (this.bodyT > 12 && !this.ctx.near(this.pos, 2.5) && !this.ctx.near(w.pos || w.mover?.pos || this.pos, 1)) this.throughT = 2.5;       // the last way out, where nobody looks
     return 0;
   }
-  /** Real rules at the drives: who turns across the other lane, or comes out of a drive, lets the cars on the street go by (another customer, a truck). For `GIVE` seconds. */
+  /** Real rules at the drives: who turns across the other lane, or comes out of a drive, lets the cars on the street go by (another customer, a truck). For `GIVE` seconds; after that a smaller gap will do, but never before the nose of somebody who comes. */
   giveWay(dt, vt, st) {
     if (st && this.letIn < 12) { const d = waitsToJoin(this.ctx, this.keeper.r, this.keeper.u); if (d < 99) { this.letIn += dt; this.waits = 1; return Math.min(vt, follow(Math.max(0, d - 4), 0, 0, 5)); } }
-    const p = this.path, n = p[1]; if (!n || this.reverse || this.giveT > GIVE) { if (!n) this.giveT = 0; return vt; } let rest = 99, r = null, lat = 0, u0 = 0;
+    const p = this.path, n = p[1]; if (!n || this.reverse) { if (!n) this.giveT = 0; return vt; } const long = this.giveT > GIVE; let rest = 99, r = null, lat = 0, u0 = 0;
     if (st) { const K = this.keeper; r = K.r; if (K.rest > 7 || Math.abs(K.lat - K.lane) > 0.6) return vt; const w = r.axis === 'x' ? n.z : n.x, side = Math.sign(w - K.lane), other = r.lanes[r.lanes[0] < middle(r) === K.lane < middle(r) ? 1 : 0]; if (Math.abs(w - K.lane) < 0.5 || side !== Math.sign(other - K.lane)) return vt; rest = K.rest - 1.35; lat = other; u0 = K.u + K.rest;
-      if (K.rest > 1.6 && comesOut(this.ctx, r, u0, side)) { if (K.rest < 6) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(Math.max(0, K.rest - 4.6), 0, 0, 5)); } }
+      if (!long && K.rest > 1.6 && comesOut(this.ctx, r, u0, side)) { if (K.rest < 6) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(Math.max(0, K.rest - 4.6), 0, 0, 5)); } }
     else {
-      r = roadAt(p[0].x, p[0].z); if (!r || roadAt(this.pos.x, this.pos.z) || (r.axis === 'x' ? Math.abs(n.z - p[0].z) : Math.abs(n.x - p[0].x)) > 0.5) return vt;
+      // (out of the wash the last bend comes before the street: the place where the way enters it is the next but one)
+      const e = p[2] && !roadAt(p[0].x, p[0].z) ? 1 : 0, a = p[e], b = p[e + 1]; r = roadAt(a.x, a.z); if (!r || roadAt(this.pos.x, this.pos.z) || (r.axis === 'x' ? Math.abs(b.z - a.z) : Math.abs(b.x - a.x)) > 0.5) return vt;
       // (they wait behind the pavement: people walk there)
-      lat = r.axis === 'x' ? p[0].z : p[0].x; u0 = (r.axis === 'x' ? p[0].x : p[0].z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.85; if (rest < -0.5 || rest > 6) return vt;
+      lat = r.axis === 'x' ? a.z : a.x; u0 = (r.axis === 'x' ? a.x : a.z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.85; if (rest < -0.5 || rest > 6) return vt;
     }
-    if (rest < -0.3 || !comes(this.ctx, r, this, lat, u0, st ? 1.5 : 1.9)) { if (this.speed > 0.5) this.giveT = 0; return vt; }
+    if (rest < -0.3 || !comes(this.ctx, r, this, lat, u0, long ? 1.2 : st ? 1.5 : 1.9)) { if (this.speed > 0.5) this.giveT = 0; return vt; }
     if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */

@@ -66,6 +66,7 @@ registerSystem('streets', (ctx) => {
   }
   /** One more car. at: metres along the line instead of a place nobody sees. plan(line, s) -> legs for somebody who has something to do on the way, to(line) -> metres where they stop. */
   function send(kind = kindNow(), { line = null, at = null, plan = null, to = null } = {}) {
+    if (ONE.has(kind) && list.some((c) => c.kind === kind && !c.gone)) return null;      // (there is only one of it: two would share one body)
     const l = line ? lines.find((q) => q.id === line) : lineFor(kind), size = TRAFFIC_TYPES[kind].size, r = railOf(l), s = at ?? (to ? before(l, size[1] / 2, to(r)) : start(l, size[1] / 2)); if (s === null) return null;
     const legs = plan ? plan(r, s) : [{ line: r, from: s, out: true }]; if (!legs) return null;
     const c = tr.drive({ kind, street: true, legs, speed: (T.speeds[kind] || T.speed) * rand(0.92, 1.06), onStop: (q, i) => q.plan?.stop?.(i), onGone: () => {} }); c.speed = c.cruise * 0.9; c.wheelSpeed = c.speed; c.lineId = l.id; c.plan = null; list.push(c); last = kind; return c;
