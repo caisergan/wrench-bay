@@ -7,6 +7,7 @@
 //   mixes: [[name, ...]]    which lamps and poses occur together, besides brake and reversing lamps
 //   driver, inside, door            as for cars; without `door` nothing opens
 // A vehicle is 1 draw call for the body plus 1 per wheel; an open door is one more while it is open.
+import { stepwise } from '../cars/stepwise.js';
 import * as THREE from 'three';
 import { crowd } from '../crowd.js';
 import { figure } from '../sleep.js';
@@ -23,24 +24,23 @@ const OUTER = new Set(['body', 'hood', 'doorL', 'doorR']);
 const DOOR_TIME = 0.18, IDLE = 3;      // seconds a standing engine keeps the body trembling after the last metre
 export const PEOPLE = { shirt: 0x5d7fb0, skin: 0xe0a87c, hair: 0x3b2a20 };
 
-const built = new Map();
-/** Shape and skin of one type, shared by all its vehicles. */
-export function vehicleKit(spec) {
-  let t = built.get(spec.id);
-  if (t) return t;
+const kits = stepwise(function* (spec) {
   const k = new Kit(), shape = spec.shape ? spec.shape() : new Shape(spec);
   const tagged = (part, fn) => { const from = k.tris.length; fn(); for (let i = from; i < k.tris.length; i++) k.tris[i].part = part; };
-  spec.build(k, shape);
-  const on = new Sampler(k.finish().tris, (x) => OUTER.has(x.part));
-  spec.details?.(k, shape, on);
+  spec.build(k, shape); yield;
+  const on = new Sampler(k.finish().tris, (x) => OUTER.has(x.part)); yield;
+  spec.details?.(k, shape, on); yield;
   if (spec.driver) tagged('driver', () => spec.driver(k, on));
   if (spec.inside && spec.door) tagged('bust', () => { for (const x of bust(spec).tris) k.tris.push(x); });
   for (const n in spec.poses) tagged(n, () => spec.poses[n](k));
   for (const n in spec.lit) { const from = k.tris.length; tagged(n, () => spec.lit[n](k, on, shape)); for (let i = from; i < k.tris.length; i++) k.tris[i].surf = 'glow'; }
-  t = { spec, shape, skin: k.finish().setShadow(shape.shadowKit()), names: [...Object.keys(spec.poses ?? {}), ...Object.keys(spec.lit ?? {})] };
-  built.set(spec.id, t);
-  return t;
-}
+  yield; const whole = k.finish(); yield;
+  return { spec, shape, skin: whole.setShadow(shape.shadowKit()), names: [...Object.keys(spec.poses ?? {}), ...Object.keys(spec.lit ?? {})] };
+});
+/** Shape and skin of one type, shared by all its vehicles. */
+export const vehicleKit = kits.get;
+/** One step of that work ahead of time (cars/stepwise.js); true when it is done. */
+export const warmVehicle = kits.step;
 
 const _roll = new THREE.Vector3();
 

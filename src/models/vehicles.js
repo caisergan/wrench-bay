@@ -6,7 +6,7 @@
 //                  ice cream, garbage), bus.js, scooter.js;  big-kit.js  what the big ones share
 //   ferry.js       the car ferry
 // Conventions: origin at floor level, centre of the footprint, front faces +z, a vehicle's own left is +x.
-export { createTowTruck, TOW_BOOM, TOW_LIFT } from './vehicles/tow.js';
-export { createTrafficVehicle } from './vehicles/traffic.js';
+export { createTowTruck, warmTow, TOW_BOOM, TOW_LIFT } from './vehicles/tow.js';
+export { createTrafficVehicle, warmTraffic } from './vehicles/traffic.js';
 export { createFerry, FERRY_DOCK } from './vehicles/ferry.js';
 export { createFerryWake } from './vehicles/ferry-wake.js';

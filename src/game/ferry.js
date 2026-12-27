@@ -236,8 +236,8 @@ registerSystem('ferry', (ctx) => {
   const lend = { room: () => aboard.cars.filter((c) => !c.off).length + queue.length + moving.filter((c) => c.ferry !== 'off').length < 2, quiet: () => !queue.some((c) => !c.gone) && !folk.some((o) => o.go || o.there) && !aboard.folk.some((o) => o.coming), ship: () => S, wake: () => wake, hand: () => hand, phase: () => phase, step: () => step, ramp: () => ramp, aboard, moving, ride, height, warm(g) { try { S.group.parent.add(g); g.visible = true; engine.renderer?.compile?.(g, engine.camera, engine.scene); } catch { /* (then with the first picture) */ } g.removeFromParent(); } };
   /** One picture from somewhere else, 8 x 8 pixels in the corner of the frame that is drawn right after it: only so that everything there is known. */
   let spy = null;
-  lend.look = (x, z, tx, tz, far) => {
-    const r = engine.renderer; if (!r?.setViewport || !r.getSize) return; const size = r.getSize(new Vector2()), auto = r.shadowMap.autoUpdate; spy ||= engine.camera.clone(); spy.fov = 30; spy.aspect = 0.5; spy.far = far; spy.updateProjectionMatrix(); spy.position.set(x, 5, z); spy.lookAt(tx, 2, tz); spy.updateMatrixWorld(true);
+  lend.look = (x, z, tx, tz, far, dry = false) => {
+    const r = engine.renderer; if (!r?.setViewport || !r.getSize) return; const size = r.getSize(new Vector2()), auto = r.shadowMap.autoUpdate; spy ||= engine.camera.clone(); spy.fov = 30; spy.aspect = 0.5; spy.far = far; spy.updateProjectionMatrix(); spy.position.set(x, 5, z); spy.lookAt(tx, 2, tz); spy.updateMatrixWorld(true); if (dry) { engine.dryLook?.(spy); return; }
     r.shadowMap.autoUpdate = false; r.setViewport(0, 0, 8, 8); try { r.render(engine.scene, spy); } finally { r.setViewport(0, 0, size.x, size.y); r.shadowMap.autoUpdate = auto; }
   };
   const off = events.on('town:opened', () => { phase = 'away'; t = F.away - F.first; });

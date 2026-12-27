@@ -20,6 +20,25 @@ export function disposeTree(obj) {
   obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
 }
 
+let dying = new Set(), fresh = false;
+/** Everything of these objects that lies on the graphics card: shapes, pictures, bones, rows of copies. Shaders stay, the next town needs the same. */
+function onCard(root, each) {
+  root.traverse((o) => {
+    if (o.geometry) each(o.geometry); if (o.isSkinnedMesh) each(o.skeleton); if (o.isInstancedMesh) each(o);
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { for (const k in m) if (m[k]?.isTexture) each(m[k]); for (const k in m.uniforms) if (m.uniforms[k]?.value?.isTexture) each(m.uniforms[k].value); }
+  });
+}
+/**
+ * Clears a whole world away, a few things every frame (all at once: 16 ms): disposeSome() does the work. What the world that comes after it shows as well stays; whatever
+ * the models keep and need again later is sent to the card again by itself.
+ */
+export function disposeLater(obj) { onCard(obj, (q) => dying.add(q)); fresh = true; }
+export function disposeSome(scene, n = 12) {
+  if (!dying.size) return;
+  if (fresh) { fresh = false; onCard(scene, (q) => dying.delete(q)); return; }
+  for (const q of dying) { if (n-- <= 0) return; dying.delete(q); q.dispose(); }
+}
+
 /** Is p (x, z) on a floor mat of size { w, d } centred at c? The player's centre may overhang by PLAYER.matReach. */
 export function onMat(p, c, size, reach = PLAYER.matReach) {
   return Math.abs(p.x - c.x) < size.w / 2 + reach && Math.abs(p.z - c.z) < size.d / 2 + reach;

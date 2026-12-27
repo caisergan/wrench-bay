@@ -45,9 +45,11 @@ export const SERVICE_IDS = Object.keys(SERVICE);
  *  material's (vertexColors: true, side: DoubleSide). Shared: do not change or dispose it. */
 export const tarpShape = (type) => tarp(TYPES[type] ?? TYPES.sedan);
 
+const specOf = (look) => SERVICE[look.service]?.[1] ?? ((look.vip && VIP_TYPES[look.type]) || TYPES[look.type] || TYPES.sedan);
+/** One step (a few milliseconds) of the work the first car with this look needs; true when all of it is done. */
+export const warmCar = (look) => build.warmType(specOf(look));
 /** One car. look.service (one of SERVICE_IDS) decides type and livery; its colour is the livery's. A type nobody knows becomes a sedan. */
 export function createCar(look = randomCarLook()) {
   if (SERVICE[look.service]) { const [type, spec] = SERVICE[look.service]; return build.createCar(spec, { ...look, type, color: spec.color, vip: false }); }
-  const spec = (look.vip && VIP_TYPES[look.type]) || TYPES[look.type] || TYPES.sedan;
-  return build.createCar(spec, { ...look });
+  return build.createCar(specOf(look), { ...look });
 }

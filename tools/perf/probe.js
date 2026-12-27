@@ -2,6 +2,8 @@
 (() => {
   const P = window.__perf, g = window.__game, E = g.engine, R = E.renderer, gl = R.getContext(), V3 = E.camera.position.constructor, M4 = E.camera.matrixWorld.constructor;
   const draw = R.render, idle = () => {}, picture = () => (E.drawScene ? E.drawScene() : draw.call(R, E.scene, E.camera));
+  /** A module of the game, the very one it runs with: after an edit vite loads it with ?t=, and a plain import would give a second one. */
+  P.mod = (path) => import(performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.split('?')[0].endsWith(path)).at(-1) || path);
   /** n frames; without a picture unless `show` (the game runs on, nothing is drawn). */
   P.run = (n, show = false) => { R.render = show ? draw : idle; for (let i = 0; i < n; i++) P.pump(); R.render = draw; };
   /** Put the player at (x, z), let the camera arrive and the place wake up. */
