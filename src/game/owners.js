@@ -140,8 +140,9 @@ export class Owner extends Walker {
         const i = this.sys.curb.indexOf(this);
         if (i !== this.curbIdx) {
           this.curbIdx = i;
-          this.path = this.curbPath(i);
-        } else if (idle && this.glad) { this.glad = false; this.ch.play('goodbye'); }
+          this.path = this.curbPath(i); const e = this.path[this.path.length - 1]; this.place = e ? { x: e.x, z: e.z } : null;
+        } else if (idle && this.place && Math.hypot(this.pos.x - this.place.x, this.pos.z - this.place.z) > 0.35) this.path = [{ ...this.place }];      // (the player's car pushed them aside: back to where they wait, not in the way of the car before theirs)
+        else if (idle && this.glad) { this.glad = false; this.ch.play('goodbye'); }
         break;
       }
       case 'toCar': {
