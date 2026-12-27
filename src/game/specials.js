@@ -175,7 +175,7 @@ function createSpecials(ctx) {
   function allowed() {
     const pl = ctx.player;
     if (!pl.onFoot || lotT < SPECIALS.lot || ui.anyModalOpen?.() === true) return false;
-    if (fac.board?.isOpen || ctx.cat?.cosy || ctx.fishing?.busy) return false;
+    if (fac.board?.isOpen || ctx.cat?.cosy || ctx.fishing?.busy || ctx.trial?.busy) return false;
     for (const c of ctx.rescue?.calls || []) if (c.state === 'dropping' || (c.claimedBy !== 'dispatcher' && (c.state === 'hooking' || c.state === 'towing'))) return false;
     // somebody still drives over the mark (a car the player left there ...): wait until it is empty
     for (const c of ctx.allCars) if (Math.abs(c.pos.x - SPOT.x) < 1.6 && Math.abs(c.pos.z - SPOT.z) < 2.6) return false;

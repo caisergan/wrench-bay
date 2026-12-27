@@ -90,6 +90,9 @@ export const TOWN = {
     { id: 'ferry',    x: 54.5,  z: 17.4,  yaw: Math.PI / 2 },
   ],
 
+  // The start of the time trial on Main Street (TRIAL in config.js): no tree, lamp or bin here (minX, maxX, minZ, maxZ): before the arch and the box, where the board stands.
+  trialStart: [[11.4, 23.4, -20.2, -19.0], [15.4, 18.6, -19.0, -17.9]],
+
   // Bus stops on the kerb on the right of the travel direction (shelter on the sidewalk, glass so the camera sees
   // through it). The bus (traffic) stops in the kerb lane next to it and opens its doors. Keep 3 m either side free.
   busStops: [

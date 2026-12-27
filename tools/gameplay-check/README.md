@@ -18,6 +18,9 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | catComes, catPlayer, catReload, catWorth | its three visits, bowl, tin and lunch box; stroking, rub, present, golden wrench, a car the player wants; a save in every act; as many cars a minute with it as without |
 | fishGood, fishClumsy, fishAll | fishing with the stick alone, well, slowly, greedily (never gives line), sideways, not at all: how many are caught, how long one takes, nothing is lost but the fish; rod, line, float and feet where they belong; full board, shoals, the big one |
 | fishLeave, fishBucket, fishReload, fishWorth | he walks within 0.7 s in every phase, passing by never starts it; fish box, pay, a fish for the cat; a save in every phase; half of what special jobs bring |
+| trialRules | the time trial without a world: hundreds of laps by thumbs of all kinds with the game's own handling; who knows the way is quicker, medal times for every vehicle, the ghost, its size, what ends a lap and what does not |
+| trialLap, trialLeave, trialReload | laps in the real town, no cone in a wall; four laps half or wholly on the pavement with people there: they step back, nobody is in the car's side; every way out, driving through, a car on the hook, a quick start, a classic; a save in every phase, odd saves |
+| trialSeen | what a phone's camera shows of a lap: the car, every gate a good second before one is there, lamps and board at the start |
 | openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
@@ -84,3 +87,5 @@ On a busy Mac: `WORKERS=2`, and `--part 1/2`, then `--part 2/2` (together everyt
 
 A new entry in a shop table (`UNLOCKS`, `PAINT_UNLOCKS`, `VIP_UNLOCKS`, `UPGRADES`, `PRO_UPGRADES`, `MANAGERS`, `BOOSTS`, `PROPERTIES`) fails the check until a job
 measures its effect with `t.row('TABLE.id', promise, measured, pass)`. `--table` prints that table, job names as arguments run only those.
+
+`browser/page-trial.mjs`: the time trial in the page, `bot()` drives laps, `hands()` with a finger on the glass, `along(lat)` the same way without a lap, `gates(ps, name)` a picture of every gate, `hidden(s, lat)` what stands before one, `rate()` and `cost(ps)` a lap's frame rate and frame time against ordinary driving, `film(ps, scene)`; the thumb itself is `lib/trial-thumb.mjs`, the same as in the checks.
