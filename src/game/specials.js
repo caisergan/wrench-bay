@@ -65,7 +65,7 @@ export class SpecialCar extends Car {
   promise(reward) { this.reward = reward; this.won = reward > 0; this.tag.setBonus(reward > 0 ? '$' + fmt(reward) : null); }
   update(dt) {
     // (it drives over the exit lane as well: it waits at the edge of the lot until it gets through in one go, crossing.js)
-    if (this.mode === 'offerIn' && this.asks && this.path.length < 4 && this.pos.x > LAYOUT.bounds.minX - 2.5) { this.waits = 1; if (this.sys.cross.ask(this, [this.pos, ...this.path])) this.asks = false; else this.stand(dt); }
+    if (this.mode === 'offerIn' && this.asks && this.path.length < 4 && this.pos.x > LAYOUT.bounds.minX - 2.5) { this.waits = 1; if (this.backT > 0) this.drive(dt); else if (this.sys.cross.ask(this, [this.pos, ...this.path])) this.asks = false; else this.stand(dt); }
     else if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
     else if (this.mode === 'offer') this.coast(dt);
     else if (this.mode === 'ride' && this.drive(dt)) this.onRide?.();

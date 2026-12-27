@@ -34,7 +34,7 @@ import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 const ACCEL = 6.5, BRAKE = 10;
 const HALF_SEG = (CAR.length - CAR.width) / 2;   // capsule half segment along the car
 const CAP_R = CAR.width / 2;
-const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15, LOT = 10.5;      // LOT: z, from there on it is the street
+const PICKUP_WAIT = 4, GIVE = 7, GAP = 3.15, LOT = 10.5, DOWN = 10.3;      // LOT: z, from there on it is the street; DOWN: z where the way in waits while a wreck is set down at its end
 const AWAY = 10;                         // s with the stick at rest at a wheel: the player has put the phone down
 const FAR_PICKUP_WAIT = 30;   // owner.farWalk (walking over from the lounge annex): wait while they come
 let uid = 0;
@@ -312,6 +312,9 @@ export class Car {
     if (this.reverse && (this.mode === 'reversing' || this.mode === 'ride')) vt = Math.min(vt, this.backOut());
     const cross = this.sys.cross, gap = this.mode === 'toPickup' && !cross.rounds(this) ? cross.rest(this) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
 
+    // (a wreck is set down at the end of the way in: until it has rolled into the line nobody comes nearer, or it cannot get out)
+    const down = this.sys.setDown && (this.mode === 'arriving' || this.mode === 'offerIn') && !this.rescue && Math.abs(this.pos.x - this.fac.L.carEntry[0].x) < 1.4 ? this.pos.z - DOWN : -1; if (down > -0.3 && down < 6) { vt = Math.min(vt, follow(Math.max(0, down), 0, 0, 5)); if (down < 0.3) this.waits = 1; }
+
     // yield to whoever is in front of us; break deadlocks
     let b = this.findBlocker(ux, uz);
     if (!b && !cross.goes(this)) { const far = 0.7 + (this.speed * this.speed) / 13, d = this.onWay(far, st), o = this.wayBy; if (o) { vt = Math.min(vt, follow(d, (o.speed || 0) * Math.cos((o.yaw || 0) - this.yaw), 0.1, 7)); if (d < 0.3) { if (o.fac) b = o; else { b = 'ped'; this.pedBy = o; } } } }
@@ -319,7 +322,7 @@ export class Car {
       let go = false; const pass = (who, t, forced = false) => { this.ghostBy = who; this.ghostT = t; this.forced = forced; go = true; if (forced && this.ctx.near(this.pos, 1)) this.ctx.forced = (this.ctx.forced || 0) + 1; }, lot = this.pos.z < LOT && this.pos.z > -12 && !roadAt(this.pos.x, this.pos.z) && this.fac.L.exitLaneZ !== undefined;      // (the club has no exit lane)
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
       // each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past (on the lot that is only where the truck sets a car down in the way in: crossing.js)
-      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, late = this.blockT > (this.ctx.near(this.pos, 3) ? 60 : 12); if (both && this.blockT > 0.8 && !this.roomFor(b, st)) this.roomAgain(b); else if (!both && this.blockT > 3 + (this.id % 4) && !this.sys.cross.goes(this) && waitsFor(b === 'ped' ? this.pedBy : b, this) && this.backT <= 0 && !this.reverse && this.freeBehind()) this.goBack(1.2); if (both && this.ghostT <= 0 && this.roomFor(b, st)) pass(b, 0.25);
+      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, late = this.blockT > (this.ctx.near(this.pos, 3) ? 60 : 12); if (both && this.blockT > 0.8 && !this.roomFor(b, st)) this.roomAgain(b); else if (!both && this.blockT > 3 + (this.id % 4) && !this.sys.cross.goes(this) && waitsFor(b === 'ped' ? this.pedBy : b, this) && this.backT <= 0 && !this.reverse && this.freeBehind()) this.goBack(1.2); if (both && this.ghostT <= 0 && b.ghostT <= 0 && (b.speed < 0.3 || this.id < b.id) && this.roomFor(b, st)) pass(b, 0.25);      // (one of the two, not both at once)
       if (b === 'player') {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) pass('player', 1);
@@ -329,7 +332,7 @@ export class Car {
       } else if (late && (both || !lot) && !stays(b) && !b.waits) pass(b, 1.6, true);   // the very last way out: twelve seconds where nobody looks, a minute in the picture (counted: ctx.forced). Never through a car held on purpose (at the pick-up stop, before the wash)
       if (!go) vt = 0;
     } else { this.blockT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }
-    this.waits = b === 'ped' || (b && b !== 'player' && stays(b)) ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
+    this.waits = b === 'ped' || (b && b !== 'player' && stays(b)) || (down > -0.3 && down < 0.3) ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
 
     vt = this.giveWay(dt, this.clearRoad(dt, vt, st), st); if (this.bodyT > 0 || gap < 0.5) this.waits = 1; this.truckWait = queueOf(this.bodyT > 0, b === 'ped' ? this.pedBy : this.blockedBy);      // (whoever is behind us waits as well)
@@ -502,7 +505,7 @@ export function createCars(ctx, fac) {
   const list = [];
   const lane = [];
   let spawnT = ECONOMY.spawnInterval - 1.2;
-  let lastDepart = -99, clock = 0;
+  let lastDepart = -99, clock = 0, down = false;
   const noLift = new Tag({ text: fac.def?.noFreeText || 'No free lift!', kind: 'info' }, 1.7);
   noLift.setVisible(false);
   const _v = new THREE.Vector3();
@@ -528,6 +531,12 @@ export function createCars(ctx, fac) {
 
     /** Lane slots held for cars that arrive later (reserveSlot); the spawner leaves them free. */
     reserved: 0,
+    /** A truck comes in with a car on its hook, sets it down, or that car has not rolled into the line yet (only where the crew's trucks come: the garage). */
+    get setDown() { return down; },
+    look() {
+      if (L.exitLaneZ === undefined || fac.id !== 'garage') return; const here = (p) => p.x > -16.5 && p.x < -9.6 && p.z > 1 && p.z < 11.4;
+      down = lane.some((c) => c.rescue && (c.mode === 'rescueHold' || (c.mode === 'arriving' && c.pos.x < -9.6 && c.pos.z < 9.4))) || !!ctx.rescue?.calls?.some((c) => c.tow && here(c.tow.pos) && !(c.truck?.driver === 'player' && ctx.player.standT > 10));
+    },
     /** Hold a lane slot + a waiting spot for a car that comes later (rescue tow). false = no room. */
     reserveSlot() {
       if (lane.length + sys.reserved >= L.queueSlots.length || !fac.owners.canReserve()) return false;
@@ -650,7 +659,7 @@ export function createCars(ctx, fac) {
         for (const c of list) if (c.mode === 'ready' && c.readyT > 0.15 && (!c.special || c.ownerIn || c.readyT > 6) && (!best || c.readyT > best.readyT)) best = c;
         if (best) sys.depart(best);
       }
-      sys.order();
+      sys.order(); sys.look();
       // ---- entities
       for (let i = list.length - 1; i >= 0; i--) list[i].update(dt);
       sys.cross.update(dt); letOut();

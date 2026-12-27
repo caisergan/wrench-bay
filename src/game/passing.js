@@ -81,9 +81,9 @@ export function waitsToJoin(ctx, r, u) {
 }
 /** Is somebody coming along this lane that reaches u0 within `sec` seconds, or just passing it? (Whoever stands is not coming.) */
 export function comes(ctx, r, self, lat, u0, sec) {
-  const x = r.axis === 'x', hit = (o, w, u, v) => { const d = u0 - u; return Math.abs(w - lat) < 1.05 && v > 0.8 && d > -2.6 && d < 2.8 + v * sec; };
+  const x = r.axis === 'x', hit = (o, w, u, v) => { const d = u0 - u; return Math.abs(w - lat) < 1.25 && v > 0.8 && d > -2.6 && d < 2.8 + v * sec; };
   for (const o of ctx.allCars) if (o !== self && o.mode !== 'gone' && o.mode !== 'lift' && !o.reverse && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, o.mode === 'exiting' && along(o, r) > 0 ? o.speed : along(o, r))) return true;      // (one that swings into the lane is as fast as it drives, not as it gets on along the street)
-  for (const o of ctx.traffic?.cars || []) if (!o.gone && !o.stopped && !o.back) { const v = along(o, r), w = x ? o.pos.z : o.pos.x, d = u0 - (x ? o.pos.x : o.pos.z) * r.dir; if (Math.abs(w - lat) < 1.05 && v > 0.8 && d > -o.half - 1.2 && d < o.half + 1.3 + (v * v) / 7) return true; }      // (the town's traffic lets us go first, as long as it can still stop)
+  for (const o of ctx.traffic?.cars || []) if (!o.gone && !o.stopped && !o.back) { const v = along(o, r), w = x ? o.pos.z : o.pos.x, d = u0 - (x ? o.pos.x : o.pos.z) * r.dir; if (Math.abs(w - lat) < 1.25 && v > 0.8 && d > -o.half - 1.2 && d < o.half + 1.3 + (v * v) / 7) return true; }      // (the town's traffic lets us go first, as long as it can still stop)
   for (const o of ctx.vehicles?.list || []) if (o.mode !== 'parked' && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true; return false;
 }
 
