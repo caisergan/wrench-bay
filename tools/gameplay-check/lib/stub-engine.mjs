@@ -19,6 +19,7 @@ export function setCameraBounds() {}
 export function setCameraLead() {}
 export function setCameraFocus() {}
 export function setCameraZoom() {}
+export function setCameraTilt() {}
 export function applyPerf() {}
 export function start() {}
 export function leadForScreenY() { return 0; }

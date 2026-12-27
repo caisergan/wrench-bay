@@ -32,7 +32,7 @@ export const LANES = { harbor: [13.6 - LANE, 13.6 + LANE], main: [-22 + LANE, -2
 export const TOWN = {
   // Player (on foot or in a vehicle) is clamped to this rectangle once the town is open.
   // Before that the legacy LAYOUT.bounds applies.
-  bounds: { minX: -61, maxX: 61, minZ: -37.6, maxZ: 23.5 },
+  bounds: { minX: -61, maxX: 61, minZ: -37.6, maxZ: 26.4 },
   // Camera target clamp while the town is open.
   camClamp: { minX: -57, maxX: 57, minZ: -33, maxZ: 15.5 },
   // AI cars spawn / despawn here, hidden inside the tunnel mouths at x = +/-64.
@@ -68,7 +68,9 @@ export const TOWN = {
     { minX: 45.5, maxX: 61, minZ: -37.6, maxZ: -25.1 },      // north-east corner
   ],
   // Harbor water inside the bounds rectangle (obstacle). The ferry plaza (x >= 50.5) is land.
-  water: [{ minX: -61, maxX: 50.4, minZ: 17.0, maxZ: 23.5 }],
+  water: [{ minX: -61, maxX: 50.4, minZ: 17.0, maxZ: 27 }, { minX: 50.4, maxX: 61, minZ: 23.5, maxZ: 27 }],
+  // The timber pier opposite the garage: people may walk on it (half: too narrow for every car), the fishing place is at its end (FISHING).
+  pier: { x: 0, half: 0.62, minZ: 17.0, maxZ: 26.35 },
   ferryPlaza: { minX: 50.5, maxX: 61, minZ: 15.5, maxZ: 23.5 },
 
   // Player vehicles can only be left in a parking bay (3.6 x 2.0, painted blue "P"). yaw = rest heading.

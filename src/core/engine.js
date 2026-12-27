@@ -81,7 +81,7 @@ const CAM_CLAMP = { minX: -2.6, maxX: 2.6, minZ: LAYOUT.bounds.minZ + 6.5, maxZ:
 // Town mode (setCameraBounds(rect)): follows 1:1 inside rect. null = the legacy lot framing above.
 let townClamp = null;
 const lead = new THREE.Vector2(), leadGoal = new THREE.Vector2();
-let zoom = 1, zoomGoal = 1;
+let zoom = 1, zoomGoal = 1, tilt = 0, tiltGoal = 0;
 /** rect {minX,maxX,minZ,maxZ}: follow the target 1:1 inside it (the open town). null: legacy lot clamp. */
 export function setCameraBounds(rect) { townClamp = rect ? { ...rect } : null; }
 /** Look ahead of the followed object by (x, z) world units (e.g. ahead of a vehicle's velocity, or south of the
@@ -93,6 +93,8 @@ let focus = null;
 export function setCameraFocus(p) { focus = p ? { x: p.x, z: p.z } : null; }
 /** Pull the camera back (k > 1) or in. Eased; 1 = default framing. */
 export function setCameraZoom(k = 1) { zoomGoal = k; }
+/** Look from lower down: radians off the usual 59 degrees (0 = default). Eased. Only together with a zoom well under 1, or the far end of the town comes into the picture. */
+export function setCameraTilt(a = 0) { tiltGoal = a; }
 /**
  * How far from camTarget the screen reaches on the ground (units): x = to each side, back = away from the camera
  * (north, -z), front = towards it. ctx.near() reads it to skip work off screen. Updated on resize / view switch.
@@ -103,11 +105,11 @@ const camParam = new URLSearchParams(location.search).get('cam');
 const camPinned = camParam ? camParam.split(',').map(Number) : null;
 if (camPinned) camTarget.set(camPinned[0] || 0, 0, camPinned[1] || 0);
 
-const _off = new THREE.Vector3();
+const _off = new THREE.Vector3(), X_AXIS = new THREE.Vector3(1, 0, 0);
 function updateCamera(dt, snap = false) {
   const kl = snap ? 1 : 1 - Math.exp(-dt * 2.2);
   lead.lerp(leadGoal, kl);
-  zoom += (zoomGoal - zoom) * kl;
+  zoom += (zoomGoal - zoom) * kl; tilt += (tiltGoal - tilt) * kl;
   if (followObj && !camPinned) {
     let tx, tz;
     const fx = focus ? focus.x : followObj.position.x, fz = focus ? focus.z : followObj.position.z;
@@ -123,7 +125,8 @@ function updateCamera(dt, snap = false) {
     camTarget.x += (tx - camTarget.x) * k;
     camTarget.z += (tz - camTarget.z) * k;
   }
-  camera.position.copy(camTarget).add(_off.copy(CAMERA_OFFSET).multiplyScalar(zoom));
+  _off.copy(CAMERA_OFFSET).multiplyScalar(zoom); if (tilt > 1e-4) _off.applyAxisAngle(X_AXIS, tilt);
+  camera.position.copy(camTarget).add(_off);
   camera.lookAt(camTarget.x, 0, camTarget.z - 1.2);
   // keep the shadow frustum centred on what we see
   if (isBrowserView()) {

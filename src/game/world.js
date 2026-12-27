@@ -1,7 +1,7 @@
 // One garage's dynamic world: everything lives under a root group that is disposed on rebuild (shop:changed).
 // ctx is the shared gameplay context every system receives (TOWN.md section 6a documents its fields).
 import * as THREE from 'three';
-import { scene, camTarget, viewReach, setCameraLead, setCameraZoom, setCameraFocus, leadForScreenY } from '../core/engine.js';
+import { scene, camTarget, viewReach, setCameraLead, setCameraZoom, setCameraFocus, setCameraTilt, leadForScreenY } from '../core/engine.js';
 import * as M from '../models/index.js';
 import { UNLOCKS, LAYOUT as L, TOWN } from '../config.js';
 import { state, isUnlocked, save, townOpen } from '../core/state.js';
@@ -73,7 +73,9 @@ export function createWorld(game) {
     lead(x = 0, z = 0, zoom = 1) { setCameraLead(x, z); setCameraZoom(zoom); },
     lift(fy) { setCameraLead(0, fy == null ? 0 : Math.max(0, leadForScreenY(fy))); },
     focus(p) { setCameraFocus(p); },
-    reset() { setCameraLead(0, 0); setCameraZoom(1); setCameraFocus(null); },
+    /** Nearer and lower, for a scene that plays on one spot: zoom under 0.7, tilt in radians. reset() ends it. */
+    low(zoom, tilt) { setCameraZoom(zoom); setCameraTilt(tilt); },
+    reset() { setCameraLead(0, 0); setCameraZoom(1); setCameraFocus(null); setCameraTilt(0); },
   };
   const _fx = new THREE.Vector3();
   /** fx helpers bound to the scene; every one is optional in models (missing ones are skipped). */

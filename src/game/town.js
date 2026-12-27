@@ -25,7 +25,7 @@ import {
 } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn } from './tween.js';
-import { circleHitsBoxes } from './collision.js';
+import { circleHitsBoxes, without } from './collision.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
 import { Tag, detach } from './util.js';
 import { propertySystems, facilityDefs, siteWork } from './registry.js';
@@ -94,7 +94,7 @@ function townStaticSolids() {
     box(W.maxX + T / 2 - 0.48, W.maxX + T / 2 + 0.48, W.maxZ - 0.63, W.maxZ + 0.33),
   ];
   for (const f of TOWN.fillers) out.push({ ...f });
-  for (const w of TOWN.water) out.push({ ...w });
+  for (const w of TOWN.water) out.push(...without(w, TOWN.pier));
   return out;
 }
 

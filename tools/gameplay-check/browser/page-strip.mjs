@@ -24,7 +24,7 @@ export function frame(dt = 1 / 60, draw = true) {
 const breathe = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
 export async function run(sec, dt = 1 / 30) { for (let s = 0, i = 0; s < sec; s += dt) { frame(dt, false); if (++i % 60 === 0) await breathe(); } frame(1 / 60, true); return JSON.stringify(W.__game.project?.()); }
 export async function runTo(fn, max = 120, dt = 1 / 30) { let s = 0, i = 0; for (; s < max && !fn(W.__game.project?.() || {}, W.__game); s += dt) { frame(dt, false); if (++i % 60 === 0) await breathe(); } frame(1 / 60, true); return `${s.toFixed(1)} s ` + JSON.stringify(W.__game.project?.()); }
-export async function post(name, canvas, q = 0.86) { const b = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', q)); await fetch('http://127.0.0.1:5317/' + name + '.jpg', { method: 'POST', body: b }); }
+export async function post(name, canvas, q = 0.86) { const b = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', q)); await fetch(`http://127.0.0.1:${W.__shotPort || 5317}/` + name + '.jpg', { method: 'POST', body: b }); }
 /** Pictures of the next n * every seconds in one sheet. tall: height of a picture against its width. */
 export async function strip(name, { every = 0.1, n = 12, cols = 6, at = null, k = 0.5, cell = 230, tall = 1.15, lift = 0.6, label = null } = {}) {
   const g = W.__game, E = g.engine, src = E.renderer.domElement, out = document.createElement('canvas'), ch = Math.round(cell * tall), c2 = out.getContext('2d');
@@ -64,7 +64,7 @@ export async function film(name, { until = null, max = 10, speed = 1, text = nul
     if (say) { k.font = '700 21px Fredoka, system-ui'; const tw = k.measureText(say).width + 34; k.fillStyle = '#1f3a4de6'; k.beginPath(); k.roundRect((w - tw) / 2, h - 104, tw, 42, 21); k.fill(); k.fillStyle = '#fff6e6'; k.fillText(say, w / 2, h - 82); }
     if (speed > 1.2) { k.font = '700 17px Fredoka, system-ui'; k.fillStyle = '#1f3a4db0'; k.beginPath(); k.roundRect(w - 62, 18, 46, 28, 14); k.fill(); k.fillStyle = '#f6c453'; k.fillText('x' + Math.round(speed), w - 39, 33); }
     const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
-    wait.push(fetch(`http://127.0.0.1:5317/${name}-${String(++shotNo).padStart(5, '0')}.jpg`, { method: 'POST', body: b })); if (wait.length >= 8) await Promise.all(wait.splice(0));
+    wait.push(fetch(`http://127.0.0.1:${W.__shotPort || 5317}/${name}-${String(++shotNo).padStart(5, '0')}.jpg`, { method: 'POST', body: b })); if (wait.length >= 8) await Promise.all(wait.splice(0));
     if (until?.(g.project?.() || {}, g)) break;
   }
   await Promise.all(wait);
