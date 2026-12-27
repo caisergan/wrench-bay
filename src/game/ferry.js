@@ -73,13 +73,13 @@ registerSystem('ferry', (ctx) => {
   function unstow(c) { const i = aboard.cars.indexOf(c); if (i >= 0) aboard.cars.splice(i, 1); detach(c.own.model.group); flat(c.own.model.group); }
   /** One of those who came with it drives off: down the ramp, left past the waiting place, onto the street like everybody who comes out of a drive. */
   function driveOff(c) {
-    unstow(c); const [x, z] = F.slots[c.slot], x0 = x - 3, X = F.out.x, q = tr.drive({ kind: c.kind, own: c.own, street: true, speed: 2.3, legs: [{ pts: [at(x0, z), at(X, z), at(X, H1), at(TOWN.edge.eastX, H1)], from: x - x0, out: true, radius: 2.2 }] });
+    unstow(c); const [x, z] = F.slots[c.slot], x0 = x - 3, X = F.out.x, q = tr.drive({ kind: c.kind, own: c.own, street: true, speed: 2.3, legs: [{ pts: [at(x0, z), ...(z > 20 ? [at(46.1, z), at(49, F.out.shift), at(X, F.out.shift)] : [at(X, z)]), at(X, H1), at(TOWN.edge.eastX, H1)], from: x - x0, out: true, radius: F.lane.radius }] });
     q.polite = q.keep = true; q.ferry = 'off'; st.list.push(q); moving.push(q); ride(q); return q;
   }
   /** Somebody in the street traffic wants to go aboard: along the quay, round the ticket house, into the lane. */
   function callCar() {
     const i = queue.length; if (i > 1 || st.limit() < 4 || st.list.length >= st.limit() || taken()) return false; const L = F.lane, kind = KINDS[Math.floor(Math.random() * (i ? 3 : KINDS.length))], half = TRAFFIC_TYPES[kind].size[1] / 2, x = L.nose + half + (i ? queue[0].half * 2 + L.gap : 0), r = st.lines.find((l) => l.id === 'quayOuter');
-    const pts = [at(TOWN.edge.westX, H1), at(L.inn, H1), at(L.inn, L.z), at(x, L.z)], c = st.send(kind, { line: r.id, to: () => 58 - TOWN.edge.westX, plan: (rail, s) => (s > 116 ? null : [{ pts, from: s, radius: 2.2 }, { pts, radius: 2.2 }]) });
+    const pts = [at(TOWN.edge.westX, H1), at(L.inn, H1), at(L.inn, L.z), at(x, L.z)], c = st.send(kind, { line: r.id, to: () => 58 - TOWN.edge.westX, plan: (rail, s) => (s > 116 ? null : [{ pts, from: s, radius: L.radius }, { pts, radius: L.radius }]) });
     if (!c) return false; c.keep = true; c.ferry = 'queue'; c.plan = { stop() { c.waits1 = true; c.street = false; const k = st.list.indexOf(c); if (k >= 0) st.list.splice(k, 1); } }; queue.push(c); return true;
   }
   /** Is the lane taken by somebody who is not going aboard (a truck left there, the player's car)? */
@@ -92,6 +92,7 @@ registerSystem('ferry', (ctx) => {
     const q = c.legs[1]; q.rail = tr.rail(q.pts, 2.2); q.rail.zones = []; q.rail.joins = []; q.from = 2; let e = 0; while (e < q.rail.length - 1 && q.rail[e].x > x) e++; q.to = q.rail[e].s; c.slot = i; c.polite = true; c.o.onStop = () => { c.landed = true; }; c.go(); moving.push(c);
   }
   function drives(dt) {
+    if (wk.cars.length) for (const q of folk) if (q.there && !q.go && !q.w.path.length) q.w.aside(dt);      // (a truck comes right at them: a step out of its way)
     for (let i = queue.length - 1; i >= 0; i--) {
       const c = queue[i]; if (c.gone) { queue.splice(i, 1); continue; } if (c.waits1) continue;
       if (Math.abs(c.pos.z - H1) < 0.1 && c.lane0 === undefined && c.pos.x < F.lane.inn - 5 && c.pos.x > 46 && (taken() || (phase === 'quay' && step === 'shut'))) driveOn(c);

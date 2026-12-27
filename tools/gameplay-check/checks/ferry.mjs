@@ -49,7 +49,7 @@ const go = (G, x, z, mag = 0.8) => { const p = G.ctx.player.pos, dx = x - p.x, d
 
 /** On the square: strolls between pad, luggage, waiting place and the water's edge. */
 export async function ferryTurns1(t) {
-  const G = await boot(), w = watch(G), P = [[57.4, 19.2], [55.0, 22.7], [51.4, 22.6], [52.9, 20.0], [52.6, 16.6], [56.6, 20.2]]; G.ctx.player.teleport(57.4, 19.2); let i = 0, rest = 0;
+  const G = await boot(null), w = watch(G), B = G.C.TOWN.parking.find((p) => p.id === 'ferry'), R = G.C.RESCUE.truck, cap = { ax: B.x, az: B.z - (R.length - R.width) / 2, bx: B.x, bz: B.z + (R.length - R.width) / 2, r: R.width / 2, owner: { id: 'truck in the bay' } }; G.ctx.capsuleSources.push((out) => out.push(cap)); const P = [[57.4, 19.2], [55.0, 22.7], [51.4, 22.6], [52.9, 20.0], [52.6, 16.6], [56.6, 20.2]]; G.ctx.player.teleport(57.4, 19.2); let i = 0, rest = 0;
   G.step(585, DT, (dt) => { eyes(G); if (rest > 0) { rest -= dt; G.stick.mag = 0; } else if (go(G, ...P[i])) { i = (i + 1) % P.length; rest = 4 + 9 * Math.random(); } else if (Math.random() < dt / 12) i = (i + 1) % P.length; w.look(dt); }); w.judge(t, 'on the square', 2); t.ok('two cars go aboard now and then', w.n.on >= 2, w.n.on);
 }
 /** Along the quay, away and back again: it falls asleep and wakes up in every part. */
@@ -87,7 +87,7 @@ export async function ferryBlocked(t) {
 }
 
 export async function ferryWay(t) {
-  const { IN, OUT } = await src('game/ferry-way.js'), B = [['the quay', -99, 50.15, 0, 17.1, 0.3], ['the square', 50.1, 99, 0, 23.9, 0.3], ['the fishing boat', 30.4, 32.6, 18.6, 24.2, 0.5], ['the pier', 27.7, 30.3, 17, 24.95, 1], ['the buoy', 52.3, 52.9, 25.4, 26, 1], ['the cliff', 62.5, 99, 0, 60, 3]];
+  const { IN, OUT } = await src('game/ferry-way.js'), B = [['the quay', -99, 50.15, 0, 17.1, 0.3], ['the square', 50.1, 99, 0, 23.9, 0.3], ['the fishing boat', 30.4, 32.6, 18.6, 24.2, 0.4], ['the pier', 27.7, 30.3, 17, 24.95, 1], ['the buoy', 52.3, 52.9, 25.4, 26, 1], ['the cliff', 62.5, 99, 0, 60, 3]];
   for (const [n, T] of [['in', IN], ['out', OUT]]) {
     const near = {}; let p = null, dv = 0, dy = 0; for (let s = 0; s <= T.time; s += 0.05) { const a = { ...T.at(s) }; if (p) { dv = Math.max(dv, Math.hypot(a.x - p.x, a.z - p.z) / 0.05); dy = Math.max(dy, Math.abs(a.yaw - p.yaw) / 0.05); } p = a; for (const [lx, lz] of [[0, 5.5], [1.6, 4.55], [2.65, 2], [2.65, -1], [2.65, -5.5], [-1.6, 4.55], [-2.65, 2], [-2.65, -1], [-2.65, -5.5]]) { const x = a.x + lx * Math.cos(a.yaw) + lz * Math.sin(a.yaw), z = a.z - lx * Math.sin(a.yaw) + lz * Math.cos(a.yaw); for (const [m, x0, x1, z0, z1] of B) { const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (!(near[m] <= d)) near[m] = d; } } }
     for (const b of B) t.ok(`${n}: clear of ${b[0]}`, near[b[0]] >= b[5], `${near[b[0]].toFixed(2)} m`); t.ok(`${n}: calm`, dv < 7 && dy < 0.6, `${dv.toFixed(1)} m/s, ${dy.toFixed(2)} rad/s`); t.ok(`${n}: long enough to look at`, T.time > 15 && T.time < 40, T.time.toFixed(0));

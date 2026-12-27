@@ -1,7 +1,7 @@
 // Ferry terminal (WORLD coordinates, PROPERTIES.ferry). From above: a red and white lighthouse with the station clock (real time) stands on the ticket house.
-// The ramp lands at x 50.8, z 18.55..22.05. From west to east: the waiting place with the timetable (x 50.6..52), the way out for cars that come off (x 52.05..53.55), the
-// parking bay (54.75, 17.35), the ticket house (56.3..59.65) with the pay pad before its window (57.4, 19.2). In front of it all the waiting lane (z 20.35..22.05, nose west)
-// behind the barrier at x 53.8, setOpen(0..1); cars come into it round the ticket house (x 61.2). Luggage by the south-east corner. setNext(text): the lit line under the timetable.
+// The ramp lands at x 50.8, z 18.55..22.05. From west to east: the waiting place with the timetable (x 50.6..51.75), the way out for cars that come off (x 52..53.8), the
+// parking bay (55.1, 17.95), the ticket house (56.3..59.65) with the pay pad before its window (57.4, 19.2). In front of it all the waiting lane (z 20.35..22.05, nose west)
+// behind the barrier at x 53.8, setOpen(0..1); cars come into it round the ticket house (x 61.5). Luggage by the south-east corner. setNext(text): the lit line under the timetable.
 import * as THREE from 'three';
 import { glowMat } from '../voxel.js';
 import { TONE, css, darker, lighter } from './color.js';
@@ -14,7 +14,7 @@ import { SignSheet, lettering, FONT } from './signs.js';
 import { stamp, part, piece, Jets, jetMat, glassRoof } from './home-kit.js';
 
 const X0 = 56.3, X1 = 59.65, ZB = 15.75, ZF = 18.0, H = 2.75, CX = (X0 + X1) / 2, TZ = 16.75;
-const R90 = Math.PI / 2, INKY = 0x1f3444, NAVY = 0x2b4a60, RED = 0xdc5443, WHITE = 0xfbf5e8, ARM = { x: 53.8, y: 1.0, z: 22.4 }, WAIT = { x0: 50.62, x1: 51.98, z0: 15.72, z1: 17.75, y: 2.45 }, WX = (WAIT.x0 + WAIT.x1) / 2, TILT = -0.32, CLOCK = { y: H + 1.42, z: TZ + 0.86 };
+const R90 = Math.PI / 2, INKY = 0x1f3444, NAVY = 0x2b4a60, RED = 0xdc5443, WHITE = 0xfbf5e8, ARM = { x: 53.8, y: 1.0, z: 22.4 }, WAIT = { x0: 50.62, x1: 51.75, z0: 15.72, z1: 17.75, y: 2.45 }, WX = (WAIT.x0 + WAIT.x1) / 2, TILT = -0.32, CLOCK = { y: H + 1.42, z: TZ + 0.86 };
 
 function faces() {
   const sheet = new SignSheet(1024, 820), box = (g, x, y, w, h, c, r = 0) => { g.fillStyle = typeof c === 'number' ? css(c) : c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -58,13 +58,13 @@ function building(group) {
   for (let i = 0; i < 4; i++) n.box(0.06, 0.58, 0.06, NAVY, CX + Math.cos(i * R90 + 0.785) * 0.44, H + 2.52, TZ + Math.sin(i * R90 + 0.785) * 0.44, { r: 0, open: 'yY' }); k.lathe([[0.62, 3.06], [0.5, 3.24], [0, 3.62]], RED, CX, H + 0.02, TZ, { seg: 10, fade: 0 }); n.ball(0.1, 0.1, 0.1, TONE.mustard, CX, H + 3.7, TZ, { detail: 0 });
   n.drum(0.58, 0.3, NAVY, CX, CLOCK.y, CLOCK.z - 0.16, { axis: 'z', seg: 14, r: 0 }); sheet.face('clock', 1.08, 1.08, n, CX, CLOCK.y, CLOCK.z, { bright: 1.1 });
   // ---- waiting place beside the ramp: glass roof, bench, on the roof the timetable
-  glassRoof(k, n, jet, { x0: WAIT.x0, x1: WAIT.x1, z0: WAIT.z0, z1: WAIT.z1, y: WAIT.y, c: NAVY, cols: 1, rows: 2, r: 0.3 }); for (const [x, z] of [[WAIT.x0 + 0.1, WAIT.z0 + 0.12], [WAIT.x1 - 0.1, WAIT.z0 + 0.12], [WAIT.x1 - 0.1, WAIT.z1 - 0.12]]) k.box(0.12, 2.47, 0.12, NAVY, x, 0, z, { r: 0, open: 'yY' });
+  glassRoof(k, n, jet, { x0: WAIT.x0, x1: WAIT.x1, z0: WAIT.z0, z1: WAIT.z1, y: WAIT.y, c: NAVY, cols: 1, rows: 2, r: 0.3 }); for (const [x, z] of [[WAIT.x0 + 0.1, WAIT.z0 + 0.12], [WAIT.x1 - 0.1, WAIT.z0 + 0.12], [WAIT.x0 + 0.1, WAIT.z1 - 0.12]]) k.box(0.12, 2.47, 0.12, NAVY, x, 0, z, { r: 0, open: 'yY' });
   n.box(1.02, 0.08, 0.4, 0xc78d55, WX, 0.42, 16.12, { r: 0 }); n.box(1.02, 0.32, 0.06, 0xb97f48, WX, 0.54, 15.9, { r: 0 }); for (const s of [-0.38, 0.38]) n.box(0.08, 0.42, 0.34, TONE.iron, WX + s, 0, 16.12, { r: 0, open: 'yY' });
   k.at(WX, WAIT.y + 0.12, 15.98, 0, () => { k.box(1.5, 1.32, 0.09, TONE.mustard, 0, 0, 0, { r: 0.03 }); sheet.face('times', 1.4, 0.874, k, 0, 0.83, 0.052, { bright: 1.12 }); }, 1, TILT);
   // ---- barrier posts, luggage
   for (const z of [ARM.z - 2.38, ARM.z]) { k.box(0.3, 1.08, 0.3, NAVY, ARM.x, 0, z, { r: 0.04, open: 'y' }); n.box(0.36, 0.1, 0.36, TONE.mustard, ARM.x, 1.08, z, { r: 0.02 }); }
   for (const [x, y, z, w, h, d, c, r] of [[60.25, 0, 22.75, 0.82, 0.56, 0.42, 0x3f9a8c, 0.1], [60.2, 0.56, 22.76, 0.62, 0.42, 0.36, RED, -0.12], [59.62, 0, 22.95, 0.36, 0.5, 0.26, TONE.mustard, 0.5]]) { n.at(x, y, z, r, () => { n.box(w, h, d, [darker(c, 0.18), c], 0, 0, 0, { r: 0.05, open: 'y' }); n.box(0.08, h + 0.01, d + 0.02, 0x6b4a35, w * 0.27, 0, 0, { r: 0, open: 'y' }); }); }
-  sheet.floor('lane', 6.4, 1.7, 57.25, 0.034, 21.2); sheet.floor('out', 0.7, 1.78, 52.8, 0.034, 17.0); sheet.floor('shade', W, 0.8, CX, 0.034, ZF + 0.4);
+  sheet.floor('lane', 6.4, 1.7, 57.25, 0.034, 21.2); sheet.floor('out', 0.7, 1.78, 52.88, 0.034, 17.0); sheet.floor('shade', W, 0.8, CX, 0.034, ZF + 0.4);
   k.build(group); n.build(group, undefined, { cast: false }); g.build(group, glowMat, { cast: false, receive: false }); sheet.build(group); const pane = piece(jet.geometry(), jetMat, { order: 1 }); pane.matrixAutoUpdate = false; group.add(pane);
 }
 const ARM_GEO = () => part('ferry|arm', (k) => { for (let i = 0; i < 4; i++) k.box(0.11, 0.11, 0.55, i % 2 ? WHITE : RED, 0, 0, -0.275 - i * 0.55, { r: 0, open: i < 3 ? 'zZ' : 'Z', fade: 0 }); k.box(0.24, 0.24, 0.3, NAVY, 0, -0.07, 0.06, { r: 0.03 }); });
@@ -85,7 +85,7 @@ export function createFerryTerminal() {
     const c = line.material.map.image, g = c.getContext('2d'); g.fillStyle = '#14222e'; g.fillRect(0, 0, 320, 84); g.fillStyle = '#ffd263'; g.font = `700 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 160, 45, 304); line.material.map.needsUpdate = true;
   };
   const wall = (x0, x1, z0, z1) => ({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 });
-  group.userData.solids = [wall(X0 - 0.05, X1 + 0.05, ZB - 0.1, ZF + 0.08), wall(WX - 0.55, WX + 0.55, 15.8, 16.32), wall(WAIT.x1 - 0.17, WAIT.x1 - 0.03, WAIT.z1 - 0.19, WAIT.z1 - 0.05), ...[ARM.z - 2.38, ARM.z].map((z) => wall(ARM.x - 0.16, ARM.x + 0.16, z - 0.16, z + 0.16))];
+  group.userData.solids = [wall(X0 - 0.05, X1 + 0.05, ZB - 0.1, ZF + 0.08), wall(WX - 0.53, WX + 0.53, 15.92, 16.32), wall(WAIT.x0 + 0.03, WAIT.x0 + 0.17, WAIT.z1 - 0.19, WAIT.z1 - 0.05), ...[ARM.z - 2.38, ARM.z].map((z) => wall(ARM.x - 0.16, ARM.x + 0.16, z - 0.16, z + 0.16))];
   group.setNext = setNext; group.group = group; group.update = update; group.userData.u = update;
   group.setOpen = setOpen; group.userData.setOpen = setOpen;
   return group;
