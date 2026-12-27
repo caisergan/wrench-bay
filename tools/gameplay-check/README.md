@@ -11,6 +11,7 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | saves | every dev preset, with and without the six places, new and older formats: loads into a running world with and without the flags, loses nothing |
 | flowLate1, 2, 3, 4 | 25 minutes of the late garage each, other random numbers: never 60 s without a finished car while cars wait, whoever drives gets on (`lib/flow.mjs`, also in perfectPay* and townHour*) |
 | notThrown | a car drives right through the player's car at the edge of the lot, 40 times: nobody is thrown out at the side |
+| makesRoom, fetchedHome | whoever stands in the player's way backs up (valet on the lot, town car in the street); a car the crew brings home gets over the exit lane into nobody |
 | wayOutLane, Lift, Truck, Foot | the player's car (200 places), the truck and the player on foot (60 each) put into every kind of neighbour and into walls: out within 3 s with a thumb, then two metres on; `WHY=1` prints the way of whoever stays in |
 | shutIn, backOff | the pocket that stood still for good; seven minutes in which no leaving car stands in another |
 | garage, paint, upgrades, wash, lounge, dispatcher, managers, paintAndFerry | the measured effect of everything that is for sale |

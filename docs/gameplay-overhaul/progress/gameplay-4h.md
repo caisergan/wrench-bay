@@ -15,3 +15,9 @@ Tools of this session (scratch, /tmp/wb-room): `freeze.sh name` (copy of the cod
 | standstill (normal 11): way round past the mouth of a lift, somebody backs out | `blockT` stands still while the other one waits for a reason | own clock `viaT`; rather over the strip |
 | wreck rolls into the truck that set it down | tween at once | waits until no vehicle is in the way (`settles`, project.js) |
 | 75 ms in one frame | dispatcher plans the trip at once | one route or sweep a frame (`think`): 39 ms |
+| truck before the paint shop shut in | valet waits for ground on which the truck leans on him (crossing.js `lean`); `keepOut` undid his whole step because his tail would swing in: now only the turn; the line opens at the gap nearest to the player (`openAt`) | |
+| standstill (busy 11): row in the exit lane, player before it | the third one backed up, came back at once (player over 8 m away), the first two were frozen by being asked (`letT`) | `letT` only for whoever has backed up; 20 m; 2.3 s when somebody has to follow |
+| star's car never comes home (starAlone2 SEED 4) | left in the exit lane, way home against the stream | out with the others and round (`wayHome`, fetch.js) |
+| projectHotrod red on f4b4a66 | the test player lets go of the stick 2 m beside the hook; a person drives off from there (measured, three directions) | game unchanged; green here with five sets |
+
+Merged with asset-remake 0c92a12. Traps: a car's `goBack` point was lost in the next frame (now looked at before the next place); `blockT` does not count behind somebody who `waits`; whatever holds a car (`letT`) must not keep it from nudging.
