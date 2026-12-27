@@ -5,8 +5,8 @@ import { stageSave } from './specials.mjs';
 
 const DT = 1 / 60;
 /** Where such a thumb pushes the stick now (radians): aimer(R, rnd, { see, lag, slip, gates }) -> (dt, lap, pos, speed). */
-export function aimer(R, rnd = Math.random, { see = Infinity, lag = 0.12, slip = 0.05, gates = true } = {}) {
-  let wob = 0; const late = [];
+export function aimer(R, rnd = Math.random, { see = Infinity, lag = 0.12, slip = 0.05, gates = true, cars = null } = {}) {
+  let wob = 0, dodge = 0; const late = [];
   return (dt, L, pos, v) => {
     const s = L.s ?? 0, lat = L.lat;
       // where it wants to be a few metres on: on the way to the next gate it knows of, and set up for the one after it
@@ -14,9 +14,15 @@ export function aimer(R, rnd = Math.random, { see = Infinity, lag = 0.12, slip =
       const ahead = 1.6 + v * 0.17, run = L.run; let want = lat * 0.8; const m = run + ahead, list = R.GATES;
       if (gates) { let b = list.findIndex((x) => x.s > m); const g1 = list[b < 0 ? 0 : b], g0 = list[(b < 0 ? list.length : b) - 1] || list[list.length - 1], s1 = b < 0 ? g1.s + R.LENGTH : g1.s, s0 = b === 0 ? g0.s - R.LENGTH : g0.s, k = Math.min(1, Math.max(0, (m - s0 - 1) / Math.max(1, s1 - s0 - 3)));
         if (s1 - run < see) want = see === Infinity ? g0.lat + (g1.lat - g0.lat) * k * k * (3 - 2 * k) : lat + (g1.lat - lat) * Math.min(1, ahead / Math.max(0.5, s1 - run - 1.5)); else if (m - s0 < 1) want = g0.lat; } else want = 0.3;
+if (cars) want = round(want, s, lat, v);
       const p = R.place(s + ahead, want); wob += (rnd() * 2 - 1) * slip * Math.sqrt(dt) * 9 - wob * dt * 3; const a = Math.atan2(p.x - pos.x, p.z - pos.z) + wob; late.push(a); const now = late[Math.max(0, late.length - 1 - Math.round(lag / dt))]; if (late.length > 60) late.shift();
     return now;
   };
+  /** Somebody in the way: the lane with more room, as anybody would drive. */
+  function round(want, s, lat, v) {
+    const list = cars().map((c) => { const q = R.locate(c.x, c.z, s, 26); if (!q || q.d > 3) return null; const d = ((q.s - s + R.LENGTH * 1.5) % R.LENGTH) - R.LENGTH / 2; return { d, lat: q.lat, v: c.v || 0 }; }).filter((q) => q && q.d > -1.5 && q.d < 4 + Math.max(0, v - q.v) * 1.5 + 2);
+    const clear = (l) => list.reduce((m, q) => (Math.abs(q.lat - l) < 1.75 ? Math.min(m, q.d) : m), 99), lanes = [want, dodge, 1.0, -1.0, -1.7, 1.7].map((l, i) => ({ l, m: clear(l) - i * 0.4 - Math.abs(l - lat) * 0.3 })); if (clear(want) > 90) { dodge = want; return want; } lanes.sort((a, b) => b.m - a.m); return (dodge = lanes[0].l);
+  }
 }
 /** A thumb at the wheel. see: metres ahead it can see (a newcomer), Infinity = knows the way; lag: seconds late; slip: how far its direction is off (rad); gates: false = does not care for them. */
 export async function thumbs(rnd = Math.random) {
@@ -67,13 +73,13 @@ export async function trialRules(t) {
 
 // ---------------------------------------------------------------- in the town
 const F = 1 / 30, rest = (G) => { G.stick.x = G.stick.z = G.stick.mag = 0; }, push = (G, a, m = 1) => { G.stick.x = Math.sin(a); G.stick.z = Math.cos(a); G.stick.mag = m; };
-async function town({ speedLevel = 2, trial = null, stage = 'late' } = {}) {
+export async function town({ speedLevel = 2, trial = null, stage = 'late' } = {}) {
   const save = await stageSave(stage); save.town.props.tow = speedLevel; save.town.managers = []; if (trial) save.trial = trial; const G = await bootGame(save, { env: true }); rest(G); if (G.ctx.rescue) G.ctx.rescue.paused = true; G.ctx.specials.counts.offers = 0; G.C.SPECIALS.crew = 99;
   G.step(0.5, F); G.game.drive('tow'); G.step(3, F, () => G.ctx.player.vehicle?.mode === 'driven'); return G;
 }
 /** Into the box, through the lights, n laps with such a thumb. */
-async function race(G, n, opts = {}, each = null) {
-  const R = await src('game/trial-lap.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, laps = [], off = G.events.on('trial:lap', (e) => laps.push(e)), aim = aimer(R, Math.random, opts); tr.set(); rest(G); G.step(1, F, () => tr.phase === 'ready'); const was = tr.phase; let t0 = 0; push(G, -Math.PI / 2);
+export async function race(G, n, opts = {}, each = null) {
+  const R = await src('game/trial-lap.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, laps = [], off = G.events.on('trial:lap', (e) => laps.push(e)), aim = aimer(R, Math.random, { cars: () => [...G.ctx.allCars.filter((c) => c.mode !== 'gone'), ...G.ctx.traffic.cars.filter((c) => !c.gone)].map((c) => ({ x: c.pos.x, z: c.pos.z, v: c.speed || 0 })), ...opts }); G.step(20, F, () => ![...G.ctx.traffic.cars, ...G.ctx.allCars].some((c) => !c.gone && Math.hypot(c.pos.x - tr.BOX.x, c.pos.z - tr.BOX.z) < 6)); tr.set(); rest(G); G.step(1, F, () => tr.phase === 'ready'); const was = tr.phase; let t0 = 0; push(G, -Math.PI / 2);
   G.step(6, F, (dt) => { t0 += dt; each?.(dt); return tr.phase === 'run'; }); G.step(60 * n, F, (dt) => { if (tr.phase !== 'run') return true; push(G, aim(dt, tr.lap, V.pos, V.speed)); each?.(dt); return laps.length >= n; }); off(); rest(G); return { laps, was, lights: t0, phase: tr.phase, at: { x: V.pos.x, z: V.pos.z } };
 }
 export async function trialLap(t) {

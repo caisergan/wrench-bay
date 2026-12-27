@@ -65,20 +65,24 @@ export function ghostOf(text) {
     const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d > 0.05) o.yaw = Math.atan2(dx, dz); o.s = S0; o.speed = e > 0.1 ? d / (e * G.every) : 6; return o; } };
 }
 
-/** on(event, data): 'gate' { gate, clean, knocked: -1 | 0 | 1, pace }, 'miss' { gate, pace }, 'slip' (a bump, pace) */
+/** on(event, data): 'pass' (somebody overtaken cleanly: L.pass(who, s, lat, speed) for every car near, every frame), 'gate' { gate, clean, knocked: -1 | 0 | 1, pace }, 'miss' { gate, pace }, 'slip' (a bump, pace) */
 export function createLap({ speed = 8.6, half = 0.85, on = () => {} } = {}) {
-  let near = null, run = 0, lost = 0, idx = 0, sum = 0, soft = 0, was = null, rec = null, still = 0;
+  let near = null, run = 0, lost = 0, idx = 0, sum = 0, soft = 0, was = null, rec = null, still = 0, top = -1e9; const beside = new Map();
   const step = (n) => { L.pace = clamp(L.pace + n, 0, T.pace.most); };
   const L = {
-    t: null, pace: 0, last: null, clean: 0, get s() { return near; }, get lat() { return was?.lat ?? 0; }, get next() { return GATES[idx % GATES.length]; }, get after() { return GATES[(idx + 1) % GATES.length]; }, get index() { return idx; },
+    t: null, pace: 0, last: null, clean: 0, passed: 0, get s() { return near; }, get lat() { return was?.lat ?? 0; }, get next() { return GATES[idx % GATES.length]; }, get after() { return GATES[(idx + 1) % GATES.length]; }, get index() { return idx; },
     speed, /** How much faster than usual the car runs just now. */ get boost() { return 1 + (L.pace * T.pace.step) / L.speed; },
     /** Metres since the line, for the ghost beside it. */ get run() { return run; },
     /** A start from standing: here it is, before the line. quick: it was off the mark with the lights. */
-    begin(x, z, quick = false) { const q = locate(x, z); near = q.s; was = null; run = q.s - LENGTH; if (run < -LENGTH / 2) run += LENGTH; L.t = null; L.pace = quick ? 1 : 0; L.clean = 0; idx = 0; lost = still = 0; rec = null; },
+    begin(x, z, quick = false) { const q = locate(x, z); near = q.s; was = null; run = q.s - LENGTH; if (run < -LENGTH / 2) run += LENGTH; L.t = null; L.pace = quick ? 1 : 0; L.clean = L.passed = 0; beside.clear(); idx = 0; lost = still = sum = 0; top = -1e9; rec = null; },
+    pass(who, s, lat, v, mine) {
+      if (L.t === null || near === null || Math.abs(lat) > 2.2) return; const d = wrap(s - near + LENGTH / 2) - LENGTH / 2, was = beside.get(who); if (d > 0) { if (d < 9 && was !== 'done') beside.set(who, 'ahead'); return; }
+      if (was !== 'ahead' || d > -T.pass.from) return; beside.set(who, 'done'); if (d < -6 || Math.abs(lat - L.lat) > T.pass.side || mine - v < T.pass.faster || soft > 0) return; step(1); L.passed++; on('pass', { pace: L.pace });
+    },
     step(dt, x, z, push = 0) {
       const q = locate(x, z, near); if (!q) return 'off'; const ds = wrap(q.s - near + LENGTH / 2) - LENGTH / 2, run0 = run; near = q.s; run += ds; soft -= dt;
-      // ---- off the road, turned back, stopped: over
-      lost = q.d > T.road ? lost + dt : 0; still = Math.abs(ds) < 0.4 * dt ? still + dt : 0; sum = ds < 0 ? sum - ds : Math.max(0, sum - ds); if (lost > T.off || still > T.stop || sum > T.back) return 'off';
+      // ---- off the road, turned back, no way made for a while: over
+      lost = q.d > T.road ? lost + dt : 0; if (run > top + 1 || run < top - LENGTH / 2) { top = run; still = 0; } else still += dt; sum = ds < 0 ? sum - ds : Math.max(0, sum - ds); if (lost > T.off || still > T.stop || sum > T.back) return 'off';
       if (push > T.bump.push && soft <= 0) { soft = T.bump.gap; if (L.t !== null && L.pace > 0) step(-1); on('slip', { pace: L.pace }); }
       // ---- gates: where it was and where it is, either side of one
       const g = GATES[idx]; if (g && was && run >= g.s && run0 < g.s) { const k = (g.s - run0) / Math.max(1e-6, run - run0), lat = was.lat + (q.lat - was.lat) * k, off = lat - g.lat, w = T.gate / 2; idx++;
@@ -87,8 +91,8 @@ export function createLap({ speed = 8.6, half = 0.85, on = () => {} } = {}) {
       if (L.t !== null) { L.t += dt; rec.add(L.t, run, q.lat); }
       was = q; const end = L.t === null ? 0 : LENGTH; if (run < end || run0 >= end) return null;
       // ---- over the line, to a fraction of a frame
-      const over = ((run - end) / Math.max(1e-6, run - run0)) * dt; if (L.t !== null) { rec.add(L.t + G.every, run, q.lat); L.last = { time: L.t - over, ghost: rec.text, clean: L.clean, gates: GATES.length }; } else L.last = null;
-      run -= end; L.t = over; idx = 0; L.clean = 0; rec = recorder(); rec.add(0, 0, q.lat); return 'line';
+      const over = ((run - end) / Math.max(1e-6, run - run0)) * dt; if (L.t !== null) { rec.add(L.t + G.every, run, q.lat); L.last = { time: L.t - over, ghost: rec.text, clean: L.clean, gates: GATES.length, passed: L.passed }; } else L.last = null;
+      run -= end; L.t = over; idx = 0; L.clean = L.passed = 0; beside.clear(); rec = recorder(); rec.add(0, 0, q.lat); return 'line';
     },
   };
   return L;

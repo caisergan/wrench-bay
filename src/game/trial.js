@@ -16,7 +16,7 @@ import { rightOfWay } from './special-road.js';
 import { classicModel } from './project.js';
 import { popOut } from './tween.js';
 import { Tag, angleDiff, clamp, damp, fmt } from './util.js';
-import { GATES, LENGTH, RANK, createLap, ghostOf, medalFor, place, targets } from './trial-lap.js';
+import { GATES, LENGTH, RANK, createLap, ghostOf, locate, medalFor, place, targets } from './trial-lap.js';
 
 const BOX = { ...place(-T.box, T.lane) }, LINE = place(0, 0), ARCH = place(T.arch, T.lane + T.post), WEST = { x: Math.sin(LINE.yaw), z: Math.cos(LINE.yaw) };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -62,7 +62,7 @@ function createTrial(ctx) {
   // ---- phases
   function ready() {
     phase = 'ready'; t = 0; lamps = 0; pushed = -1; away = 0; before = V.slowK ?? 1; V.slowK = 0; quiet(true); ghost?.dispose?.(); ghost = ghostCar(key); board({ key, speed: V.maxSpeed() }); P.board.setNow(null);
-    road ||= rightOfWay(ctx, V); lap = createLap({ speed: V.maxSpeed(), half: V.width / 2, on: said }); lap.begin(V.pos.x, V.pos.z); setGates(); events.emit('trial:ready', { key });
+    if (T.yields) road ||= rightOfWay(ctx, V); lap = createLap({ speed: V.maxSpeed(), half: V.width / 2, on: said }); lap.begin(V.pos.x, V.pos.z); setGates(); events.emit('trial:ready', { key });
   }
   function go() {
     phase = 'run'; t = 0; P.arch.setLights(3, 'green'); ctx.sfxAt('trial-go', V.pos, true); rec().starts = (rec().starts || 0) + 1;
@@ -72,7 +72,7 @@ function createTrial(ctx) {
   function kick(n = 1) { const s = Math.sin(V.yaw), c = Math.cos(V.yaw), l = V.length / 2; for (let i = 0; i < n; i++) for (const q of [-1, 1]) ctx.fx.dust?.(_v.set(V.pos.x - s * (l + i * 0.25) + c * q * 0.55, 0.12, V.pos.z - c * (l + i * 0.25) - s * q * 0.55)); }
   function said(what, e) {
     if (what === 'gate') { if (e.clean) { ctx.sfxAt('gate-pass', V.pos, true, { gate: e.pace, of: T.pace.most + 1 }); kick(1); } else { const q = gates.find((o) => o.g === e.gate); q?.m.knock(e.knocked < 0 ? -1 : 1, 1.4 * e.knocked, 1.1 * V.speed); ctx.sfxAt('cone', V.pos, true); } clear(e.gate, 'pass'); setGates(); }
-    else if (what === 'miss') { clear(e.gate, 'miss'); setGates(); } else if (what === 'slip') { ctx.sfxAt('thud', V.pos, true); ctx.fx.dust?.(_v.set(V.pos.x, 0.3, V.pos.z)); }
+    else if (what === 'pass') { ctx.sfxAt('gate-pass', V.pos, true, { gate: e.pace, of: T.pace.most + 1 }); kick(1); } else if (what === 'miss') { clear(e.gate, 'miss'); setGates(); } else if (what === 'slip') { ctx.sfxAt('thud', V.pos, true); ctx.fx.dust?.(_v.set(V.pos.x, 0.3, V.pos.z)); }
   }
   /** Over the line. */
   function line() {
@@ -80,7 +80,7 @@ function createTrial(ctx) {
     const R = rec(), was = R.best[key], time = Math.round(l.time * 100) / 100, speed = V.maxSpeed(), m = medalFor(time, speed), better = !was || time < was.t, medal = m && RANK[m] > (RANK[was?.m] || 0) ? m : was?.m || '';
     R.laps = (R.laps || 0) + 1; R.last = key; R.speed = speed; R.now = time; if (better || medal !== (was?.m || '')) R.best[key] = { t: better ? time : was.t, m: medal, g: better ? (l.ghost.length <= T.ghost.most ? l.ghost : '') : was.g };
     board({ key, speed }); if (better) P.board.flash(); if (m) { ctx.sfxAt('trial-medal', V.pos, true, { band: RANK[m] }); prize(m); } if (better && was) ctx.sfxAt('trial-record', V.pos, true); if (m === 'gold' || (better && was)) ctx.fx.confetti({ x: ARCH.x, y: 2.6, z: LINE.z });
-    say(time, m, better && !!was); if (better) { ghost?.dispose(); ghost = ghostCar(key); } if (ghost) ghost.gone = false; save(); events.emit('trial:lap', { key, time, medal: m, record: better, clean: l.clean, gates: l.gates });
+    say(time, m, better && !!was); if (better) { ghost?.dispose(); ghost = ghostCar(key); } if (ghost) ghost.gone = false; save(); events.emit('trial:lap', { key, time, medal: m, record: better, clean: l.clean, gates: l.gates, passed: l.passed });
   }
   /** Once a day a small prize for a medal, for the best one of the day. */
   function prize(m) {
@@ -115,8 +115,11 @@ function createTrial(ctx) {
     if (pl.vehicle !== V || V.mode !== 'driven' || keyOf(V) !== key) { stop(); return; }
     if (t > 1.2) { ui.nudge(null); if (t < 1.2 + dt) P.arch.setLights(0); } if (t < 0.25 && lap.pace === 0 && pushed < 0 && input.vector.mag > 0.3) { pushed = 0; lap.pace = 1; kick(3); }      // off with the green light: a quick start
     const r = lap.step(dt, V.pos.x, V.pos.z, pushT); if (r === 'line') { line(); setGates(); } else if (r === 'off') { stop(); return; }
+    if (Math.abs(V.pos.z - T.ring.south) < 2.5) { others(ctx.allCars); others(ctx.traffic.cars); }
     V.slowK = lap.boost; look(dt, V.speed); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
   }
+  /** Whoever drives or stands on the street near him: overtaken without a touch lets the car run faster, like a gate. */
+  function others(list) { for (const c of list) { if (c.gone || c.mode === 'gone' || Math.abs(c.pos.x - V.pos.x) > 9 || Math.abs(c.pos.z - V.pos.z) > 3.5) continue; const q = locate(c.pos.x, c.pos.z, lap.s, 12); if (q) lap.pass(c, q.s, q.lat, c.speed || 0, V.speed); } }
   /** The camera looks along the way, farther the faster: into a bend before it comes. */
   function look(dt, v) {
     const s = (lap.s ?? 0) + v * T.look.time, q = place(s, 0), k = damp(5, dt), x = clamp(q.x - V.pos.x, -T.look.x, T.look.x), z = clamp(q.z - V.pos.z, -T.look.north, T.look.south); leadX += (x - leadX) * k; leadZ += (z - leadZ) * k; ctx.cam.lead(leadX, leadZ, T.look.zoom);
