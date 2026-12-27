@@ -9,3 +9,4 @@
 export { createTowTruck, TOW_BOOM, TOW_LIFT } from './vehicles/tow.js';
 export { createTrafficVehicle } from './vehicles/traffic.js';
 export { createFerry, FERRY_DOCK } from './vehicles/ferry.js';
+export { createFerryWake } from './vehicles/ferry-wake.js';

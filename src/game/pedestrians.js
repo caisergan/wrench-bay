@@ -59,6 +59,7 @@ class Stroller extends Passer {
   free() { this.then = null; this.state = 'walk'; this.idleYaw = null; this.stops = 1; this.path = []; }
 
   update(dt) {
+    if (this.carry) { this.carry(dt); return; }      // (aboard the ferry: ferry.js moves them)
     const seen = this.ctx.near(this.pos, 2); this.waveT -= dt; this.mover.hidden = !(this.state === 'cross' || this.inDrive());
     if (this.waving > 0) { this.waving -= dt; this.targetYaw = Math.atan2(this.at.x - this.pos.x, this.at.z - this.pos.z); this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(9, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, 0); return; }
     // cars that come out of a drive or right at us
@@ -110,7 +111,7 @@ registerSystem('walkers', (ctx) => {
       const l = P.spots.filter((s) => dist(s, who.pos) > 3 && dist(s, who.pos) < 44 && !list.some((o) => o.spot === s) && !ctx.rescue?.calls?.some((c) => Math.abs(c.spot.x - s.x) < 6 && Math.abs(c.spot.z - s.z) < 3)); return l.length ? l[Math.floor(Math.random() * l.length)] : null;
     },
     /** Somebody for a play, at this place (which nobody sees, or a door hides them). */
-    person({ x, z, yaw = 0 }) { let s = people.find((q) => q.state === 'off'); if (!s && people.length < P.max + 4) people.push(s = new Stroller(ctx, sys, people.length)); if (!s) return null; s.put({ x, z }, yaw); s.state = 'script'; list.push(s); return s; },
+    person({ x, z, yaw = 0, extra = 0 }) { let s = people.find((q) => q.state === 'off'); if (!s && people.length < P.max + 4 + extra) people.push(s = new Stroller(ctx, sys, people.length)); if (!s) return null; s.put({ x, z }, yaw); s.state = 'script'; list.push(s); return s; },
     nearest(p, r, test = () => true) { let b = null, d = r; for (const s of list) { const e = dist(s.pos, p); if (e < d && !s.busy && test(s)) { d = e; b = s; } } return b; },
     waiting: (id) => list.filter((s) => s.state === 'stay' && s.spot?.bus === id),
     gone(s) { s.off(); const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); },

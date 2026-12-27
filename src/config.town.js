@@ -87,7 +87,7 @@ export const TOWN = {
     { id: 'showroom', x: 25.5,  z: -26.4, yaw: -Math.PI / 2 },
     { id: 'gas',      x: -58.9, z: 8.8,   yaw: Math.PI / 2 },   // west of the way the visitors take out (was x -56, on it)
     { id: 'quickfit', x: 59.1,  z: 10.2,  yaw: Math.PI / 2 },   // the south-east corner: visitors come and go west of it (was x 56, in their way)
-    { id: 'ferry',    x: 54.5,  z: 17.4,  yaw: Math.PI / 2 },
+    { id: 'ferry',    x: 55.1,  z: 17.95, yaw: 0 },            // between the ferry's way out and the ticket house
   ],
 
   // The start of the time trial on Main Street (TRIAL in config.js): no tree, lamp or bin here (minX, maxX, minZ, maxZ): before the arch and the box, where the board stands.
@@ -131,12 +131,12 @@ export const GULLS = {
   perches: [
     ...[-44, -54.5, -35.5, -13.5, -11.2, -9.2, 3, 6.9, 15, 20.2, 22.6, 35.2].map((x) => ({ x, z: 16.84, y: 0.966, slide: 0.3 })),      // the rail along the quay
     ...[[-0.9, 18.32], [0.9, 18.32], [0.9, 20.87], [-0.9, 23.42], [30.25, 18.32], [27.75, 20.87], [30.25, 20.87], [27.75, 23.42], [30.25, 23.42]].map(([x, z]) => ({ x, z, y: 0.52 })),      // the piers' piles
-    ...[[50.85, 17.9], [50.85, 20.4], [50.85, 22.9], [52.1, 23.15], [54.6, 23.15], [57.1, 23.15], [-27.8, 16.62]].map(([x, z]) => ({ x, z, y: 0.45 })),      // mooring posts
-    { x: 28.5, z: 18.75, y: 3.16 }, { x: -6.7, z: 16.3, y: 2.38, slide: 0.3 }, { x: 25.9, z: 16.48, y: 1.79, slide: 0.3 }, { x: 12.58, z: 16.72, y: 0.92 }, { x: 60.4, z: 16.2, y: 2.77 },      // hut, bus shelter, bait sign, crates, ticket house
+    ...[[50.85, 17.9], [50.85, 22.9], [52.1, 23.15], [54.6, 23.15], [57.1, 23.15], [-27.8, 16.62]].map(([x, z]) => ({ x, z, y: 0.45 })),      // mooring posts
+    { x: 28.5, z: 18.75, y: 3.16 }, { x: -6.7, z: 16.3, y: 2.38, slide: 0.3 }, { x: 25.9, z: 16.48, y: 1.79, slide: 0.3 }, { x: 12.58, z: 16.72, y: 0.92 }, { x: 59.25, z: 16.2, y: 2.77 },      // hut, bus shelter, bait sign, crates, ticket house
   ],
   bucket: 15,                   // index of the pile beside the fisherman's bucket: one likes to sit there while fish are in it
   // what stands up into the air there: x, z, radius, height (houses, shelters, lamps, masts, the lighthouse)
-  tall: [[-6.1, 15.9, 2.0, 2.5], [57, 16.6, 2.2, 6.2], [59.8, 16.6, 2.2, 6.2], [28.4, 18.7, 1.3, 3.5], [-53.7, 25.2, 1.5, 6.2], [-1.9, 21.9, 1.6, 4.6], [9.2, 21.6, 1.8, 4.6], [-17.5, 21.3, 1.8, 4.6], [38.2, 21.2, 1.8, 4.6], [-45.1, 20, 1.8, 4.6], [-30.4, 18.6, 3, 3], [31.5, 21.3, 2.4, 3.2], [-48.4, 15.3, 1, 3.9], [25.9, 16.6, 1, 1.85]],
+  tall: [[-6.1, 15.9, 2.0, 2.5], [51.3, 16.6, 1.3, 4.0], [58, 16.6, 2.4, 6.2], [41.2, 20.3, 2.8, 4.6], [45.2, 20.3, 2.8, 4.6], [28.4, 18.7, 1.3, 3.5], [-53.7, 25.2, 1.5, 6.2], [-1.9, 21.9, 1.6, 4.6], [9.2, 21.6, 1.8, 4.6], [-17.5, 21.3, 1.8, 4.6], [15.5, 21.4, 1.8, 4.6], [-45.1, 20, 1.8, 4.6], [-30.4, 18.6, 3, 3], [31.5, 21.3, 2.4, 3.2], [-48.4, 15.3, 1, 3.9], [25.9, 16.6, 1, 1.85]],
   scare: { foot: 1.9, run: 2.6, walker: 0.6, car: 2.6, fast: 8, honk: 7, flock: 3.5 },      // metres: somebody walking, running, a passer-by, a car faster than `fast` m/s, a horn; one that goes up takes others within `flock` along
   air: [7, 16], sit: [25, 80], speed: 5.4, high: [6.9, 9.9],      // seconds in the air, seconds on a perch before it moves by itself, m/s, cruising height
 };
@@ -226,6 +226,20 @@ export const STOPS = {
   van: { stay: 62, inn: [{ x: 13.4, z: LANES.harbor[0] }, { x: 16.6, z: 10.4 }, { x: 18.4, z: 9.75 }, { x: 19.9, z: 9.75 }], out: [{ x: 19.9, z: 9.75 }, { x: 20.5, z: 9.8 }, { x: 23.4, z: LANES.harbor[0] }], queue: { x: 19.3, z: 11.12, gap: 0.72 } },
   skip: { x: -8.3, stay: 8 },
   taxi: { x: 7.4, stay: 26, way: [{ x: 7.4, z: 11.3 }, { x: 10.6, z: 10.6 }, { x: 10.6, z: 4.4 }, { x: 10.6, z: 2.6 }, { x: 13.6, z: 1.9 }, { x: 13.9, z: 0.6 }] },
+};
+
+// The ferry (game/ferry.js, the ship's way: game/ferry-way.js; TOWN.md 4.15). Berth: FERRY_DOCK of the model; all places in world coordinates with the ship at its berth.
+export const FERRY = {
+  first: 9, quay: 108, away: 80,                                         // seconds: after the town has opened it comes; at the quay (people may stretch it); out of sight
+  reach: 40,                                                             // m: farther away than this and out of the picture nobody comes or goes, only the clock runs
+  gate: { x: 53.8, minZ: 20.05, maxZ: 22.4 },                            // the barrier across the waiting lane
+  ramp: { minX: 50.0, maxX: 51.2, minZ: 18.45, maxZ: 22.2 },              // where the ramp comes down: free, or it waits
+  lane: { z: 21.2, nose: 54.25, gap: 1.25, inn: 61.5, radius: 1.9, call: [66, 40] },  // cars that go aboard: the nose of the first one, metres between two, where they turn in, seconds before it lands when they set off
+  slots: [[44.33, 21.29], [44.33, 19.31]], out: { x: 52.88, shift: 19.5 },             // places on the deck; the way out for those who come off, and where the southern lane swings over to on the ramp
+  wait: [[51.3, 17.05], [50.9, 17.3], [51.3, 17.72], [51.35, 17.4]],     // people who wait for it, at the edge of the glass roof: not farther east, cars that come off pass there
+  walk: { from: [[47.5, 15.95], [50.9, 15.95]], ramp: [51.15, 18.35] },  // their way from the quay's pavement to the ramp
+  people: { on: [3, 4], off: [3, 4] }, honk: [5, 11],                    // how many; seconds until the horn when somebody stands in the way, seconds between two
+  look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6], down: 8, zoom: [1.12, 1.48] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship)
 };
 
 // ---------------------------------------------------------------- properties
@@ -326,7 +340,7 @@ export const PROPERTIES = {
   ferry: {
     name: 'Ferry Ticket', kind: 'goal', district: 'harbor', icon: 'ferry',
     blurb: 'Sail to the next town: everything there is worth 3x',
-    plot: { minX: 50.5, maxX: 61, minZ: 15.5, maxZ: 23.5 }, pad: { x: 56.0, z: 20.0 },
+    plot: { minX: 50.5, maxX: 61, minZ: 15.5, maxZ: 23.5 }, pad: { x: 57.4, z: 19.2 },      // before the ticket window, off every car's way
     requiresAll: true,          // every other property at level >= 1 and the garage complete
     levels: [{ price: 4000000, fame: 21, label: 'All aboard!' }],
   },

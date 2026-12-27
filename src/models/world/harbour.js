@@ -116,8 +116,8 @@ export function buildHarbour({ S, N }, root) {
   { const x = -30.4, z = QUAY_Z + 1.42; shores.push(boat(M, S, 'tug', x, z, HALF, 0.3, { amp: 0.03, lines: [{ c: [0.7, 0.72, 1.7], to: post(x + 2.6), slack: 0.05 }, { c: [0.7, 0.66, -2.0], to: post(x - 2.4), slack: 0.05 }] })); }
   { const e = A.w / 2; shores.push(boat(M, S, 'sail', -e - 1.05, 21.9, 0, 0.8, { lines: [{ c: [0.7, 0.45, 1.0], to: [-e, 0.3, 23.2], slack: 0.03 }, { c: [0.7, 0.42, -1.5], to: [-e, 0.3, 20.6], slack: 0.03 }] }), boat(M, S, 'row', e + 0.82, 20.9, Math.PI, 3.6, { amp: 0.03, c: 0x3f8f8a, lines: [{ c: [0.45, 0.36, 1.0], to: [e, 0.3, 19.4], slack: 0.03 }] })); }
   { const e = B.x + B.w / 2; shores.push(boat(M, S, 'fishing', e + 1.32, 21.3, Math.PI, 5.1, { lines: [{ c: [-0.9, 0.6, 1.9], to: [e, 0.3, 19.4], slack: 0.04 }, { c: [-0.85, 0.56, -2.1], to: [e, 0.3, 23.3], slack: 0.04 }] }), boat(M, S, 'row', B.x - B.w / 2 - 0.86, 22.6, 0, 1.3, { amp: 0.03, lines: [{ c: [0.45, 0.36, 1.0], to: [B.x - B.w / 2, 0.3, 24.2], slack: 0.03 }] })); }
-  for (const [x, z, a, p, o] of [[-17.5, 21.3, -0.12, 1.7, {}], [38.2, 21.2, 0.2, 3.3, {}], [9.2, 21.6, 0.1, 4.2, {}]]) { const bx = x + Math.sin(a) * 3.2, bz = z + Math.cos(a) * 3.2; buoy(M, shores, bx, bz, p + 1); shores.push(boat(M, S, 'sail', x, z, a, p, { amp: 0.04, ...o, lines: [{ c: [0, 0.5, 2.0], to: [bx, WATER_Y + 0.3, bz], slack: 0.02 }] })); }
-  buoy(M, shores, -9.2, 25.2, 4.0, 0xe0604f, true); buoy(M, shores, 44.5, 25.0, 5.4, 0x4fae6a, true); buoy(M, shores, -36.6, 24.6, 0.5, 0x4fae6a, true);
+  for (const [x, z, a, p, o] of [[-17.5, 21.3, -0.12, 1.7, {}], [15.5, 21.4, 0.2, 3.3, {}], [9.2, 21.6, 0.1, 4.2, {}]]) { const bx = x + Math.sin(a) * 3.2, bz = z + Math.cos(a) * 3.2; buoy(M, shores, bx, bz, p + 1); shores.push(boat(M, S, 'sail', x, z, a, p, { amp: 0.04, ...o, lines: [{ c: [0, 0.5, 2.0], to: [bx, WATER_Y + 0.3, bz], slack: 0.02 }] })); }
+  buoy(M, shores, -9.2, 25.2, 4.0, 0xe0604f, true); buoy(M, shores, 52.6, 25.7, 5.4, 0x4fae6a, true); buoy(M, shores, -36.6, 24.6, 0.5, 0x4fae6a, true);
   // ---- the bait stall and what the boats brought in (solid)
   own(25.9, 1.1, 1.0); stall(S, N, 25.9, 16.68); solidAt(25.9, 16.68, 1.8, 0.6);
   own(12.6, 0.75); crate(N, 12.28, TOP, 16.72, { s: 0.48, ry: 0.1 }); crate(N, 12.92, TOP, 16.72, { s: 0.46, ry: -0.12, c: 0xc08a58 }); crate(N, 12.58, TOP + 0.485, 16.72, { s: 0.4, ry: 0.35 }); castBox(S, 12.6, 16.72, 1.0, 0.5, 0.4, TOP); solidAt(12.6, 16.72, 1.3, 0.5);
@@ -130,7 +130,8 @@ export function buildHarbour({ S, N }, root) {
   for (const x of posts) bollard(S, N, x, 16.62);
   rail(S, N, gaps);
   // ---- the ferry square: mooring posts along the water, two drains
-  for (let z = FP.minZ + 2.4; z < FP.maxZ - 0.5; z += 2.5) bollard(S, N, FP.minX + 0.35, z, Y.lot); for (let x = FP.minX + 1.6; x < FP.maxX - 0.3; x += 2.5) bollard(S, N, x, FP.maxZ - 0.35, Y.lot);
+  for (const z of [17.9, 22.9]) bollard(S, N, FP.minX + 0.35, z, Y.lot);      // (nothing between them: the ferry's ramp)
+  for (let x = FP.minX + 1.6; x < FP.maxX - 0.3; x += 2.5) bollard(S, N, x, FP.maxZ - 0.35, Y.lot);
   for (const [x, z] of [[FP.minX + 1.4, 20.4], [58.0, FP.maxZ - 1.2]]) drain(N, x, z, Y.lot, 0, 0xcfc4ae);
   // ---- two islands before the open sea
   island(S, N, shores, -53.4, 25.4, 2.7, 1.7, 1); lighthouse(S, N, -53.7, 25.2, 0.12); bush(N, -52.0, 25.7, { s: 0.8, y: 0.0, flower: 0xfff6e6 }); tuft(N, -52.5, 24.6, { y: 0.1 });

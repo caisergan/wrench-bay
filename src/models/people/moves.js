@@ -35,6 +35,7 @@ export const MOVES = {
   sip: loop(4.4, 'coffee; drinks at 1.4 to 2 s', { walk: true, sit: true }),
   cone: loop(4.4, 'ice cream; licks at 1.4 to 2 s', { walk: true, sit: true }),
   bag: loop(4, 'a paper bag from the kiosk, held at the chest', { walk: true }),
+  case: loop(4, 'a suitcase in the right hand', { walk: true }),
   watchTv: loop(9.5, 'on the sofa: laughs at 2.2 s, on the edge of the seat at 6 s', { sit: true }),
   readPhone: loop(1.6, 'looks at the phone', { walk: true, sit: true }),
   phone: loop(6.98, 'talks on the phone', { walk: true, sit: true }),

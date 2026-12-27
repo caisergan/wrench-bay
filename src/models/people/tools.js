@@ -68,6 +68,10 @@ const BUILD = {
     m.tube([[0.07, 0, -0.15], [0.07, 0, -0.149], [0.07, 0, 0.12], [0.07, 0, 0.121]], [0, 0.1, 0.11, 0], 0xd9b07c, 0, { seg: 4, up: [1, 0, 0], hard: [1, 2] });
     m.tube([[0.09, 0.02, 0.1], [0.09, 0.02, 0.13], [0.1, 0.03, 0.2], [0.1, 0.03, 0.22]], [0, 0.035, 0.045, 0], 0x7fb55a, 0, { seg: 5, up: [1, 0, 0] });
   },
+  /** Suitcase: the handle in the fist, the case hangs below it (the thumb points forward). */
+  case(m) {
+    m.box([0.03, -0.21, 0], [0.16, 0.28, 0.42], 0x9a5a3c); for (const z of [-0.12, 0.12]) m.box([0.03, -0.21, z], [0.17, 0.29, 0.035], 0xe8c98a); m.box([0.03, -0.045, 0], [0.03, 0.03, 0.16], DARK);
+  },
   /** Spray can, upright when the thumb points up. */
   aerosol(m) { m.tube([[0.045, 0, -0.1], [0.045, 0, -0.099], [0.045, 0, 0.07], [0.045, 0, 0.09], [0.045, 0, 0.091], [0.045, 0, 0.125], [0.045, 0, 0.126]], [0, 0.05, 0.05, 0.032, 0.03, 0.03, 0], (i) => (i < 2 ? CORAL : i === 2 ? STEEL : 0xf7f4ee), 0, { seg: 8, up: [1, 0, 0], hard: [1, 2, 3, 4, 5] }); },
   /** Fishing rod along the thumb: cork grip, reel, a tip that gets thin. Its end is at z = ROD. */
