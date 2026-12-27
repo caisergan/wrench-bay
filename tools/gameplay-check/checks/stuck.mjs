@@ -100,7 +100,7 @@ export async function shutIn(t) {
     cars.paused = true; for (const c of cars.list.slice()) if (c.mode !== 'lift') cars.remove(c);
     let mine = null; for (let i = 0; i < 8 && !mine; i++) { mine = cars.spawn({ problems: ['tire'] }, true); if (!mine) G.step(1, DT); } if (!mine) return no('no car from the tunnel'); G.stick.mag = 0; mine.pos.set(0, 0, 6); mine.path = []; pl.teleport(0, 4.4); if (!pl.enterCar(mine)) return no(`${pl.mode}, does not get in`); G.step(1.5, DT);
     for (const x of [8.3, 6.32, 3.26]) {
-      const c = cars.spawn({ problems: ['tire'] }, true); if (!c) return no(`no car for ${x}`); cars.leaveLane(c); c.pos.set(x, 0, L.exitLaneZ); c.yaw = Math.PI / 2; c.path = []; c.mode = fixed ? 'held' : 'toPickup'; if (!fixed) c.setPath([{ ...L.pickupStop }], { restYaw: Math.PI / 2 }); if (fixed) c.askRoom = null; c.updateCapsule();
+      let c = null; for (let i = 0; i < 8 && !c; i++) { c = cars.spawn({ problems: ['tire'] }, true); if (!c) G.step(0.5, DT); } if (!c) return no(`no car for ${x}`); cars.leaveLane(c); c.pos.set(x, 0, L.exitLaneZ); c.yaw = Math.PI / 2; c.path = []; c.mode = fixed ? 'held' : 'toPickup'; if (!fixed) c.setPath([{ ...L.pickupStop }], { restYaw: Math.PI / 2 }); if (fixed) c.askRoom = null; c.updateCapsule();
     }
     mine.pos.set(7.85, 0, 3.65); pl.drive.dSpeed = 0; mine.updateCapsule(); return mine;
   };
