@@ -1,4 +1,4 @@
-// The money of the whole game, from an empty save to the ferry, by three players: the real game in Node (play.mjs), three processes side by side, 1 to 1.5 minutes.
+// The money of the whole game, from an empty save to the ferry, by three players: the real game in Node (play.mjs), three processes side by side, two to three minutes (WORKERS=2: fewer).
 //   node tools/balance/curve.mjs [seed=1] [who=normal,busy,idle] [full] [out=/tmp/wb-balance] [svg=docs/...svg] [md] [table=normal]
 //   full     every second is played, no jumps (two to three minutes): how good the jumps are
 //   rules    is always printed: what the rules of the brief ask for against what came out
@@ -39,7 +39,7 @@ function report(list) {
     console.log(`  purchases ${r.buys.length}, one every ${(end / r.buys.length).toFixed(1)} min; with fewer than two things in reach: ${few.length}${few.length ? ` (from ${hm(few[0].t)})` : ''}; longest stretch with nothing at all on sale (everything waits for fame): ${gap} min${gap ? ` (until ${hm(gapAt)})` : ''}; cash when the ferry leaves ${usd(r.minutes.at(-1).cash)}`);
     const fT = r.marks['fame for the ferry'], mT = r.marks['ferry money']; console.log(`  ferry: money for it at ${hm(mT)}, fame for it at ${hm(fT)}; last hour ${r.buys.filter((b) => b.t > end - 60).length} purchases, the hour before ${r.buys.filter((b) => b.t > end - 120 && b.t <= end - 60).length}`);
     const tot = Object.values(r.sums).reduce((a, b) => a + b, 0); console.log('  earned ' + usd(tot) + ': ' + Object.entries(r.sums).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / tot * 100).toFixed(0)} %`).join(', '));
-    const row = (m) => r.minutes.find((q) => q.t === m), g = (r.minutes.at(-1).gems - 25) / end * 20; console.log(`  gems ${r.minutes.at(-1).gems}, ${g.toFixed(0)} every 20 min; by hour ${[60, 120, 180, 240].map((m) => row(m)?.gems).filter((x) => x !== undefined).join(', ')} | projects ${r.classics}, rescues ${r.rescues}${r.notes.length ? ', notes: ' + r.notes.slice(0, 2).join(' / ') : ''} | played ${r.played} of ${Math.round(end)} min in ${r.took} s`);
+    const row = (m) => r.minutes.find((q) => q.t === m), g = (r.minutes.at(-1).gems - 25) / end * 20; console.log(`  gems ${r.minutes.at(-1).gems}, ${g.toFixed(0)} every 20 min; by hour ${[60, 120, 180, 240].map((m) => row(m)?.gems).filter((x) => x !== undefined).join(', ')} | projects ${r.classics}, rescues ${r.rescues}${r.notes.length ? ', notes: ' + r.notes.slice(0, 2).join(' / ') : ''} | jams freed ${r.jams}${r.jamAt ? ' (' + r.jamAt.join('; ') + ')' : ''} | played ${r.played} of ${Math.round(end)} min in ${r.took} s`);
   }
   if (A.table) { const r = list.find((q) => q.who === A.table) || N; console.log(`\n| Time | Bought (${r.who}) | Price | Wait | In reach | Income a minute |\n|---|---|---|---|---|---|`); for (const b of r.buys) console.log(`| ${hm(b.t)} | ${b.id} | ${usd(b.price)} | ${b.wait.toFixed(1)} | ${b.choice} | ${usd(b.rate || 0)} |`); }
 }
