@@ -133,7 +133,7 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       const at = spot || free.sort((a, b) => dist(a) - dist(b))[Math.random() < 0.7 ? 0 : free.length - 1], plan = [['sit', rand(2, 5)], ['lick', rand(3, 6)], ['sleep', rand(18, 40)]]; let i = 0, t = 0, on = 0, woke = false;
       return { name: 'rest', get lying() { return cat.state === 'sleep'; }, update(dt) {
         on += dt; if (!i && !t) { if (!go(at.x, at.z, dt, { speed: 1.2, yaw: at.yaw }) && on < 25) return false; if (on >= 25) return true; }
-        if (cat.playing) { cat.lookAt(null); return false; } if (woke) return true;
+        if (cat.playing) { cat.lookAt(null); if (walk.safe()) return false; cat.setState('stand'); return true; } if (woke) return true;      // (somebody drives at it: no stretch now)
         t += dt; const [n, secs] = plan[i]; watch(n !== 'sleep'); if (!stay(n, dt)) return true;
         if (n === 'sleep' && t > 2 && dist(pl.pos) < 2.4) { ctx.sfxAt('cat-purr', p); if (pl.stillT > 1 && !(Math.floor(t) % 5)) cat.slowBlink(); }
         if (t < secs) return false; t = 1e-6;
@@ -246,6 +246,8 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       }
       // a car has just pulled up, warm: that beats every place in the sun
       if (act && S.stage >= 4 && wait.bonnet <= 0 && (act.name === 'rest' || act.name === 'follow') && garage.cars.lane[0] && fits(garage.cars.lane[0])) start('bonnet');
+      // a busy player is on foot for a few seconds at a time, never just when a nap is over: once it has waited long enough it gets up for them
+      if (act?.name === 'rest' && S.stage >= 4 && wait.follow < -C.follow.miss && !cat.playing && here() && !pl.workLift && dist(pl.pos) < C.follow.see && start('follow')) wait.follow = Math.max(wait.follow, C.follow.every[1]);
       if (act?.update(dt)) { act.end?.(); act = null; }
       if (!act) next();
     },

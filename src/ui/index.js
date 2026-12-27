@@ -12,6 +12,7 @@ import { buildTitle } from './title.js';
 import { fmt } from './format.js';
 import { flags } from './uistate.js';
 import { closeOpenModal, anyModalOpen } from './modal.js';
+import { nudge } from './nudge.js';
 import { canChooseView, viewForced } from '../core/view.js';
 
 let panels = null;
@@ -26,6 +27,9 @@ export const ui = {
   labelBoxes: (x, y, reach, out) => stackBoxes(out, labelBoxes(x, y, reach, out)),
   pointer,
   hint,
+  nudge,
+  /** Something quiet goes on (fishing): the pointers at the screen's edges are out of the picture, chips and cards stay. */
+  calm(on) { document.getElementById('ui')?.classList.toggle('calm', !!on); },
   banner,
   chip,
   anyModalOpen,

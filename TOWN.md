@@ -567,18 +567,36 @@ numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overha
 ### 4.19 Pastimes: the garage cat
 Files: `src/game/cat.js` (visits, bowl, tag, save), `cat-acts.js` (what it does), `cat-walk.js` (how it gets about), model `src/models/play/cat.js`, numbers in `CAT_LIFE` (config.js). Nothing depends on it, nothing
 announces it, it costs a tin now and then.
-- **It comes** 150 s of quiet play on the lot after the second mechanic: sits at the south-east corner and looks, runs off when somebody is within 2.4 m. 90 s later it sits in front of the hall, 70 s after that by the
-  empty bowl at the west pillar, and stays. Standing at the bowl fills it: a lunch box from the hatch, else a tin for 0.1 average cars. It eats, and is the player's. One line of text, once. Coat (three) and first name are chance;
+- **It comes** 150 s of quiet play on the lot after the second mechanic: sits outside by a pillar, on the side the player sees, and looks, runs off when somebody is within 2.4 m. It comes while its place is in the picture, and a visit that was not seen for 5 s does not count. 90 s later it sits inside by the wall, 70 s after that by the
+  empty bowl at the west pillar, and stays. Standing at the bowl fills it: a fish from the pier, a lunch box from the hatch, else a tin for 0.1 average cars. It eats, and is the player's. One line of text, once. Coat (three) and first name are chance;
   a tap on the bowl's tag gives the next of ten names. Save: `state.cat` `{ stage 0..4, t, coat, name, fed, bowl, gift }`, outside `state.town`: it comes along on the ferry.
 - **Acts**, one at a time: rest (sits, washes, sleeps in the sun by the door, stretches), follow, bonnet, bench (south bench of the crew table, when nobody eats), eat, ask (hungry: comes over, leads the way to the bowl, 40 to 70 s apart),
   gift (once a real day: a gem, or half a minute of the town's income; the coin stays on the floor until somebody steps up to it), tell (sits down and looks towards the nearest golden wrench nobody has found). Standing beside it
-  strokes it, standing still for 4 s with room round the legs gets a rub. While it is stroked (`ctx.cat.cosy`) no special job is offered.
+  strokes it, standing still for 4 s with room round the legs gets a rub. A busy player is on foot for a few seconds at a time only: when following is more than 20 s overdue it gets up from its nap for somebody on foot within 9 m (`follow.miss`, `.see`). While it is stroked (`ctx.cat.cosy`) no special job is offered.
 - **Bonnet**: a car that has just pulled up at the front of the lane, no VIP, special or rescued one, none with a dead battery (its bonnet stands open) or a sick engine (it smokes), and only where `createCatSpot` finds a place. The cat
   claims it (`car.claim = 'cat'`), so valet and player leave it alone, its sand stands still, the owner smiles; the valet takes the next one. 20 to 32 s, or until the player steps up to it: down in about 3 s, then the car is theirs.
   A car that wants to roll up waits (`maxSpeed` 0). No line in `cars.js` is needed; `ctx.cat.on(car)` tells whether it lies there.
 - **Getting about** (`cat-walk.js`): A* on a 0.3 m grid round everything solid, lifts, standing cars and standing people. Every frame it looks 1.15 s ahead along the ways of cars and people (`path`), and goes where it stays clear; from a car
-  the player drives it keeps further away. Caught out all the same it leaps aside. It never blocks anybody; asleep on the floor it is a small capsule nobody steps on.
+  the player drives it keeps further away; the time it needs to turn round counts, and in front of a free lift somebody drives at it does not go (it trots across lift mouths at any time). Caught out all the same it leaps aside. It never blocks anybody; asleep on the floor it is a small capsule nobody steps on.
 - For checks and the dev console: `__game.world.cat.state()`, `.come(stage)`, `.want('rest' | 'follow' | 'bonnet' | ...)`, `.hungry()`. Film: `tools/gameplay-check/browser/page-cat.mjs`. **Another act**: one entry in `ACTS` of `cat-acts.js`, chosen in `next()`.
+
+### 4.20 Pastimes: fishing off the pier
+Files: `src/game/fishing.js` (place, phases, stick, bucket, board, save), `fish-fight.js` (the tussle, no drawing: a check plays hundreds), `fish-sea.js` (shadow, shoal, leaping fish), models `src/models/play/fishing.js`, `catches.js`, numbers in
+`FISHING` (config.js). Nothing announces it, nothing needs it; the garage earns on meanwhile. The place is the end of the pier opposite the garage; fish jump there now and then, which is seen from the quay.
+- **Begins** by itself for somebody who stops at the end of the pier (0.3 s, empty hands), never for somebody who walks. **Ends** in every phase when the stick is held for 0.42 s while nothing is on the line; on the hook a pull is a
+  pull, there it ends by holding the stick towards the water for 0.8 s (or by pulling until the fish is off, and on).
+- **A round** (about 20 s): cast, wait 2 to 6.2 s, a **shadow** comes, looks, nibbles (`shy`), then the float goes under: pull the stick away from the water within about 1 s; every direction counts except towards the water. Its size
+  and shape say what comes; what is not a fish has no shadow. Too early or too late costs this one, the line stays out. A flick while he shows the catch goes on to the next cast.
+- **The tussle**: pull and it comes nearer. When its shadow turns away and the rod jerks it is about to run: let go. Pulling against a run bends the rod and turns the line red; after `hold` seconds the fish is off, nothing else happens. Letting go loses
+  nothing. Pulling again within 0.5 s after a run is a heave: a good bit nearer at once. Some fish leap in their runs.
+- **What keeps it alive**: nine fish that pull differently and five odd things, every one with its length and a record; after 6 to 10 catches a **shoal** comes by and three or four bite at once; from the seventh catch on a pike or an old catfish may
+  **swallow** the small fish on the hook. The very first fish (a perch) waits 4 s and never gets off; during the first three a white stick shows the thumb what to do (`ui.nudge('pull' | 'let' | null)`).
+- **The board** beside the pier keeps the fourteen kinds, the golden one comes after 38 catches at the latest. All fourteen: 25 gems and a little fish on the cap for good.
+- **The bucket** goes along in the left hand. At the diner's fish box at the foot of the pier it is emptied, the cook pays per fish: `catchPay(id)`, half of what special jobs bring in the same time (check `fishWorth`; the money counts as a gift, not as earned
+  by work). With a hungry cat one fish stays in it for the bowl. The empty bucket waits beside the box and comes along on the way out.
+- **Camera**: `ctx.cam.low(zoom, tilt)` and `focus`, `setCameraBounds` is widened while somebody is on the pier. The edge pointers are out of the picture meanwhile (`ui.calm(true)`), chips stay. `ctx.fishing.busy`: no special job is offered.
+- **Water it uses**: x -0.5 to 5, z 24.5 to 31 (jumping fish x 0.4 to 3.2). Nothing else should swim, sail or land there. Save: `state.fish` `{ best: { id: cm }, n, dry, bucket: [ids], cap }`, comes along on the ferry.
+- For checks and the console: `__game.world.fishing.state()`, `.fish('pike')` = the next one that bites. In the page: `tools/gameplay-check/browser/page-fish.mjs` (`hands(20)` plays with a finger on the glass).
 
 ## 5. Core contract (state, events) — owner: `core` agent
 `state.town = { open, districts[], props{id: level}, unlocked[], fameXp, wrenches[], classics[], tills{id: $},
@@ -715,7 +733,7 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   driveways, crossings, bus stops); new things go through `put()`. The quay has its own list, `QUAY_KEEP` in `harbour.js`. Lines of `DRIVE.courses` stay 2.6 m free.
 - Markings mean something: stop line on the side the cars come from, give-way teeth where an avenue meets a street, lane arrows after a junction and
   the allowed turns before one, a broken box with BUS where the bus stops. Stone setts = vehicles cross the pavement here; knobbly slabs = crossing.
-- The pier at x = 0 has a free end (z 24.5 to 26.4) for somebody who fishes; the water rectangle in `TOWN.water` still closes it for walking.
+- The pier at x = 0 has a free end (z 24.5 to 26.4) for somebody who fishes; people may walk on it (`TOWN.pier`, 1.24 m wide: too narrow for every vehicle), the fishing place (4.20) is at its end.
 - Before the town opens the player never sees past the lot, but the town is simply there.
 
 ## 9. UI contract — owner: `ui` agent (`src/ui/*`)

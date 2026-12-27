@@ -50,6 +50,9 @@ function fresh() {
     // the garage cat (game/cat.js): stage 0..2 = visits so far, 3 = sits by the bowl, 4 = yours; t = seconds until it comes; fed = seconds until it is
     // hungry; bowl = food is in it; gift = the day it last brought something. It comes along on the ferry.
     cat: { stage: 0, t: CAT_LIFE.visits[0], coat: '', name: 0, fed: 0, bowl: false, gift: '' },
+    // fishing off the pier (game/fishing.js): best = the longest of each kind so far (cm; odd things: 1), n = catches in all, dry = catches since the last
+    // golden one, bucket = what still stands in it (ids), cap = the board is full and the cap was given
+    fish: { best: {}, n: 0, dry: 0, bucket: [], cap: false },
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)
@@ -76,6 +79,7 @@ export function load() {
       state.specials = { ...base.specials, ...data.specials };
       state.specials.hints = { ...state.specials.hints };
       state.cat = { ...base.cat, ...data.cat };
+      state.fish = { ...base.fish, ...data.fish }; state.fish.best = { ...state.fish.best }; if (!Array.isArray(state.fish.bucket)) state.fish.bucket = [];
       for (const k of ['learnt', 'photos']) if (!Array.isArray(state.specials[k])) state.specials[k] = [];
       // pre-expansion saves have no `town`: defaults; partial ones get every missing key
       const t = data.town || {}, bt = base.town;

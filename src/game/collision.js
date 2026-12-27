@@ -65,3 +65,11 @@ export function circleHitsBoxes(x, z, r, boxes) {
   }
   return false;
 }
+
+/** `box` with a strip cut out that opens at its near edge (a pier in the water): up to three boxes round it. A box the strip does not touch comes back whole. */
+export function without(box, hole) {
+  if (!hole || hole.x + hole.half <= box.minX || hole.x - hole.half >= box.maxX || hole.maxZ <= box.minZ) return [{ ...box }];
+  const out = [{ ...box, maxX: hole.x - hole.half }, { ...box, minX: hole.x + hole.half }];
+  if (hole.maxZ < box.maxZ) out.push({ minX: hole.x - hole.half, maxX: hole.x + hole.half, minZ: hole.maxZ, maxZ: box.maxZ });
+  return out;
+}

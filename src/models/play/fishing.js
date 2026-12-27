@@ -21,7 +21,7 @@ export function createFishingRod() {
   m.tube([[0, 0, -0.2], [0, 0, -0.199], [0, 0, FROM], [0, 0, FROM + 0.001]], [0, 0.024, 0.021, 0.013], CORK, 0, { seg: 6, up: [0, 1, 0], hard: [1, 2] });
   m.tube([[0.028, -0.052, 0.1], [0.029, -0.052, 0.1], [0.07, -0.052, 0.1], [0.071, -0.052, 0.1]], [0, 0.046, 0.046, 0], NAVY, 0, { seg: 8, up: [0, 1, 0], hard: [1, 2] }); m.box([0.012, -0.034, 0.1], [0.03, 0.046, 0.034], STEEL); m.box([0.084, -0.074, 0.1], [0.026, 0.066, 0.02], STEEL);
   const first = m.pos.length / 3, L = ROD_LENGTH, z = (i) => lerp(FROM - 0.01, L, i / (ROWS - 1));
-  m.tube([...Array.from({ length: ROWS }, (_, i) => [0, 0, z(i)]), [0, 0, L + 0.004]], [...Array.from({ length: ROWS }, (_, i) => lerp(0.019, 0.0095, i / (ROWS - 1))), 0], (i) => (i >= ROWS - 2 ? CORAL : i === 3 || i === 5 ? NAVY : CREAM), 0, { seg: 5, up: [0, 1, 0] });
+  m.tube([...Array.from({ length: ROWS }, (_, i) => [0, 0, z(i)]), [0, 0, L + 0.004]], [...Array.from({ length: ROWS }, (_, i) => lerp(0.019, 0.0095, i / (ROWS - 1))), 0], (i) => (i >= ROWS - 2 ? CREAM : i === 3 || i === 5 ? NAVY : CORAL), 0, { seg: 5, up: [0, 1, 0] });      // (coral: it has to stand out from the pale water, its bend is what one plays by)
   const geo = m.build(), P = geo.attributes.position, rest = P.array.slice(), mesh = new THREE.Mesh(geo, vinylMat); P.setUsage(THREE.DynamicDrawUsage); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.6), 1.2); mesh.castShadow = true; mesh.name = 'fishing-rod'; group.add(mesh);
   const dir = new THREE.Vector2(0, -1), to = V(), want = new THREE.Vector2(0, -1); let goal = 0.06, k = 0.06, v = 0, drawn = NaN, has = false;
   /** Bend at a way z along the rod: [sideways, shorter]. */
@@ -51,7 +51,7 @@ export function createFishingLine() {
   const mesh = new THREE.Mesh(geo, lineMat); mesh.name = 'fishing-line'; mesh.visible = false;
   return { mesh, dispose() { geo.dispose(); mesh.removeFromParent(); }, set(a, b, slack = 0.3) {
     const d = a.distanceTo(b), sag = slack * (0.12 + d * 0.16), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, sx = -dz / l, sz = dx / l;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t) * (1.25 - 0.5 * (1 - t)), z = a.z + dz * t; for (let j = 0; j < 3; j++) { const o = (i * 3 + j) * 3, c = nor[(j) * 3], s = nor[j * 3 + 1]; pos[o] = x + sx * c * R; pos[o + 1] = Math.max(b.y - 0.02, y + s * R); pos[o + 2] = z + sz * c * R; } }
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t) * (1.25 - 0.5 * (1 - t)), z = a.z + dz * t; for (let j = 0; j < 3; j++) { const o = (i * 3 + j) * 3, c = nor[(j) * 3], s = nor[j * 3 + 1]; pos[o] = x + sx * c * R; pos[o + 1] = Math.max(Math.min(a.y, b.y) - 0.02, y + s * R); pos[o + 2] = z + sz * c * R; } }
     geo.attributes.position.needsUpdate = true; geo.boundingSphere.center.addVectors(a, b).multiplyScalar(0.5); geo.boundingSphere.radius = d / 2 + sag + 0.05; mesh.visible = true;
   } };
 }

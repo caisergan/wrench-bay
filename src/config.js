@@ -350,7 +350,8 @@ export const TURN = {
 export const CAT_LIFE = {
   crew: 2,                   // comes once this many mechanics are there ...
   visits: [150, 90, 70],     // ... this long after that; then the next visit, a bit nearer; then it sits by the bowl for good
-  places: [{ x: 8.5, z: 9.9 }, { x: -9.3, z: 2.7 }],      // where it sits on the first and the second visit
+  places: [[{ x: 8.45, z: 1.6 }, { x: -9.3, z: 2.7 }], [{ x: 8.6, z: -1.8 }, { x: -8.75, z: -2.6 }]],      // where it sits on the first visit (outside, by the pillars) and on the second (inside, by the wall): the side the player sees
+  seen: 5, again: 25,        // a visit counts when it was in the picture this long; else it comes again so soon
   from: [{ x: -15.2, z: 10.4 }, { x: -15.2, z: 3.4 }, { x: 15.6, z: 11.2 }],      // where it comes from and goes to, whichever is off the screen
   stay: 45, shy: 2.4,        // a visit lasts this long, or until somebody is this near
   bowl: { x: -9.2, z: 1.78, reach: 1.05 },        // in front of the west pillar: behind it the camera would not see it
@@ -360,12 +361,45 @@ export const CAT_LIFE = {
   sun: [{ x: -10.1, z: 2.3, yaw: 1.1 }, { x: 8.6, z: -1.8, yaw: -0.9 }, { x: -8.75, z: -2.6, yaw: 1.4 }],      // in the sun by the door
   bench: { x: 0.06, y: 0.442, z: 0.62, side: 0.92 },      // on the south bench of the crew table (its own space), up and down at its east end: a mechanic stands in front of it
   bonnet: { every: [70, 130], lie: [20, 32], warm: 6 },      // a car at the front of the lane that has just parked
-  follow: { every: [25, 50], last: [18, 35], near: 1.5 },
+  follow: { every: [25, 50], last: [18, 35], near: 1.5, miss: 20, see: 9 },      // miss, see: this long overdue it gets up from its nap when the player is on foot this near
   rub: { still: 4, every: 45 },            // round the player's legs when they have stood still this long
   pet: { reach: 0.95, still: 0.35 },
   gift: { after: [70, 140], gem: 0.35, minutes: 0.5, least: 10 },      // once a day: a gem, or this many minutes of what the town brings
   tell: { every: [240, 420] },             // sits down and looks towards the nearest golden wrench not found yet
   names: ['Biscuit', 'Gasket', 'Pepper', 'Piston', 'Nutmeg', 'Rusty', 'Sprocket', 'Mochi', 'Olive', 'Bolt'],
+};
+
+// Fishing off the end of the pier opposite the garage (game/fishing.js, the tussle itself: game/fish-fight.js). A pastime: nobody has to, nothing is ever lost.
+export const FISHING = {
+  stand: { x: 0.12, z: 25.5, yaw: 0.84, from: 24.55, still: 0.3 },      // where one stands (whoever stops on the pier beyond `from` goes there), and how long before the line goes out by itself
+  rest: { x: -0.3, z: 26.02 }, bucket: { x: -0.42, z: 24.85 }, board: { x: 2.35, z: 24.4, y: -0.02, scale: 0.66, yaw: -0.16, lean: 0.34 },
+  crate: { x: 0.5, z: 18.35, reach: 1.45, empty: { x: 0.52, z: 19.05 } },      // the diner's fish box at the pier's foot: the cook pays for what is put in; the empty bucket waits beside it
+  water: -0.4, deck: 0.09, far: 3.35, near: 1.95, wide: 0.55,      // metres ahead of the boss: where the float lands, where a fish comes out; to both sides of that
+  cam: { wait: [1.15, 26.6, 0.46], fight: [1.3, 26.6, 0.42], show: [0.85, 25.3, 0.34], fresh: [1.3, 25.3, 0.4], tilt: 0.245 },      // x, z, zoom: while waiting, in the tussle, while the catch is held up, with the whole board
+  wait: [2, 6.2], again: [1.6, 4], bite: 1.05, leave: 0.42,      // seconds to the bite; after a miss; the float stays under this long; the stick held this long while nothing is on the line = walk away
+  first: { wait: 3.2, bite: 4, len: 4.5 },                     // the first fish of a life: patient, close, never gets away
+  absent: 14,                                                  // seconds without a pull on the stick: the fish swims off
+  share: 0.063,                                                // an average catch brings this part of a special job (measured: tools/balance)
+  fresh: 2.8, gold: 38,                                        // kinds not on the board yet come this much more often; the golden one after so many catches at the latest
+  gems: { bottle: 1, all: 25 },
+  shoal: { after: [6, 10], fish: [3, 4], wait: [0.7, 1.3] },   // now and then a shoal comes by: so many bite one after the other, without looking twice
+  gulp: { from: 7, chance: 0.2, of: ['sprat', 'perch'], by: ['pike', 'pike', 'catfish'] },      // and sometimes a big one swallows the small one on the hook
+  treat: 40,                                                   // so long one of them stays in the bucket for a hungry cat
+  // w how often, pay against the average, cm, size of its shadow, len seconds of plain pulling, calm / run seconds between and in its runs, force how hard it
+  // pulls, hold how long the rod stands it when you pull against a run, leap how often it jumps in a run, shy nibbles before the bite, bite x the usual time
+  kinds: {
+    sprat: { w: 15, pay: 0.45, cm: [9, 17], size: 0.55, len: 3.4, calm: [1.6, 2.6], run: [0.5, 0.8], force: 0.15, hold: 1.6, leap: 0.7, shy: [0, 2], bite: 0.95 },
+    perch: { w: 14, pay: 0.7, cm: [18, 44], size: 0.8, len: 5.4, calm: [1.4, 2.2], run: [0.8, 1.2], force: 0.4, hold: 0.95, leap: 0.4, shy: [1, 2], bite: 1 },
+    flounder: { w: 11, pay: 0.8, cm: [22, 58], size: 0.95, len: 7.4, calm: [2.2, 3.2], run: [1.0, 1.5], force: 0.5, hold: 1.0, leap: 0, shy: [1, 3], bite: 1.2, flat: 1 },
+    pike: { w: 7, pay: 1.5, cm: [48, 118], size: 1.35, len: 8.2, calm: [1.2, 1.9], run: [1.1, 1.7], force: 0.85, hold: 0.9, leap: 0.6, shy: [0, 1], bite: 0.85 },
+    puffer: { w: 9, pay: 0.9, cm: [14, 38], size: 0.75, len: 6.2, calm: [1.2, 1.9], run: [0.7, 1.1], force: 0.45, hold: 0.95, leap: 0.3, shy: [2, 4], bite: 1.05, round: 1 },
+    eel: { w: 8, pay: 1.0, cm: [40, 105], size: 1.2, len: 6.8, calm: [0.8, 1.3], run: [0.6, 0.9], force: 0.6, hold: 0.8, leap: 0.15, shy: [1, 3], bite: 0.95, thin: 1 },
+    moonfish: { w: 5, pay: 1.8, cm: [35, 90], size: 1.15, len: 8.2, calm: [1.3, 2.0], run: [1.0, 1.5], force: 0.75, hold: 0.95, leap: 0.5, shy: [1, 2], bite: 0.9, round: 1 },
+    catfish: { w: 5, pay: 2.0, cm: [55, 160], size: 1.5, len: 10, calm: [1.6, 2.4], run: [1.4, 2.0], force: 1, hold: 1.0, leap: 0, shy: [2, 4], bite: 1.2 },
+    goldfish: { w: 1.1, pay: 9, cm: [30, 64], size: 0.95, len: 8.8, calm: [0.9, 1.5], run: [0.9, 1.3], force: 0.8, hold: 0.85, leap: 1, shy: [2, 3], bite: 0.85, gold: 1 },
+    boot: { w: 6, pay: 0.15, size: 0, len: 4.4, force: 0.55 }, hubcap: { w: 4.5, pay: 1.0, size: 0, len: 4.0, force: 0.45 }, bottle: { w: 3.5, pay: 0.3, size: 0, len: 3.0, force: 0.12 },
+    steering: { w: 3.5, pay: 0.8, size: 0, len: 4.8, force: 0.6 }, duck: { w: 3.5, pay: 0.4, size: 0, len: 2.6, force: 0.05 },
+  },
 };
 
 // Cars finished in time with the player's own hand on them, in a row (game/honours.js). Each honour shows as long as the count holds.
