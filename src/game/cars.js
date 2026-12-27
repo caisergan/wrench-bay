@@ -183,7 +183,7 @@ export class Car {
     if (st) vt = Math.min(vt, besideTow(this.ctx, this, CAR.length / 2)); this.onStreet = st; this.wayFn ||= (d, out) => this.wayPoint(d, out, this.onStreet);
     if (this.throughT > 0) { this.throughT -= dt; this.bodyT = 0; return Math.min(vt, this.creep ? 2 : 99); }
     const B = bodyAhead(this.ctx, this, this.wayFn, CAR.length / 2, CAP_R, 4.5 + this.speed * (this.speed / 7 + 0.5), this.bodyT > 12 ? 0.22 : 0);
-    this.bodyBy = B.who; this.leanT = !B.who ? Math.max(0, this.leanT - 2 * dt) : this.speed > 0.5 || !byPlayer(B.who) ? 0 : this.leanT + dt; if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
+    this.bodyBy = B.who; this.leanT = !B.who ? Math.max(0, this.leanT - 2 * dt) : this.speed > 0.5 ? 0 : this.leanT + dt; if (!B.who) { this.bodyT = 0; this.bodyHonk = false; return vt; }
     const round = st && !(this.keeper.out && this.keeper.passes) && roundable(B.who), keep = round ? STAND - (clamp(B.v, 0, 3) / 3) * (STAND - DRIVE_GAP) : 0.7, v = Math.min(vt, follow(B.d, B.v, keep));
     if (v > 0.4 || this.speed > 0.4) { this.bodyT = 0; return v; }
     this.bodyT += dt; const w = B.who, own = !!w.fac;      // own: a customer's car, the player drives it
@@ -284,6 +284,8 @@ export class Car {
     while (wp && this.path.length > 1 && (st ? K.rest + 0.5 : Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z)) < (wp.via ? 0.5 : 1.2)) {      // (out of a street a little later: not across the nose of whoever waits there)
       this.path.shift(); wp = this.path[0]; st = !this.reverse && K.on(this.pos, wp);
     }
+    // (the other lane is not free yet: straight on in ours and over later, as long as the way goes on along the street)
+    if (st && K.wants && K.rest < 4 && this.path[1] && Math.abs(K.r.axis === 'x' ? this.path[1].z - wp.z : this.path[1].x - wp.x) < 0.05) { this.path.shift(); wp = this.path[0]; st = K.on(this.pos, wp); }
     if (!wp) { this.coast(dt); return true; }
     if (this.backT > 0) { this.backT -= dt; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; if (this.freeBehind()) { const v = this.reverse ? 1.2 : -1.2; this.pos.x += Math.sin(this.yaw) * v * dt; this.pos.z += Math.cos(this.yaw) * v * dt; this.wheelSpeed = v; } else this.backT = 0; return false; }
     if (wp.via && this.blockT > 1.5) { if (this.sys.cross.rounds(this)) this.sys.cross.done(this); this.path = this.path.filter((q) => !q.via); this.blockT = 0; this.roundT = 1; return false; }      // (somebody stands in the way round by now: back to the lane, and look again from there)
