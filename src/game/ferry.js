@@ -123,7 +123,7 @@ registerSystem('ferry', (ctx) => {
   function passenger(i) { const w = wk.person({ x: 0, z: 60, extra: 8 }); if (!w) return; const [x, z, s] = RAIL[i]; w.case = i % 2 === 0; ctx.root.remove(w.group); w.group.position.set(x, DECK, z); S.deck.add(w.group); w.yaw = (s * Math.PI) / 2; carry(w, [], w.yaw); w.spot0 = i; aboard.folk.push({ w, i, off: true }); }
   /** Somebody comes to the waiting place, on foot from where nobody looks; or they have been there a while. */
   function waiter(i, late = false) {
-    const [x, z] = F.wait[i]; let from = null; if (!ctx.near(at(51, 17), 2)) from = at(x, z); else for (let u = 44; u > 14; u -= 2) if (!ctx.near(at(u, 15.92), 1.5)) { from = at(u, 15.92); break; } if (!from) return false;
+    const [x, z] = F.wait[i]; let from = null; if (!ctx.near(at(51, 17), 2)) from = at(x, z); else for (let u = 44; u > -14; u -= 2) if (!ctx.near(at(u, 15.92), 1.5)) { from = at(u, 15.92); break; } if (!from) return false;
     const w = wk.person({ ...from, yaw: Math.PI / 2, extra: 8 }); if (!w) return false; w.case = i !== 1; w.rush = late ? 1.7 : 1; act(w, w.case ? 'case' : null); const q = { w, i, there: false }; folk.push(q);
     if (from.x === x) { q.there = true; w.idleYaw = -Math.PI / 2; } else { w.follow([at(49.4, 15.66), at(52.3, 15.62), at(52.3, 16.5 + i * 0.25), at(x, z)], () => { q.there = true; }, -Math.PI / 2); act(w, w.case ? 'case' : null); }
     return true;
