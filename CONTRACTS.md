@@ -110,11 +110,7 @@ coral. Everything original: no real car brands, logos or designs lifted from an 
 | HUD, panels, labels, audio | `src/ui/*` (incl. `ui.css`) | UI agent |
 | Gameplay systems | `src/game/*` | gameplay agent |
 
-Four agents work in this folder at the same time, on the same dev server. Other areas will change under you and
-may be briefly broken while their owner is mid-edit; reload and carry on. If you need a change in a file you do not
-own, do not edit it: describe it in your final report. `src/models/props.js`, `cars.js`, `environment.js` and parts
-of `characters.js` / `fx.js` currently hold lead-written PLACEHOLDERS (plain boxes) with the final signatures, so
-every area can run before the others are done.
+(How the work was split when the game was first built. Whoever works on it now gets the files in the brief.)
 
 ## 3. Core API (written; read the files)
 - `core/engine.js`: `scene`, `camera`, `renderer`, `root` (#game-root), `onUpdate(fn(dt, t)) -> off`,
@@ -202,8 +198,8 @@ Build static geometry with `voxel.js` `Builder` (one merged vertex-coloured mesh
   New cars (`src/models/cars/types/*`, see `docs/asset-remake/DESIGN.md` section 4) also have `setDoor('L' | 'R', open)`
   (`open`: `true`, `false` or a share 0..1 of the full angle; `doorShare(car.dims.door, block)` in `cars/kit-door.js` says how far it can go beside something),
   `doorSpot(side, out)` (world position to stand at), `seatSpot(out)` and `setDriver(colorHex | null)`; steering, pitch, roll and
-  lamps come from `update(dt, speed)` and the yaw by themselves. Left is the car's own left, local +x. Legacy types lack these
-  methods until they are remade: call them with `?.`.
+  lamps come from `update(dt, speed)` and the yaw by themselves. Left is the car's own left, local +x. All 22 types
+  have them since the remake.
 - `createLift() -> { group, platform, setHeight(0..1), setLight('idle'|'busy'|'done'), update(dt) }`: two-post
   lift, posts at local x = +/-`LAYOUT.liftPostOffsetX` (0.3 square, ~2.2 tall), carriage arms that slide up with
   `setHeight` (car floor rises by `h * LIFT_RISE`), a beacon lamp on a post (grey / amber blinking / green).

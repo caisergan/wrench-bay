@@ -316,7 +316,7 @@ function frame(now = performance.now()) {
   const gap = lastDraw ? now - lastDraw : 0;
   lastDraw = now;
   const t0 = performance.now();
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const dt = Math.max(0, Math.min(clock.getDelta(), 1 / 20));      // (never back in time: a negative step throws the camera out of the world)
   if (!paused && dt > 0) {
     elapsed += dt;
     for (const fn of updaters) fn(dt, elapsed);

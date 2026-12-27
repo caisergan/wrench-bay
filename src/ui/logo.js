@@ -3,7 +3,6 @@
 //
 // Every letter is one centre line. The layers are that line again and again: thick and cream (the rim), less thick and navy
 // (the plate), then the letter itself: side wall, light edge, face. So a change of a letter is a change in one place.
-import { html } from './format.js';
 
 // centre lines, cap height 50 / 62 between them; [path, x]
 const WRENCH = [
@@ -45,4 +44,3 @@ export const LOGO = `<svg class="logo" viewBox="-14 -14 362 272" role="img" aria
   ${letters('lg-b', T2, 21, '#f6c453', '#b97e1b', '#ffe9a8')}
   <g>${use('lg-y', `transform="${TY} translate(0 7)" fill="#8597a1"`)}${use('lg-y', `transform="${TY}" fill="#f7fafb"`)}${use('lg-y', `transform="${TY} translate(0 2.500)" fill="#c9d3d8"`)}</g>
 </svg>`;
-export const makeLogo = () => html(LOGO);

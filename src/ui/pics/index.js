@@ -4,7 +4,6 @@ const files = import.meta.glob('./*.webp', { eager: true, query: '?url', import:
 const URLS = {};
 for (const k in files) URLS[k.slice(2, -5)] = files[k];
 
-export const picUrl = (id) => URLS[id] || '';
 export const pic = (id, cls = '') => (URLS[id] ? `<img class="pic ${cls}" src="${URLS[id]}" alt="" draggable="false" decoding="async">` : '');
 
 // Things the game names by an icon that several share: the picture goes by the name on the card.
