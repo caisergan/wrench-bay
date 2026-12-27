@@ -241,7 +241,7 @@ class TrafficCar {
   /** Somebody before us wants to back up and we stand in their way: we go first, or ask whoever stands behind us. */
   askBack(n) { if (n > 5 || this.speed > 0.1 || this.backT > 0 || this.stopped) return; if (this.canBack()) this.backT = 1.9; else this.tail?.askBack?.(n + 1); }
   canBack() {
-    this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.b < tail + 0.1 && z.b > tail - 1.5) return false;      // (not onto a crossing)
+    this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.zebra >= 0 && z.b < tail + 0.1 && z.b > tail - 1.5 && (this.blockT < 8 || this.sys.folk(z.zebra, this))) return false;      // (not onto a crossing; when nothing else helps over an empty one. A drive is no crossing)
     const near = (x, z, h) => { const dx = x - p.x, dz = z - p.z, on = -(dx * s + dz * c), side = Math.abs(dx * c - dz * s); return on > 0 && on < this.half + h + 1.2 && side < 1.5; };
     for (const o of this.ctx.capsules) if (o.owner !== this && near((o.ax + o.bx) / 2, (o.az + o.bz) / 2, Math.hypot(o.bx - o.ax, o.bz - o.az) / 2 + o.r)) { this.tail = o.owner; return false; } const q = this.ctx.player; if (q.onFoot && near(q.pos.x, q.pos.z, 0.4)) return false;
     for (const m of this.ctx.movers) if (m.owner !== this && !m.hidden && !m.owner?.capsule && near(m.pos.x, m.pos.z, m.radius || 0.5)) return false; return true;

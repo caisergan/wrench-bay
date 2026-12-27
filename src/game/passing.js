@@ -18,8 +18,8 @@ export const passLine = (r, side, width) => middle(r) + side * Math.min(1.06, r.
  *  drives on through it: the truck waits behind them. */
 const between = (k, p) => { const t = k.truck?.pos; if (!t || !p) return false; const x = (k.ax + k.bx) / 2 - t.x, z = (k.az + k.bz) / 2 - t.z, l = Math.hypot(x, z) || 1, X = p.x - t.x, Z = p.z - t.z, on = (X * x + Z * z) / l; return on > 0 && on < l && Math.abs(X * z - Z * x) / l < 1.2; };
 const _all = []; export function shapes(ctx, self = null) { const k = ctx.keepOff; if (!k || between(k, self?.pos)) return ctx.capsules; _all.length = 0; for (const c of ctx.capsules) _all.push(c); _all.push(k); return _all; }
-/** How fast it really moves, m/s: a truck that is pushed against something stands, whatever the stick asks for (that is its `speed`). */
-export const pace = (o) => (o.driver !== undefined && o.vx !== undefined ? Math.hypot(o.vx, o.vz) : Math.abs(o.speed || o.wheelSpeed || 0));
+/** How fast it really gets on, m/s: a truck or car that the player pushes against something stands, whatever the stick asks for (that is its `speed`) and however it trembles. */
+export const pace = (o) => (byPlayer(o) && o.ctx?.player.standT > 1 ? 0 : o.driver !== undefined && o.vx !== undefined ? Math.hypot(o.vx, o.vz) : Math.abs(o.speed || o.wheelSpeed || 0));
 /** Metres per second along the street. */
 function along(o, r) {
   if (!o) return 0; const x = r.axis === 'x';
