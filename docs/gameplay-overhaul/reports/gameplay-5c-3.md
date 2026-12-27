@@ -1,4 +1,4 @@
-STATUS: BLOCKED (built and checked without a picture; nobody has seen it in the game yet: a game tab needs 2.5 GB of free disk, there are 2.16)
+STATUS: HANDOFF (seen and driven in the game; the newest state is in ../progress/gameplay-5c.md, this report is from before the looks)
 
 # G5c, third session: fishing closed, the time trial
 
