@@ -124,6 +124,23 @@ export const TOWN = {
   wrenchGems: 3, wrenchFame: 5, wrenchSetGems: 30,
 };
 
+// ---------------------------------------------------------------- gulls at the harbour (game/gulls.js; TOWN.md 4.10)
+export const GULLS = {
+  max: 8, view: 11,             // birds in all; metres to each side of the picture's middle within which one is seen
+  // where one can sit: x, z, y (what is under its feet there), slide = how far it may step aside along the rail or the roof. Check: gullsPerch.
+  perches: [
+    ...[-44, -54.5, -35.5, -13.5, -11.2, -9.2, 3, 6.9, 15, 20.2, 22.6, 35.2].map((x) => ({ x, z: 16.84, y: 0.966, slide: 0.3 })),      // the rail along the quay
+    ...[[-0.9, 18.32], [0.9, 18.32], [0.9, 20.87], [-0.9, 23.42], [30.25, 18.32], [27.75, 20.87], [30.25, 20.87], [27.75, 23.42], [30.25, 23.42]].map(([x, z]) => ({ x, z, y: 0.52 })),      // the piers' piles
+    ...[[50.85, 17.9], [50.85, 20.4], [50.85, 22.9], [52.1, 23.15], [54.6, 23.15], [57.1, 23.15], [-27.8, 16.62]].map(([x, z]) => ({ x, z, y: 0.45 })),      // mooring posts
+    { x: 28.5, z: 18.75, y: 3.16 }, { x: -6.7, z: 16.3, y: 2.38, slide: 0.3 }, { x: 25.9, z: 16.48, y: 1.79, slide: 0.3 }, { x: 12.58, z: 16.72, y: 0.92 }, { x: 60.4, z: 16.2, y: 2.77 },      // hut, bus shelter, bait sign, crates, ticket house
+  ],
+  bucket: 15,                   // index of the pile beside the fisherman's bucket: one likes to sit there while fish are in it
+  // what stands up into the air there: x, z, radius, height (houses, shelters, lamps, masts, the lighthouse)
+  tall: [[-6.1, 15.9, 2.0, 2.5], [57, 16.6, 2.2, 6.2], [59.8, 16.6, 2.2, 6.2], [28.4, 18.7, 1.3, 3.5], [-53.7, 25.2, 1.5, 6.2], [-1.9, 21.9, 1.6, 4.6], [9.2, 21.6, 1.8, 4.6], [-17.5, 21.3, 1.8, 4.6], [38.2, 21.2, 1.8, 4.6], [-45.1, 20, 1.8, 4.6], [-30.4, 18.6, 3, 3], [31.5, 21.3, 2.4, 3.2], [-48.4, 15.3, 1, 3.9], [25.9, 16.6, 1, 1.85]],
+  scare: { foot: 1.9, run: 2.6, walker: 0.6, car: 2.6, fast: 8, honk: 7, flock: 3.5 },      // metres: somebody walking, running, a passer-by, a car faster than `fast` m/s, a horn; one that goes up takes others within `flock` along
+  air: [7, 16], sit: [25, 80], speed: 5.4, high: [6.9, 9.9],      // seconds in the air, seconds on a perch before it moves by itself, m/s, cruising height
+};
+
 // ---------------------------------------------------------------- districts
 // 'lot' = the garage lot (legacy bounds). 'harbor' opens for free the moment the valet AND one mechanic are hired
 // (the shop can run without you). `withTown: true` districts open at the same moment (2026-11-13: the whole map is
