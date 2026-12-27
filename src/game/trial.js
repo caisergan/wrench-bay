@@ -12,21 +12,19 @@ import { events } from '../core/events.js';
 import { input } from '../core/input.js';
 import { ui } from '../ui/index.js';
 import { registerSystem } from './registry.js';
-import { rightOfWay } from './special-road.js';
 import { classicModel } from './project.js';
 import { popOut } from './tween.js';
 import { Tag, angleDiff, clamp, damp, fmt } from './util.js';
-import { GATES, LENGTH, RANK, createLap, ghostOf, locate, medalFor, place, targets } from './trial-lap.js';
+import { LENGTH, RANK, createLap, ghostOf, locate, medalFor, place, targets } from './trial-lap.js';
 
 const BOX = { ...place(-T.box, T.lane) }, LINE = place(0, 0), ARCH = place(T.arch, T.lane + T.post), WEST = { x: Math.sin(LINE.yaw), z: Math.cos(LINE.yaw) };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const COLOR = { gold: 0xffc93c, silver: 0xd9e2ea, bronze: 0xd98d52 };
 
 registerSystem('trial', (ctx) => createTrial(ctx));
 
 function createTrial(ctx) {
   const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [];
-  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, road = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0;
+  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0;
 
   // ---- what stands there
   function make() {
@@ -62,7 +60,7 @@ function createTrial(ctx) {
   // ---- phases
   function ready() {
     phase = 'ready'; t = 0; lamps = 0; pushed = -1; away = 0; before = V.slowK ?? 1; V.slowK = 0; quiet(true); ghost?.dispose?.(); ghost = ghostCar(key); board({ key, speed: V.maxSpeed() }); P.board.setNow(null);
-    if (T.yields) road ||= rightOfWay(ctx, V); lap = createLap({ speed: V.maxSpeed(), half: V.width / 2, on: said }); lap.begin(V.pos.x, V.pos.z); setGates(); events.emit('trial:ready', { key });
+    lap = createLap({ speed: V.maxSpeed(), half: V.width / 2, on: said }); lap.begin(V.pos.x, V.pos.z); setGates(); kerbs(true); events.emit('trial:ready', { key });
   }
   function go() {
     phase = 'run'; t = 0; P.arch.setLights(3, 'green'); ctx.sfxAt('trial-go', V.pos, true); rec().starts = (rec().starts || 0) + 1;
@@ -93,7 +91,13 @@ function createTrial(ctx) {
   function quiet(on) { if (on === calm) return; calm = on; ui.calm(on); }
   /** Over, without a word. */
   function stop() {
-    if (V) { V.slowK = phase === 'ready' ? before : 1; } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; road?.dispose(); road = null; ctx.streets?.calm('trial', null); quiet(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
+    if (V) { V.slowK = phase === 'ready' ? before : 1; } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
+  }
+
+  /** People at the kerb let him by: nobody steps onto a crossing he reaches within T.kerb seconds. (pedestrians.js asks its own clear(); while a lap runs it asks here first.) */
+  function kerbs(on) {
+    const W = ctx.walkers; if (!W || on === !!W.clear0) return; if (!on) { W.clear = W.clear0; W.clear0 = null; return; } W.clear0 = W.clear;
+    const at = W.CROSS.map((c) => locate((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2).s); W.clear = (i, who) => { const d = (at[i] - (lap?.s ?? 0) + LENGTH) % LENGTH; return d > 3 + T.kerb * Math.max(6, V?.speed || 0) && d < LENGTH - 3 && W.clear0(i, who); };
   }
 
   // ---- every frame
@@ -137,12 +141,11 @@ function createTrial(ctx) {
       if (!P) { if (!districtOpen(T.needs)) return; make(); } t += dt;
       if (V && phase === 'run') { const dx = V.vx, dz = V.vz, want = V.speed; pushT = want > 2.5 ? Math.max(0, want - Math.hypot(dx, dz)) : 0; }
       if (phase === 'idle') idle(dt); else if (phase === 'ready') lights(dt); else run(dt);
-      road?.update(dt, phase !== 'idle'); ghosts(dt); P.board.update(dt); for (const q of gates) q.m.update(dt); for (let i = past.length - 1; i >= 0; i--) if (!past[i].m.update(dt)) { past[i].m.dispose(); past.splice(i, 1); }
+      ghosts(dt); P.board.update(dt); for (const q of gates) q.m.update(dt); for (let i = past.length - 1; i >= 0; i--) if (!past[i].m.update(dt)) { past[i].m.dispose(); past.splice(i, 1); }
       if (tag) { if ((tagT -= dt) <= 0 || !V) untag(); else tag.place(V.pos.x, 0, V.pos.z); }
     },
-    dispose() { if (phase !== 'idle') stop(); untag(); ghost?.dispose(); ghost = null; for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; road?.dispose(); if (P) { P.arch.dispose(); P.line.dispose(); P.board.dispose(); } },
+    dispose() { if (phase !== 'idle') stop(); untag(); ghost?.dispose(); ghost = null; for (const q of [...gates, ...past]) q.m.dispose(); gates.length = past.length = 0; if (P) { P.arch.dispose(); P.line.dispose(); P.board.dispose(); } },
   };
-  void COLOR; void LENGTH; void GATES;
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.trial = () => sys.state(); });
   return sys;
 }

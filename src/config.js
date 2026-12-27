@@ -410,7 +410,7 @@ export const TRIAL = {
   line: 15,                                  // x of the line on Main Street, right after the showroom and the academy
   // gates [metres from the line, metres from the middle of the street, + = the lane on the inside]: from lane to lane, on the inside in the bends. None on a crossing or where somebody
   // drives out, and none on Harbor Street: the customers' cars come and go there in both lanes. Whoever overtakes one there without touching it gets a step of pace instead.
-  gates: [[12, 0.98], [24, -0.98], [37, 0.98], [50, -0.98], [62.4, 0.9], [75, -0.98], [87, -0.98], [97.7, 0.9], [190.7, 0.9], [203, -0.98], [214, 0.98], [226, 0.9], [240, -0.98]],
+  gates: [[12, 0.98], [24, -0.98], [37, 0.98], [50, -0.98], [62.4, 0.4], [75, -0.98], [87, -0.98], [97.7, 0.4], [190.7, 0.4], [203, -0.98], [214, 0.98], [226, 0.4], [240, -0.98]],
   gate: 2.8, cone: 0.12,                     // metres between two cones, half a cone
   pace: { step: 0.4, most: 5, usual: 1.4 },  // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with
   pass: { side: 2.5, faster: 1.5, from: 1.2 },      // overtaken: this near beside it, so much faster (m/s); it counts once it is this far behind (and once a lap)
@@ -421,7 +421,7 @@ export const TRIAL = {
   // the start: the box to stop in (metres before the line, in the inner lane), the arch (metres after it, its post a hand off the people's way), the board
   box: 4.6, lane: 0.98, arch: 1.5, post: 0.3, board: { x: 12.4, y: 1.15, z: -25.6 }, stopBox: { x: 1.7, z: 0.85, time: 0.3 },
   near: 14, again: 4,                        // the lamps run while somebody who could drive a lap is this near; after a lap it begins again once he has been this far away
-  yields: false, traffic: 2,                                // most cars on the street while somebody is near; none while a lap runs
+  kerb: 4.5, traffic: 2,                                // most cars on the street while somebody is near; none while a lap runs. kerb: nobody steps onto a crossing he reaches within so many seconds
   lamp: 0.62, hold: 0.5, quick: 0.5,         // seconds from lamp to lamp, from the third to green; the stick pushed no longer than this before green (or just after) = a quick start
   leave: 0.35, hints: 3,                     // the stick leads somewhere else for so long: he drives on; so many starts with the white stick
   look: { time: 0.85, x: 6.6, north: 4, south: 7, zoom: 1.34 },      // the camera looks to where the car will be in so many seconds, at most so far
