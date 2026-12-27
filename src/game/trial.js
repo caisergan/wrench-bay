@@ -124,7 +124,7 @@ function createTrial(ctx) {
       if (room > K.room && !mine) continue; aside.add(o); o.giveWay = no; o.waving = 0; let to = null;
       if (room < K.step - 0.1) search: for (const on of [0, 0.7, 1.4]) for (const more of [K.step, 0.7, 0.5, 0.35]) { const p = place(q.s + on, side * Math.min(out + 1.4, reach + more)); if (reach + more > out + 0.08 && !ctx.crowd.hits(p.x, p.z, 0.16, o)) { to = p; break search; } }      // (a bench behind them: a step farther along)
       if (to) o.cur = Math.max(o.cur, K.speed); if (o.path.length) o.back = { t: 0.4, way: to ? [to] : [] }; else if (to) o.away = { x: to.x, z: to.z, x0: o.away?.x0 ?? o.pos.x, z0: o.away?.z0 ?? o.pos.z, t: 0.5 }; else if (o.away) o.away.t = 0.5;
-      keep(2.6, 0.7); if (need > K.air && need < 2.6 && ds > 0) slow = Math.min(slow, clamp((ds - L - 0.6) / 3.2, 0, 1));      // (no room to either side: a bus there, the wall here. It brakes for them)
+      keep(2.6, 0.7); if (need > K.air && need < 2.6 && ds > 0) slow = Math.min(slow, clamp((ds - L - 0.8) / 5, 0, 1));      // (no room to either side: a bus there, the wall here. It brakes for them)
     }
     if (off) { const most = (K.push + Math.max(0, -Math.sign(off) * drift)) * dt, m = clamp(off * Math.min(1, 18 * dt), -most, most); V.pos.x += Math.cos(h) * m; V.pos.z -= Math.sin(h) * m; }
   }

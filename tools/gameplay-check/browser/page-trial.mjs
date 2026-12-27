@@ -42,6 +42,26 @@ export const box = () => T().set();
 export async function stage(port = 5314) { window.__shotPort = port; const ps = await import('/tools/gameplay-check/browser/page-strip.mjs'); ps.hold(); await new Promise((r) => setTimeout(r, 200)); if (!loop) bot(null); return ps; }
 /** The whole picture, what lies between the HUD and the thumb, n times. */
 export const sheet = (ps, name, o = {}) => ps.strip(name, { every: 0.35, n: 12, cols: 6, at: () => { const v = g().player.vehicle; return { x: v.pos.x, z: v.pos.z }; }, k: 1, tall: 1.3, cell: 300, ...o });
+/** A lap with one picture of every gate, `far` metres before it (the next one after a reload or a change: does anything stand between it and the camera? onGate: close to the gate, k: how much of the picture's width). await q.gates(ps, 'gates-9', 9) */
+export async function gates(ps, name, far = 9, { cols = 5, cell = 260, tall = 1.25, k = 1, onGate = false } = {}) {
+  bot(null); await ps.run(6); bot({ lag: 0.14, slip: 0.05 }); if (T().phase !== 'run') { box(); await ps.runTo(() => T().phase === 'run' && T().lap?.t !== null, 12); } await ps.runTo(() => T().lap?.t !== null && T().lap?.t < 0.6, 40);
+  const n = R.GATES.length, out = document.createElement('canvas'), c = out.getContext('2d'), src = g().engine.renderer.domElement, ch = Math.round(cell * tall), got = []; out.width = cols * cell; out.height = Math.ceil(n / cols) * ch; c.font = '600 15px system-ui';
+  for (let i = 0; i < 60 * 60 && got.length < n && T().phase === 'run'; i++) {
+    const l = T().lap, q = l.next, d = q ? (q.s - l.s + R.LENGTH * 1.5) % R.LENGTH - R.LENGTH / 2 : 99, hit = l.t !== null && !got.includes(q.i) && d < far && q.i === got.length; ps.frame(1 / 60, hit); if (!hit) { if (i % 60 === 59) await new Promise((r) => setTimeout(r)); continue; }
+    const E = g().engine, V3 = g().player.pos.constructor, P = onGate ? q : g().player.vehicle.pos, v = new V3(P.x, 0.6, P.z).project(E.camera), w = src.width * k, h = w * tall, y = Math.min(src.height - h, Math.max(0, (0.5 - v.y * 0.5) * src.height - h * (onGate ? 0.5 : 0.55))), x = Math.min(src.width - w, Math.max(0, (v.x * 0.5 + 0.5) * src.width - w / 2)), X = (got.length % cols) * cell, Y = Math.floor(got.length / cols) * ch; got.push(q.i);
+    c.drawImage(src, x, y, w, h, X, Y, cell, ch); c.fillStyle = '#000a'; c.fillRect(X, Y, 84, 20); c.fillStyle = '#fff'; c.fillText(`${q.i}  s ${q.s}`, X + 4, Y + 15);
+  }
+  await ps.post(name, out); return `${got.length} of ${n}`;
+}
+/** What stands between the game's camera and a gate at s, lat (cones, bar, arrows): rays from the camera as it is just now, moved so that the gate lies where it does when one drives up to it. -> parts hidden, 0 to 1, and by what */
+export async function hidden(s, lat, { lead = 3.5 } = {}) {
+  const THREE = await mod('/deps/three.js'), E = g().engine, w = g().world, cam = E.camera, t = R.place(s - lead, 0), q = R.place(s, lat), off = cam.position.clone().sub(E.camTarget), eye = new THREE.Vector3(t.x, 0, t.z).add(off), T0 = w.trial, W = 1.35;
+  if (!hidden.list) { hidden.list = []; const no = new Set([...T0.gates.flatMap((x) => [x.m.group]), T0.ghost?.group, g().player.vehicle?.group, g().player.group, ...w.allCars.map((c) => c.group), ...w.traffic.cars.map((c) => c.group), ...(w.crowd?.list || []).map((o) => o.group)]); (function walk(o) { if (no.has(o) || o.visible === false) return; if (o.isMesh && o.geometry?.attributes?.position && !o.isSkinnedMesh) hidden.list.push(o); o.children.forEach(walk); })(E.scene); E.scene.updateMatrixWorld(true); }
+  const c = Math.cos(q.yaw), n = Math.sin(q.yaw), at = (x, y, z) => new THREE.Vector3(q.x + c * x + n * z, y, q.z - n * x + c * z), sets = { cones: [], bar: [], arrows: [] };
+  for (const e of [-W, W]) for (const y of [0.12, 0.45]) for (const x of [-0.12, 0.12]) sets.cones.push(at(e + x, y, 0)); for (let i = -4; i <= 4; i++) sets.bar.push(at(i * 0.25, 0.09, 0)); for (let i = 0; i < 3; i++) for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) sets.arrows.push(at(x, 0.09, -1.3 - i * 0.95 - Math.abs(x) * 0.68));
+  const ray = new THREE.Raycaster(), out = {}, by = {}; for (const k in sets) { let hit = 0; for (const p of sets[k]) { const d = eye.clone().sub(p), l = d.length(); ray.set(p, d.normalize()); ray.far = l; ray.near = 0.05; const box = hidden.list.filter((o) => { o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); return true; }), h = ray.intersectObjects(box, false).find((x) => x.point.y > 0.12); if (h) { hit++; by[h.object.name || h.object.parent?.name || h.object.type] = (by[h.object.name || h.object.parent?.name || h.object.type] || 0) + 1; } } out[k] = +(hit / sets[k].length).toFixed(2); }
+  return { s, ...out, by };
+}
 const go = (x, z, mag = 1) => (v) => { const d = Math.hypot(x - v.pos.x, z - v.pos.z); stick.x = (x - v.pos.x) / (d || 1); stick.z = (z - v.pos.z) / (d || 1); stick.mag = d < 1.2 ? 0 : d < 4 ? 0.45 : mag; };
 /** Drives to a place like a thumb that eases off (null: nothing). */
 export function to(x, z, mag = 1) { aim = null; drive = x === null ? null : go(x, z, mag); if (!loop) { loop = true; last = performance.now(); run(); } }
