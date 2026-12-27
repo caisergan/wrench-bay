@@ -218,7 +218,12 @@ function fameLock(need) {
   return { lockText: `Fame ${f.level} / ${need}`, lockLeft: `${Math.max(1, need - f.level)} to go`, lockP: Math.min(1, (f.level + f.frac) / need) };
 }
 
+// From the second town on his truck comes along on the ferry and waits under a tarpaulin beside the garage: what is for sale there is its shed and the rescue calls, not the truck.
+const TOW_FIRST = { name: PROPERTIES.tow.name, blurb: PROPERTIES.tow.blurb, label: PROPERTIES.tow.levels[0].label };
+const TOW_LATER = { name: 'Tow Shed', blurb: 'A home for your truck, and rescue calls around town', label: 'Your truck is back at work! Rescue calls incoming' };
+
 export function createTown(ctx) {
+  { const T = state.shopLevel > 0 ? TOW_LATER : TOW_FIRST, P = PROPERTIES.tow; P.name = T.name; P.blurb = T.blurb; P.levels[0].label = T.label; }
   const root = new THREE.Group();
   root.name = 'town';
   ctx.root.add(root);
