@@ -1,7 +1,14 @@
-# Lead: how to go on (kept current; last change 2026-12-26)
+# Lead: how to go on (kept current; last change 2026-12-27)
 
-**Going on since 2026-12-26 (the user: "You can go on continue").** Running: `gameplay-town4` (port 5217, brief `gameplay-4b-2.md`: FIRST the garage that stands still for good, `tools/gameplay-check/probe-stuck.mjs`, then the rest of town life) and `gameplay-fish` (port 5214, brief `gameplay-5c-2.md`: the cat's one frame, then fishing).
-Then: time trial (5214), `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. `asset-remake` was pushed at a9258c4 on 2026-12-25 with the user's OK; **that version has the standstill fault**: when the fix is merged, ask for the OK to push again.
+**Going on since 2026-12-27 (the user: look at what the agents did, give their tasks to new ones).** Running, both fresh sessions:
+- `gameplay-town5` (port 5217, brief `gameplay-4b-3.md`): finish the standstill fix (measured on 874c04b: with the default random numbers the garage still stands for good from second 389 on, `tools/gameplay-check/probe-flow.mjs`), `STATUS: MERGE POINT`, then shoppers, gulls, ferry, golden wrenches.
+- `gameplay-trial` (port 5214, brief `gameplay-5c-3.md`): close the fishing, `STATUS: MERGE POINT`, then the time trial.
+- Merging: both branches change `specials.js`, `checks/index.mjs`, TOWN.md, the check README; only the list in `checks/index.mjs` conflicts (keep both sides). After both are in: `passDriver`, `streets1`, `streetsParks` with several seeds on the merged state.
+Then: `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (7126740) has the standstill fault: ask for the OK to push when the fix is merged. Long runs with `nice -n 10`; disk 5 GB free on 2026-12-27.
+
+**After a restart of the Mac** (`/tmp` may be empty then): everything from `/tmp/wb-assets` (films, pictures) and the agents' small scripts and logs is copied to `wrench-bay-worktrees/wb-assets-keep/` (`wb-assets/`, `tmp-files/`; not on GitHub). Bring back what is needed: `cp -R .../wb-assets-keep/wb-assets /tmp/`.
+Servers: `npx vite --host 127.0.0.1 --port 5210 --strictPort` in `asset-remake`, port 5209 in `asset-baseline` (its three untracked lab files are ours: the same as here but for `docs/asset-remake/baseline-lab/`).
+On GitHub since 2026-12-27 (the user's OK for all work up to then): `asset-remake`, and as a backup the two branches that are not merged yet, `mc/agent-gameplay-1564524633482209` and `mc/agent-world-2971029662677688`.
 
 Rule of the user: go on automatically with your own recommendations; pushing, PRs, merging into `dev` need an explicit OK. Sessions stay under 60 % of their context.
 
