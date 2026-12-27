@@ -95,7 +95,7 @@ export class PlayerVehicle {
     this.group = this.model.group;
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.yaw;
-    this.shape = shapeOf(this.group, this.width, this.length);
+    this.shape = shapeOf(this.group, this.width, this.length); this.alone = [this.shape];
     this.pos = this.group.position;   // the model's position IS the vehicle position from now on
     this.mover.pos = this.pos;
     this.ctx.root.add(this.group);
@@ -116,6 +116,7 @@ export class PlayerVehicle {
     const sx = Math.sin(this.yaw) * this.halfSeg, sz = Math.cos(this.yaw) * this.halfSeg;
     const c = this.capsule;
     c.ax = this.pos.x - sx; c.az = this.pos.z - sz; c.bx = this.pos.x + sx; c.bz = this.pos.z + sz;
+    const more = this.shape ? Math.max(0, this.shape.back - this.length / 2) : 0; if (more) { c.ax -= Math.sin(this.yaw) * more; c.az -= Math.cos(this.yaw) * more; }      // (the truck's arm: others keep off what they see)
     this.mover.hidden = !(this.mode === 'driven' || this.mode === 'auto');
   }
 
@@ -125,12 +126,12 @@ export class PlayerVehicle {
    */
   collide(p, from, dt, yaw = this.yaw) {
     const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, own = this.own ||= {}, soft = this.playerIn && this.ctx.player.wayOut.soft, tow = this.hung;
-    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; own.shape = this.shape; own.yaw0 = this.yaw;
-    const x = p.x, z = p.z;
+    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; own.shapes = tow ? tow.truckShapes() : this.alone; own.yaw0 = this.yaw;
+    const x = p.x, z = p.z, far = Math.hypot(x - from.x, z - from.z), turns = yaw !== this.yaw, ease = turns ? 0 : EASE * dt;      // (who came too close is left while it drives, not once more while it turns)
     for (let k = 1, i = 0; i < 5; i++, k = i === 4 ? 0 : k / 2) {
       const h = this.yaw + angleDiff(this.yaw, yaw) * k, fx = Math.sin(h) * this.halfSeg, fz = Math.cos(h) * this.halfSeg; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k;
-      o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; own.yaw1 = h; const push = stepBody(w, p, from, o, this.r, this, EASE * dt, soft, own, dt);
-      if (!k || soft) return h; if ((h !== this.yaw && push > SWING * dt) || stepBody.short > 1.5e-3) continue;      // (its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car)
+      o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; own.yaw1 = h; const push = stepBody(w, p, from, o, this.r, this, ease, soft, own, turns ? 0 : dt);
+      if (!k || soft) return h; if ((h !== this.yaw && push > SWING * dt) || stepBody.short > 2e-4 || Math.hypot(p.x - from.x, p.z - from.z) > far + stepBody.eased + SWING * dt) continue;      // (its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car)
       if (!tow || tow.fits(p.x, p.z, h, dt)) return h;
     }
     return this.yaw;

@@ -36,6 +36,17 @@ export function hitchLocal(model, k) {
   return r;
 }
 
+const liftCache = new WeakMap();
+/** The truck as it is drawn while it tows: its body, and the bar of the wheel-lift under the car (it sticks out on both sides). */
+function liftShapes(truck, boom) {
+  const model = truck.model; let r = liftCache.get(model); if (r) return r; r = [truck.shape];
+  if (model?.setBoom && model.hitch) {
+    const prev = model.rescueBoom ?? 0; model.setBoom(boom); const body = shapeOf(truck.group, 0, 0, -2.1, 9), bar = shapeOf(truck.group, 0, 0, -9, -2.3); model.setBoom(prev);
+    if (body) r = [{ ...truck.shape, back: Math.min(truck.shape.back, body.back) }]; if (bar) r.push(bar);
+  }
+  liftCache.set(model, r); return r;
+}
+
 /** Set a truck model's wheel-lift (remembered on the model so measuring can put it back). */
 export function setBoom(model, k) {
   if (!model?.setBoom) return;
@@ -81,6 +92,7 @@ export class Tow {
     return d > max ? yaw + max : d < -max ? yaw - max : h;
   }
 
+  truckShapes() { return liftShapes(this.truck, this.boom); }
   /** Metres of air to a car near by when it hangs at (Fx, Fz) with heading h (negative = inside). */
   air(e, Fx, Fz, h) { return between(coreOf(this.shape, Fx - Math.sin(h) * this.ax, Fz - Math.cos(h) * this.ax, h, this.me), e.b).d - e.full; }
   /** The heading it takes when the hitch is at (Fx, Fz). Nobody it touches is pressed deeper than before; who came too close is left gently. */
@@ -93,7 +105,7 @@ export class Tow {
     let h = this.clampH(Math.atan2(Fx - this.Rx, Fz - this.Rz), yaw);
     for (let round = 0; round < 2; round++) {
       for (let k = 0; k < 6 && n; k++) {
-        let worst = 5e-4, e = null; for (let i = 0; i < n; i++) { const m = near[i].lim - this.air(near[i], Fx, Fz, h); if (m > worst) { worst = m; e = near[i]; } } if (!e) break;
+        let worst = 5e-5, e = null; for (let i = 0; i < n; i++) { const m = near[i].lim - this.air(near[i], Fx, Fz, h); if (m > worst) { worst = m; e = near[i]; } } if (!e) break;
         const g = (this.air(e, Fx, Fz, h + 0.01) - this.air(e, Fx, Fz, h - 0.01)) / 0.02; if (Math.abs(g) < 0.15) break; h = this.clampH(h + clamp(worst / g, -0.25, 0.25), yaw);
       }
       const h0 = h; h = this.offWalls(Fx, Fz, h, yaw); if (h === h0 || !n) break;
@@ -102,7 +114,7 @@ export class Tow {
     return h;
   }
   /** Would the car on the hook have room if the truck stood there? */
-  fits(x, z, yaw, dt) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < 1.5e-3; }
+  fits(x, z, yaw, dt) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < 3e-4; }
   /** The car's middle and rear out of walls: the rear axle moves by the push, levered about F. */
   offWalls(Fx, Fz, h, yaw) {
     const ctx = this.ctx, r = this.W / 2;

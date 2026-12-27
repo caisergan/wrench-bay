@@ -109,7 +109,7 @@ export function projectCarClass(Base = Car) {
     }
     collide(px, pz, dt, yaw = this.yaw) {
       const x = Math.sin(this.yaw) * this.halfSeg, z = Math.cos(this.yaw) * this.halfSeg, c = this.ctx;
-      _a.set(px, 0, pz); stepBody({ boxes: c.obstacles, bounds: AREA, capsules: c.capsules }, this.pos, _a, [{ x, z }, { x: -x, z: -z }], this.radius, this, 1.6 * dt, false, { shape: this.shape ||= shapeOf(this.group, this.model.dims.width, this.model.dims.length), yaw0: yaw, yaw1: this.yaw }, dt);
+      _a.set(px, 0, pz); stepBody({ boxes: c.obstacles, bounds: AREA, capsules: c.capsules }, this.pos, _a, [{ x, z }, { x: -x, z: -z }], this.radius, this, 1.6 * dt, false, { shapes: this.shapes ||= [shapeOf(this.group, this.model.dims.width, this.model.dims.length)], yaw0: yaw, yaw1: this.yaw }, dt);
     }
     /** Walking up to it and leaning against it is enough. */
     wantsGrab(dt) {

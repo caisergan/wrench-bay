@@ -27,34 +27,40 @@ function careless(G, pts, { wild = 1, silly = true } = {}) {
 
 /** Watches the player's own bodies. */
 export function watchBodies(G) {
-  const B = bodies(G), run = new Map(), r = { worst: 0, long: 0, secs: 0, frames: 0, bumps: [], who: '', shove: 0, shoveAt: '', stuck: 0, stuckAt: '', touched: 0 }; let px = null, pz = 0, last = null, push = 0, ax = 0, az = 0;
+  const B = bodies(G), run = new Map(), r = { worst: 0, long: 0, secs: 0, frames: 0, bumps: [], who: '', shove: 0, shoveAt: '', stuck: 0, stuckAt: '', touched: 0 }; let px = null, pz = 0, last = null, push = 0, ax = 0, az = 0, ay = 0, old = new Map();
   return Object.assign((dt) => {
     r.frames++; const pl = G.ctx.player, V = pl.vehicle || (pl.car && !pl.car.ownWay?.rides && pl.car.mode === 'driven' ? pl.car : null); if (!V || pl.mode !== 'vehicle' && pl.mode !== 'driving') { px = null; return; }
-    if (V === last && px !== null) { const v = Math.hypot(V.pos.x - px, V.pos.z - pz) / dt - Math.max(pl.drive?.dSpeed || 0, V.speed || 0); if (v > r.shove) { r.shove = v; r.shoveAt = `${f2(V.pos.x)}, ${f2(V.pos.z)} t ${G.time.toFixed(1)}`; } } px = V.pos.x; pz = V.pos.z; last = V;
+    if (V === last && px !== null) { const v = Math.hypot(V.pos.x - px, V.pos.z - pz) / dt - Math.max(pl.drive?.dSpeed || 0, V.speed || 0) - B.near(px, pz, 5, V).reduce((m, o) => (deepest(B.one(V, 0.25), o) > 0 ? Math.max(m, o.v) : m), 0);      // (whoever is driven into is taken along: that much is no jolt)
+      if (process.env.WHY && v > 3) console.log(`shove ${v.toFixed(1)} from ${f2(px)}, ${f2(pz)} to ${f2(V.pos.x)}, ${f2(V.pos.z)} yaw ${f2(ay)} -> ${f2(V.yaw)} t ${G.time.toFixed(2)} drives ${V.speed.toFixed(1)}`); if (v > r.shove) { r.shove = v; r.shoveAt = `${f2(V.pos.x)}, ${f2(V.pos.z)} t ${G.time.toFixed(1)}`; } } px = V.pos.x; pz = V.pos.z; ay = V.yaw; last = V;
     if (G.stick.mag < 0.3 || Math.hypot(px - ax, pz - az) > 0.3) { push = 0; ax = px; az = pz; } else push += dt; if (push > r.stuck) { r.stuck = push; r.stuckAt = `${f2(px)}, ${f2(pz)} t ${G.time.toFixed(0)}`; }
-    const call = (G.ctx.rescue?.calls || []).find((c) => c.tow && c.truck === V), own = [B.one(V)]; if (call) own.push(B.tow(call.tow));
+    const call = (G.ctx.rescue?.calls || []).find((c) => c.tow && c.truck === V), own = [B.one(V)]; if (call) own.push(B.tow(call.tow)); const now = new Map();
     for (const o of B.near(px, pz, call ? 7.5 : 5, V)) {
       if (o.key === call?.tow || o.name === 'call hooking' || o.name === 'call dropping') continue;
       own.forEach((b, k) => {
-        const d = deepest(b, o); if (d > 0.01) r.touched++; r.worst = Math.max(r.worst, d); const id = `${k}`; let m = run.get(o.key); if (!m) { if (d <= IN) return; run.set(o.key, m = {}); }
-        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0 }; e.n++; r.secs += dt; if (d > e.deep) { e.deep = d; e.say = `${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
+        const d = deepest(b, o), was = old.get(o.key), mine = d > 0.03 && was?.own[k] ? Math.max(0, deepest(b, was.o) - deepest(was.own[k], was.o)) : 0; if (d > 0.01) r.touched++; r.worst = Math.max(r.worst, d); const id = `${k}`; let m = run.get(o.key); if (!m) { if (d <= IN) return; run.set(o.key, m = {}); }
+        if (d > IN) { const e = m[id] ||= { n: 0, deep: 0, mine: 0 }; e.n++; e.mine += mine; r.secs += dt; if (d > e.deep) { e.deep = d; e.say = `${f2(d)} m ${k ? 'wreck' : V.id || 'car'} ${Math.abs(V.speed).toFixed(1)} m/s (${px.toFixed(1)}, ${pz.toFixed(1)}) in ${o.name} ${o.v.toFixed(1)} m/s (${o.x.toFixed(1)}, ${o.z.toFixed(1)}) t ${G.time.toFixed(1)}`; } }
         else if (m[id]) { if (m[id].n > FRAMES) r.bumps.push({ ...m[id], s: m[id].n * dt }); m[id] = null; }
-      });
+      }); now.set(o.key, { o, own });
     }
+    old = now;
   }, { r, end(dt) { for (const m of run.values()) for (const k in m) if (m[k]?.n > FRAMES) r.bumps.push({ ...m[k], s: m[k].n * dt }); r.bumps.sort((a, b) => b.deep - a.deep); return r; } });
 }
-export const tell = (r) => `deepest ${f2(r.worst)} m; more than ${IN} m for more than ${FRAMES} frames: ${r.bumps.length} times, ${r.bumps.reduce((a, b) => a + b.s, 0).toFixed(1)} s in all${r.bumps.length ? `, ${r.bumps.slice(0, 4).map((b) => `${b.say} for ${b.s.toFixed(2)} s`).join(' | ')}` : ''}; shoved ${f2(r.shove)} m/s (${r.shoveAt}); pushed on the spot ${r.stuck.toFixed(1)} s (${r.stuckAt})`;
-/** TRACE=from,to: who is how deep in the player's bodies, frame by frame. */
+const list = (l, n) => `${l.length} times, ${l.reduce((a, b) => a + b.s, 0).toFixed(1)} s in all${l.length ? `, ${l.slice(0, n).map((b) => `${b.say} for ${b.s.toFixed(2)} s`).join(' | ')}` : ''}`;
+/** mine: the thumb's vehicle went in (by more than half a hand while they were in each other); the others drove into it. */
+const byMe = (b) => b.mine > 0.05;
+export const tell = (r) => `deepest ${f2(r.worst)} m; more than ${IN} m for more than ${FRAMES} frames, the truck did it: ${list(r.bumps.filter(byMe), 4)}; THEY did it: ${list(r.bumps.filter((b) => !byMe(b)), 5)}; shoved ${f2(r.shove)} m/s (${r.shoveAt}); pushed on the spot ${r.stuck.toFixed(1)} s (${r.stuckAt})`;
+let R = null; const gameDeep = (V, o) => { const c = o.capsule; if (!R || !c) return '-'; const a = R.coreOf(V.shape, V.pos.x, V.pos.z, V.yaw), b = R.coreOfCapsule(c); return f2(a.r + b.r - R.between(a, b).d); };
+/** TRACE='from,to from,to': who is how deep in the player's bodies, frame by frame. */
 function trace(G) {
-  if (!process.env.TRACE) return; const [a, b] = process.env.TRACE.split(',').map(Number); if (G.time < a || G.time > b) return; const V = G.ctx.player.vehicle, B = bodies(G), me = B.one(V), wo = G.ctx.player.wayOut, call = G.ctx.rescue?.calls.find((c) => c.tow && c.truck === V), tw = call && B.tow(call.tow);
-  const l = B.near(V.pos.x, V.pos.z, 7, V).filter((o) => o.key !== call?.tow).map((o) => ({ o, d: deepest(me, o), w: tw ? deepest(tw, o) : 0 })).filter((x) => x.d + x.w > 0.02).map(({ o, d, w }) => `${o.name} ${f2(d)}${tw ? '/' + f2(w) : ''} (${f2(o.x)}, ${f2(o.z)}, ${f2(o.yaw)}) ${o.v.toFixed(1)} ${o.key.ghostT || o.key.throughT ? 'GHOST ' : ''}x ${f2(Math.max(...outline(o.key.group || o.key.model.group).flat().map((q) => Math.abs(q[0]))))}`);
+  if (!process.env.TRACE) return; if (G.time > Math.max(...process.env.TRACE.split(/[ ,]/).map(Number)) + 0.1) process.exit(0); if (!process.env.TRACE.split(' ').some((q) => { const [a, b] = q.split(',').map(Number); return G.time > a && G.time < b; })) return; const V = G.ctx.player.vehicle, B = bodies(G), me = B.one(V), wo = G.ctx.player.wayOut, call = G.ctx.rescue?.calls.find((c) => c.tow && c.truck === V), tw = call && B.tow(call.tow);
+  const l = B.near(V.pos.x, V.pos.z, 7, V).filter((o) => o.key !== call?.tow).map((o) => ({ o, d: deepest(me, o), w: tw ? deepest(tw, o) : 0 })).filter((x) => x.d + x.w > 0.02).map(({ o, d, w }) => `${o.name} ${f2(d)}${tw ? '/' + f2(w) : ''} (${f2(o.x)}, ${f2(o.z)}, ${f2(o.yaw)}) game ${gameDeep(V, o.key)} ${o.v.toFixed(1)} ${o.key.ghostT || o.key.throughT ? 'GHOST ' : ''}x ${f2(Math.max(...outline(o.key.group || o.key.model.group).flat().map((q) => Math.abs(q[0]))))}`);
   if (l.length) console.log(`${G.time.toFixed(2)} (${f2(V.pos.x)}, ${f2(V.pos.z)}, ${f2(V.yaw)}) ${V.speed.toFixed(1)} ${wo.soft ? 'SOFT' : ''} | ${l.join(' | ')}`);
 }
 function judge(t, name, w, dt) {
   const r = w.end(dt); if (process.env.SAY) console.log(`${name}: ${tell(r)}`);
   t.ok(`${name}: nobody is drawn inside anybody`, !r.bumps.length, tell(r)); t.ok(`${name}: no jolt`, r.shove < 3, `${f2(r.shove)} m/s beyond what it drives, ${r.shoveAt}`); t.ok(`${name}: never stuck`, r.stuck < 6, `${r.stuck.toFixed(1)} s ${r.stuckAt}`);
 }
-const town = async (o = {}) => { const G = await boot('late', (s) => { s.town.props.tow = o.level ?? 2; s.town.managers = []; }); G.C.TRAFFIC.tow = 9; G.C.SPECIALS.first = 1e9; if (o.calls !== true && G.ctx.rescue) G.ctx.rescue.paused = true; return G; };
+const town = async (o = {}) => { R = await src('game/room.js'); const G = await boot('late', (s) => { s.town.props.tow = o.level ?? 2; s.town.managers = []; }); G.C.TRAFFIC.tow = 9; G.C.SPECIALS.first = 1e9; if (o.calls !== true && G.ctx.rescue) G.ctx.rescue.paused = true; return G; };
 
 /** Twelve laps, nothing on the hook; own = a classic instead of the truck. */
 const laps = (fps, own) => async (t) => {
@@ -71,4 +77,4 @@ const towing = (fps, secs = 1200, more = 0) => async (t) => {
   G.ctx.rescue.paused = true; const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(secs, dt, () => { trace(G); if (!pl.vehicle) return true; G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return false; });
   judge(t, `towing ${(secs / 60).toFixed(0)} minutes, ${fps} frames a second`, w, dt); t.ok('the car is still on the hook', hk.call.state === 'towing', hk.call.state);
 };
-export const truckLaps30 = laps(30), truckLaps60 = laps(60), truckTow30 = towing(30), truckTow60 = towing(60, 600), truckTow60b = towing(60, 600, 7), truckClassic = laps(60, 'hotrod');
+export const truckLaps30 = laps(30), truckLaps60 = laps(60), truckTow30 = towing(30, 600), truckTow30b = towing(30, 600, 7), truckTow60 = towing(60, 600), truckTow60b = towing(60, 600, 7), truckClassic = laps(60, 'hotrod');

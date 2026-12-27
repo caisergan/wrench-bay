@@ -50,14 +50,14 @@ export function between(a, b, o = _n) {
   }
   o.d = best; if (best > 0) { o.d = 1e9; corners(a, b, 1, o); corners(b, a, -1, o); } return o;
 }
-/** The outline of a model from above, measured once: half width (without the mirrors), front and back from its middle. */
-export function shapeOf(group, width, length) {
+/** The outline of a model from above: half width (without the mirrors), front and back from its middle. from, to: only this stretch of it (z), as it is. */
+export function shapeOf(group, width, length, from = -9, to = 9) {
   let x = 0, a = -9, b = -9, v = 0, w = 0; const lo = 0.25, hi = 1.2; group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = inv.clone();
   group.traverse((q) => {
     const p = q.isMesh && q.visible && !q.material?.transparent && q.geometry?.attributes.position; if (!p) return; const e = m.multiplyMatrices(inv, q.matrixWorld).elements;
-    for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; if (y < lo || y > hi) continue; v = Math.abs(e[0] * X + e[4] * Y + e[8] * Z + e[12]); w = e[2] * X + e[6] * Y + e[10] * Z + e[14]; x = Math.max(x, v); a = Math.max(a, w); b = Math.max(b, -w); }
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; if (y < lo || y > hi) continue; v = Math.abs(e[0] * X + e[4] * Y + e[8] * Z + e[12]); w = e[2] * X + e[6] * Y + e[10] * Z + e[14]; if (w < from || w > to) continue; x = Math.max(x, v); a = Math.max(a, w); b = Math.max(b, -w); }
   });
-  const half = length / 2; if (a < 0 || b < 0) return { hw: width / 2, front: half, back: half };
+  const half = length / 2; if (from > -9 || to < 9) return a > -9 && x > 0.1 ? { hw: x, front: a, back: b } : null; if (a < 0 || b < 0) return { hw: width / 2, front: half, back: half };
   return { hw: clamp(x - 0.05, width / 2, width / 2 + 0.3), front: clamp(a, half - 0.3, half + 0.5), back: clamp(b, half - 0.3, half + 0.5) };
 }
 /** How fast somebody comes towards us (m/s along the way we get off them). */
@@ -66,10 +66,10 @@ export function closing(c, q) { const o = c.owner, vx = c.vx ?? o?.vx, vz = c.vz
 // what is near enough to matter: one entry per circle of the body and obstacle (reused, nothing is allocated while driving)
 const near = []; let n = 0;
 const put = (box, o, k, full, d) => { const e = near[n] ||= {}; n++; e.box = box; e.o = o; e.k = k; e.full = full; e.d0 = d; e.lim = Math.min(full, d); e.push = 0; return e; };
-const _own = core(), _was = core(); let ownX = 0, ownZ = 0;      // the body that steps, as it stands after the step; from its place to the middle of its core
-const measure = (e, p, offs) => { if (e.k >= 0) return (e.box ? toBox : toCapsule)(p.x + offs[e.k].x, p.z + offs[e.k].z, e.o); _own.x = p.x + ownX; _own.z = p.z + ownZ; return between(_own, e.body); };
-function solve(p, offs, r, bounds) {
-  for (let pass = 0; pass < 4; pass++) {
+const _own = [], _was = [];      // the parts of the body that steps, as they stand after the step (gx, gz: from its place to the middle of the part) and before it
+const measure = (e, p, offs) => { if (e.k >= 0) return (e.box ? toBox : toCapsule)(p.x + offs[e.k].x, p.z + offs[e.k].z, e.o); const a = _own[-1 - e.k]; a.x = p.x + a.gx; a.z = p.z + a.gz; return between(a, e.body); };
+function solve(p, offs, r, bounds, most = 4) {
+  for (let pass = 0; pass < most; pass++) {
     let hit = false;
     for (let i = 0; i < n; i++) { const e = near[i], q = measure(e, p, offs); if (q.d < e.lim - 1e-6) { const m = e.lim - q.d; p.x += q.x * m; p.z += q.z * m; hit = true; } }
     for (const o of offs) { p.x = clamp(p.x + o.x, bounds.minX + r, bounds.maxX - r) - o.x; p.z = clamp(p.z + o.z, bounds.minZ + r, bounds.maxZ - r) - o.z; }
@@ -81,17 +81,18 @@ const _q = { x: 0, z: 0 }, ONE = [{ x: 0, z: 0 }];
 /**
  * p = where the step would lead (written back), from = where the body was. offs = its circles of radius r, measured from its middle (null = one).
  * w = { boxes, bounds, capsules }, skip = the owner of our own capsule. ease = metres it may be pushed out of a car this time, soft = cars do not count.
- * own = { shape, yaw0, yaw1 }: against cars it is the box it is drawn as, not the circles, and turns from yaw0 to yaw1 in this step; who drives into it takes it along.
+ * own = { shapes, yaw0, yaw1 }: against cars it is the boxes it is drawn as, not the circles, and turns from yaw0 to yaw1 in this step; who drives into it takes it along.
  * -> metres something solid took off the step; stepBody.short = metres it is deeper in a car than before all the same (between a car and a wall).
  */
 export function stepBody(w, p, from, offs, r, skip, ease, soft = false, own = null, dt = 0) {
-  offs ||= ONE; n = 0; if (own) { coreOf(own.shape, from.x, from.z, own.yaw0, _was); coreOf(own.shape, 0, 0, own.yaw1, _own); ownX = _own.x; ownZ = _own.z; } const step = Math.hypot(p.x - from.x, p.z - from.z) + 0.2;
+  offs ||= ONE; n = 0; const parts = own ? own.shapes.length : 0; for (let j = 0; j < parts; j++) { const a = _own[j] ||= core(); coreOf(own.shapes[j], from.x, from.z, own.yaw0, _was[j] ||= core()); coreOf(own.shapes[j], 0, 0, own.yaw1, a); a.gx = a.x; a.gz = a.z; } const step = Math.hypot(p.x - from.x, p.z - from.z) + 0.2;
   // (cars first, walls last: where both cannot be had, the wall wins)
   if (!soft) for (let i = 0; i < w.capsules.length; i++) {
     const c = w.capsules[i], R = r + c.r; if (c.owner === skip) continue;
     if (own) {
-      const m = 3 + step + c.r; if (Math.min(Math.abs(from.x - c.ax), Math.abs(from.x - c.bx)) > m || Math.min(Math.abs(from.z - c.az), Math.abs(from.z - c.bz)) > m) continue;
-      const e = put(false, c, -1, 0, 0), b = coreOfCapsule(c, e.body ||= core()), q = between(_was, b); e.full = b.r + _was.r; if (q.d > e.full + step + 0.6) { n--; continue; } e.d0 = q.d; e.lim = e.lim0 = Math.min(e.full, q.d); e.push = Math.min(8, closing(c, q)) * dt; continue;
+      const m = 4 + step + c.r; if (Math.min(Math.abs(from.x - c.ax), Math.abs(from.x - c.bx)) > m || Math.min(Math.abs(from.z - c.az), Math.abs(from.z - c.bz)) > m) continue;
+      for (let j = 0; j < parts; j++) { const e = put(false, c, -1 - j, 0, 0), b = coreOfCapsule(c, e.body ||= core()), q = between(_was[j], b); e.full = b.r + _was[j].r; if (q.d > e.full + step + 0.6) { n--; continue; } e.lim = e.lim0 = Math.min(e.full, q.d); e.push = Math.min(8, closing(c, q)) * dt; }
+      continue;
     }
     for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z; if (Math.abs(x - c.ax) > R + step + 4 || Math.abs(z - c.az) > R + step + 4) continue; const d = toCapsule(x, z, c).d; if (d < R + step) put(false, c, k, R, d); }
   }
@@ -99,13 +100,15 @@ export function stepBody(w, p, from, offs, r, skip, ease, soft = false, own = nu
     const b = w.boxes[i];
     for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z, m = r + step; if (x < b.minX - m || x > b.maxX + m || z < b.minZ - m || z > b.maxZ + m) continue; const d = toBox(x, z, b).d; if (d < m) put(true, b, k, r, d); }
   }
-  const wx = p.x, wz = p.z; solve(p, offs, r, w.bounds); const pushed = Math.hypot(p.x - wx, p.z - wz);
+  const wx = p.x, wz = p.z; solve(p, offs, r, w.bounds, own ? 10 : 4); const pushed = Math.hypot(p.x - wx, p.z - wz);
   // still inside somebody: out, gently, as long as that leads nobody deeper into anybody else
-  let inside = false; for (let i = 0; i < n; i++) { const e = near[i]; e.at = measure(e, p, offs).d; if (e.at < e.full - 1e-3) inside = true; }
+  stepBody.eased = 0; let inside = false; for (let i = 0; i < n; i++) { const e = near[i]; e.at = measure(e, p, offs).d; if (e.at < e.full - 1e-3) inside = true; }
   if (inside) for (const cars of [true, false]) {
     _q.x = p.x; _q.z = p.z; for (let i = 0; i < n; i++) { const e = near[i]; e.lim = e.box ? e.full : Math.min(e.full, e.at + (cars ? ease + e.push : 0)); }
-    solve(_q, offs, r, w.bounds); let good = true; for (let i = 0; i < n && good; i++) { const e = near[i]; good = measure(e, _q, offs).d >= Math.min(e.full, e.at) - 2e-3; }
-    if (good) { p.x = _q.x; p.z = _q.z; break; }
+    solve(_q, offs, r, w.bounds); let good = true;
+    if (own) { let most = ease + 0.02; for (let i = 0; i < n; i++) most = Math.max(most, ease + near[i].push); const d = Math.hypot(_q.x - p.x, _q.z - p.z); if (d > most) { _q.x = p.x + ((_q.x - p.x) * most) / d; _q.z = p.z + ((_q.z - p.z) * most) / d; } }      // (never farther than that in one frame)
+    for (let i = 0; i < n && good; i++) { const e = near[i]; good = measure(e, _q, offs).d >= Math.min(e.full, e.at) - 2e-3; }
+    if (good) { stepBody.eased = Math.hypot(_q.x - p.x, _q.z - p.z); p.x = _q.x; p.z = _q.z; break; }
   }
   stepBody.short = 0; if (own) for (let i = 0; i < n; i++) if (near[i].k < 0) stepBody.short = Math.max(stepBody.short, near[i].lim0 - measure(near[i], p, offs).d);
   return pushed;
