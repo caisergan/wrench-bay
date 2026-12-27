@@ -416,6 +416,16 @@ A late garage stood still for good: the valet drove off into the exit lane altho
   `WayOut` (`player.wayOut`) is the net below: shut in on all sides and pushing for more than a second, the body inches out between the others (1.7 m/s). `counts.shut / squeezed / freed`: the checks want `squeezed` next to never.
 - **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck): they brake, wait, honk once after 2 s.
 - **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`).
+- **Manners of everybody who drives by himself (as built, G4f)**, the same in the street and on the lots, instead of squeezing past after a few seconds:
+  - *Eyes along one's own way*: round the bends too, by real shapes (`onWay` in cars.js), and braking in time everywhere. Who stands is decided by the metres really made (`pace` in passing.js), never by what the stick asks for.
+  - *The line is in the order in which they stand* (`sys.order`): a car set down by the truck or just filled at Pump & Go comes before one that is still on its way.
+  - *Two in each other's way*: past each other where there is real room (one of the two, not both at once), else one backs up two steps: the later one of the line, whoever backs off a lift (forward again), a town car before a customer; whoever stands behind makes room first (`roomAgain`, `askBack`). Rings of three or more are recognised
+    (`waitsFor`) and end the same way; the hired truck with nothing on its hook backs up as well (dispatcher.js).
+  - *At a drive*: whoever turns in goes before whoever comes out, also when both wait for the same gap; decided by the seconds they need (`turnsAcross`).
+  - *The end of the way in is kept free* while a truck comes in with a car on its hook and until that car has rolled into the line (`sys.setDown`; they wait at z 10.3).
+  - *A way round somebody left standing* claims its ground like everybody who crosses the exit lane (`cross.round`) and is given up when somebody has come to stand in it.
+  - *Driving through somebody is no rule any more.* It is left as the very last way out: after 12 s where nobody looks, after a minute in the picture, and counted (`ctx.forced`; the watchdog lists it).
+- **The wide net**: `nice -n 10 node tools/gameplay-check/watchdog.mjs` runs sixteen long jobs with ten sets of random numbers each and writes one table of who stood for good and who was in whom (`lib/watch.mjs` looks at every step). Run it after every change that puts something new into the town: it moves the random numbers of all jobs.
 - Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `leftAtTheWheel`, `notThrown`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom

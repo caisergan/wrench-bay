@@ -21,4 +21,12 @@
 4. **A way round claims its ground** on the exit lane like everybody who crosses it (`cross.round`, crossing.js), and is given up when it is shut.
 5. **Who goes first at a drive**: whoever turns in goes before whoever comes out, also when both wait for the same gap (`turnsAcross`, passing.js); decided by the time they need, not by metres. The town's cars let the boss's customer (`offerIn`) turn in like any other.
 6. **Who stands is decided by the metres really made** (`pace`), never by the stick.
+7. **The end of the way in is kept free** while a truck comes in with a car on its hook, until that car is in the line (`sys.look`, `setDown`, cars.js).
+8. **The hired truck** backs up 3 m and waits 3 s when whoever holds it waits for it (`TruckDriver.step`, dispatcher.js). Rings: `waitsFor` (passing.js).
 Lines in files of others: special-star.js (1, the booth's time), rescue.js (`wayClear`: a car with its nose in the way of the wreck is asked to back up; `offerIn` counts as moving).
+
+## Traps
+- `WORKERS` / two processes: run long nets on a frozen copy (`cp -R src tools package.json` to /tmp, node_modules as a link), or edits get into half of the runs.
+- Whoever has claimed ground (`cross.rounds`) must not wait for those who only ask (`cross.rest`): ring at once.
+- `roomFor` for both at the same moment = both go = into each other. One of the two.
+- A car that `asks` (specials.js) does not call `drive`: backing up has to be called there too.
