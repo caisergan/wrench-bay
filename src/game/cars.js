@@ -155,7 +155,7 @@ export class Car {
     const mv = this.ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const o = mv[i];
-      if (o.ignore === this || o.hidden || (free && !held(o)) || solid(o.owner)) continue;      // (a truck and what hangs on it: by their real shape, clearRoad())
+      if (o.ignore === this || o.hidden || (free && (!held(o) || o.owner === this.ghostBy)) || solid(o.owner)) continue;      // (a truck and what hangs on it: by their real shape, clearRoad())
       const ped = held(o), dx = o.pos.x - px, dz = o.pos.z - pz;
       const along = dx * ux + dz * uz;
       const r = o.radius ?? 1;
@@ -208,7 +208,7 @@ export class Car {
       // (they wait behind the pavement: people walk there)
       lat = r.axis === 'x' ? a.z : a.x; u0 = (r.axis === 'x' ? a.x : a.z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.85; if (rest < -0.5 || rest > 6) return vt;
     }
-    if (rest < -0.3 || !(comes(this.ctx, r, this, lat, u0, long ? 1.2 : st ? 1.5 : 1.9) || (!st && turnsAcross(this.ctx, r, this, lat, u0)))) { if (this.speed > 0.5) this.giveT = 0; return vt; }
+    if (rest < -0.3 || !(comes(this.ctx, r, this, lat, u0, long ? 1.2 : st ? 1.5 : 1.9) || (!st && turnsAcross(this.ctx, r, this, lat, u0, Math.max(0, rest))))) { if (this.speed > 0.5) this.giveT = 0; return vt; }
     if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */
@@ -250,7 +250,9 @@ export class Car {
   }
   /** Two stand in each other's way and neither gets past the other: the later one of the line (or whoever has room behind) backs up a little, then the other one goes. */
   roomAgain(o) {
-    if (this.backT > 0 || o.backT > 0 || this.speed > 0.1 || this.reverse) return; const l = this.sys.lane, a = l.indexOf(this), b = l.indexOf(o), later = a >= 0 && b >= 0 ? a > b : this.id > o.id;
+    if (this.backT > 0 || o.backT > 0 || this.speed > 0.1 || this.reverse) return;
+    if (o.rail) { if (this.blockT < 1.5) return; if (o.canBack()) o.askBack(1); else if (this.freeBehind()) this.backT = 1.2; else { this.tail?.askBack?.(1); o.tail?.askBack?.(1); } return; }      // (a town car: it goes first)
+    const l = this.sys.lane, a = l.indexOf(this), b = l.indexOf(o), later = a >= 0 && b >= 0 ? a > b : this.id > o.id;
     if (!later && !o.reverse && this.blockT < 2.5) return; if (this.freeBehind()) this.backT = 1.2; else if (this.blockT > 2) this.tail?.askBack?.(1);
   }
   /** Metres to the first car on our way by its real shape, round the bends as well (99 = none in `far`; wayBy = who). Whom we touch already is in the way only if we would get deeper. */
@@ -319,7 +321,8 @@ export class Car {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) pass('player', 1);
       } else if (b === 'ped') {
-        // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock)
+        // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock). A town car that waits for us as we wait for it: past it where there is room, else one of us backs up
+        const o = this.pedBy; if (o?.rail && (o.by === this || o.blockedBy === this) && this.blockT > 0.8) { if (this.roomFor(o, st)) pass(o, 0.25); else this.roomAgain(o); }
       } else if (late && (both || !lot) && !stays(b) && !b.waits) pass(b, 1.6, true);   // the very last way out: twelve seconds where nobody looks, a minute in the picture (counted: ctx.forced). Never through a car held on purpose (at the pick-up stop, before the wash)
       if (!go) vt = 0;
     } else { this.blockT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }

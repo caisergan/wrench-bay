@@ -426,7 +426,7 @@ function createRescue(ctx) {
       holds.splice(i, 1);
     }
   }
-  const MOVING = new Set(['arriving', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
+  const MOVING = new Set(['arriving', 'offerIn', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
   /** Nothing in the dropped car's way: not the truck (any part of it), not a garage car on the move. */
   function wayClear(car, h) {
     const boxes = _boxes;

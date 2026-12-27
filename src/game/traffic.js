@@ -20,6 +20,7 @@ import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, 
 import { angleDiff, clamp, damp, detach } from './util.js';
 
 const STEP = 0.25, R = 2.9, ACC = 2.6, BRAKE = 4.2, GAP = 0.75, CORNER = 3.4, SIGNAL = 9, ROOM = 5.3, LINE = 1.05, LET = 7;      // ROOM: m kept to something one can drive round; LINE: m before a crossing; LET: seconds the player's truck is let out of a drive m; m/s2; m between two bumpers; m/s in a bend; m before a turn the indicator starts
+const TURNS = new Set(['arriving', 'offerIn']);      // customers on their way in: they turn across our lane
 /** Corners rounded off, a point every STEP metres: { x, z, s, k (how sharp it bends here) }. */
 function rail(pts, radius = R) {
   const out = [], put = (x, z) => { const p = out[out.length - 1]; if (p && Math.hypot(x - p.x, z - p.z) < 1e-3) return; out.push({ x, z, s: 0, k: 0 }); };
@@ -103,7 +104,7 @@ class TrafficCar {
     const east = Math.sin(this.yaw) > 0.9 && Math.abs(Z - H0) < 0.6;
     for (const c of ctx.allCars) {
       // (one in the far lane who signals to turn across ours goes first, as long as we can still stop for it)
-      const e = east && c.mode === 'arriving' && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - X - this.half : -1;
+      const e = east && TURNS.has(c.mode) && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - X - this.half : -1;
       if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach) sys.put(e.x, 14.2, e.x, 11, 0.9, c, true);
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - X) > reach + 4 || Math.abs(c.pos.z - Z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); sys.put(c.pos.x, c.pos.z, c.pos.x + Math.sin(c.yaw) * l, c.pos.z + Math.cos(c.yaw) * l, 0.75, c);
@@ -136,7 +137,7 @@ class TrafficCar {
     at(this.rail, j.s, _c); const r = j.road, ax = r.axis === 'x', u = ax ? _c.x : _c.z, v = j.lane;      // (the lane we go to: whoever drives in the other one does not matter)
     for (const c of this.ctx.allCars) if (c.mode !== 'gone' && this.meets(c, r, ax, u, v, sec, c.speed)) return true;
     // a customer who is about to turn across our lane just behind the corner looks at the garage, not at us
-    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = c.mode === 'arriving' && c.pos.z > 12 && (this.wait < 8 || c.speed > 0.5) ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 6 ? 24 : this.wait < 12 ? 14 : 9) && e.x - c.pos.x > -1.5) return true; }
+    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = TURNS.has(c.mode) && c.pos.z > 12 && (this.wait < 8 || c.speed > 0.5) ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 6 ? 24 : this.wait < 12 ? 14 : 9) && e.x - c.pos.x > -1.5) return true; }
     // (over a crossing only when nobody rolls out of a drive just before it: they are not in the lane yet, but will be)
     if (!over && this.wait < 14) for (const c of this.sys.cars) { const q = c.joinT; if (c === this || !q || q.road !== r || Math.abs(q.lane - v) > 0.6 || c.speed < 0.6) continue; at(c.rail, q.s, _d); const d = (u - (ax ? _d.x : _d.z)) * r.dir; if (d > 0 && d < 12) return true; }
     for (const c of this.sys.cars) if (!(c.stopped || c.gone || (c.by === this && c.speed < 0.3)) && this.meets(c, r, ax, u, v, sec, c.speed * (c.back ? -1 : 1))) return true;      // (one that stands and lets us out is not coming)

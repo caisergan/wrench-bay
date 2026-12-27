@@ -2,7 +2,7 @@
 //   nice -n 10 node tools/gameplay-check/watchdog.mjs                       all jobs of NET, sets 0 to 9, two processes (about half an hour)
 //   ... watchdog.mjs passDriver streets1 --sets 0-4                         these only          --workers 1      --out file.json (also: read it again with --read file.json)
 //   ... watchdog.mjs passDriver --sets 3 --why                              prints everybody near each fault
-// A run is red when a check of the job fails, somebody stands for good in it (longer than 60 s and not behind the player), or somebody drives through somebody in the picture.
+// A run is red when a check of the job fails, somebody stands for good in it (longer than 60 s and not behind the player), or somebody drives through somebody in the picture (deeper than half a metre or longer than 2 s; less is a scrape in a bend: in the table, not red).
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ if (opt('read')) runs = JSON.parse(readFileSync(opt('read'), 'utf8')); else {
   };
   await Promise.all(Array.from({ length: +opt('workers', 2) }, one)); console.log(`${((Date.now() - t0) / 60000).toFixed(1)} minutes, raw: ${out}`);
 }
-function serious(f) { return (f.kind === 'stands' && f.long > 60 && !/player/.test(f.head)) || ((f.kind === 'through' || f.kind === 'forced') && f.seen); }
+function serious(f) { return (f.kind === 'stands' && f.long > 60 && !/player/.test(f.head)) || (f.kind === 'through' && f.seen && (f.deep > 0.5 || f.long > 2)) || f.kind === 'forced'; }
 function red(r) { return r.checks.length > 0 || r.faults.some(serious); }
 function say(f) { return `${f.kind}: ${f.who} / ${f.head} at (${f.x.toFixed(1)}, ${f.z.toFixed(1)}) t ${f.t.toFixed(0)}, ${f.long.toFixed(1)} s${f.deep ? `, ${f.deep.toFixed(2)} m deep` : ''}${f.seen ? '' : ', nobody looks'}`; }
 // ---- the table: the same fault at the same place is one line (whoever stands behind the first one is not a fault of his own)

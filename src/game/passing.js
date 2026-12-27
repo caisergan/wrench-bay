@@ -82,16 +82,16 @@ export function waitsToJoin(ctx, r, u) {
 /** Is somebody coming along this lane that reaches u0 within `sec` seconds, or just passing it? (Whoever stands is not coming.) */
 export function comes(ctx, r, self, lat, u0, sec) {
   const x = r.axis === 'x', hit = (o, w, u, v) => { const d = u0 - u; return Math.abs(w - lat) < 1.05 && v > 0.8 && d > -2.6 && d < 2.8 + v * sec; };
-  for (const o of ctx.allCars) if (o !== self && o.mode !== 'gone' && o.mode !== 'lift' && !o.reverse && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true;
+  for (const o of ctx.allCars) if (o !== self && o.mode !== 'gone' && o.mode !== 'lift' && !o.reverse && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, o.mode === 'exiting' && along(o, r) > 0 ? o.speed : along(o, r))) return true;      // (one that swings into the lane is as fast as it drives, not as it gets on along the street)
   for (const o of ctx.traffic?.cars || []) if (!o.gone && !o.stopped && !o.back) { const v = along(o, r), w = x ? o.pos.z : o.pos.x, d = u0 - (x ? o.pos.x : o.pos.z) * r.dir; if (Math.abs(w - lat) < 1.05 && v > 0.8 && d > -o.half - 1.2 && d < o.half + 1.3 + (v * v) / 7) return true; }      // (the town's traffic lets us go first, as long as it can still stop)
   for (const o of ctx.vehicles?.list || []) if (o.mode !== 'parked' && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true; return false;
 }
 
 /** A customer in the other lane who turns across this one into a drive, at u0 or just behind it: whoever comes out of a drive here lets them do it (also when they wait for a gap as well: or both take the same one). */
-export function turnsAcross(ctx, r, self, lat, u0) {
+export function turnsAcross(ctx, r, self, lat, u0, rest) {
   const x = r.axis === 'x'; for (const o of ctx.allCars) {
     if (o === self || !(o.mode === 'arriving' || o.mode === 'offerIn') || o.path.length < 2 || (o.speed < 0.6 && !(o.giveT > 0 && o.giveT < 9))) continue; const p = o.path[0], n = o.path[1], w = x ? o.pos.z : o.pos.x, t = x ? n.z : n.x, d = (x ? p.x : p.z) * r.dir - u0;
-    if (Math.abs(x ? n.x - p.x : n.z - p.z) < 0.5 && (w - lat) * (t - lat) < 0 && d > -2 && d < 6 && Math.hypot(p.x - o.pos.x, p.z - o.pos.z) < 3 + o.speed * 1.4) return true;
+    if (Math.abs(x ? n.x - p.x : n.z - p.z) < 0.5 && (w - lat) * (t - lat) < 0 && d > -2 && d < 12 && Math.hypot(p.x - o.pos.x, p.z - o.pos.z) / Math.max(2.5, o.speed) < (rest + 2.5 + Math.max(0, d)) / 4.5 + 1.2) return true;      // (they are there before us, or as we are)
   } return false;
 }
 
