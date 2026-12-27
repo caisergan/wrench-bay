@@ -1,9 +1,8 @@
 # Role finish: where it stands
-Brief `../briefs/finish-1.md`, report `../reports/finish-1.md`.
+Brief `../briefs/finish-1.md`, reports `../reports/finish-1.md` (part 1) and `../reports/finish-2.md` (parts 2 and 3).
 
-**Part 1 done** (speed, voyage, start, long play). Next, on the lead's word: part 2 (iPhone simulator), part 3 (cleaning up).
+**All three parts done.** Open: the user's ten minutes on a real iPhone (list in `finish-2.md`), yes or no to the new icon and launch screen, the voyage in WebKit on a quiet Mac, a 70 ms block in a truck's script while he waits for the ferry (`vehicles.js` runScript, probably `dispatcher.js`).
 
-Open from part 1: measure the voyage in WebKit again (real time, `?save=<slot>`, no other load). The block after the first picture sits in files of `gameplay-street`.
-
-Traps: a page saves over its own slot when it is left: write a test save into a new slot. zsh does not split `$VAR` with two words: put several arguments into a bash script.
-`?autoplay` skips the title screen's warm-up, as the app does for a returning player. Run timings alone: other agents' work doubles them.
+Traps: a page saves over its own slot when it is left: write a test save into a new slot. Run timings alone: other agents' work doubles them.
+The iPhone simulator draws no shadows (its depth comparison is broken), real phones and the Mac do. `tools/gameplay-check/run.mjs` knows no `--help`: without job names it runs everything.
+In the app of the simulator scripts can fetch from 127.0.0.1; a new player sees the title there even with `?autoplay`.
