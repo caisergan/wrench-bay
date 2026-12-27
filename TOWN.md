@@ -502,11 +502,20 @@ Once Main Street is open, every `TOWN_EVENTS.every` s one event the player quali
 timer chip. Rush hour (garage arrivals x2), VIP convoy, storm (three rescue calls in a row, rain), depot sale.
 
 ### 4.15 Ferry
-Terminal on the east quay with a docked ferry. Needs every property owned, the garage complete, fame 21 and the
-price. Paying: confirm modal (what you keep: gems, collection bonus; what resets), then the player drives or
-walks aboard, the ferry sails, fade, `nextShop()`: new town name, everything x3, town state reset.
-
-As built: "Not yet" in the modal keeps the ticket. A teal "Set sail" pad stays at the pier (also after a reload) and asks again, for free.
+The goal of the game. Needs every property owned, the garage complete, fame 21 and the price.
+- **It comes and goes (as built, G4d part 1)**: `game/ferry.js`, numbers in `FERRY` (config.town.js), models `createFerry`, `createFerryWake`, `createFerryTerminal` (`setOpen`, `setNext`). A turn is about four minutes: in 32 s, about 100 s at the quay,
+  out 21 s, 80 s out of sight. After the town has opened the first one comes after 9 s; a loaded town finds it at the quay. Its way is a table over time (`game/ferry-way.js`): from the south, slower, round to port, stop, backwards on an arc to the berth, at least
+  0.4 m clear of the quay; out on the same arc, then once more past the square. `node`-check: `ferryWay`; whoever moves the berth, a boat or a buoy runs it.
+- **The quay, step by step**: `land`, `down` (ramp), `off` (two cars, then three or four people), `open` (barrier), `on` (cars, people, one who is late and runs), `shut` (barrier, ramp), out with the horn. The ramp moves only when nobody is under it or on it, the barrier
+  comes down only on a free line, whoever is on their way aboard is waited for. If the player stands in the way (on foot, in the truck, in any car), everything waits for him as long as he likes; a short horn after 5 s, then every 11 s (`polite` cars do not honk or push).
+  He cannot get aboard by accident: the ship lies over the water, which is solid for him.
+- **The square** (x 50.5 to 61, z 15.5 to 23.5), from west to east: waiting people beside the ramp under timetable and glass roof, the way out for cars (x 52.8), the parking bay, the ticket house with the ticket pad before its window. In front of it the waiting lane (z 21.2, nose to
+  the barrier at x 53.8); cars turn in behind the ticket house (x 61.6). Keep all of that free. Harbour Street is one-way east, so cars off the ferry leave through the tunnel. Lane taken by somebody (a truck left there): nobody turns in.
+- **Who they are**: the town's own cars and people. `TrafficCar.release()` hands a body to the deck, `drive({ own })` gives it back to the street; `ctx.walkers.person({ extra })`, `walker.carry = (dt) => ...` = somebody else moves them. Aboard, both hang in `ship.deck` and rock with it.
+  Suitcases: activity `case`. When nobody looks and the player is farther than `FERRY.reach`, nobody exists and only the clock runs; coming back in the middle of its stay he finds it loaded.
+- **Picture**: whoever stands on the square sees the picture move over to the ship and draw back (`FERRY.look`), never so far that he leaves it himself. Wake and foam are drawn by the graphics card from five numbers a frame. A gull sails along.
+  Cost: ship with all on it 13 draw calls; the wider picture on the square 186 to 200 (the garage: 173).
+- **The ticket**: "Not yet" in the modal keeps it. A teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free. Setting sail itself (part 2: he goes aboard, the town passes, the next one appears) is not built yet: the window still calls `nextShop()` at once.
 
 ### 4.16 Guidance
 - **Pointers** at the screen edge for off-screen targets: active rescue, your parked vehicle when a call waits,

@@ -29,6 +29,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | findsHour1 to 6 | an hour of a busy town in six parts: no car's real shape near a wrench or him beside it |
 | findsTake, findsRules, findsReload | the find with the stick, saved at once, all sixteen and the cap; full hands, running by, at the wheel, the cat; a save in every step, the next town, old saves |
 | gullsPerch, gullsHour1 to 4, gullsScare | every place to sit is there; half an hour along the quay: through nothing, never two in one place, no jump, more gliding than flapping; horn, somebody close, the fisherman, the bucket, following a ship, a reload, what they cost |
+| ferryTurns1 to 4 | ten turns of the ferry, other random numbers each: the player on the square, along the quay, round the block in the truck, in the time trial; nobody in anybody or in the water, nobody on the ramp or under the barrier while it moves, nobody left behind |
+| ferryBlocked, ferryReload, ferryWay | the player in every place where he is in the way: all wait, ask with the horn, go on; a save in every part of a turn; the ship's way touches nothing |
 | openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
