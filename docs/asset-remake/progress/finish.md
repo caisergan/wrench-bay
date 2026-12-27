@@ -1,7 +1,8 @@
 # Role finish: where it stands
 Briefs `../briefs/finish-1.md`, `../briefs/finish-3.md`; reports `../reports/finish-1.md`, `finish-2.md`, `finish-3.md`.
 
-**Done**: finish-1 and -2; finish-3 part 1 (icon, launch screen) and part 2 (balance). **Next**: finish-3 part 3 (one car a frame at the start: `world.js`, `streets.js`, `index.js`), only on the lead's word that `gameplay-street` is merged. After the merge of `cars2` run `node tools/balance/curve.mjs` once more.
+**Done**: finish-1, -2 and all three parts of finish-3 (icon, balance, start).
+Left for others: `openings` (check) expects the yard sooner than `yard.js` fills it; `projectHotrod` hangs at the default seed; the wrecks in the yard are not made in steps.
 Open for the user: ten minutes on a real iPhone (list in `finish-2.md`; now also the new icon and launch screen).
 
 Traps: a page saves over its own slot when it is left: write a test save into a new slot. Run timings alone: other agents' work doubles them.

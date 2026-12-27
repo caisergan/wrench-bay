@@ -123,7 +123,7 @@ export async function clubReload(t) {
   for (const [name, at] of PHASES) {
     for (const q of G.ctx.facilityList) q.cars.paused = true;
     let hit = false;
-    const car = f().cars.spawn({ jobs: 2 }, true); G.ctx.player.teleport(38.4, 1.6);
+    let car = null; G.step(10, 1 / 30, () => !!(car = f().cars.spawn({ jobs: 2 }, true))); G.ctx.player.teleport(38.4, 1.6);      // (not while another hall's customer comes out of the tunnel)
     G.step(120, 1 / 30, (dt) => { bot.step(dt); return (hit = at(car, f().table)); });
     f().tray.add(1000); G.stick.mag = 0; G.step(1 / 30); const tray = Math.round(f().tray.amount + f().tray.incoming); G.S.save();        // (the boss may have picked up what lay there before)
     G.S.load(); G.events.emit('shop:changed'); G.step(6);
@@ -146,7 +146,7 @@ export async function clubCrew(t) {
   let a, b;
   const fixed = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({ jobs: 3 }, true); f().cars.isWaiting(c); G.step(8); const car = f().cars.lane[0], bay = f().bays.active[0]; car.pos.set(bay.x, 0, bay.z); f().cars.lane.splice(0, 1); bay.capture(car, 'valet', null); G.step(60, 1 / 30, () => car.finished); return car.kinds.length - car.remaining.length; };
   [a, b] = await pair('vip_tech', fixed); sold(t, 'vip_tech', 'repairs without you', `faults repaired without the boss ${a} -> ${b} of 3`, a === 0 && b === 3);
-  const parked = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({}, true); G.step(30); return { up: c.mode === 'lift', star: c.stars.careful === true }; };
+  const parked = (B) => { const { G, f } = B; away(G); const c = f().cars.spawn({}, true); G.step(45, 1 / 30, () => c.mode === 'lift'); G.step(0.5); return { up: c.mode === 'lift', star: c.stars.careful === true }; };      // (up to 25 s for the way through the town, when somebody slower drives ahead)
   [a, b] = await pair('vip_host', parked); sold(t, 'vip_host', 'parks the cars, without a scratch', `car on the lift without the boss: ${a.up} -> ${b.up}, careful star ${b.star}`, !a.up && b.up && b.star);
 }
 export async function clubMore(t) {
