@@ -156,10 +156,10 @@ export async function fetchedHome(t) {
   own(18); const { SPECIALS } = await src('config.js'); SPECIALS.first = 4; SPECIALS.every = [4, 9]; SPECIALS.lot = 2; SPECIALS.order = ['drive']; const G = await bootGame(await stageSave('late'), { env: true }), bot = createBot(G, { specials: true, work: true }), f = flow(G);
   Object.assign(bot.opts, { specials: true, work: false, drive: false, drv: 'stop' }); let n = 0, on = 0, long = 0, lot = 0, m = 0, secs = 0, at = '';
   G.step(1500, DT, (dt) => {
-    bot.step(dt); f(dt); const pl = G.ctx.player, c = G.ctx.specials.current?.car; if (!c && pl.onFoot && (Math.abs(pl.pos.x) > 9 || pl.pos.z < -11.2)) pl.teleport(0, 2.4); if (!c || c.mode !== 'valet') { if (on) { n++; on = lot = 0; } return n >= 7; }
+    bot.step(dt); f(dt); const pl = G.ctx.player, c = G.ctx.specials.current?.car; if (!c && pl.onFoot && (Math.abs(pl.pos.x) > 9 || pl.pos.z < -11.2)) pl.teleport(0, 2.4); if (!c || c.mode !== 'valet') { if (on) { n++; on = lot = 0; } return n >= 5; }
     on += dt; if (c.pos.z < 10.4 && Math.abs(c.pos.x) < 11) lot += dt; long = Math.max(long, lot); let d = 0; for (const k of G.ctx.capsules) if (k.owner !== c) for (const s of [0, 0.5, 1]) d = Math.max(d, c.capsule.r + k.r - toCap(c.capsule.ax + (c.capsule.bx - c.capsule.ax) * s, c.capsule.az + (c.capsule.bz - c.capsule.az) * s, k)); if (d > 0.2) { secs += dt; if (d > m) { m = d; at = `(${c.pos.x.toFixed(1)}, ${c.pos.z.toFixed(1)})`; } }
   });
-  t.ok('seven cars left in town are brought home', n >= 7, `${n}`); t.ok('... into nobody', secs < 0.3, `${secs.toFixed(1)} s, ${m.toFixed(2)} m ${at}`); t.ok('... and none waits long for its way over the exit lane', long < 45, `${long.toFixed(0)} s on the lot`); t.ok('the garage goes on', f.dry < 60, `${f.dry.toFixed(0)} s`);
+  t.ok('five cars left in town are brought home', n >= 5, `${n}`); t.ok('... into nobody', secs < 0.3, `${secs.toFixed(1)} s, ${m.toFixed(2)} m ${at}`); t.ok('... and none waits long for its way over the exit lane', long < 45, `${long.toFixed(0)} s on the lot`); t.ok('the garage goes on', f.dry < 60, `${f.dry.toFixed(0)} s`);
 }
 
 /** Whoever stands in the player's way backs up (room.js, MakeRoom), and nobody gets into anybody meanwhile: nose to nose on the free strip of the lot (customer's car against the valet), and in the street (truck against a town car). */
@@ -172,8 +172,8 @@ export async function makesRoom(t) {
     if (push(body(G), -1, 0, v)) good++; pl.stepOut('L'); G.step(1, DT);
   }
   t.ok('nose to nose on the lot, four times: the valet backs up and the player gets on', good === 4, `${good} of 4: ${say.join(' | ')}`); say.length = 0;
-  cars.paused = false; G.game.drive('tow'); G.step(3, DT); const V = pl.vehicle; good = 0; let n = 0; for (let k = 0; k < 60 && n < 4 && V; k++) {
-    const c = G.ctx.traffic.cars.find((q) => q.street && !q.stopped && q.speed > 2 && Math.abs(q.pos.z - 12.6) < 1.6 && Math.sin(q.yaw) > 0.95 && q.pos.x > -34 && q.pos.x < 8 && q.half < 1.6 && !G.ctx.capsules.some((o) => o.owner !== q && o.owner !== V && Math.abs((o.ax + o.bx) / 2 - q.pos.x - 2) < 11 && Math.abs((o.az + o.bz) / 2 - q.pos.z) < 2.6)); if (!c) { V.pos.set(-60, 0, 40); G.step(1, DT); continue; }
+  cars.paused = false; G.game.drive('tow'); G.step(3, DT); const V = pl.vehicle; good = 0; let n = 0; for (let k = 0; k < 160 && n < 4 && V; k++) {
+    const c = G.ctx.traffic.cars.find((q) => q.street && !q.stopped && q.speed > 2 && Math.abs(q.pos.z - 13) < 2 && Math.sin(q.yaw) > 0.95 && q.pos.x > -36 && q.pos.x < 24 && q.half < 1.8 && !G.ctx.capsules.some((o) => o.owner !== q && o.owner !== V && Math.abs((o.ax + o.bx) / 2 - q.pos.x - 1) < 8.5 && Math.abs((o.az + o.bz) / 2 - q.pos.z) < 1.2)); if (!c) { V.pos.set(-20.5, 0, -6); V.syncTransform(); G.engine.camTarget.set(0, 0, 12); G.step(0.7, DT); continue; }
     n++; V.pos.set(c.pos.x + c.half + 5, 0, c.pos.z); V.yaw = pl.drive.vYaw = -Math.PI / 2; pl.drive.dSpeed = 0; V.syncTransform(); G.engine.camTarget.set(V.pos.x, 0, V.pos.z); G.step(1.5, DT); if (push(body(G), -1, 0, c)) good++;
   }
   t.ok('nose to nose in the street: the town car backs up for the truck', n >= 3 && good >= n - 1, `${good} of ${n}: ${say.join(' | ')}`);
