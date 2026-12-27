@@ -1,0 +1,112 @@
+// Room to move for whoever the player steers (on foot, a customer's car, the tow truck, a classic): nobody is ever held for good.
+//   stepBody()   one step against everything solid. A body that is inside somebody (a car backed into it, it turned on the spot) is never pushed
+//                further than it can go: it may not get deeper, every step that leads out is free, and it is eased out gently where there is room.
+//   pocket()     is there a way out of here at all, and who shuts it?
+//   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
+//                the body inches out between them (counts.squeezed at a wheel, counts.slipped on foot; the checks want squeezed to stay next to never).
+import { clamp } from './util.js';
+
+const _n = { d: 0, x: 0, z: 0 };
+/** Distance to a box (negative = inside) and the way out of it. */
+function toBox(x, z, b, o = _n) {
+  const cx = clamp(x, b.minX, b.maxX), cz = clamp(z, b.minZ, b.maxZ), dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
+  if (d > 1e-6) { o.d = d; o.x = dx / d; o.z = dz / d; return o; }
+  const l = x - b.minX, r = b.maxX - x, t = z - b.minZ, s = b.maxZ - z, m = Math.min(l, r, t, s);
+  o.d = -m; o.x = m === l ? -1 : m === r ? 1 : 0; o.z = o.x ? 0 : m === t ? -1 : 1; return o;
+}
+/** Distance to the middle line of a capsule and the way off it. */
+function toCapsule(x, z, c, o = _n) {
+  const sx = c.bx - c.ax, sz = c.bz - c.az, l2 = sx * sx + sz * sz || 1e-6, t = clamp(((x - c.ax) * sx + (z - c.az) * sz) / l2, 0, 1), dx = x - c.ax - sx * t, dz = z - c.az - sz * t, d = Math.hypot(dx, dz);
+  o.d = d; if (d > 1e-5) { o.x = dx / d; o.z = dz / d; } else { const l = Math.sqrt(l2); o.x = -sz / l; o.z = sx / l; } return o;
+}
+export const gapTo = (x, z, c) => toCapsule(x, z, c).d - c.r;
+
+// what is near enough to matter: one entry per circle of the body and obstacle (reused, nothing is allocated while driving)
+const near = []; let n = 0;
+const put = (box, o, k, full, d) => { const e = near[n] ||= {}; n++; e.box = box; e.o = o; e.k = k; e.full = full; e.d0 = d; e.lim = Math.min(full, d); };
+const measure = (e, p, offs) => (e.box ? toBox : toCapsule)(p.x + offs[e.k].x, p.z + offs[e.k].z, e.o);
+function solve(p, offs, r, bounds) {
+  for (let pass = 0; pass < 4; pass++) {
+    let hit = false;
+    for (let i = 0; i < n; i++) { const e = near[i], q = measure(e, p, offs); if (q.d < e.lim - 1e-6) { const m = e.lim - q.d; p.x += q.x * m; p.z += q.z * m; hit = true; } }
+    for (const o of offs) { p.x = clamp(p.x + o.x, bounds.minX + r, bounds.maxX - r) - o.x; p.z = clamp(p.z + o.z, bounds.minZ + r, bounds.maxZ - r) - o.z; }
+    if (!hit) break;
+  }
+}
+const _q = { x: 0, z: 0 }, ONE = [{ x: 0, z: 0 }];
+
+/**
+ * p = where the step would lead (written back), from = where the body was. offs = its circles of radius r, measured from its middle (null = one).
+ * w = { boxes, bounds, capsules }, skip = the owner of our own capsule. ease = metres it may be pushed out of a car this time, soft = cars do not count.
+ * -> metres something solid took off the step.
+ */
+export function stepBody(w, p, from, offs, r, skip, ease, soft = false) {
+  offs ||= ONE; n = 0; const step = Math.hypot(p.x - from.x, p.z - from.z) + 0.2;
+  // (cars first, walls last: where both cannot be had, the wall wins)
+  if (!soft) for (let i = 0; i < w.capsules.length; i++) {
+    const c = w.capsules[i], R = r + c.r; if (c.owner === skip) continue;
+    for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z; if (Math.abs(x - c.ax) > R + step + 4 || Math.abs(z - c.az) > R + step + 4) continue; const d = toCapsule(x, z, c).d; if (d < R + step) put(false, c, k, R, d); }
+  }
+  for (let i = 0; i < w.boxes.length; i++) {
+    const b = w.boxes[i];
+    for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z, m = r + step; if (x < b.minX - m || x > b.maxX + m || z < b.minZ - m || z > b.maxZ + m) continue; const d = toBox(x, z, b).d; if (d < m) put(true, b, k, r, d); }
+  }
+  const wx = p.x, wz = p.z; solve(p, offs, r, w.bounds); const pushed = Math.hypot(p.x - wx, p.z - wz);
+  // still inside somebody: out, gently, as long as that leads nobody deeper into anybody else
+  let inside = false; for (let i = 0; i < n; i++) { const e = near[i]; e.at = measure(e, p, offs).d; if (e.at < e.full - 1e-3) inside = true; }
+  if (inside) for (const cars of [true, false]) {
+    _q.x = p.x; _q.z = p.z; for (let i = 0; i < n; i++) { const e = near[i]; e.lim = e.box ? e.full : Math.min(e.full, e.at + (cars ? ease : 0)); }
+    solve(_q, offs, r, w.bounds); let good = true; for (let i = 0; i < n && good; i++) { const e = near[i]; good = measure(e, _q, offs).d >= Math.min(e.full, e.at) - 2e-3; }
+    if (good) { p.x = _q.x; p.z = _q.z; break; }
+  }
+  return pushed;
+}
+
+const S = 0.3, FAR = 5, N = Math.ceil(FAR / S), W = 2 * N + 1, seen = new Uint8Array(W * W), queue = new Int16Array(W * W);
+/** Floods the free ground round a body of radius r. -> { open, by }: open = it gets five metres from here (or to a place where(x, z) likes), by = the cars that shut it in. */
+export function pocket(w, pos, r, skip, where = null) {
+  const caps = [], boxes = [], by = new Set(), lim = FAR + r + 0.2, B = w.bounds;
+  for (const c of w.capsules) if (c.owner !== skip) { const d = toCapsule(pos.x, pos.z, c).d; if (d < lim + c.r) caps.push([c, Math.min(r + c.r - 0.08, d - 0.02)]); }
+  for (const b of w.boxes) { const d = toBox(pos.x, pos.z, b).d; if (d < lim) boxes.push([b, Math.min(r - 0.03, d - 0.02)]); }
+  seen.fill(0); let a = 0, e = 0; queue[e++] = N * W + N; seen[N * W + N] = 1;
+  while (a < e) {
+    const k = queue[a++], i = k % W, j = (k / W) | 0;
+    if ((i - N) ** 2 + (j - N) ** 2 >= (N - 1) ** 2 || (where && where(pos.x + (i - N) * S, pos.z + (j - N) * S))) return { open: true, by };
+    for (let q = 0; q < 4; q++) {
+      const u = i + (q === 0) - (q === 1), v = j + (q === 2) - (q === 3), m = v * W + u; if (seen[m]) continue; seen[m] = 1;
+      const x = pos.x + (u - N) * S, z = pos.z + (v - N) * S; if (x < B.minX + r - 0.02 || x > B.maxX - r + 0.02 || z < B.minZ + r - 0.02 || z > B.maxZ - r + 0.02) continue;
+      if (boxes.some(([b, d]) => toBox(x, z, b).d < d)) continue;
+      const c = caps.find(([o, d]) => toCapsule(x, z, o).d < d); if (c) { for (const [o, d] of caps) if (toCapsule(x, z, o).d < d) by.add(o.owner); continue; }
+      queue[e++] = m;
+    }
+  }
+  return { open: false, by };
+}
+
+const PRESS = 0.35, ROAM = 4, ASK = 1.7, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to drive on; so deep inside somebody nobody gets by driving: out after so long
+/** One for the player. look() every frame with the body that is steered; soft = it inches out between the others now, slowly. */
+export class WayOut {
+  constructor() { this.counts = { shut: 0, squeezed: 0, slipped: 0, freed: 0 }; this.clear(); }
+  clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
+  deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
+  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where } */
+  look(dt, b) {
+    const p = b.pos;
+    if (Math.hypot(p.x - this.ax, p.z - this.az) > 3) { this.ax = p.x; this.az = p.z; this.roam = 0; }
+    if (b.pushed) this.roam += dt;
+    this.press = b.pushed && b.v < 0.35 ? this.press + dt : Math.max(0, this.press - 2 * dt);
+    if (this.soft) {      // until nobody is touched any more
+      this.idle = b.pushed ? 0 : this.idle + dt; let touch = false;
+      for (const c of b.w.capsules) if (c.owner !== b.skip && (b.offs || ONE).some((q) => toCapsule(p.x + q.x, p.z + q.z, c).d < b.r + c.r - 0.06)) { touch = true; break; }
+      if (!touch || this.idle > 1.5) this.clear(); return;
+    }
+    if (this.press < PRESS && this.roam < ROAM) { this.shut = Math.max(0, this.shut - dt); this.wait = 0; return; }
+    if (this.press > FREE && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
+    if ((this.wait -= dt) > 0) { if (this.shut > 0) this.shut += dt; } else {
+      this.wait = 0.25; const q = pocket(b.w, p, b.r, b.skip, b.where);
+      if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }
+      if (!this.shut) this.counts.shut++; this.shut += 1e-3;
+    }
+    if (this.shut > ASK && this.press > PRESS) { this.soft = true; this.idle = 0; this.counts[b.skip ? 'squeezed' : 'slipped']++; }
+  }
+}

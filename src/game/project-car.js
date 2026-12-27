@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { PROJECT, PLAYER } from '../config.js';
 import { Car } from './cars.js';
-import { resolveCircle } from './collision.js';
+import { stepBody } from './room.js';
 import { Walker } from './walker.js';
 import { manoeuvre } from './roads.js';
 import { angleDiff, clamp, damp, lerpAngle, detach } from './util.js';
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3();
 const PU = PROJECT.push;
 const AREA = { minX: -13.2, maxX: 9.6, minZ: -2.6, maxZ: 10.75 };        // it only rolls on the lot
 const PUSH_ACT = M.createCharacter?.ACTIVITIES?.includes('push') ? 'push' : null;
@@ -94,7 +94,7 @@ export function projectCarClass(Base = Car) {
       if (on && ready) this.yaw += clamp(e, -PU.turn * dt * (0.25 + 0.75 * k), PU.turn * dt * (0.25 + 0.75 * k));
       const px = this.pos.x, pz = this.pos.z, f0 = Math.sin(this.yaw), f1 = Math.cos(this.yaw);
       this.pos.x += f0 * this.speed * dt; this.pos.z += f1 * this.speed * dt;
-      this.collide();
+      this.collide(px, pz, dt);
       const real = ((this.pos.x - px) * f0 + (this.pos.z - pz) * f1) / dt;
       if (Math.abs(real) < Math.abs(this.speed)) this.speed = Math.sign(this.speed) * Math.max(Math.abs(real), Math.abs(this.speed) - 10 * dt);
       this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;
@@ -107,18 +107,9 @@ export function projectCarClass(Base = Car) {
       group.rotation.y = lerpAngle(group.rotation.y, Math.atan2(this.pos.x - group.position.x, this.pos.z - group.position.z), damp(14, dt));
       if (this.idleT > 0.8 && Math.abs(this.speed) < 0.05) { this.pushEnd(); this.mode = 'parked'; this.claim = null; this.ctx.player.letGo(); }
     }
-    collide() {
-      const f0 = Math.sin(this.yaw) * this.halfSeg, f1 = Math.cos(this.yaw) * this.halfSeg, p = this.pos;
-      for (let pass = 0; pass < 2; pass++) {
-        _a.set(p.x + f0, 0, p.z + f1); _b.set(p.x - f0, 0, p.z - f1);
-        const ax = _a.x, az = _a.z, bx = _b.x, bz = _b.z;
-        resolveCircle(_a, this.radius, this.ctx.obstacles, AREA, this.ctx.capsules, this);
-        resolveCircle(_b, this.radius, this.ctx.obstacles, AREA, this.ctx.capsules, this);
-        const d = [_a.x - ax, _b.x - bx], e = [_a.z - az, _b.z - bz];
-        const dx = Math.abs(d[0]) > Math.abs(d[1]) ? d[0] : d[1], dz = Math.abs(e[0]) > Math.abs(e[1]) ? e[0] : e[1];
-        if (!dx && !dz) break;
-        p.x += dx; p.z += dz;
-      }
+    collide(px, pz, dt) {
+      const x = Math.sin(this.yaw) * this.halfSeg, z = Math.cos(this.yaw) * this.halfSeg, c = this.ctx;
+      _a.set(px, 0, pz); stepBody({ boxes: c.obstacles, bounds: AREA, capsules: c.capsules }, this.pos, _a, [{ x, z }, { x: -x, z: -z }], this.radius, this, 1.6 * dt);
     }
     /** Walking up to it and leaning against it is enough. */
     wantsGrab(dt) {

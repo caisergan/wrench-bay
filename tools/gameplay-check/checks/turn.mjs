@@ -1,6 +1,7 @@
 // Perfect turn (src/game/turn.js): what a hit gives, that nobody who stands still or misses loses anything, where there is no ring.
 import { bootGame, src } from '../lib/world.mjs';
 import { createBot } from '../lib/bot.mjs';
+import { flow } from '../lib/flow.mjs';
 import { stageSave } from './specials.mjs';
 
 async function load(G, save) {
@@ -75,10 +76,11 @@ const pay = (st, secs, check) => async (t) => {
   const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9;
   const G = await bootGame(await stageSave(st)), bot = createBot(G, { work: true, turn: 0.7 }); let sum = 0, tips = 0;
   G.events.on('car:repaired', (e) => { if (e.facility === 'garage') sum += e.total; }); G.events.on('turn:perfect', (e) => { tips += e.tip; });
-  G.ctx.player.teleport(0, 2.4); G.step(secs, 1 / 30, bot.step);
+  const f = flow(G); G.ctx.player.teleport(0, 2.4); G.step(secs, 1 / 30, (dt) => { bot.step(dt); f(dt); });
   const n = G.ctx.turn.counts, v = { tips: tips / sum * 100, visits: n.ringed / n.visits * 100, hits: n.hits };
   const say = `+${v.tips.toFixed(1)} % in tips, a ring on ${v.visits.toFixed(0)} % of ${n.visits} visits, ${n.bundles} for several jobs, ${n.hits} hits`;
   t.ok(st + ': skill pays, but not much: under 11 %', v.tips > 1 && v.tips < 11, say);        // one run swings by chance; the mean of many is in the report
   t.ok(st + ': a ring on ' + check + ' % of the visits at least', v.visits >= check && v.hits > 3, say);
+  f.ok(t, st, { dry: st === 'early' ? 90 : 60 });      // (one pair of hands, no crew: a big job takes its time)
 };
 export const perfectPay = pay('early', 900, 70), perfectPayGarage = pay('garage', 1500, 50), perfectPayLate = pay('late', 1500, 40);

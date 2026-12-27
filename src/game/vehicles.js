@@ -16,8 +16,9 @@ import { state, save, propLevel, proValue, districtOpen } from '../core/state.js
 import { ui } from '../ui/index.js';
 import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
-import { joystickDrive } from './player.js';
-import { resolveCircle, circleHitsBoxes } from './collision.js';
+import { joystickDrive, EASE, INCH } from './player.js';
+import { circleHitsBoxes } from './collision.js';
+import { stepBody } from './room.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 import { Walker } from './walker.js';
@@ -27,7 +28,7 @@ import { laneFree, roadAt } from './passing.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3();
+const _w = new THREE.Vector3(), _f = new THREE.Vector3();
 const _side = new THREE.Vector3();
 
 /** District a parking bay belongs to (north of the hoarding = Main Street). */
@@ -118,19 +119,10 @@ export class PlayerVehicle {
   }
 
   /** Two circles (front, back) against static boxes, customer cars and the bounds. */
-  collide(p) {
-    const ctx = this.ctx;
-    const fx = Math.sin(this.yaw) * this.halfSeg, fz = Math.cos(this.yaw) * this.halfSeg;
-    for (let pass = 0; pass < 2; pass++) {
-      _a.set(p.x + fx, 0, p.z + fz); _b.set(p.x - fx, 0, p.z - fz);
-      const ax = _a.x, az = _a.z, bx = _b.x, bz = _b.z;
-      resolveCircle(_a, this.r, ctx.obstacles, ctx.bounds, ctx.capsules, this);
-      resolveCircle(_b, this.r, ctx.obstacles, ctx.bounds, ctx.capsules, this);
-      const dax = _a.x - ax, daz = _a.z - az, dbx = _b.x - bx, dbz = _b.z - bz;
-      const dx = Math.abs(dax) > Math.abs(dbx) ? dax : dbx, dz = Math.abs(daz) > Math.abs(dbz) ? daz : dbz;
-      if (!dx && !dz) break;
-      p.x += dx; p.z += dz;
-    }
+  collide(p, from, dt) {
+    const fx = Math.sin(this.yaw) * this.halfSeg, fz = Math.cos(this.yaw) * this.halfSeg, o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {};
+    o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules;
+    stepBody(w, p, from, o, this.r, this, EASE * dt, this.playerIn && this.ctx.player.wayOut.soft);
   }
 
   // ------------------------------------------------------------ player driving
@@ -145,10 +137,12 @@ export class PlayerVehicle {
 
   drivePlayer(dt, drv) {
     if (this.mode !== 'driven') return;
-    const max = this.maxSpeed() * (this.slowK ?? 1);          // slowK: somebody asks for care (project.js, over the lay-by)
+    const out = this.ctx.player.wayOut; if (drv.inch = out.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
+    const max = out.soft ? INCH : this.maxSpeed() * (this.slowK ?? 1);          // slowK: somebody asks for care (project.js, over the lay-by)
     const body = { pos: this.pos, yaw: this.yaw };
     const px = this.pos.x, pz = this.pos.z;
-    joystickDrive(dt, drv, max, body, (p) => this.collide(p));
+    const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
+    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, pushed: input.vector.mag > 0.3, v: real });
     this.yaw = body.yaw;
     this.speed = drv.dSpeed;
     if (this.opts.keepsLane) this.keepLane(dt);
@@ -172,7 +166,7 @@ export class PlayerVehicle {
       if (x ? Math.abs(Math.abs(u) - 48) < 10 : u > 3.5 || u < -12) on = false;
       else if (Math.abs(d) < 0.04 || this.ctx.rescue?.calls?.some((c) => c.state === 'waiting' && Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < 12)) on = false;
       else if (Math.abs(d) > 0.25 && !laneFree(this.ctx, r, this, u * r.dir, to, this.length / 2, this.width / 2, u * r.dir + this.length / 2 + 2, this.speed, (o) => o === this)) on = false;
-      if (on) { this.laneK = Math.min(1, (this.laneK || 0) + dt * 1.2); const step = clamp(d * 1.2, -0.5, 0.5) * this.laneK * dt; if (x) p.z += step; else p.x += step; this.collide(p); return; }
+      if (on) { this.laneK = Math.min(1, (this.laneK || 0) + dt * 1.2); const step = clamp(d * 1.2, -0.5, 0.5) * this.laneK * dt; _w.copy(p); if (x) p.z += step; else p.x += step; this.collide(p, _w, dt); return; }
     }
     this.laneK = 0;
   }

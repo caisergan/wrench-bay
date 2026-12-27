@@ -64,7 +64,9 @@ export class SpecialCar extends Car {
   /** Won or not (any more): the reward and its ribbon on the bubble. */
   promise(reward) { this.reward = reward; this.won = reward > 0; this.tag.setBonus(reward > 0 ? '$' + fmt(reward) : null); }
   update(dt) {
-    if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
+    // (it drives over the exit lane as well: it waits at the edge of the lot until it gets through in one go, crossing.js)
+    if (this.mode === 'offerIn' && this.asks && this.path.length < 4 && this.pos.x > LAYOUT.bounds.minX - 2.5) { this.waits = 1; if (this.sys.cross.ask(this, [this.pos, ...this.path])) this.asks = false; else this.stand(dt); }
+    else if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
     else if (this.mode === 'offer') this.coast(dt);
     else if (this.mode === 'ride' && this.drive(dt)) this.onRide?.();
     super.update(dt);
@@ -179,6 +181,7 @@ function createSpecials(ctx) {
     for (const c of ctx.rescue?.calls || []) if (c.state === 'dropping' || (c.claimedBy !== 'dispatcher' && (c.state === 'hooking' || c.state === 'towing'))) return false;
     // somebody still drives over the mark (a car the player left there ...): wait until it is empty
     for (const c of ctx.allCars) if (Math.abs(c.pos.x - SPOT.x) < 1.6 && Math.abs(c.pos.z - SPOT.z) < 2.6) return false;
+    const e = fac.h('entryPath').spawn; for (const c of ctx.allCars) if (Math.hypot(c.pos.x - e.x, c.pos.z - e.z) < 3.4) return false;      // (somebody is just coming out of the tunnel there)
     return true;
   }
 
@@ -198,7 +201,7 @@ function createSpecials(ctx) {
     const s = fac.h('entryPath').spawn, L = LAYOUT;
     car.pos.set(s.x, 0, s.z);
     car.setPath([{ x: L.carEntry[0].x, z: L.carEntry[0].z }, { x: L.carEntry[0].x, z: L.bossLaneZ }, { x: SPOT.x - 2.4, z: L.bossLaneZ }, { x: SPOT.x, z: SPOT.z + 2.4 }, { x: SPOT.x, z: SPOT.z }], { restYaw: Math.PI });
-    car.mode = 'offerIn';
+    car.mode = 'offerIn'; car.asks = true;
     fac.cars.add(car);
     cur = { id, K, car, phase: 'coming', t: 0, enter: 0, away: 0, still: 0, seen: 0, driver: null, bay: null };
     counts.offers++;
@@ -365,7 +368,7 @@ function createSpecials(ctx) {
       const car = cur.car;
       ptr?.setVisible(lotT > 0);
       switch (cur.phase) {
-        case 'coming': if (cur.t > 45 && cur.t % 6 < dt) car.ghostT = 3; break;       // wedged behind something: it gets through
+        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; } break;       // it has stood that long, wedged behind something: it gets through
         case 'waiting': updateWaiting(dt); break;
         case 'leaving': if (car.ownerIn && car.mode === 'offer') driveOff(car); break;
         case 'lift': updateLift(dt); break;

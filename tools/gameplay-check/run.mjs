@@ -4,6 +4,7 @@
 //   WORKERS=3 node tools/gameplay-check/run.mjs     fewer processes at once (default 4)
 //   node tools/gameplay-check/run.mjs --two        two processes instead of four (a busy Mac)
 //   node tools/gameplay-check/run.mjs --part 1/2   a fixed half of the jobs; 1/2 and 2/2 together are everything (also 1/3 ...)
+//   node tools/gameplay-check/run.mjs --not guideTown   without these (guideTown measures time: run it alone, nothing else beside it)
 //   node tools/gameplay-check/run.mjs --table      also the table "what is sold -> measured effect" (Markdown)
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -31,10 +32,11 @@ if (args[0] === '--job') {
   process.send({ out, rows }, () => process.exit(0));
 } else {
   const pi = args.indexOf('--part'), part = pi >= 0 ? args[pi + 1].split('/').map(Number) : null;
-  const names = args.filter((a, i) => !a.startsWith('--') && (pi < 0 || i !== pi + 1));
+  const names = args.filter((a, i) => !a.startsWith('--') && (pi < 0 || i !== pi + 1) && args[i - 1] !== '--not');
   const unknown = names.filter((n) => !JOBS[n]); if (unknown.length) { console.log('no such job: ' + unknown.join(', ')); process.exit(1); }
   if (part && !(part[0] >= 1 && part[0] <= part[1])) { console.log('--part 1/2 or 2/2'); process.exit(1); }
-  const queue = (names.length ? names : Object.keys(JOBS)).filter((_, i) => !part || i % part[1] === part[0] - 1), t0 = Date.now();      // (the list is sorted by length, so every other job is a fair half)
+  const ni = args.indexOf('--not'), not = ni >= 0 ? args[ni + 1].split(',') : [];
+  const queue = (names.length ? names : Object.keys(JOBS)).filter((_, i) => !part || i % part[1] === part[0] - 1).filter((n) => !not.includes(n)), t0 = Date.now();      // (the list is sorted by length, so every other job is a fair half)
   const rows = [];
   let pass = 0, fail = 0;
   const work = async () => {

@@ -11,18 +11,22 @@ import { upgradeValue, speedBoostActive, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
+import { stepBody, WayOut } from './room.js';
 import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { load } from './moods.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
 
 /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
  *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
+const REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
+export const EASE = 1.6, INCH = 1.7;      // m/s: out of somebody who came too close; between the others when shut in
 const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.4, burstTime: 1.3 };
 
+const _from = { x: 0, z: 0 };
 /**
  * One step of joystick driving (customer cars and player vehicles share the handling).
- * st = { dSpeed, vYaw } (persistent), body = { pos, yaw } (yaw is written back), collide(pos) resolves the
- * position. Returns the real speed moved.
+ * st = { dSpeed, vYaw } (persistent), body = { pos, yaw } (yaw is written back), collide(pos, from) resolves the
+ * position (from = where it was). Returns the real speed moved.
  */
 export function joystickDrive(dt, st, maxS, body, collide) {
   const inp = input.vector;
@@ -42,9 +46,9 @@ export function joystickDrive(dt, st, maxS, body, collide) {
   const px = body.pos.x, pz = body.pos.z;
   body.pos.x += Math.sin(st.vYaw) * st.dSpeed * dt;
   body.pos.z += Math.cos(st.vYaw) * st.dSpeed * dt;
-  collide(body.pos);
+  _from.x = px; _from.z = pz; collide(body.pos, _from);
   const real = Math.hypot(body.pos.x - px, body.pos.z - pz) / dt;
-  if (real < st.dSpeed) st.dSpeed = Math.max(real, st.dSpeed - 14 * dt);   // walls eat speed instead of storing it
+  if (real < st.dSpeed && !st.inch) st.dSpeed = Math.max(real, st.dSpeed - 14 * dt);   // walls eat speed instead of storing it
   if (st.dSpeed > 0.15) body.yaw = lerpAngle(body.yaw, st.vYaw, damp(11, dt));
   return real;
 }
@@ -70,9 +74,12 @@ export function createPlayer(ctx) {
   let yaw = Math.PI, held = 0, grip = null, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
   let workingTask = false, bayFree = true;      // bayFree: is there a bay for the car we drive
+  let lastMode = 'foot'; const stood = { x: 1e9, z: 1e9 };
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
+  const way = new WayOut(), solidFoot = { boxes: null, bounds: null, capsules: null }, solidCar = { boxes: null, bounds: null, capsules: null };      // nobody is held for good (room.js)
+  const freeLift = (x, z) => { const c = player.car; _at.x = x; _at.z = z; return !!c && !c.ownWay && c.fac.bays.list.some((l) => l?.canCapture && l.inCapture(_at)); }, _at = { x: 0, z: 0 };
 
   const player = {
     group, pos: group.position, stack, ch,
@@ -85,6 +92,8 @@ export function createPlayer(ctx) {
     pickTimer: 0, dropTimer: 0,
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
     stillT: 0,          // seconds on foot below PLAYER.stillSpeed
+    restT: 0,           // seconds at a wheel with the stick at rest
+    standT: 0,          // seconds at a wheel without getting on, whatever the stick says (half a metre)
     get onFoot() { return player.mode === 'foot'; },
     /** In or getting into a customer car (staff logic treats both as "the player is driving"). */
     get driving() { return (player.mode === 'entering' || player.mode === 'driving') && !!player.car; },
@@ -196,6 +205,8 @@ export function createPlayer(ctx) {
 
     /** Joystick driving state of the current car / vehicle ({ dSpeed, vYaw }). */
     drive: drv,
+    /** Is the player shut in, and does the body they steer inch out right now? (room.js) */
+    wayOut: way,
 
     /** Let go of the car you push (it stays where it is). */
     letGo() {
@@ -224,6 +235,10 @@ export function createPlayer(ctx) {
       if (!(dt > 0)) return;
       player.pickTimer -= dt; player.dropTimer -= dt;
       if (player.mode !== 'foot') { player.speed = 0; player.stillT = 0; }
+      if (player.mode !== lastMode) { lastMode = player.mode; way.clear(); }
+      player.restT = (player.mode === 'driving' || player.mode === 'vehicle') && !(input.vector.mag > 0.1) ? player.restT + dt : 0;
+      const at = player.mode === 'driving' ? player.car?.pos : player.mode === 'vehicle' ? player.vehicle.pos : null;
+      if (!at || Math.hypot(at.x - stood.x, at.z - stood.z) > 0.5) { player.standT = 0; if (at) { stood.x = at.x; stood.z = at.z; } } else player.standT += dt;
       if (player.mode === 'driving') updateDriving(dt);
       else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); follows(player.vehicle.pos, dt); }
       else if (player.mode === 'foot') updateFoot(dt);
@@ -315,7 +330,9 @@ export function createPlayer(ctx) {
     prev.copy(group.position);
     group.position.x += vel.x * dt; group.position.z += vel.z * dt;
     group.position.y = 0;
-    resolveCircle(group.position, PLAYER.radius, ctx.obstacles, ctx.bounds, ctx.capsules);
+    solidFoot.boxes = ctx.obstacles; solidFoot.bounds = ctx.bounds; solidFoot.capsules = ctx.capsules;
+    stepBody(solidFoot, group.position, prev, null, PLAYER.radius, null, 6 * dt, way.soft);      // (a car that comes on pushes them aside)
+    way.look(dt, { w: solidFoot, pos: group.position, r: PLAYER.radius, skip: null, pushed: inp.mag > 0.3 && !at, v: Math.hypot(group.position.x - prev.x, group.position.z - prev.z) / dt });
     realX = (group.position.x - prev.x) / dt; realZ = (group.position.z - prev.z) / dt;
     const speed = Math.hypot(realX, realZ);
     player.speed = speed;
@@ -346,12 +363,16 @@ export function createPlayer(ctx) {
       return;
     }
     // it moves by itself for a moment (off a lift, through the wash): the player sits in it, the stick rests
-    if (car.ownWay?.rides) { drv.dSpeed = car.speed; drv.vYaw = car.yaw; follows(car.pos, dt); ctx.cam?.lead(0, 0, 1.15); return; }
+    if (car.ownWay?.rides) { way.clear(); drv.dSpeed = car.speed; drv.vYaw = car.yaw; follows(car.pos, dt); ctx.cam?.lead(0, 0, 1.15); return; }
     const maxS = ECONOMY.driveSpeed * (1 + (upgradeValue('speed') - 1) * 0.5) * (speedBoostActive() ? 1.25 : 1);
     let push = 0;
-    joystickDrive(dt, drv, maxS, car, (p) => { const x = p.x, z = p.z; resolveCircle(p, CAR.radius, ctx.carObstacles, area, ctx.capsules, car); push = Math.hypot(p.x - x, p.z - z) / dt; });
+    solidCar.boxes = ctx.carObstacles; solidCar.bounds = area; solidCar.capsules = ctx.capsules;
+    if (drv.inch = way.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
+    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, player.restT > REST ? 0 : EASE * dt, way.soft) / dt; });      // (left standing: the brake is on)
+    way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
     car.wheelSpeed = drv.dSpeed;
-    car.speed = drv.dSpeed;
+    car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)
+    car.vx = (car.pos.x - x0) / dt; car.vz = (car.pos.z - z0) / dt;
     follows(car.pos, dt);
     if (push > 0) car.onPush?.(push);              // (a guest's car: club.js)
     // a special job on the road (specials.js): no lift takes it, the job looks after it; push = m/s something solid pushed back

@@ -51,7 +51,7 @@ class Stroller extends Passer {
     this.legs = [[]]; r.forEach((p, i) => { if (p.cross >= 0) { const c = CROSS[p.cross], back = dist(c.a, this.legs.at(-1).at(-1) || this.pos) > dist(c.b, this.legs.at(-1).at(-1) || this.pos), a = back ? c.b : c.a, b = back ? c.a : c.b; this.legs.at(-1).push({ x: a.x, z: a.z }); this.legs.push(Object.assign([{ x: b.x, z: b.z }], { cross: p.cross })); this.legs.push([]); } const last = i > r.length - 2, s = last ? 0 : clamp(this.side, -stray(p), stray(p)); this.legs.at(-1).push({ x: p.x + s, z: p.z + s }); });
     this.nextLeg(); return true;
   }
-  nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
+  nextLeg() { const l = this.legs.shift(); if (!l) return false; this.cross = l.cross ?? -1; if (this.cross >= 0) { this.state = 'kerb'; this.waitT = 0; this.over = l[0]; this.from = { x: this.pos.x, z: this.pos.z }; this.idleYaw = Math.atan2(l[0].x - this.pos.x, l[0].z - this.pos.z); this.setPath([]); } else { this.state = 'walk'; this.setPath(l.map((p) => ({ ...p }))); } return true; }
   /** Somebody else's play: these points, then `then`. */
   follow(pts, then = null, yaw = null) { this.sit(false); act(this, null); this.state = 'script'; this.cross = -1; this.legs = []; this.spot = null; this.setPath(pts.map((p) => ({ x: p.x, z: p.z }))); this.then = then; this.idleYaw = yaw; }
   /** The same along the pavement, without crossing a street. false = there is no such way. */
@@ -62,15 +62,21 @@ class Stroller extends Passer {
     const seen = this.ctx.near(this.pos, 2); this.waveT -= dt; this.mover.hidden = !(this.state === 'cross' || this.inDrive());
     if (this.waving > 0) { this.waving -= dt; this.targetYaw = Math.atan2(this.at.x - this.pos.x, this.at.z - this.pos.z); this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(9, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, 0); return; }
     // cars that come out of a drive or right at us
-    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.giveWay(dt, this.sys.cars) ? (this.ch.update(dt, 0), false) : seen ? this.step(dt) : this.slide(dt);
+    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.aside(dt) ? this.stand(dt) : seen ? this.step(dt) : this.slide(dt);
     switch (this.state) {
       case 'walk': if (go && !this.path.length) this.arrive(); break;
-      case 'kerb': this.waitT += dt; if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
+      case 'kerb': this.waitT += dt; this.offRoad(); if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
       case 'cross': this.hurry = 1.25; if (go && !this.path.length) { this.hurry = 1; this.cross = -1; this.arrive(); } break;
       case 'stay': this.t -= dt; if (this.spot?.sit && !this.sitting && go) { this.sit(true); act(this, null); } if (this.t <= 0) this.wander(); else if ((this.actT -= dt) <= 0) { this.actT = rand(5, 9); act(this, this.actName ? null : this.spot?.sit ? SEATED[Math.floor(Math.random() * SEATED.length)] : Math.random() < 0.6 ? LOOKS[Math.floor(Math.random() * LOOKS.length)] : null); } break;
       case 'script': if (go && !this.path.length && this.then) { const f = this.then; this.then = null; f(this); } break;
     }
   }
+  /** A car comes: they wait, or step aside, but not into a wall. */
+  aside(dt) { const p = this.pos, x = p.x, z = p.z, C = this.crowd, was = C.hits(x, z, 0.13, this), gives = this.giveWay(dt, this.sys.cars); if (!was && (p.x !== x || p.z !== z) && C.hits(p.x, p.z, 0.13, this)) { p.x = x; p.z = z; } return gives; }
+  /** Several wait at the same kerb: whoever is pushed aside goes along it, never down into the road. */
+  offRoad() { const a = this.from, b = this.over, x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1, on = ((this.pos.x - a.x) * x + (this.pos.z - a.z) * z) / l - 0.08; if (on > 0) { this.pos.x -= (x / l) * on; this.pos.z -= (z / l) * on; } }
+  /** Waits for a car, and keeps apart from whoever waits there as well. */
+  stand(dt) { const p = this.path; this.path = []; this.step(dt); this.path = p; return false; }
   /** On a street or in front of a drive: customers' cars see them. */
   inDrive() { const p = this.pos; return this.path.length > 0 && p.z > 10.9 && p.z < 11.7 && ((Math.abs(p.x + 12) < 1.6) || Math.abs(p.x - 13.5) < 1.6 || Math.abs(p.x + 42.2) < 1.6 || Math.abs(p.x + 18.7) < 1.6 || Math.abs(p.x - 29.4) < 1.6 || Math.abs(p.x - 43.6) < 1.6 || Math.abs(p.x - 26.2) < 1.6); }
   arrive() {
@@ -92,9 +98,11 @@ registerSystem('walkers', (ctx) => {
     clear(i, who) {
       const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
       for (const o of cars) { if (z > 0 && o.mode === 'exiting' && x - o.pos.x > 0 && x - o.pos.x < 14 && o.pos.z > 9 && (o.speed || 0) > 0.4) return false;      // (one that comes out of a drive will be here in a moment)
-        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (side < 2.6 && on1 > -3 && on1 < 3.2 && v < 0.4 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 1.5 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can: before the crossing, not on it)
+        const dx = x - o.pos.x, dz = z - o.pos.z, v = Math.abs(o.speed || o.wheelSpeed || 0), k = (o.speed || 0) < 0 ? -1 : 1, on1 = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) * k, side = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)); if (v < 0.4 && side < 2.6 && Math.abs(on1) < 2.6) return false; if (v > 0.4 && side < 2.6 && on1 > -3 && on1 < (o.street ? o.half + 1.5 + (v * v) / 9 : 2.4 + v * 2.9)) return false; }      // (the ordinary traffic stops for them if it still can: before the crossing, not on it)
       return !who || true;
     },
+    /** Somebody at a wheel stands right on it: they drive off it first. Whoever waits at the kerb for them has no turn yet, or both wait for each other. */
+    shut(i) { const c = CROSS[i], x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2; return cars.some((o) => { const dx = x - o.pos.x, dz = z - o.pos.z, s = Math.sin(o.yaw), k = Math.cos(o.yaw); return Math.abs(o.speed || o.wheelSpeed || 0) < 0.4 && Math.abs(dx * k - dz * s) < 2.6 && Math.abs(dx * s + dz * k) < 2.6; }); },
     onIt: (i, me1) => list.some((o) => o !== me1 && o.state === 'cross' && o.cross === i),
     /** The next place for somebody: one of the spots nobody has, rather in the part of the town where the player is. away = somewhere nobody looks. */
     somewhere(who, away) {
@@ -111,7 +119,7 @@ registerSystem('walkers', (ctx) => {
     update(dt, time) {
       if (!townOpen()) return; crowd.player(dt, time);
       if ((carT -= dt) <= 0) { carT = 0.1; cars.length = 0; const near = (c) => ctx.near(c.pos, 15); for (const c of tr.cars) if (!c.gone && near(c)) cars.push(c); for (const c of ctx.allCars) if (c.mode !== 'gone' && near(c)) cars.push(c); for (const v of ctx.vehicles.list) if (v.mode !== 'parked' && near(v)) cars.push(v); }
-      tr.zebras.fill(0); for (const s of list) if (s.cross >= 0) { if (s.state === 'cross') { tr.zebras[s.cross]++; turn[s.cross] = CARS; } else if (s.waitT > 0.2 && turn[s.cross] <= 0) tr.zebras[s.cross]++; }
+      tr.zebras.fill(0); for (const s of list) if (s.cross >= 0) { if (s.state === 'cross') { tr.zebras[s.cross]++; turn[s.cross] = CARS; } else if (s.waitT > 0.2 && turn[s.cross] <= 0 && !sys.shut(s.cross)) tr.zebras[s.cross]++; }
       // After somebody has crossed it is the cars' turn. It lasts until whoever has waited long for a gap in the street behind the crossing has got one (`HOLD` seconds more at most)
       for (let i = 0; i < turn.length; i++) { if (tr.zebras[i]) held[i] = 0; else if (turn[i] > 0) { if (turn[i] < 1 && held[i] < HOLD && tr.cars.some((c) => c.atZebra === i && c.wait > 4)) held[i] += dt; else turn[i] -= dt; } }
       for (const s of list) s.update(dt);

@@ -9,6 +9,10 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | goals | the top card's goals never lead to a "soon" place, the ferry is the last goal and can be bought, removing the flags brings all 28 levels back |
 | missions | only missions that can be finished, every kind of purchase counts, impossible ones are swapped, "Earn" follows the income, old saves keep progress |
 | saves | every dev preset, with and without the six places, new and older formats: loads into a running world with and without the flags, loses nothing |
+| flowLate1, 2, 3, 4 | 25 minutes of the late garage each, other random numbers: never 60 s without a finished car while cars wait, whoever drives gets on (`lib/flow.mjs`, also in perfectPay* and townHour*) |
+| notThrown | a car drives right through the player's car at the edge of the lot, 40 times: nobody is thrown out at the side |
+| wayOutLane, Lift, Truck, Foot | the player's car (200 places), the truck and the player on foot (60 each) put into every kind of neighbour and into walls: out within 3 s with a thumb, then two metres on; `WHY=1` prints the way of whoever stays in |
+| shutIn, backOff | the pocket that stood still for good; seven minutes in which no leaving car stands in another |
 | garage, paint, upgrades, wash, lounge, dispatcher, managers, paintAndFerry | the measured effect of everything that is for sale |
 | offersCrew, offersGarage, offersTown (2), offersLate (2) | 200 special jobs, 50 at each of four stages, played well, slowly, wrongly, ignored, left alone, left for town: every one ends, no lift is blocked, the garage never stops |
 | specialRules | when an offer may come, what ignoring one costs (nothing), the lift the valet keeps free, saves in the middle of every phase, old saves |
@@ -73,6 +77,7 @@ The bot hides what is hard for a thumb: use these before you believe that someth
 
 `browser/page-fish.mjs`: fishing in the page, `hands(20)` plays with a real finger on the glass and keeps a diary.
 
+`browser/page-finger.mjs`: the test player plays in the page with a real finger (pointer events) and watches whether cars drive through each other or jump.
 `browser/page-strip.mjs` stops the page's clock and moves it by hand: sheets of pictures of any moment, frame by frame, and silent films (`shots.mjs` receives the pictures).
 
 `lib/guide-bot.mjs` only follows the guide; `browser/page-guide.mjs` lets it play in the page and freezes the game at a target for a look (`pg.stopAt('part')`).

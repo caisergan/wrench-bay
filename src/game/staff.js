@@ -2,7 +2,7 @@
 // One staff system per facility; a facility can subclass Mechanic / Valet (painter, prep tech, host ...).
 import * as THREE from 'three';
 import { createCharacter } from '../models/index.js';
-import { ECONOMY } from '../config.js';
+import { ECONOMY, CAR } from '../config.js';
 import { crewMult, isUnlocked } from '../core/state.js';
 import { Walker } from './walker.js';
 import { PartStack } from './stack.js';
@@ -404,7 +404,7 @@ export class Valet extends Walker {
         this.hidden = true;
         car.mode = 'valet';
         const sx = car.pos.x;
-        car.setPath(this.pathToBay(car, lift, sx), { restYaw: Math.PI });
+        car.setPath(this.pathToBay(car, lift, sx), { restYaw: Math.PI }); car.asks = this.L.exitLaneZ !== undefined;
         car.onArrive = () => lift.capture(car, 'valet', this);
         this.ctx.sfxAt('engine', car.pos);
       },
@@ -415,14 +415,11 @@ export class Valet extends Walker {
   wayTo(d) { return [d]; }
   wayHome(lift) { return [{ x: lift.x - 1.15, z: lift.z + 5.6 }, { x: this.home.x, z: this.home.z }]; }
 
-  /** Waypoints from the lane to the bay (the bay captures the car at the last one). */
+  /** Waypoints from the lane to the bay (the bay captures the car at the last one): between the two lanes to the lift, then straight over the exit lane. */
   pathToBay(car, lift, sx) {
-    const b = this.L.bossSpot, over = b && this.ctx.specials?.current && lift.x > b.x && sx < b.x - 3;     // round the car on the boss spot
-    return [
-      { x: sx + 0.4, z: this.L.queueLaneZ - 2.4 },
-      { x: lift.x, z: lift.z + (over ? 6.8 : 5.2) },
-      { x: lift.x, z: lift.z + 3.2 },
-    ];
+    const L = this.L, b = L.bossSpot, z = L.exitLaneZ + 2.3, over = b && this.ctx.specials?.current && lift.x > b.x && sx < b.x - 3, last = { x: lift.x, z: lift.z + 3.2 };     // over: round the car on the boss spot
+    if (Math.abs(L.pickupStop.x - lift.x) < CAR.length + 0.1) return [...(sx < lift.x - 3.5 ? [{ x: sx + 0.8, z: over ? z + 0.7 : z }, { x: lift.x - 2.9, z }] : [{ x: lift.x - 2.4, z: z - 0.7 }]), { x: lift.x - 0.6, z: L.exitLaneZ }, { x: lift.x, z: lift.z + 4.6 }, last];      // (behind whoever stands at the pick-up stop)
+    const d = lift.x - sx; return [...(Math.abs(d) < 1.6 ? [{ x: sx + d * 0.5 + 0.1, z }] : [{ x: sx + (d > 0 ? 0.8 : 0.3), z: over ? z + 0.7 : z }, { x: lift.x, z }]), { x: lift.x, z: lift.z + 5.2 }, last];
   }
 
   /** The lift has our car: get out, behind its post, and walk back to the stand. */
