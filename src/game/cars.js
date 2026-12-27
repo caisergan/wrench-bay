@@ -233,12 +233,12 @@ export class Car {
       if (circleHitsBoxes(x + s, z + k, CAP_R - 0.05, this.ctx.obstacles) || circleHitsBoxes(x - s, z - k, CAP_R - 0.05, this.ctx.obstacles)) continue; if (this.ctx.capsules.some((o) => o.owner !== this && o.owner !== w && Math.abs(o.ax - x) < 6 && Math.abs(o.az - z) < 6 && [0, 1, -1].some((e) => { const g = gapTo(x + s * e, z + k * e, o); return g < CAP_R && g < gapTo(X + s * e, Z + k * e, o) - 1e-4; }))) continue; this.pos.x = x; this.pos.z = z;
     }
   }
-  /** The player's car stands in our way and there is real room beside it: round it, a hand's breadth off, on the shorter side. */
+  /** The player's car stands in our way and there is real room beside it: round it, a hand's breadth off, on the shorter side (rather not past the mouths of the lifts: somebody backs out of there). */
   goRound(o) {
     const p = this.path.filter((q) => !q.via), t = p[0]; if (!t) return false; const X = this.pos.x, Z = this.pos.z, l = Math.hypot(t.x - X, t.z - Z); if (l < 1) return false;
     const ux = (t.x - X) / l, uz = (t.z - Z) / l, c = o.capsule, cx = (c.bx - c.ax) / 2, cz = (c.bz - c.az) / 2, a = Math.abs(cx * ux + cz * uz) + c.r, b = Math.abs(cx * uz - cz * ux) + c.r, on = (o.pos.x - X) * ux + (o.pos.z - Z) * uz, w = (o.pos.x - X) * uz - (o.pos.z - Z) * ux; if (on < 0.3) return false;
     let best = null, cost = 1e9; for (const side of [1, -1]) for (const more of [0.14, 0.5]) {
-      const off = w + side * (b + CAP_R + more), at = (d) => ({ x: X + ux * d + uz * off, z: Z + uz * d - ux * off, via: true }), k = Math.abs(off) + more, way = [at(Math.max(0.5, on - a - 0.5))]; if (on + a + 0.8 < l) way.push(at(on + a + 0.8)); if (k < cost && k < 3.6 && this.isClear([...way, t])) { best = way; cost = k; }
+      const off = w + side * (b + CAP_R + more), at = (d) => ({ x: X + ux * d + uz * off, z: Z + uz * d - ux * off, via: true }), k = Math.abs(off) + more + (this.fac.L.exitLaneZ !== undefined && Z > this.fac.L.exitLaneZ - 1 && at(on).z < this.fac.L.exitLaneZ - 1.4 ? 2 : 0), way = [at(Math.max(0.5, on - a - 0.5))]; if (on + a + 0.8 < l) way.push(at(on + a + 0.8)); if (k < cost && Math.abs(off) + more < 3.6 && this.isClear([...way, t])) { best = way; cost = k; }
     }
     if (!best || !this.sys.cross.round(this, [this.pos, ...best, t])) return false; this.path = [...best, ...p]; return true;
   }
@@ -318,7 +318,8 @@ export class Car {
     if (!wp) { this.coast(dt); return true; }
     if (this.backT > 0) { this.backT -= dt; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; if (this.freeBehind()) { const v = this.reverse ? 1.2 : -1.2; this.pos.x += Math.sin(this.yaw) * v * dt; this.pos.z += Math.cos(this.yaw) * v * dt; this.wheelSpeed = v; } else this.backT = 0; return false; }
     if (this.letT > 0) { this.letT -= dt; if (!this.playerNear(8)) this.letT = 0; else if (this.speed < 0.15) { this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; this.waits = 1; return false; } }      // (it has made room for the player: they go first)
-    if (wp.via && this.blockT > 1.5) { if (this.sys.cross.rounds(this)) this.sys.cross.done(this); this.path = this.path.filter((q) => !q.via); this.blockT = 0; this.roundT = 1; return false; }      // (somebody stands in the way round by now: back to the lane, and look again from there)
+    this.viaT = wp.via && this.speed < 0.1 ? (this.viaT || 0) + dt : 0;
+    if (wp.via && (this.blockT > 1.5 || this.viaT > 2.5)) { this.viaT = 0; if (this.sys.cross.rounds(this)) this.sys.cross.done(this); this.path = this.path.filter((q) => !q.via); this.blockT = 0; this.roundT = 1; return false; }      // (somebody stands in the way round by now: back to the lane, and look again from there)
     const last = this.path.length === 1;
     let dx = wp.x - this.pos.x, dz = wp.z - this.pos.z;
     if (last && st && K.rest < 0.4) { this.path.shift(); return true; }      // (the end of the street, whichever lane it is in)
