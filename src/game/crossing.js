@@ -38,7 +38,12 @@ export function createCrossing(ctx, fac) {
       let k = find(car); if (!k) list.push(k = { car, way: laid(pts), go: false, t: 0 }); else if (k.go) return true;
       return k.go = free(k);
     },
-    goes: (car) => !!find(car)?.go,
+    goes: (car) => { const k = find(car); return !!k?.go && !k.via; },
+    /** A way round somebody who was left standing (cars.js): ground of its own too, until the car is back in the lane. false = somebody else is going over it. */
+    round(car, pts) {
+      const way = laid(pts); if (list.some((o) => o.car !== car && o.go && o.way.some((a) => way.some((b) => air(a, b) < 0 || air(b, a) < 0)))) return false;
+      X.done(car); list.push({ car, way, go: true, via: true, t: 0 }); return true;
+    },
     done(car) { const i = list.findIndex((k) => k.car === car); if (i >= 0) list.splice(i, 1); },
     /** A car in the exit lane: metres it can roll on before ground somebody has asked for (99 = none). */
     rest(car) {
@@ -52,7 +57,7 @@ export function createCrossing(ctx, fac) {
     /** The player at a wheel asks for the ground before the nearest free lift, as long as they get on. */
     update(dt) {
       const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null;
-      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : !ASKS.has(k.car.mode)) list.splice(i, 1); }
+      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : k.via ? !k.car.path[0]?.via : !ASKS.has(k.car.mode)) list.splice(i, 1); }
       if (!car) return;
       const p = car.pos, z = fac.L.exitLaneZ; let to = null;
       if (pl.standT < GIVEN && p.z < z + 3.4 && p.z > z - 2.4) for (const l of fac.bays.list) if (l?.canCapture && Math.abs(l.x - p.x) < Math.min(2.3, to ? Math.abs(to.x - p.x) : 9)) to = l;

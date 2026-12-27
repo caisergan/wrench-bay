@@ -368,7 +368,7 @@ function createSpecials(ctx) {
       const car = cur.car;
       ptr?.setVisible(lotT > 0);
       switch (cur.phase) {
-        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; } break;       // it has stood that long, wedged behind something: it gets through
+        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25 && !ctx.near(car.pos, 3)) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; car.forced = true; } break;       // it has stood that long, wedged behind something, and nobody looks: it gets through
         case 'waiting': updateWaiting(dt); break;
         case 'leaving': if (car.ownerIn && car.mode === 'offer') driveOff(car); break;
         case 'lift': updateLift(dt); break;

@@ -87,6 +87,14 @@ export function comes(ctx, r, self, lat, u0, sec) {
   for (const o of ctx.vehicles?.list || []) if (o.mode !== 'parked' && hit(o, x ? o.pos.z : o.pos.x, (x ? o.pos.x : o.pos.z) * r.dir, along(o, r))) return true; return false;
 }
 
+/** A customer in the other lane who turns across this one into a drive, at u0 or just behind it: whoever comes out of a drive here lets them do it (also when they wait for a gap as well: or both take the same one). */
+export function turnsAcross(ctx, r, self, lat, u0) {
+  const x = r.axis === 'x'; for (const o of ctx.allCars) {
+    if (o === self || !(o.mode === 'arriving' || o.mode === 'offerIn') || o.path.length < 2 || (o.speed < 0.6 && !(o.giveT > 0 && o.giveT < 9))) continue; const p = o.path[0], n = o.path[1], w = x ? o.pos.z : o.pos.x, t = x ? n.z : n.x, d = (x ? p.x : p.z) * r.dir - u0;
+    if (Math.abs(x ? n.x - p.x : n.z - p.z) < 0.5 && (w - lat) * (t - lat) < 0 && d > -2 && d < 6 && Math.hypot(p.x - o.pos.x, p.z - o.pos.z) < 3 + o.speed * 1.4) return true;
+  } return false;
+}
+
 const amber = new THREE.MeshBasicMaterial({ color: 0xffab2e }), lampGeo = new THREE.BoxGeometry(0.09, 0.09, 0.12);
 /** Indicators: a small lamp at each corner, a pair a side: [left, right]. */
 export function indicators(group, width, half) {
