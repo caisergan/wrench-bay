@@ -15,7 +15,7 @@ import { angleDiff, clamp } from './util.js';
 import { shapeOf, coreOf, coreOfCapsule, between, closing } from './room.js';
 import { EASE } from './player.js';
 
-const _c = new THREE.Vector3();
+const _c = new THREE.Vector3(), ROOM = 3e-4;
 const hitchCache = new WeakMap();   // truck model -> Map(boom * 1000 -> { y, z })
 
 /** Local position (y, z) of a tow truck model's hitch at boom value k (measured once per model and k). */
@@ -102,19 +102,26 @@ export class Tow {
       const c = caps[i], m = reach + c.r + Math.hypot(c.bx - c.ax, c.bz - c.az) / 2; if (c.owner === T || Math.abs((c.ax + c.bx) / 2 - x) > m || Math.abs((c.az + c.bz) / 2 - z) > m) continue;
       const e = near[n] ||= { b: null, full: 0, d0: 0, lim: 0 }; e.b = coreOfCapsule(c, e.b || undefined); e.full = e.b.r + this.me.r; e.d0 = Math.min(0, this.air(e, this.Fx, this.Fz, this.h)); e.lim = e.d0; if (e.d0 < 0) { const q = between(this.me, e.b); e.lim = Math.min(0, e.d0 + (EASE + Math.min(8, closing(c, q))) * dt); } n++;
     }
-    let h = this.clampH(Math.atan2(Fx - this.Rx, Fz - this.Rz), yaw);
+    this.n = n; let h = this.clampH(Math.atan2(Fx - this.Rx, Fz - this.Rz), yaw);
     for (let round = 0; round < 2; round++) {
       for (let k = 0; k < 6 && n; k++) {
         let worst = 5e-5, e = null; for (let i = 0; i < n; i++) { const m = near[i].lim - this.air(near[i], Fx, Fz, h); if (m > worst) { worst = m; e = near[i]; } } if (!e) break;
         const g = (this.air(e, Fx, Fz, h + 0.01) - this.air(e, Fx, Fz, h - 0.01)) / 0.02; if (Math.abs(g) < 0.15) break; h = this.clampH(h + clamp(worst / g, -0.25, 0.25), yaw);
       }
       const h0 = h; h = this.offWalls(Fx, Fz, h, yaw); if (h === h0 || !n) break;
+      // between a wall and somebody: no deeper in the wall than it was will do, else no way at all would be left
+      if (round && this.lack(Fx, Fz, h) > ROOM && this.wallAt(Fx, Fz, h0) <= this.wallAt(this.Fx, this.Fz, this.h) + 1e-3) h = h0;
     }
-    this.short = 0; for (let i = 0; i < n; i++) this.short = Math.max(this.short, near[i].d0 - this.air(near[i], Fx, Fz, h));
-    return h;
+    this.short = this.lack(Fx, Fz, h); return h;
+  }
+  /** Metres it would be deeper in somebody than it is. */
+  lack(Fx, Fz, h) { let m = 0; for (let i = 0; i < this.n; i++) m = Math.max(m, this.near[i].d0 - this.air(this.near[i], Fx, Fz, h)); return m; }
+  /** How deep its middle and rear circles are in walls. */
+  wallAt(Fx, Fz, h) {
+    let m = 0; for (let i = 0; i < 2; i++) { const di = this.ax + (i ? this.half : 0); _c.set(Fx - Math.sin(h) * di, 0, Fz - Math.cos(h) * di); const x = _c.x, z = _c.z; resolveCircle(_c, this.W / 2, this.ctx.obstacles, this.ctx.bounds, null, null); m = Math.max(m, Math.hypot(_c.x - x, _c.z - z)); } return m;
   }
   /** Would the car on the hook have room if the truck stood there? */
-  fits(x, z, yaw, dt) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < 3e-4; }
+  fits(x, z, yaw, dt) { this.solve(x + Math.sin(yaw) * this.hz, z + Math.cos(yaw) * this.hz, yaw, dt); return this.short < ROOM; }
   /** The car's middle and rear out of walls: the rear axle moves by the push, levered about F. */
   offWalls(Fx, Fz, h, yaw) {
     const ctx = this.ctx, r = this.W / 2;

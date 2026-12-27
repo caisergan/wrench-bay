@@ -1,5 +1,5 @@
 --- a/src/game/cars.js	2026-12-27 07:41:55
-+++ b/src/game/cars.js	2026-12-27 09:06:01
++++ b/src/game/cars.js	2026-12-27 09:16:50
 @@ -24,7 +24,7 @@
  import { ECONOMY, CAR, PLAYER } from '../config.js';
  import { ui } from '../ui/index.js';
@@ -21,12 +21,12 @@
      }
      if (this.mode === 'ready') this.readyT += dt;
      if (this.mode === 'gone') return;
-+    if (this.mode !== 'driven' && this.mode !== 'lift' && this.mode !== 'snap' && intoPlayer(this.ctx, this, X0, Z0, Y0)) { this.pos.x = X0; this.pos.z = Z0; this.yaw = Y0; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; }
++    if (!(this.ghostT > 0) && this.mode !== 'driven' && this.mode !== 'lift' && this.mode !== 'snap' && intoPlayer(this.ctx, this, X0, Z0, Y0)) { this.pos.x = X0; this.pos.z = Z0; this.yaw = Y0; this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; }
      this.group.rotation.y = this.yaw;
      // far from the camera: keep the logic, skip the model animation (wheels, smoke ...)
      if (this.ctx.near(this.pos, 4)) this.model.update(dt, this.wheelSpeed);
 --- a/src/game/traffic.js	2026-12-27 08:12:24
-+++ b/src/game/traffic.js	2026-12-27 09:06:01
++++ b/src/game/traffic.js	2026-12-27 09:16:50
 @@ -11,6 +11,7 @@
  //        instead of pts a leg may have { line: a rail other cars use too (sys.line(pts)), from, to } = the stretch of it in metres; kind: 'taxi' .. = one of TRAFFIC_TYPES instead of look
  //   ctx.traffic.visit('gas' | 'quickfit', { look, onStop }) -> TrafficCar      from the street to the place's post (VISITS) and, after go(), away again
@@ -40,7 +40,7 @@
      this.speed += clamp(v - this.speed, -BRAKE * 1.9 * dt, ACC * dt); if (this.speed < 0.02 && v < 0.05) this.speed = 0;
      this.s = Math.min(this.end, this.s + this.speed * dt); this.wheelSpeed = this.speed * (this.back ? -1 : 1);
 -    this.place(); this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
-+    const X0 = this.pos.x, Z0 = this.pos.z, Y0 = this.yaw; this.place(); if (intoPlayer(this.ctx, this, X0, Z0, Y0)) { this.s = this.sWas ?? this.s; this.place(); this.speed = 0; } this.sWas = this.s; this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
++    const X0 = this.pos.x, Z0 = this.pos.z, Y0 = this.yaw; this.place(); if (!(this.throughT > 0) && intoPlayer(this.ctx, this, X0, Z0, Y0)) { this.s = this.sWas ?? this.s; this.place(); this.speed = 0; } this.sWas = this.s; this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
      if (this.end - this.s < 0.05) {
        if (this.leg + 1 < this.legs.length || !this.legs[this.leg].out) { this.speed = 0; this.wheelSpeed = 0; this.stopped = true; this.blockedBy = this.by = null; this.blockT = 0; this.o.onStop?.(this, this.leg); } else this.leave();
      } else if (!this.street && this.legs[this.leg].out && this.s > this.end * 0.4 && !this.ctx.near(this.pos, 5)) this.leave();
