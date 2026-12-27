@@ -181,6 +181,7 @@ function createSpecials(ctx) {
     for (const c of ctx.rescue?.calls || []) if (c.state === 'dropping' || (c.claimedBy !== 'dispatcher' && (c.state === 'hooking' || c.state === 'towing'))) return false;
     // somebody still drives over the mark (a car the player left there ...): wait until it is empty
     for (const c of ctx.allCars) if (Math.abs(c.pos.x - SPOT.x) < 1.6 && Math.abs(c.pos.z - SPOT.z) < 2.6) return false;
+    const e = fac.h('entryPath').spawn; for (const c of ctx.allCars) if (Math.hypot(c.pos.x - e.x, c.pos.z - e.z) < 3.4) return false;      // (somebody is just coming out of the tunnel there)
     return true;
   }
 
@@ -367,7 +368,7 @@ function createSpecials(ctx) {
       const car = cur.car;
       ptr?.setVisible(lotT > 0);
       switch (cur.phase) {
-        case 'coming': if (cur.t > 45 && cur.t % 6 < dt) { car.ghostT = 3; car.ghostBy = 'all'; } break;       // wedged behind something: it gets through
+        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; } break;       // it has stood that long, wedged behind something: it gets through
         case 'waiting': updateWaiting(dt); break;
         case 'leaving': if (car.ownerIn && car.mode === 'offer') driveOff(car); break;
         case 'lift': updateLift(dt); break;

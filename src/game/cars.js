@@ -227,14 +227,16 @@ export class Car {
     }
     if (best) this.path = [...best, ...p]; return !!best;
   }
-  /** Is this way free of everything solid, by real shapes? (Whom we touch already: not nearer.) */
+  /** Is this way free of everything solid, by real shapes, from our nose to our tail? (Whom we touch already: not nearer.) */
   isClear(way) {
-    let x = this.pos.x, z = this.pos.z; const X = x, Z = z, r = CAP_R + 0.06; for (const q of way) {
-      const l = Math.hypot(q.x - x, q.z - z), n = Math.ceil(l / 0.3); for (let i = 1; i <= n; i++) {
-        const u = x + (q.x - x) * i / n, v = z + (q.z - z) * i / n; if (circleHitsBoxes(u, v, r, this.ctx.carObstacles)) return false;
-        for (const c of this.ctx.capsules) if (c.owner !== this) { const g = gapTo(u, v, c); if (g < r && g < gapTo(X, Z, c) - 0.01) return false; }
-        for (const m of this.ctx.movers) if (m.ped && !m.hidden && Math.hypot(m.pos.x - u, m.pos.z - v) < CAP_R + (m.radius ?? 0.4)) return false; const pl = this.ctx.player; if (pl.onFoot && Math.hypot(pl.pos.x - u, pl.pos.z - v) < CAP_R + 0.5) return false;
-      } x = q.x; z = q.z;
+    const r = CAP_R + 0.06, me = this.capsule, now = (c) => Math.min(gapTo(me.ax, me.az, c), gapTo(me.bx, me.bz, c), gapTo(this.pos.x, this.pos.z, c)), pl = this.ctx.player; let x = this.pos.x, z = this.pos.z, first = true;
+    for (const q of way) {
+      const l = Math.hypot(q.x - x, q.z - z), n = Math.ceil(l / 0.3), ux = (q.x - x) / (l || 1), uz = (q.z - z) / (l || 1);
+      for (let i = 1; i <= n; i++) for (const k of [0, HALF_SEG, -HALF_SEG]) {
+        const on = (l * i) / n + k; if (first && on < 0) continue; const u = x + ux * on, v = z + uz * on; if (circleHitsBoxes(u, v, r, this.ctx.carObstacles)) return false;
+        for (const c of this.ctx.capsules) if (c.owner !== this) { const g = gapTo(u, v, c); if (g < r && g < now(c) - 0.01) return false; }
+        for (const m of this.ctx.movers) if (m.ped && !m.hidden && Math.hypot(m.pos.x - u, m.pos.z - v) < CAP_R + (m.radius ?? 0.4)) return false; if (pl.onFoot && Math.hypot(pl.pos.x - u, pl.pos.z - v) < CAP_R + 0.5) return false;
+      } x = q.x; z = q.z; first = false;
     } return true;
   }
   /** Backing off a lift: up to the edge of the exit lane, over it only when our whole place there is free (crossing.js). -> how fast */
@@ -513,7 +515,7 @@ export function createCars(ctx, fac) {
       const res = !!opts.reserved && sys.reserved > 0;
       if (lane.length + sys.reserved - (res ? 1 : 0) >= L.queueSlots.length) return null;
       if (!res && !force && !fac.owners.canReserve()) return null;
-      if (!opts.at) { const e = fac.h('entryPath').spawn; for (const c of ctx.allCars) if (c.mode === 'arriving' && Math.hypot(c.pos.x - e.x, c.pos.z - e.z) < 3.4) return null; }      // (another hall's customer is just coming out of the tunnel)
+      if (!opts.at) { const e = fac.h('entryPath').spawn; for (const c of ctx.allCars) if ((c.mode === 'arriving' || c.mode === 'offerIn') && Math.hypot(c.pos.x - e.x, c.pos.z - e.z) < 3.4) return null; }      // (another hall's customer is just coming out of the tunnel)
       const car = new fac.classes.Car(sys, opts);
       if (res) sys.reserved--; else fac.owners.reserve();
       seatOwner(car);
