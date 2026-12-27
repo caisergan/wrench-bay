@@ -53,6 +53,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
 | dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
 | gasLevels, pitLevels | what each of the five levels of Pump & Go and Quick-Fit brings: money, cars, places |
+| shopFirst, shopSecond, shopMarket, shopBot, shopWalk | Pump & Go's market, eight minutes each at level 1, 3 and 5: the boss stands by, fills by hand, runs about in between. Order of every trip, nobody in a car, pump, hose or person, how long a full car waits for its driver, the pavement stays free (`WHY=1` prints the times) |
+| shopMoney, shopInTheWay, shopLeave1 to 4 | the till earns the same with and without them; the boss stands where they want to go; leaving, closing the game and a new level in every step |
 | gasStaff, pitStaff | staff alone at levels 1 and 5: always, slowly; nobody walks through anybody, no car in another |
 | gasHand, pitHand | the toys four minutes well and clumsily: round numbers, globe, bands, a record that stays, no harm done |
 | gasLeave, pitLeave | the player leaves, the game is closed, a new level is bought, in every phase: hands free, it goes on |

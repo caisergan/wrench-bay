@@ -53,7 +53,7 @@ export const shopFirst = (t) => busy(t, 1, 'still'), shopSecond = (t) => busy(t,
 /** The boss stands exactly where they want to cross, before the door, at the hatch: they find another way, and the car goes. */
 export async function shopInTheWay(t) {
   for (const [what, level, at] of [['on their way across', 1, (d) => ({ x: -54.5, z: d.z ?? 2.05 })], ['on their way across', 5, (d) => ({ x: -54.5, z: d.z ?? 0.45 })], ['at the car door', 5, (d) => ({ x: -53.5, z: d.v.car.pos.z - 0.45 })], ['at the hatch', 5, () => ({ x: -57.54, z: -1.16 })], ['in the lane behind the pumps', 5, () => ({ x: -58.0, z: 3.6 })]]) {
-    const G = await boot(level), f = follow(G), look = await view(G); G.C.GAS.shop.chance = 1; G.ctx.player.teleport(AT.x, AT.z); let put = 0;
+    const G = await boot(level), f = follow(G, true), look = await view(G); G.C.GAS.shop.chance = 1; G.ctx.player.teleport(AT.x, AT.z); let put = 0;
     G.step(210, DT, () => { look(); G.stick.mag = 0; const d = G.shop().drivers[0]; if (put <= 0 && put > -1) G.ctx.player.teleport(AT.x, AT.z); if (d && !(put > 0) && ['over', 'west', 'home'].includes(d.state)) { put = 18; const q = at(d); G.ctx.player.teleport(q.x, q.z); } put -= DT; f.look(); return false; });
     const d = f.trips.filter((q) => q.d); t.ok(`level ${level}, the boss stands ${what}: the drivers get home all the same`, d.length >= 4 && !f.order.length && !f.gone.length && !f.left.length && !f.inCar.length && Math.max(...d.map((q) => q.secs)) < 45, `${d.length} trips, ${d.map((q) => q.secs.toFixed(0)).join(' ')} s, ${G.shop().counts.round} round the pumps, ${l([...f.order, ...f.gone, ...f.left, ...f.inCar])}`);
   }

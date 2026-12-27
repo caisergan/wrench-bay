@@ -3,6 +3,7 @@
 // first, slower towards the end. Walk off in the green part: "clack", a round number and a tip. Too early: the attendant tops it up. Too late: the nozzle
 // clicks off by itself. Nothing spills, nothing fails. Three round numbers in a row light the globe on the roof.
 // Its other gift: the garage gets more customers (spawnBonusPerLevel); now and then one that has been filled here drives on to its lane.
+// While their car is filled some drivers fetch something from the hatch, and somebody off the pavement buys fruit: gas-shop.js.
 //   ctx.gas   { live, cars, places, till, counts, row, globe, flow: { pos, fill, mine } while fuel runs (sound), now: { k, from, to } for bots }
 import * as THREE from 'three';
 import * as M from '../models/index.js';
@@ -31,7 +32,8 @@ const look = () => { let l; do l = M.randomCarLook({ vip: false }); while (NO_FL
 /** Takes the nozzle to a car, holds it, brings it back. */
 class Attendant extends Passer {
   constructor(ctx, i) { super(ctx, M.createCharacter(M.attendantLook(i)), 1.7); this.i = i; this.state = 'home'; this.t = 0; this.stand = null; }
-  goCar(v) { this.setPath([{ x: v.spot.x, z: v.spot.z }]); this.idleYaw = v.yaw; }
+  /** From the north they come round the corner of the island, not along its edge. */
+  goCar(v) { const { x, z } = v.spot, p = this.pos; this.setPath([...(p.z < z - 0.3 && p.x < x - 0.3 ? [{ x, z: Math.max(p.z, z - 0.8) }] : []), { x, z }]); this.idleYaw = v.yaw; this.goT = 0; }
   home(p) { this.idleYaw = p.yaw; this.setPath([{ x: p.x, z: p.z }]); this.state = 'home'; this.stand = null; act(this, null); }
 }
 
@@ -148,12 +150,14 @@ registerPropertySystem('gas', (ctx, prop) => {
     switch (a.state) {
       case 'home': {
         if (there) act(a, 'wait'); if (a.t > 0) break; a.t = 0.25;
-        const s = [a.stand0, ...stands, ...cars.map((v) => v.s)].find((q) => q?.v && q.v.state === 'open' && !q.v.by && !staff.some((o) => o !== a && o.stand === q) && q.v.t > (handT > 0 && here() ? GAS.leave : 0.8)); if (!s) break;
+        const s = [a.stand0, ...stands, ...cars.map((v) => v.s)].find((q) => q?.v && q.v.state === 'open' && !q.v.by && !staff.some((o) => o !== a && (o.stand === q || (o.stand0 === q && q !== a.stand0 && o.state === 'home'))) && q.v.t > (handT > 0 && here() ? GAS.leave : 0.8)); if (!s) break;
         a.stand = s; s.v.by = 'staff'; act(a, null); if (s.at === 'flap') { a.state = 'toCar'; a.goCar(s.v); } else { a.state = 'toPump'; a.setPath([{ x: SIDE, z: s.pump.z + 0.1 }]); a.idleYaw = -Math.PI / 2; } break;
       }
       case 'toPump': if (!v) { a.home(a.rest); break; } if (there) { takeNozzle(a.stand, a.ch); act(a, 'nozzle'); a.state = 'grab'; a.t = 0.4; } break;
       case 'grab': if (a.t <= 0) { a.state = 'toCar'; a.goCar(v); } break;
-      case 'toCar': if (there && Math.abs(angleDiff(a.yaw, v.yaw)) < 0.2) { act(a, null); act(a, 'fuel', { height: v.flap.height }); if (a.stand.at === 'flap') { const z = a.stand.hose.nozzle; a.stand.at = 'hand'; a.ch.sockets.handR.add(z); z.position.set(0, 0, 0); } a.state = 'fuel'; v.state = 'fill'; } break;
+      case 'toCar': if (there && Math.abs(angleDiff(a.yaw, v.yaw)) < 0.2) { act(a, null); act(a, 'fuel', { height: v.flap.height }); if (a.stand.at === 'flap') { const z = a.stand.hose.nozzle; a.stand.at = 'hand'; a.ch.sockets.handR.add(z); z.position.set(0, 0, 0); } a.state = 'fuel'; v.state = 'fill'; }
+        // (the boss stands in the gap between car and island and waits for the next car: the other way round the pumps then, unless somebody works in there)
+        else if ((a.goT += dt) > 2.5 && pl.onFoot && a.pos.z < v.spot.z - 0.3 && a.pos.x < SIDE - 0.3 && a.path.length && Math.hypot(pl.pos.x - a.pos.x, pl.pos.z - a.pos.z) < 1.5 && !staff.some((o) => o !== a && o.pos.x > -56.5 && o.pos.z > 1.5 && o.pos.z < 7)) { a.goT = -20; a.setPath([{ x: -58.0, z: 0.6 }, { x: -58.15, z: 7.4 }, { x: -56.2, z: 7.4 }, { x: SIDE, z: 6.4 }, { x: v.spot.x, z: v.spot.z }]); } break;
       case 'fuel': v.k = Math.min(1, v.k + dt / GAS.fill[level - 1]); ctx.sfxAt('pump-flow', a.pos, false, { fill: v.k }); if (v.k >= 1) { act(a, null); ctx.sfxAt('pump-stop', a.pos); full(v); a.state = 'done'; a.t = 0.7; a.ch.play('nod'); } break;
       case 'done': if (a.t <= 0) { a.home(a.rest); a.t = 0.5; } break;
     }
