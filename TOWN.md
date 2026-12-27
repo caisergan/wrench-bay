@@ -572,7 +572,7 @@ announces it, it costs a tin now and then.
   a tap on the bowl's tag gives the next of ten names. Save: `state.cat` `{ stage 0..4, t, coat, name, fed, bowl, gift }`, outside `state.town`: it comes along on the ferry.
 - **Acts**, one at a time: rest (sits, washes, sleeps in the sun by the door, stretches), follow, bonnet, bench (south bench of the crew table, when nobody eats), eat, ask (hungry: comes over, leads the way to the bowl, 40 to 70 s apart),
   gift (once a real day: a gem, or half a minute of the town's income; the coin stays on the floor until somebody steps up to it), tell (sits down and looks towards the nearest golden wrench nobody has found). Standing beside it
-  strokes it, standing still for 4 s with room round the legs gets a rub. While it is stroked (`ctx.cat.cosy`) no special job is offered.
+  strokes it, standing still for 4 s with room round the legs gets a rub. A busy player is on foot for a few seconds at a time only: when following is more than 20 s overdue it gets up from its nap for somebody on foot within 9 m (`follow.miss`, `.see`). While it is stroked (`ctx.cat.cosy`) no special job is offered.
 - **Bonnet**: a car that has just pulled up at the front of the lane, no VIP, special or rescued one, none with a dead battery (its bonnet stands open) or a sick engine (it smokes), and only where `createCatSpot` finds a place. The cat
   claims it (`car.claim = 'cat'`), so valet and player leave it alone, its sand stands still, the owner smiles; the valet takes the next one. 20 to 32 s, or until the player steps up to it: down in about 3 s, then the car is theirs.
   A car that wants to roll up waits (`maxSpeed` 0). No line in `cars.js` is needed; `ctx.cat.on(car)` tells whether it lies there.

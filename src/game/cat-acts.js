@@ -246,6 +246,8 @@ export function createCatActs(ctx, { cat, walk, S, emo, eyes, eaten }) {
       }
       // a car has just pulled up, warm: that beats every place in the sun
       if (act && S.stage >= 4 && wait.bonnet <= 0 && (act.name === 'rest' || act.name === 'follow') && garage.cars.lane[0] && fits(garage.cars.lane[0])) start('bonnet');
+      // a busy player is on foot for a few seconds at a time, never just when a nap is over: once it has waited long enough it gets up for them
+      if (act?.name === 'rest' && S.stage >= 4 && wait.follow < -C.follow.miss && !cat.playing && here() && !pl.workLift && dist(pl.pos) < C.follow.see && start('follow')) wait.follow = Math.max(wait.follow, C.follow.every[1]);
       if (act?.update(dt)) { act.end?.(); act = null; }
       if (!act) next();
     },
