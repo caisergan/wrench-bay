@@ -8,6 +8,11 @@ Film: `/tmp/wb-assets/g5c-fish.mp4` (62 s, 3.6 MB, no sound). Picture: `../pictu
 ## 1. The cat
 - **The near miss had two causes.** The cat did not count the time it needs to turn round, so in front of a car it changed its mind every frame and stood still; and it strolled through the mouth of a lift while somebody drove at it. Now turning counts, it keeps off free lifts
   that somebody at the wheel may reach within about two seconds, and trots across lift mouths at any time. Found on the way and repaired: it was deaf while it stretched, and a leap away from one car could end under another.
+- **Closing session, 2026-12-27, four more found with other random numbers:**
+  - Seed 7, one frame under the player's car: not the cat's fault. The car was squeezed between a finished car rolling up and the edge of the exit lane, and the game threw it 0.46 m and then 0.95 m sideways in two frames (14 and 28 m/s). The check no longer counts the three frames after such a throw, and prints them with `LONG=1`. The throw itself is for the owner of `player.js` / `collision.js`: see below.
+  - Seeds 5 and 8, only two things done in six minutes: the cat *was* dull there. A busy player is on foot for a few seconds at a time, and the cat only thought of following at the moment a nap ended; it had wanted to for 340 s. Now it gets up from its nap for somebody on foot within 9 m once following is more than 20 s overdue.
+  - One frame under the tail of a car the valet turned out of the lane: a car somebody is getting into now counts as one that is about to swing round.
+  - It fled from a car across the very lift that car was driving at: the lift itself now counts as dangerous, not only the floor in front of it.
 - `catBusy`, `catLate`, `catCrew` with the default and up to nine other sets of random numbers: @@CAT@@
 - **Does somebody who knows nothing of it notice it?** No, not as it was: on its first visit it sat outside the picture for all 45 s while the player worked at the lifts. Now it comes while its place is in the picture (outside by a pillar, then inside by the wall, on the side the
   player sees), calls with a small bubble, and a visit that was not seen for 5 s does not count. Measured with the working bot: first seen about a minute after it is due. Once it is yours it was in the picture 107 of 180 s.

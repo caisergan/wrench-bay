@@ -125,7 +125,7 @@ export function createCatWalk(ctx, cat) {
     for (const c of cars) { if (!c.wild || c.o.finished || !c.o.sys) continue; const sp = Math.hypot(c.vx, c.vz); if (sp < 1) continue;
       for (const m of MOUTH) { if (open_.includes(m) || c.z < m.minZ - 0.6) continue; const b = bays.find((q) => Math.abs(q.x - m.l.x) < 0.1 && Math.abs(q.z - m.l.z) < 0.1); if (b && !b.car && Math.hypot(c.x - m.l.x, c.z - m.minZ) < sp * 1.6 + 1.5) open_.push(m); } }
   }
-  const inOpen = (x, z) => { for (const m of open_) if (x > m.minX && x < m.maxX && z > m.minZ - 0.3 && z < m.maxZ) return true; return false; };
+  const inOpen = (x, z) => { for (const m of open_) if (x > m.minX && x < m.maxX && z > m.l.z - 1.9 && z < m.maxZ) return true; return false; };      // (the lift itself as well: that is no way out)
   const mouth = (x, z) => MOUTH.some((l) => x > l.minX && x < l.maxX && z > l.minZ && z < l.maxZ);
   const deck = (x, z) => LIFTS.some((l) => x > l.minX && x < l.maxX && z > l.minZ && z < l.maxZ);
 
