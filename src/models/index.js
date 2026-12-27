@@ -34,3 +34,5 @@ export { TOW_BOOM, TOW_LIFT } from './vehicles.js';
 // Things to play with (diner, pumps, pit stop): see CONTRACTS.md 4a
 export * from './play/index.js';
 export { iconImage } from './mat-face.js';
+// The end of a day over the town: sky, lamps, windows (the ferry's voyage)
+export { createEvening, townLamps } from './world/evening.js';

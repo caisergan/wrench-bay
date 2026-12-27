@@ -82,7 +82,7 @@ their gameplay exists (4.3). Their rows below are the plan. Until then the way t
 | $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $70K). |
 | $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.3x; collection wall. |
 | $60K, fame 12 / $100K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each ($70K .. $270K). |
-| $4M, fame 21, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
+| $4M, fame 21, everything owned | Ferry | He sails to the next town (4.15): `nextShop()` (3x), town resets, collection, gems, cat and showroom stay; the truck waits under its tarpaulin. |
 
 Balance (measured 2026-12-25 with `tools/balance`, report `docs/gameplay-overhaul/reports/balance.md`): town opens after ~19 min, garage complete
 ~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). Money and fame for the ferry arrive
@@ -521,7 +521,15 @@ The goal of the game. Needs every property owned, the garage complete, fame 21 a
   Suitcases: activity `case`. When nobody looks and the player is farther than `FERRY.reach`, nobody exists and only the clock runs; coming back in the middle of its stay he finds it loaded.
 - **Picture**: whoever stands on the square sees the picture move over to the ship and draw back (`FERRY.look`), never so far that he leaves it himself. Wake and foam are drawn by the graphics card from five numbers a frame. A gull sails along.
   Cost: ship with all on it 13 draw calls; the wider picture on the square 186 to 200 (the garage: 173).
-- **The ticket**: "Not yet" in the modal keeps it. A teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free. Setting sail itself (part 2: he goes aboard, the town passes, the next one appears) is not built yet: the window still calls `nextShop()` at once.
+- **The ticket**: first the joy (confetti), then the window: next stop, what comes along, what stays behind. "Not yet" keeps it; a teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free.
+- **Setting sail (as built, G4d part 2)**, three files. `game/ferry-board.js` (`ctx.ferry.board()`): the ferry comes at once (18 s, or it is there already), empty, for him. His crew (whoever works in the places he owns) lines up along the quay; the dearest classic of his showroom and
+  his tow truck, driven by his people, the cat on it, come through the waiting lane onto the deck. The real truck is away meanwhile (`mode 'away'`). Then the deck is ground for him (`openDeck` cuts it out of the water box), on foot or at the wheel. Once he is on it: barrier, ramp, horn; he may walk about until then.
+  Whoever walks away (36 m) has said nothing: truck back at its place, ticket kept. Everything the voyage needs is made in these seconds, one thing a frame.
+- **The voyage** (`game/ferry-voyage.js`, numbers `T`, `MOOD`): 14 s in one picture without a cut. The camera sinks from the game's place to above the wheelhouse (`engine.setCameraShot`, `gamePose`), looks back over deck, truck, cat and him to the waving crew; the ship turns until its stern looks along the town; the sun sets,
+  the places light up one after the other, each a note higher, always one the camera sees, the garage last; the camera lets the ship go; mist; the next town's name. Sky, lamps, light on floors and water: `models/world/evening.js`, two draw calls; street lamps and windows are read out of the built town.
+  In the thickest mist `nextShop()` runs (saved in the same moment): the voyage hangs in the scene itself and outlives the old world; the new ferry system goes on with it. The interface is out of the picture (`ui.film`, `ui/voyage.js`).
+- **The arrival** (`game/ferry-arrival.js`), 15 s: morning, the bay with one garage and empty plots, "Everything pays x3"; the ramp, he drives off; he backs the truck into the corner beside the garage, gets out, the cat behind him, and pulls the tarpaulin over it: that is the covered truck every new town has beside the garage (`lots.js` `tow`),
+  it waits there until he has a shed. No price changes. A touch after 2 s skips to the mist, then to the quay, then to the garage. New harbour and streets are still closed: nothing in it needs them open.
 
 ### 4.16 Guidance
 - **Pointers** at the screen edge for off-screen targets: active rescue, your parked vehicle when a call waits,

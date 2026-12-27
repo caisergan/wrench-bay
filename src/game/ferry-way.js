@@ -1,7 +1,8 @@
 // The ferry's way in and out (TOWN.md 4.15), worked out once: where its middle is and where its bow looks at every moment. The ship lies at its berth with the bow to the
 // west. In: from the south, slower, round to port close before the quay until its stern looks at the berth, stop, then backwards on an arc, softer and softer. Out: forwards on
 // the same arc and off to the south. All of it lies so far north that whoever stands on the square, or drives by, sees it.
-//   IN, OUT: { time, at(t, out) -> { x, z, yaw, v (m/s, < 0 = backwards), turn (rad/s), s, line } }      LINES: [round, back, berth] = the lines on the water, for the wake
+//   SAIL: the player's own voyage (ferry-voyage.js): the same arc, and then round to the south-east, so that whoever stands at the stern looks along the whole town. APPROACH: how it comes to the next one.
+//   IN, OUT, SAIL, APPROACH: { time, at(t, out) -> { x, z, yaw, v (m/s, < 0 = backwards), turn (rad/s), s, line } }      LINES: [round, back, berth] = the lines on the water, for the wake
 import { FERRY_DOCK as D } from '../models/vehicles/ferry.js';
 
 const R = 8, LEAD = 3, X = D.x - R, FAR = 84, Y0 = D.z + R, STEP = 0.05, PAST = 1.0, r = 5.4;      // LEAD: see turned(); PAST: how far past west it turns, r: how tight
@@ -22,7 +23,10 @@ const round = line([[C[0] + r, FAR], ...run([C[0] + r, FAR], [C[0] + r, C[1]]), 
 const back = line([STOP, ...run(STOP, TAN), ...arc(D.x, Y0, R, -Math.PI / 2 - PAST, -Math.PI / 2, 20)], LEAD);
 const EAST = 12, sea = Array.from({ length: 60 }, (_, i) => { const z = FAR + 6 - i, u = Math.max(0, Math.min(1, (z - Y0 - 1) / 27)); return [X + EAST * u * u * (3 - 2 * u), z]; }).filter((p) => p[1] > Y0 + 0.5);      // (off the arc it swings back to the east: so it stays longer in the picture)
 const berth = line([...sea, [X, Y0], ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);      // between the quay and the open water
-export const LINES = [round, back, berth];
+const LEFT = 0.75, R2 = 19;
+const E0 = [X + R2 - R2 * Math.cos(LEFT), Y0 + R2 * Math.sin(LEFT)], away = line([...run([E0[0] + Math.sin(LEFT) * 52, E0[1] + Math.cos(LEFT) * 52], E0), ...arc(X + R2, Y0, R2, Math.PI - LEFT, Math.PI, 24), ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);
+const coming = line([[60.6, 91], ...run([60.6, 91], [30, 43])]);
+export const LINES = [round, back, berth, away, coming];
 
 /** legs: [{ line, from, to, back, top(s left, s done) = m/s it wants there, acc, brake }] -> a table over time. */
 function table(legs) {
@@ -45,3 +49,5 @@ export const IN = table([
   { line: back, from: 0, to: back.len, back: true, acc: 0.42, brake: 0.15, rest: 0, top: () => 1.9 },
 ]);
 export const OUT = table([{ line: berth, from: berth.len, to: 6, acc: 0.42, brake: 60, rest: 0, top: (left, s) => (s < 12 ? 2.0 : 6.4) }]);
+export const SAIL = table([{ line: away, from: away.len, to: 2, acc: 0.95, brake: 60, rest: 0, top: (left, s) => (s < 9 ? 3.4 : 7) }]);
+export const APPROACH = table([{ line: coming, from: 6, to: coming.len, v0: 5.6, acc: 0.5, brake: 60, rest: 0, top: () => 5.6 }]);

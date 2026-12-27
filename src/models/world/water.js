@@ -38,6 +38,7 @@ export function createWater(shores) {
       .replace('#include <map_fragment>', `
   float n1 = texture2D( wNoise, vSea * 0.085 + vec2( townT * 0.011, townT * 0.005 ) ).r, n2 = texture2D( wNoise, vSea.yx * 0.13 - vec2( townT * 0.009, townT * 0.013 ) ).r;
   float d = texture2D( wShore, ( vSea - vec2( ${X0.toFixed(1)}, ${Z0.toFixed(1)} ) ) / vec2( ${W.toFixed(1)}, ${D.toFixed(1)} ) ).r * ${FAR.toFixed(1)};
+  d = mix( d, ${FAR.toFixed(1)}, smoothstep( 31.0, 33.5, vSea.y ) );      // (the picture of distances ends there: open sea, also east and west of the cliffs)
   vec3 sea = mix( wMid, wDeep, smoothstep( 1.0, 13.0, vSea.y - 17.0 + ( n1 - 0.5 ) * 3.0 ) );
   sea = mix( sea, wShallow, ( 1.0 - smoothstep( 0.1, 2.8, d ) ) * 0.62 );
   float glint = n1 * 0.55 + n2 * 0.45;

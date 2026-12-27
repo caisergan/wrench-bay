@@ -413,15 +413,16 @@ export function buildTownPanels(hud) {
   function showFerry(onSail) {
     const n = C.SHOP_NAMES;
     const nextName = n[((state.shopLevel || 0) + 1) % n.length];
-    const keep = [`${ICON.gem}<span>Your <b>${fmt(state.gems)}</b> gems</span>`,
-      ...(T.classics().length || !C.PROPERTIES.junkyard.soon ? [`${ICON.car}<span>The classics collection (<b>${T.classics().length}/${C.CLASSICS.length}</b>, +${Math.round((T.collectionMult() - 1) * 100)}% payouts)</span>`] : []),
-      `${ICON.bolt}<span>Everything there pays <b>x${C.ECONOMY.shopMultiplier}</b></span>`];
+    const cat = state.cat?.stage >= 4 ? C.CAT_LIFE.names[state.cat.name] : null, show = state.town.show?.cars?.length || 0;
+    const keep = [`${ICON.tow}<span>Your tow truck${cat ? ` and <b>${cat}</b>, the cat` : ''}</span>`, `${ICON.gem}<span>Your <b>${fmt(state.gems)}</b> gems</span>`,
+      ...(T.classics().length || !C.PROPERTIES.junkyard.soon ? [`${ICON.car}<span>The classics collection (<b>${T.classics().length}/${C.CLASSICS.length}</b>, +${Math.round((T.collectionMult() - 1) * 100)}% payouts)</span>`] : []), ...(show ? [`${ICON.showroom || ICON.car}<span>${show > 1 ? `The <b>${show}</b> classics` : 'The classic'} in your showroom</span>`] : []),
+      `${ICON.bolt}<span>Everything there pays <b>x${C.ECONOMY.shopMultiplier}</b></span>`];      // (the truck waits under its tarpaulin until there is a shed for it, classics until there is a showroom)
     const lose = [`${ICON.lock}<span>Buildings, fame and Pro Gear</span>`, `${ICON.cash}<span>Cash, garage unlocks and upgrades</span>`];
     const body = html(`
       <div class="fy">
         <div class="fy-ticket"><span>Next stop</span><b>${nextName}</b></div>
-        <div class="fy-col keep"><h3>You keep</h3>${keep.map((t) => `<div>${t}</div>`).join('')}</div>
-        <div class="fy-col lose"><h3>You start over with</h3>${lose.map((t) => `<div>${t}</div>`).join('')}</div>
+        <div class="fy-col keep"><h3>Comes along</h3>${keep.map((t) => `<div>${t}</div>`).join('')}</div>
+        <div class="fy-col lose"><h3>Stays behind</h3>${lose.map((t) => `<div>${t}</div>`).join('')}</div>
       </div>`);
     const go = makeKey(`${ICON.ferry}Set sail!`, { size: 'l' }), no = makeKey('Not yet', { tone: 'paper', size: 'l' });
     go.addEventListener('click', () => { ferry.close(); sfx('ferry'); try { onSail && onSail(); } finally { events.emit('ui:sail'); } });
