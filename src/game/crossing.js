@@ -1,0 +1,62 @@
+// The exit lane is a crossing. One rule for everybody who drives over it (the valet, the player) or backs into it (a car off its lift):
+//   you go when all the ground you need is free, so you get right through and never stand on it;
+//   the cars in the exit lane stop before ground that somebody has asked for (whoever is on it already drives on, off it).
+// So nobody waits in a ring: whoever asks waits only for cars further down the exit lane, and those drive off at its end. Nobody waits for the one
+// who asked first, only for the one who goes: his ground is free by then. And between the two lanes nobody ever stops, the player always gets out there.
+import { CAR } from '../config.js';
+import { gapTo } from './room.js';
+
+const R = CAR.width / 2, HALF = (CAR.length - CAR.width) / 2, AIR = 0.03, LOOK = 5;      // AIR: nearer than that to the ground is on it (for the one who asks and for the one in the lane alike, or both wait)
+const GIVEN = 3;      // s: the ground is kept that long for a player who does not get on
+
+/** Two capsules: metres of air between them (the short one is a car, three places of it are enough). */
+const air = (car, way) => {
+  let d = Math.min(gapTo(way.ax, way.az, car), gapTo(way.bx, way.bz, car)) - way.r;
+  for (const t of [0, 0.5, 1]) d = Math.min(d, gapTo(car.ax + (car.bx - car.ax) * t, car.az + (car.bz - car.az) * t, way) - car.r);
+  return d;
+};
+
+export function createCrossing(ctx, fac) {
+  const list = [], _far = { ax: 0, az: 0, bx: 0, bz: 0, r: R }, _q = { x: 0, z: 0 };
+  const find = (car) => list.find((k) => k.car === car);
+  const laid = (pts) => pts.slice(1).map((p, i) => ({ ax: pts[i].x, az: pts[i].z, bx: p.x, bz: p.z, r: R }));
+  /** Everybody's real shape; whoever drives also needs the metres he brakes in. */
+  function free(k) {
+    for (const o of list) if (o !== k && o.go && o.way.some((a) => k.way.some((b) => air(a, b) < 0 || air(b, a) < 0))) return false;
+    for (const c of ctx.capsules) {
+      const o = c.owner; if (o === k.car) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
+      if (v > 0.5) { const d = v * v / 11 + 0.2; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
+      if (k.way.some((w) => air(s, w) < AIR)) return false;
+    }
+    return true;
+  }
+  const X = {
+    list,
+    /** car needs the ground along pts ({ x, z }, from where it stands). -> true = go; from then on it is its own until done(). */
+    ask(car, pts) {
+      let k = find(car); if (!k) list.push(k = { car, way: laid(pts), go: false }); else if (k.go) return true;
+      return k.go = free(k);
+    },
+    goes: (car) => !!find(car)?.go,
+    done(car) { const i = list.findIndex((k) => k.car === car); if (i >= 0) list.splice(i, 1); },
+    /** A car in the exit lane: metres it can roll on before ground somebody has asked for (99 = none). */
+    rest(car) {
+      let best = 99;
+      for (const k of list) {
+        if (k.car === car || k.way.some((w) => air(car.capsule, w) < AIR)) continue;      // (on it already: on, off it)
+        for (let d = 0; d < Math.min(LOOK, best); d += 0.25) { car.wayPoint(d + HALF, _q, false); if (k.way.some((w) => gapTo(_q.x, _q.z, w) < R + 0.1)) { best = Math.max(0, d - 0.25); break; } }
+      }
+      return best;
+    },
+    /** The player at a wheel asks for the ground before the nearest free lift, as long as they get on. */
+    update() {
+      for (let i = list.length - 1; i >= 0; i--) { const c = list[i].car; if (c.mode === 'gone' || (c.mode !== 'valet' && c.mode !== 'reversing' && c.mode !== 'driven')) list.splice(i, 1); }
+      const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null; if (!car) return;
+      const p = car.pos, z = fac.L.exitLaneZ; let to = null;
+      if (pl.standT < GIVEN && p.z < z + 3.4 && p.z > z - 2.4) for (const l of fac.bays.list) if (l?.canCapture && Math.abs(l.x - p.x) < Math.min(2.3, to ? Math.abs(to.x - p.x) : 9)) to = l;
+      if (find(car)?.to !== to) X.done(car); if (!to) return;
+      X.ask(car, [{ x: p.x, z: p.z }, { x: to.x, z: Math.min(p.z, z + 1.4) }, { x: to.x, z: z - 2 }]); find(car).to = to;
+    },
+  };
+  return X;
+}

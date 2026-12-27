@@ -74,7 +74,7 @@ export function createPlayer(ctx) {
   let yaw = Math.PI, held = 0, grip = null, maxShown = false, workingShown = false;
   let realX = 0, realZ = 0;
   let workingTask = false, bayFree = true;      // bayFree: is there a bay for the car we drive
-  let lastMode = 'foot';
+  let lastMode = 'foot'; const stood = { x: 1e9, z: 1e9 };
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
@@ -93,6 +93,7 @@ export function createPlayer(ctx) {
     speed: 0,           // how fast the character really moved last frame on foot (m/s; 0 off foot)
     stillT: 0,          // seconds on foot below PLAYER.stillSpeed
     restT: 0,           // seconds at a wheel with the stick at rest
+    standT: 0,          // seconds at a wheel without getting on, whatever the stick says (half a metre)
     get onFoot() { return player.mode === 'foot'; },
     /** In or getting into a customer car (staff logic treats both as "the player is driving"). */
     get driving() { return (player.mode === 'entering' || player.mode === 'driving') && !!player.car; },
@@ -236,6 +237,8 @@ export function createPlayer(ctx) {
       if (player.mode !== 'foot') { player.speed = 0; player.stillT = 0; }
       if (player.mode !== lastMode) { lastMode = player.mode; way.clear(); }
       player.restT = (player.mode === 'driving' || player.mode === 'vehicle') && !(input.vector.mag > 0.1) ? player.restT + dt : 0;
+      const at = player.mode === 'driving' ? player.car?.pos : player.mode === 'vehicle' ? player.vehicle.pos : null;
+      if (!at || Math.hypot(at.x - stood.x, at.z - stood.z) > 0.5) { player.standT = 0; if (at) { stood.x = at.x; stood.z = at.z; } } else player.standT += dt;
       if (player.mode === 'driving') updateDriving(dt);
       else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); follows(player.vehicle.pos, dt); }
       else if (player.mode === 'foot') updateFoot(dt);
