@@ -24,7 +24,7 @@ registerSystem('trial', (ctx) => createTrial(ctx));
 
 function createTrial(ctx) {
   const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [], aside = new Set();
-  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '', arrows = null, squash = 0, puff = 0, dusty = 1, due = null, slow = 1;
+  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '', arrows = null, squash = 0, puff = 0, dusty = 1, due = null, slow = 1, party = 0, partyT = 0;
 
   // ---- what stands there
   function make() {
@@ -85,9 +85,11 @@ function createTrial(ctx) {
     ctx.sfxAt('trial-lap', V.pos, true); const l = lap.last; side = 0; if (!l) { if (ghost) ghost.gone = false; return; }
     const R = rec(), was = R.best[key], time = Math.round(l.time * 100) / 100, speed = V.maxSpeed(), m = medalFor(time, speed), better = !was || time < was.t, medal = m && RANK[m] > (RANK[was?.m] || 0) ? m : was?.m || '';
     R.laps = (R.laps || 0) + 1; R.last = key; R.speed = speed; R.now = time; if (better || medal !== (was?.m || '')) R.best[key] = { t: better ? time : was.t, m: medal, g: better ? (l.ghost.length <= T.ghost.most ? l.ghost : '') : was.g };
-    board({ key, speed }); if (better) P.board.flash(); if (m) { ctx.sfxAt('trial-medal', V.pos, true, { band: RANK[m] }); prize(m); } if (better && was) ctx.sfxAt('trial-record', V.pos, true); if (m === 'gold' || (better && was)) for (const q of [-2.4, 2.4]) { const c = place(4 + V.speed * 0.25, q); ctx.fx.confetti({ x: c.x, y: 0.6, z: c.z }); } if (m || better) ctx.walkers?.wave?.(V.pos, 3);
+    board({ key, speed }); if (better) P.board.flash(); if (m) { ctx.sfxAt('trial-medal', V.pos, true, { band: RANK[m] }); prize(m); } if (better && was) ctx.sfxAt('trial-record', V.pos, true); if (m === 'gold' || (better && was)) party = 3; if (m || better) ctx.walkers?.wave?.(V.pos, 3);
     say(time, m, better && !!was); if (better) { ghost?.dispose(); ghost = ghostCar(key); } if (ghost) ghost.gone = false; save(); events.emit('trial:lap', { key, time, medal: m, record: better, clean: l.clean, gates: l.gates, passed: l.passed });
   }
+  /** Paper from both kerbs, three times one after the other, each a little ahead: he drives through all of it. (One burst stands still on the road and is behind him at once.) */
+  function cheer(dt) { if (party <= 0 || (partyT -= dt) > 0) return; party--; partyT = 0.2; if (!V) return; for (const q of [-1.9, 1.9]) { const c = place(lap.s + V.speed * 0.42 + 1, q); ctx.fx.confetti({ x: c.x, y: -0.4, z: c.z, size: 1.9 }); } }
   /** Once a day a small prize for a medal, for the best one of the day. */
   function prize(m) {
     const R = rec(); if (R.day !== today()) { R.day = today(); R.paid = 0; } const n = RANK[m], had = R.paid || 0; if (n <= had) return; R.paid = n; const round = (v) => { const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / step) * step; };
@@ -99,7 +101,7 @@ function createTrial(ctx) {
   function quiet(on) { if (on === calm) return; calm = on; ui.calm(on); }
   /** Over, without a word. */
   function stop() {
-    if (V) { V.slowK = phase === 'ready' ? before : 1; V.opts.keepsLane = lane; V.group.scale.set(1, 1, 1); } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; for (const o of [...aside]) letGo(o); ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
+    if (V) { V.slowK = phase === 'ready' ? before : 1; V.opts.keepsLane = lane; V.group.scale.set(1, 1, 1); } phase = 'idle'; t = party = partyT = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; for (const o of [...aside]) letGo(o); ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
   }
 
   /** People at the kerb let him by: nobody steps onto a crossing he reaches within T.kerb seconds. (pedestrians.js asks its own clear(); while a lap runs it asks here first.) */
@@ -151,7 +153,7 @@ function createTrial(ctx) {
     if (Math.abs(V.pos.z - T.ring.south) < 2.5) { others(ctx.allCars); others(ctx.traffic.cars); } pavement(dt);
     // what the pace looks like: the car sits back at every shove; at full pace its wheels leave a little dust behind
     squash = Math.max(0, squash - dt / 0.42); const u = Math.sin(squash * Math.PI) * (squash > 0 ? 1 : 0); V.group.scale.set(1 - 0.03 * u, 1 - 0.05 * u, 1 + 0.07 * u); if (lap.pace >= T.pace.most && V.speed > 5 && (puff -= dt) <= 0) { puff = 0.3; dusty = -dusty; const q = Math.sin(V.yaw), c = Math.cos(V.yaw); ctx.fx.dust?.(_v.set(V.pos.x - q * V.length * 0.4 + c * dusty * 0.7, 0.12, V.pos.z - c * V.length * 0.4 - q * dusty * 0.7)); }
-    V.slowK = lap.boost * slow; look(dt, V.speed); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
+    V.slowK = lap.boost * slow; look(dt, V.speed); cheer(dt); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
   }
   /** Whoever drives or stands on the street near him: overtaken without a touch lets the car run faster, like a gate. */
   function others(list) { for (const c of list) { if (c.gone || c.mode === 'gone' || Math.abs(c.pos.x - V.pos.x) > 9 || Math.abs(c.pos.z - V.pos.z) > 3.5) continue; const q = locate(c.pos.x, c.pos.z, lap.s, 12); if (q) lap.pass(c, q.s, q.lat, c.speed || 0, V.speed); } }

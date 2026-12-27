@@ -65,6 +65,21 @@ export async function hidden(s, lat, { lead = 3.5 } = {}) {
 const go = (x, z, mag = 1) => (v) => { const d = Math.hypot(x - v.pos.x, z - v.pos.z); stick.x = (x - v.pos.x) / (d || 1); stick.z = (z - v.pos.z) / (d || 1); stick.mag = d < 1.2 ? 0 : d < 4 ? 0.45 : mag; };
 /** Drives to a place like a thumb that eases off (null: nothing). */
 export function to(x, z, mag = 1) { aim = null; drive = x === null ? null : go(x, z, mag); if (!loop) { loop = true; last = performance.now(); run(); } }
+/** Round the same way without a lap: lat = metres from the middle of the street, null = from gate to gate like a lap. */
+export function along(lat = null) {
+  aim = null; let s = null; drive = (v) => { const w = R.locate(v.pos.x, v.pos.z, s) || R.locate(v.pos.x, v.pos.z); s = w.s; const n = R.GATES.find((x) => x.s > s + 0.5 && x.s < s + 14), q = R.place(s + 3.6, lat ?? n?.lat ?? 0.98); stick.x = q.x - v.pos.x; stick.z = q.z - v.pos.z; const d = Math.hypot(stick.x, stick.z) || 1; stick.x /= d; stick.z /= d; stick.mag = 1; }; if (!loop) { loop = true; last = performance.now(); run(); }
+}
+/** What a lap costs against ordinary driving on the same way: real time, tab in the foreground (await q.rate(4, 14): four times each in turn, 14 s). -> a line for each run and the middle of them */
+export async function rate(n = 4, sec = 14) {
+  const E = g().engine, info = E.renderer.info, wait = (ms) => new Promise((r) => setTimeout(r, ms)), rows = [], mid = (l) => [...l].sort((x, y) => x - y)[l.length >> 1];
+  const one = async (kind) => {
+    if (kind === 'lap') { drive = null; bot(null); for (let i = 0; i < 80 && T().phase !== 'idle'; i++) await wait(100); await wait(300); box(); bot({ lag: 0.14, slip: 0.05 }); for (let i = 0; i < 120 && !(T().phase === 'run' && T().lap?.t > 1); i++) await wait(100); } else { along(); for (let i = 0; i < 120 && T().phase !== 'idle'; i++) { if (T().phase !== 'idle') { aim = null; drive = null; stick.mag = 0; } await wait(100); } along(); await wait(2500); }
+    const d = [], calls = [], tris = []; let t0 = performance.now(), end = t0 + sec * 1000, zoom = 0, way = 0; const v = g().player.vehicle, p = { x: v.pos.x, z: v.pos.z };
+    await new Promise((ok) => { const f = (t) => { const now = performance.now(); d.push(now - t0); t0 = now; calls.push(info.render.calls); tris.push(info.render.triangles); way += Math.hypot(v.pos.x - p.x, v.pos.z - p.z); p.x = v.pos.x; p.z = v.pos.z; zoom += E.camera.position.y; now < end ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }); d.shift();
+    rows.push({ kind, phase: T().phase, fps: +((d.length * 1000) / d.reduce((a, b) => a + b, 0)).toFixed(1), ms: +mid(d).toFixed(1), p95: +[...d].sort((a, b) => a - b)[Math.floor(d.length * 0.95)].toFixed(1), long: d.filter((x) => x > 34).length, calls: mid(calls), tris: Math.round(mid(tris) / 1000), cam: +(zoom / calls.length).toFixed(1), mps: +(way / sec).toFixed(1), hidden: document.hidden });
+  };
+  for (let i = 0; i < n; i++) { await one(i % 2 ? 'plain' : 'lap'); await one(i % 2 ? 'lap' : 'plain'); } bot(null); const sum = {}; for (const k of ['lap', 'plain']) { const l = rows.filter((r) => r.kind === k); sum[k] = Object.fromEntries(['fps', 'ms', 'p95', 'long', 'calls', 'tris', 'cam', 'mps'].map((q) => [q, mid(l.map((r) => r[q]))])); } return { sum, rows };
+}
 /** The time over the roof and the white stick are HTML: drawn in by hand. */
 function over(k, w) {
   const root = document.getElementById('ui').getBoundingClientRect(), q = w / root.width, tag = document.querySelector('.lap-time b'); if (tag) { const r = tag.getBoundingClientRect(), x = (r.left - root.left) * q, y = (r.top - root.top) * q, m = tag.parentElement.dataset.medal; k.fillStyle = { gold: '#ffc93c', silver: '#e3ebf2', bronze: '#d98d52' }[m] || 'rgba(47,72,88,.93)'; k.beginPath(); k.roundRect(x, y, r.width * q, r.height * q, 8); k.fill(); k.fillStyle = m ? '#33414d' : '#fff'; k.font = '700 ' + 28 * q + 'px Fredoka, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(tag.textContent, x + (r.width * q) / 2, y + (r.height * q) / 2 + 1); k.textAlign = 'left'; k.textBaseline = 'alphabetic'; }
