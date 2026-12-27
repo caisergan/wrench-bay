@@ -27,7 +27,7 @@ import { manoeuvre, trackStep } from './roads.js';
 import { laneFree, roadAt } from './passing.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
-const HELD = 3.3, LAST = 6.5;      // s without getting on although the stick is pushed: slim, and through them
+const HELD = 3.3, LAST = 6.5, ALONE = 4.8;      // s without getting on although the stick is pushed: slim, and through them (sooner when none of them can make room)
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
 const _w = new THREE.Vector3(), _f = new THREE.Vector3();
 const _side = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -160,7 +160,7 @@ export class PlayerVehicle {
     const px = this.pos.x, pz = this.pos.z;
     const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
     out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, free: Infinity, pushed: input.vector.mag > 0.3, v: real });
-    this.yaw = body.yaw; this.feelHeld(dt); if (this.wedged > LAST && !out.soft) { out.soft = true; out.idle = 0; out.counts.freed++; }
+    this.yaw = body.yaw; this.feelHeld(dt); if (this.wedged > (this.ctx.player.makeRoom.no ? ALONE : LAST) && !out.soft) { out.soft = true; out.idle = 0; out.counts.freed++; }
     this.speed = drv.dSpeed;
     if (this.opts.keepsLane) this.keepLane(dt);
     this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;

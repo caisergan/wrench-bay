@@ -169,18 +169,18 @@ export function intoPlayer(ctx, o, x0, z0, yaw0, slack = 0) {      // slack: so 
 const WAIT = 1.6, AGAIN = 0.7, TOUCH = 0.3, WRIGGLE = 2, LONG = 3.5;      // s: the stick is pushed and it does not get half a metre on: then somebody makes room; and again; m: as near as that it is him who is in the way; or it wriggles to and fro inside so many metres for so many seconds
 /**
  * The one rule for whoever stands in the player's way (truck, classic, wreck on the hook, a customer's car on the lot): after a moment he backs up, whoever stands behind him first (giveGround in cars.js and traffic.js), and lets the player by.
- * look() every frame while the player is at a wheel. counts.asked: how often somebody was asked, .none: nobody could.
+ * look() every frame while the player is at a wheel. no: nobody who holds it can (a finished car in its bay). counts.asked: how often somebody was asked, .none: nobody could.
  */
 export class MakeRoom {
   constructor(ctx) { this.ctx = ctx; this.counts = { asked: 0, none: 0 }; this.clear(); }
-  clear() { this.x = this.z = this.X = this.Z = 1e9; this.t = this.next = this.T = 0; }
+  clear() { this.x = this.z = this.X = this.Z = 1e9; this.t = this.next = this.T = 0; this.no = false; }
   look(dt, me, pos, stick) {
-    if (Math.hypot(pos.x - this.x, pos.z - this.z) > 0.5) { this.x = pos.x; this.z = pos.z; this.t = 0; } if (Math.hypot(pos.x - this.X, pos.z - this.Z) > WRIGGLE) { this.X = pos.x; this.Z = pos.z; this.T = this.next = 0; }
+    if (Math.hypot(pos.x - this.x, pos.z - this.z) > 0.5) { this.x = pos.x; this.z = pos.z; this.t = 0; this.no = false; } if (Math.hypot(pos.x - this.X, pos.z - this.Z) > WRIGGLE) { this.X = pos.x; this.Z = pos.z; this.T = this.next = 0; }
     if (stick.mag > 0.3) { this.t += dt; this.T += dt; } else { this.t = Math.max(0, this.t - dt); return; } if ((this.next -= dt) > 0 || (this.t < WAIT && this.T < LONG)) return;
     const n = playersBodies(this.ctx), l = [], len = Math.hypot(stick.x, stick.z) || 1, sx = stick.x / len, sz = stick.z / len; for (const c of this.ctx.capsules) {
       const o = c.owner; if (!o?.giveGround || o === me || Math.abs(c.ax - pos.x) > 9 || Math.abs(c.az - pos.z) > 9) continue; const b = coreOfCapsule(c, _q0); let on = -2; for (let i = 0; i < n; i++) { const q = between(_me[i], b); if (q.d < _me[i].r + b.r + TOUCH) on = Math.max(on, -(q.x * sx + q.z * sz)); } if (on > -2) l.push({ o, on });
     }
-    if (!l.length) return; this.next = AGAIN; l.sort((a, b) => b.on - a.on); let one = false; for (const { o, on } of l) if (on > 0.2 || !one) one = o.giveGround(1) || one; this.counts[one ? 'asked' : 'none']++;      // (everybody it pushes against; if none of them can, whoever holds its tail)
+    if (!l.length) return; this.next = AGAIN; l.sort((a, b) => b.on - a.on); let one = false; for (const { o, on } of l) if (on > 0.2 || !one) one = o.giveGround(1) || one; this.no = !one; this.counts[one ? 'asked' : 'none']++;      // (everybody it pushes against; if none of them can, whoever holds its tail)
   }
 }
 
