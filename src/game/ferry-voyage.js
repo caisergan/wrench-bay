@@ -118,6 +118,11 @@ class Voyage {
     this.ship.update(dt, this.clock, 1, this.heel, clamp(p.v, 0, 6) * 0.003); this.wake.root.visible = true; this.wake.sail(p.line, p.s, way, this.power, 1); this.wake.update(this.clock); g.updateMatrixWorld(true); this.sky.time(this.t);
     for (const l of this.own) { _r.copy(l.at); this.ship.deck.localToWorld(_r); this.sky.move(l.i, _r.x, _r.y, _r.z); }
   }
+  /** The deckhand has cast off: along the rail to the lounge, out of the picture; there he looks ahead. */
+  crew(dt) {
+    const h = this.cargo.hand, p = h?.group.position; if (!h) return; const w = (this.hm ||= { path: [[2.14, 0.95]], yaw: Math.PI }), q = w.path[0]; let v = 0;
+    if (q && this.t > 0.5) { const dz = q[1] - p.z, dx = q[0] - p.x, d = Math.hypot(dx, dz), s = 1.7 * dt; if (d <= s) w.path.shift(); else { p.x += (dx / d) * s; p.z += (dz / d) * s; } v = 0.65; } w.yaw = lerpAngle(w.yaw, this.t > 0.5 ? 0 : Math.PI, damp(5, dt)); h.group.rotation.y = w.yaw; h.update(dt, v);
+  }
   /** On the deck: along a way of its own coordinates, then he looks where he should. */
   walk(dt, to = Math.PI, pace = 1.7) {
     const p = this.hero.group.position, w = this.hw, q = w.path[0]; let v = 0; if (q) { const dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz), s = pace * dt; w.yaw = lerpAngle(w.yaw, Math.atan2(dx, dz), damp(9, dt)); if (d <= s) { p.x = q[0]; p.z = q[1]; w.path.shift(); } else { p.x += (dx / d) * s; p.z += (dz / d) * s; v = 0.65; } } else w.yaw = lerpAngle(w.yaw, to, damp(4, dt));
@@ -126,7 +131,7 @@ class Voyage {
   update(ctx, dt) {
     this.t += dt; const { t, cargo } = this; const me = ctx.player; if (!this.then && me.mode !== 'aboard') { me.mode = 'aboard'; me.group.visible = false; } if (this.then) { this.then.update(ctx, dt); return; }
     this.move(dt, SAIL, t); const there = this.walk(dt); if (there && !this.waved) { this.waved = true; this.hero.setWaving(true); } if (this.waved && !this.rest && t > T.wave) { this.rest = true; this.hero.setWaving(false); }
-    cargo.truck?.update?.(dt, 0); cargo.classic?.update?.(dt, 0); cargo.cat?.update?.(dt, 0); cargo.hand?.update(dt, 0); for (const f of cargo.folk || []) f.update?.(dt, this.ship.group.position);
+    cargo.truck?.update?.(dt, 0); cargo.classic?.update?.(dt, 0); cargo.cat?.update?.(dt, 0); this.crew(dt); for (const f of cargo.folk || []) f.update?.(dt, this.ship.group.position);
     while (this.notes[this.shown] && t >= this.notes[this.shown][0]) { const [, , i, n] = this.notes[this.shown++]; ui.sfx(i === n - 1 ? 'sail-home' : 'sail-light', { n: Math.round((i * 9) / Math.max(1, n - 1)), haptic: true }); if (i === n - 1) { this.hero.play?.('goodbye'); } }
     if (t < 3) light(this, MOOD.day, MOOD.gold, smooth(0.2, 3, t)); else if (t < 6) light(this, MOOD.gold, MOOD.dusk, smooth(3, 6, t)); else if (t < 10) light(this, MOOD.dusk, MOOD.blue, smooth(6, 9.8, t)); else light(this, MOOD.blue, MOOD.mist, smooth(T.mist - 0.7, T.change - 0.1, t));
     if (t > T.skip && !this.asked) { this.asked = true; ui.film?.(true, 'skip'); }

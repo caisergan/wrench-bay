@@ -31,3 +31,19 @@ export async function moments(name, at, w = 430) {
   for (let i = 0; i < at.length; i++) { while (v.t < at[i] && window.sailing()) window.ps.frame(1 / 60, v.t + 1 / 60 >= at[i]); c.drawImage(src, i * w, 0, w, h); c.fillStyle = '#000a'; c.fillRect(i * w, 0, 44, 22); c.fillStyle = '#fff'; c.font = '600 15px system-ui'; c.fillText(v.t.toFixed(1), i * w + 6, 16); calls.push(I.calls); await new Promise((r) => setTimeout(r, 0)); }
   await window.ps.post(name, out); return `${out.width}x${h}, calls ${calls.join()}`;
 }
+/** The real way: he stands before the ticket window, says "Set sail!", walks aboard. A sheet of the whole picture until the voyage begins. */
+export async function board(name = 'board', { every = 2.4, n = 14, cols = 7, cell = 240, skip = 'away', wait = 20 } = {}) {
+  const g = G(), F = () => g.world.ferry, ps = window.ps, Y = await import('/src/game/ferry-voyage.js'); window.sailing = Y.sailing; g.teleport(57.3, 19.5); F().skip(skip); await ps.run(1); g.teleport(57.3, 23); await ps.run(wait - 1); g.teleport(57.3, 19.5); await ps.run(1); const yes = [...document.querySelectorAll('.ferry button')].find((b) => /Set sail/.test(b.textContent)); if (yes) yes.click(); else F().board(); await new Promise((r) => setTimeout(r, 400));
+  const key = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k })), W = [[55.9, 20.9], [52.6, 20.9], [50, 20.9], [47.4, 21.2]]; let i = 0;
+  const steer = () => { const p = g.player.pos, w = F().trip?.stage === 'open' ? W[i] : null; if (w && Math.hypot(w[0] - p.x, w[1] - p.z) < 0.35) i++; const q = F().trip?.stage === 'open' ? W[i] : null; key('a', !!q && q[0] < p.x - 0.2); key('d', !!q && q[0] > p.x + 0.2); key('w', !!q && q[1] < p.z - 0.2); key('s', !!q && q[1] > p.z + 0.2); };
+  const src = g.engine.renderer.domElement, h = Math.round((cell * src.height) / src.width), out = document.createElement('canvas'), c = out.getContext('2d'); out.width = cols * cell; out.height = Math.ceil(n / cols) * h; let top = 0, at = '';
+  const now = () => (window.__realTime?.now || performance.now)(); let t = 0;
+  for (let k = 0; k < n && !Y.sailing(); k++) { for (let s = 0; s < every && !Y.sailing(); s += 1 / 30) { steer(); const a = now(); ps.frame(1 / 30, true); const d = now() - a; t += 1 / 30; if (d > top) { top = d; at = `${t.toFixed(1)} ${F().phase}/${F().step}/${F().trip?.stage}`; } } c.drawImage(src, (k % cols) * cell, Math.floor(k / cols) * h, cell, h); c.fillStyle = '#000a'; c.fillRect((k % cols) * cell, Math.floor(k / cols) * h, 130, 18); c.fillStyle = '#fff'; c.font = '600 12px system-ui'; c.fillText(`${t.toFixed(0)} ${F().step} ${F().trip?.stage || ''}`, (k % cols) * cell + 4, Math.floor(k / cols) * h + 13); await new Promise((r) => setTimeout(r, 0)); }
+  for (const k of 'wasd') key(k, false); await ps.post(name, out); window.voyage = Y.sailing(); return `sails ${!!Y.sailing()} after ${t.toFixed(1)} s, longest frame ${top.toFixed(0)} ms at ${at}`;
+}
+/** The voyage in real frames: longest frame and when, most draw calls. */
+export async function cost(dt = 1 / 60) {
+  const v = window.voyage, I = G().engine.renderer.info.render, now = () => (window.__realTime?.now || performance.now)(), slow = []; let sum = 0, n = 0, calls = 0, k = 0;
+  while (window.sailing() && n < 4000) { const a = now(); window.ps.frame(dt, true); const d = now() - a; sum += d; n++; calls = Math.max(calls, I.calls); slow.push([+d.toFixed(1), +v.t.toFixed(2)]); if (++k % 30 === 0) await new Promise((r) => setTimeout(r, 0)); }
+  slow.sort((a, b) => b[0] - a[0]); return `${n} frames, ${(sum / n).toFixed(2)} ms on average, most calls ${calls}, slowest ${slow.slice(0, 6).map((s) => s.join(' at ')).join('; ')}`;
+}

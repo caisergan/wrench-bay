@@ -208,7 +208,7 @@ registerSystem('ferry', (ctx) => {
   const sys = {
     /** He has the ticket and wants to go: the next one is his, and it comes soon. false: he is on his way already. */
     board() {
-      if (trip || sailing()) return false; make(); if (phase === 'away') { begin('in'); t = 6.5; prep = { n: 99 }; ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
+      if (trip || sailing() || !townOpen()) return false; make(); if (phase === 'away') { begin('in'); t = 6.5; prep = { n: 99 }; ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
       trip = createBoarding(ctx, lend); if (phase === 'quay' && step === 'shut') go('down'); return true;
     },
     get trip() { return trip; },

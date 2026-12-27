@@ -35,7 +35,7 @@ class Friend {
 
 export function createBoarding(ctx, F) {
   const pl = ctx.player, folk = [], root = new THREE.Group(), convoy = []; ctx.root.add(root);
-  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', catDown = false, driven = null, evening = null, called = false, over = false;
+  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', body = null, hero = null, catDown = false, driven = null, evening = null, called = false, over = false;
   const say = (text) => { if (text !== told) { told = text; ui.hint?.(text || null); } };
 
   // ---------------------------------------------------------------- what comes along
@@ -48,8 +48,8 @@ export function createBoarding(ctx, F) {
   function fetchTruck() {
     const v = ctx.vehicles.get?.('tow'); if (!v || v.mode !== 'parked' || real) return false; const seen = ctx.near(v.pos, 3), bay = v.bay === 'ferry'; if (seen && !bay) return false;
     const north = Math.abs(angleDiff(v.yaw, Math.PI)) < 0.6, B = TOWN.parking.find((b) => b.id === 'ferry'), L = FERRY.lane; was = { x: v.pos.x, z: v.pos.z, yaw: v.yaw, bay: v.bay }; real = v; v.mode = 'away'; v.group.visible = false; v.pos.set(0, 0, -300); v.setPointer?.(false);
-    const m = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))), half = RESCUE.truck.length / 2; m.setDriver?.(shirtOf(M.towDriverLook()));
-    const C = state.cat; if (C?.stage >= 4) { cat = M.createCat(C.coat || 'ginger'); cat.group.position.set(0, 0.92, -1.0); cat.setState('sit', { now: true }); m.group.add(cat.group); }
+    const m = body, half = RESCUE.truck.length / 2; m.setDriver?.(shirtOf(M.towDriverLook()));
+    if (cat) { cat.group.position.set(0, 0.92, -1.0); m.group.add(cat.group); }
     const nose = L.nose + half + (convoy[0] ? convoy[0].half * 2 + L.gap : 0), into = [at(L.inn, H1), at(L.inn, L.z), at(nose, L.z)];
     const legs = !seen ? null : north ? [{ pts: [at(B.x, B.z), at(B.x, H1), ...into], radius: L.radius }] : [{ pts: [at(B.x, B.z), at(B.x, H1), at(50.4, H1)], back: true, radius: 2.6 }, { pts: [at(50.4, H1), ...into], radius: L.radius }];
     send(m, { width: RESCUE.truck.width, length: RESCUE.truck.length }, into, legs, 2); return true;
@@ -80,12 +80,12 @@ export function createBoarding(ctx, F) {
     update(dt) {
       t += dt; const p = pl.pos, ship = F.ship().group.position;
       // everything new is made one thing a frame, with pauses: his crew, the evening
-      if ((madeT -= dt) < 0 && made <= CREW.length + 1) {
-        madeT = 0.3; if (made === 0) { evening = M.createEvening(); F.warm(evening.group); } else if (made === 1) M.townLamps(ctx.root.parent); else { const [id, look, x, z] = CREW[made - 2]; if (id === 'garage' || propLevel(id) > 0) { let from = null; const pier = z > 23; if (ctx.near(at(x, z), 1.5)) for (let u = Math.min(x, 47) - 6; u > -30; u -= 3) if (!ctx.near(at(u, 15.75), 1.5)) { from = [u, x > 50 && z > 20 ? 15.75 : 15.75]; break; } void pier; const f = new Friend(look(), x, z, from, root); if (from && x > 50) f.way = z < 20 ? [[50.4, 15.75], [x, z]] : [[52.4, 15.75], [52.4, 19.6], [x, z]]; folk.push(f); } } made++;
+      if ((madeT -= dt) < 0 && made <= CREW.length + 3) {
+        madeT = 0.25; const n = made - 2; if (made === 1) hero = M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })); else if (n === CREW.length) body = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))); else if (n > CREW.length) { if (state.cat?.stage >= 4) { cat = M.createCat(state.cat.coat || 'ginger'); cat.setState('sit', { now: true }); } } else if (made === 0) { evening = M.createEvening(); F.warm(evening.group); M.townLamps(ctx.root.parent || F.ship().group); } else { const [id, look, x, z] = CREW[made - 2]; if (id === 'garage' || propLevel(id) > 0) { let from = null; const pier = z > 23; if (ctx.near(at(x, z), 1.5)) for (let u = Math.min(x, 47) - 6; u > -30; u -= 3) if (!ctx.near(at(u, 15.75), 1.5)) { from = [u, x > 50 && z > 20 ? 15.75 : 15.75]; break; } void pier; const f = new Friend(look(), x, z, from, root); if (from && x > 50) f.way = z < 20 ? [[50.4, 15.75], [x, z]] : [[52.4, 15.75], [52.4, 19.6], [x, z]]; folk.push(f); } } made++;
       }
-      for (const f of folk) f.update(dt, ship, false); cat?.update(dt, 0);
+      for (const f of folk) f.update(dt, ship, false); if (cat?.group.parent) cat.update(dt, 0);
       if (!called && t > 0.4) { called = true; fetchClassic(); }
-      if (!real && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && t > 1.2 && convoy.length < 2) fetchTruck();
+      if (!real && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && made > CREW.length + 3 && convoy.length < 2) fetchTruck();
       if (cat && !catDown && convoy.some((c) => c.slotFor === 2 && c.landed)) { catDown = true; F.ship().deck.attach(cat.group); cat.jump(new THREE.Vector3(...CAT_AT), { yaw: Math.PI }); }
       const ready = F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading;
       if (stage === 'come' && F.phase() === 'quay') stage = 'load';
@@ -108,7 +108,7 @@ export function createBoarding(ctx, F) {
     },
     /** The horn has gone: everything that is on the deck belongs to the voyage from now on. */
     start() {
-      say(null); closeDeck(); over = true; const S = F.ship(), hero = M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })), q = new THREE.Vector3().copy(pl.pos); S.group.updateMatrixWorld(true); S.deck.worldToLocal(q); hero.group.position.set(clamp(q.x, -SIDE, SIDE), DECK, clamp(q.z, -5, 1.2)); hero.group.rotation.y = pl.group.rotation.y - S.group.rotation.y; S.deck.add(hero.group);
+      say(null); closeDeck(); over = true; const S = F.ship(), q = new THREE.Vector3().copy(pl.pos); hero ||= M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })); S.group.updateMatrixWorld(true); S.deck.worldToLocal(q); hero.group.position.set(clamp(q.x, -SIDE, SIDE), DECK, clamp(q.z, -5, 1.2)); hero.group.rotation.y = pl.group.rotation.y - S.group.rotation.y; S.deck.add(hero.group);
       let truck = F.aboard.cars.find((c) => c.slot === 2)?.own.model || null; if (!truck && driven) { truck = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))); driven.v.group.visible = false; truck.group.position.set(...TRUCK_AT); truck.group.rotation.set(0, 0, 0); S.deck.add(truck.group); }
       if (!cat && state.cat?.stage >= 4) { cat = M.createCat(state.cat.coat || 'ginger'); cat.group.position.set(...CAT_AT); cat.group.rotation.y = Math.PI; cat.setState('sit', { now: true }); S.deck.add(cat.group); }
       return setSail(ctx, { ship: S, wake: F.wake(), truck, classic: F.aboard.cars.find((c) => c.slot === 0 && c.mine)?.own.model || null, cat, folk, hand: F.hand(), sky: evening, hero: { who: hero, yaw: hero.group.rotation.y } });
