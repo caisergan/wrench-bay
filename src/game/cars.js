@@ -211,7 +211,7 @@ export class Car {
       // (they wait behind the pavement: people walk there)
       lat = r.axis === 'x' ? a.z : a.x; u0 = (r.axis === 'x' ? a.x : a.z) * r.dir; rest = Math.abs((r.axis === 'x' ? this.pos.z : this.pos.x) - middle(r)) - r.halfWidth - CAR.length / 2 - 0.85; if (rest < -0.5 || rest > 6) return vt;
     }
-    if (rest < -0.3 || !(comes(this.ctx, r, this, lat, u0, long ? 1.2 : st ? 1.5 : 1.9) || (!st && turnsAcross(this.ctx, r, this, lat, u0, Math.max(0, rest))))) { if (this.speed > 0.5) this.giveT = 0; return vt; }
+    if (rest < -0.3 || !(comes(this.ctx, r, this, lat, u0, long ? 1.2 : st ? (this.speed < 1.5 ? 2.3 : 1.5) : 1.9) || (!st && turnsAcross(this.ctx, r, this, lat, u0, Math.max(0, rest))))) { if (this.speed > 0.5) this.giveT = 0; return vt; }
     if (rest < 0.4) { this.giveT += dt; this.waits = 1; } return Math.min(vt, follow(rest, 0, 0, 5));
   }
   /** Does our way pass this car by (its real shape, the next 4 m)? */

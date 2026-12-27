@@ -80,7 +80,7 @@ registerPropertySystem('gas', (ctx, prop) => {
   }
   /** Out on Harbor Street this one turns out to be the garage's next customer: the same car, at the same place. */
   function toGarage(v) {
-    const c = v.car, g = ctx.facilities.garage; if (!v.slot) v.slot = c.pos.x < -34 && g.cars.reserveSlot(); if (!v.slot) return; if (c.gone || c.pos.x > -30) { v.garage = v.slot = false; g.cars.releaseSlot(); return; } if ( c.pos.x < -48 || Math.abs(c.pos.z - TOWN.roads.harbor.lanes[0]) > 0.15) return;
+    const c = v.car, g = ctx.facilities.garage; if (!v.slot) v.slot = c.pos.x < -34 && g.cars.reserveSlot(); if (!v.slot) return; if (c.gone || c.pos.x > -30) { v.garage = v.slot = false; g.cars.releaseSlot(); return; } if (c.yields || c.by || c.pos.x < -48 || Math.abs(c.pos.z - TOWN.roads.harbor.lanes[0]) > 0.15) return;
     v.garage = v.slot = false; const e = LAYOUT.carEntry, q = g.cars.arrive({ reserved: true, look: c.look, type: c.look.type, at: { x: c.pos.x, z: c.pos.z, yaw: c.yaw }, path: [{ x: c.pos.x + 7, z: e[0].z }, ...e.map((p) => ({ ...p }))] });
     if (q) { q.speed = c.speed; counts.toGarage++; c.remove(); cars = cars.filter((o) => o !== v); }
   }
