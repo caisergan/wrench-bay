@@ -87,6 +87,8 @@ export class PlayerVehicle {
   /** Forward unit vector (nose direction). */
   forward(out = new THREE.Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   get playerIn() { return this.driver === 'player'; }
+  /** Somebody of the crew drives it and stands in the player's way: do they make room? (room.js, MakeRoom) */
+  giveGround() { return (this.mode === 'auto' && this.driver?.td?.giveGround?.()) || false; }
   get parked() { return this.mode === 'parked'; }
 
   /** Swap the model (e.g. tow truck level 2); keeps the transform. */

@@ -114,6 +114,8 @@ class TruckDriver {
     return false;
   }
 
+  /** The player cannot get on because of us (room.js, MakeRoom): 3 m back and a moment's patience, if there is room and nothing hangs on the hook. */
+  giveGround() { if (!this.leg || this.ownTow) return false; if (this.back > 0 || this.rest > 0) return true; if (!this.room(0.4, -this.leg.dir)) return false; this.back = 3; return true; }
   /** Room for so many metres behind the tail (dir -1) or before the nose (1)? */
   room(m, dir) { const r = this.ref; for (const d of [m, m + 0.8]) { const e = dir * (TRUCK_LEN / 2 - TRUCK_HALF + d) + AXLE, x = r.x + fwdX(r.yaw) * e, z = r.z + fwdZ(r.yaw) * e; if (this.hitAt(x, z, TRUCK_HALF) || circleHitsBoxes(x, z, TRUCK_HALF - 0.05, this.ctx.obstacles)) return false; } return true; }
   /** Is something solid at (x, z) within rad? Returns it (for the honk / debug) or null. */

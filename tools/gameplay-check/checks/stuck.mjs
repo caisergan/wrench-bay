@@ -151,10 +151,22 @@ export async function leftAtTheWheel(t) {
   t.ok('eight places, 100 s each: something is finished every minute', !bad.length, `${n.join(', ')} cars; ${bad.slice(0, 2).join(' | ')}`); t.ok('... and nobody pushes the car across the lot', far < 2.5, `${far.toFixed(1)} m at most, ${where}`);
 }
 
+/** Somebody of the crew brings a car home that the player left standing in town: over the exit lane in one go, into nobody. */
+export async function fetchedHome(t) {
+  own(18); const { SPECIALS } = await src('config.js'); SPECIALS.first = 4; SPECIALS.every = [4, 9]; SPECIALS.lot = 2; SPECIALS.order = ['drive']; const G = await bootGame(await stageSave('late'), { env: true }), bot = createBot(G, { specials: true, work: true }), f = flow(G);
+  Object.assign(bot.opts, { specials: true, work: false, drive: false, drv: 'stop' }); let n = 0, on = 0, long = 0, lot = 0, m = 0, secs = 0, at = '';
+  G.step(1500, DT, (dt) => {
+    bot.step(dt); f(dt); const pl = G.ctx.player, c = G.ctx.specials.current?.car; if (!c && pl.onFoot && (Math.abs(pl.pos.x) > 9 || pl.pos.z < -11.2)) pl.teleport(0, 2.4); if (!c || c.mode !== 'valet') { if (on) { n++; on = lot = 0; } return n >= 7; }
+    on += dt; if (c.pos.z < 10.4 && Math.abs(c.pos.x) < 11) lot += dt; long = Math.max(long, lot); let d = 0; for (const k of G.ctx.capsules) if (k.owner !== c) for (const s of [0, 0.5, 1]) d = Math.max(d, c.capsule.r + k.r - toCap(c.capsule.ax + (c.capsule.bx - c.capsule.ax) * s, c.capsule.az + (c.capsule.bz - c.capsule.az) * s, k)); if (d > 0.2) { secs += dt; if (d > m) { m = d; at = `(${c.pos.x.toFixed(1)}, ${c.pos.z.toFixed(1)})`; } }
+  });
+  t.ok('seven cars left in town are brought home', n >= 7, `${n}`); t.ok('... into nobody', secs < 0.3, `${secs.toFixed(1)} s, ${m.toFixed(2)} m ${at}`); t.ok('... and none waits long for its way over the exit lane', long < 45, `${long.toFixed(0)} s on the lot`); t.ok('the garage goes on', f.dry < 60, `${f.dry.toFixed(0)} s`);
+}
+
 /** 25 minutes of the late garage with a player who works and drives: something is finished all the time, and whoever drives gets on. */
 const late = (k) => async (t) => {
   own(20261224 + k); const { SPECIALS } = await src('config.js'); SPECIALS.first = 1e9; const G = await bootGame(await stageSave('late')), bot = createBot(G, { work: true, turn: 0.7 }), f = flow(G); G.ctx.player.teleport(0, 2.4);
   G.step(1500, DT, (dt) => { bot.step(dt); f(dt); return f.dry > 75; }); f.ok(t, 'late garage, 25 minutes');
+  t.ok('nobody drives into the car at the player\'s wheel, and it goes through nobody', f.inside < 1, `${f.inside.toFixed(1)} s, ${f.deepest.toFixed(2)} m ${f.whom}; made room ${JSON.stringify(G.ctx.player.makeRoom?.counts)}`);
   const n = G.ctx.player.wayOut.counts; t.ok('nearly never between two that could not make room', n.squeezed <= 2, JSON.stringify(n));
 };
 export const flowLate1 = late(0), flowLate2 = late(3), flowLate3 = late(6), flowLate4 = late(9);

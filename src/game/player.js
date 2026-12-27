@@ -11,7 +11,7 @@ import { upgradeValue, speedBoostActive, townOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { PartStack } from './stack.js';
 import { resolveCircle } from './collision.js';
-import { stepBody, WayOut } from './room.js';
+import { MakeRoom, stepBody, WayOut } from './room.js';
 import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { load } from './moods.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
@@ -78,7 +78,7 @@ export function createPlayer(ctx) {
   let run = null, fresh = 0;             // on the way round to the mat by themselves: places still to go; seconds of extra speed after getting out
   // driving state
   const drv = { dSpeed: 0, vYaw: 0 };
-  const way = new WayOut(), solidFoot = { boxes: null, bounds: null, capsules: null }, solidCar = { boxes: null, bounds: null, capsules: null };      // nobody is held for good (room.js)
+  const way = new WayOut(), room = new MakeRoom(ctx), solidFoot = { boxes: null, bounds: null, capsules: null }, solidCar = { boxes: null, bounds: null, capsules: null };      // nobody is held for good (room.js)
   const freeLift = (x, z) => { const c = player.car; _at.x = x; _at.z = z; return !!c && !c.ownWay && c.fac.bays.list.some((l) => l?.canCapture && l.inCapture(_at)); }, _at = { x: 0, z: 0 };
 
   const player = {
@@ -95,6 +95,8 @@ export function createPlayer(ctx) {
     restT: 0,           // seconds at a wheel with the stick at rest
     standT: 0,          // seconds at a wheel without getting on, whatever the stick says (half a metre)
     get onFoot() { return player.mode === 'foot'; },
+    /** Where the car or vehicle is that the player steers right now (null: at no wheel). */
+    get wheelAt() { return player.mode === 'driving' ? player.car?.pos : player.mode === 'vehicle' ? player.vehicle.pos : null; },
     /** In or getting into a customer car (staff logic treats both as "the player is driving"). */
     get driving() { return (player.mode === 'entering' || player.mode === 'driving') && !!player.car; },
     /** In or getting into a player vehicle. */
@@ -207,6 +209,8 @@ export function createPlayer(ctx) {
     drive: drv,
     /** Is the player shut in, and does the body they steer inch out right now? (room.js) */
     wayOut: way,
+    /** Whoever stands in the way of what they steer backs up (room.js). */
+    makeRoom: room,
 
     /** Let go of the car you push (it stays where it is). */
     letGo() {
@@ -237,12 +241,13 @@ export function createPlayer(ctx) {
       if (player.mode !== 'foot') { player.speed = 0; player.stillT = 0; }
       if (player.mode !== lastMode) { lastMode = player.mode; way.clear(); }
       player.restT = (player.mode === 'driving' || player.mode === 'vehicle') && !(input.vector.mag > 0.1) ? player.restT + dt : 0;
-      const at = player.mode === 'driving' ? player.car?.pos : player.mode === 'vehicle' ? player.vehicle.pos : null;
+      const at = player.wheelAt;
       if (!at || Math.hypot(at.x - stood.x, at.z - stood.z) > 0.5) { player.standT = 0; if (at) { stood.x = at.x; stood.z = at.z; } } else player.standT += dt;
       if (player.mode === 'driving') updateDriving(dt);
       else if (player.mode === 'vehicle') { player.vehicle.drivePlayer(dt, drv); follows(player.vehicle.pos, dt); }
       else if (player.mode === 'foot') updateFoot(dt);
       else ch.update(dt, 0);
+      if (at) room.look(dt, player.car || player.vehicle, at, input.vector); else room.clear();
 
       const c = stack.count > 0 && !stack.deck;
       const n = c ? stack.count : 0;

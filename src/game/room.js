@@ -4,6 +4,8 @@
 //                With `own` it is the box it is drawn as (the player's vehicles), else circles.
 //   stepDrawn()  a step or a turn of such a vehicle, as far as there is room.
 //   pocket()     is there a way out of here at all, and who shuts it?
+//   intoPlayer() may somebody else's car make this step, or does it lead deeper into what the player drives?
+//   MakeRoom     whoever stands in the player's way backs up
 //   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
 //                the body inches out between them (counts.squeezed at a wheel, counts.slipped on foot; the checks want squeezed to stay next to never).
 import { clamp } from './util.js';
@@ -148,16 +150,38 @@ function tryStep(w, p, from, b, yaw0, yaw1, dt, out) {
   }
 }
 
-const _p = core(), _q0 = core(), _q1 = core();
+const _p = core(), _q0 = core(), _q1 = core(), _me = [core(), core(), core(), core()], LOT_CAR = 0.85;      // (CAR.radius: the customer's car at the player's wheel meets others as a circle)
+/** What the player steers right now, as other cars meet it: the boxes the truck or a classic is drawn as and the car on its hook, or the circle of a customer's car. -> how many of `out` */
+function playersBodies(ctx, out = _me) {
+  const pl = ctx.player, V = pl.vehicle; if (V) { if (V.mode !== 'driven' || pl.mode !== 'vehicle') return 0; const T = V.hung || V.towed, l = T ? T.truckShapes() : V.alone; let n = 0; for (const h of l) coreOf(h, V.pos.x, V.pos.z, V.yaw, out[n++]); if (T) coreOf(T.shape, T.pos.x, T.pos.z, T.h, out[n++]); return n; }
+  const c = pl.mode === 'driving' ? pl.car : null; if (!c || c.mode !== 'driven' || c.ownWay?.rides || c.pushStep) return 0; const o = out[0]; o.x = c.pos.x; o.z = c.pos.z; o.s = 0; o.c = 1; o.w = o.l = 0; o.r = LOT_CAR; return 1;
+}
 /**
  * For everybody else's cars (cars.js, traffic.js): does a step of car o, from (x0, z0, yaw0) to where it stands now, lead deeper into what the player drives or into the car on its hook?
  * Then that step is not made. Who already is in it may always go out.
  */
-export function intoPlayer(ctx, o, x0, z0, yaw0) {
-  const V = ctx.player.vehicle; if (!V || V.mode !== 'driven' || Math.abs(o.pos.x - V.pos.x) > 9 || Math.abs(o.pos.z - V.pos.z) > 9) return false; const q = looksOf(o.capsule); if (!q) return false;
-  const l = { hw: q.w, front: q.a, back: q.b }, T = V.hung, A = coreOf(l, x0, z0, yaw0, _q0), B = coreOf(l, o.pos.x, o.pos.z, o.yaw, _q1);
-  const deeper = (shape, x, z, yaw) => { coreOf(shape, x, z, yaw, _p); const full = _p.r + A.r, d1 = between(_p, B).d; return d1 < full && d1 < between(_p, A).d - 5e-4; };
-  for (const h of T ? T.truckShapes() : V.alone) if (deeper(h, V.pos.x, V.pos.z, V.yaw)) return true; return !!T && deeper(T.shape, T.pos.x, T.pos.z, T.h);
+export function intoPlayer(ctx, o, x0, z0, yaw0, slack = 0) {      // slack: so many metres are allowed (it nudges the player's car aside)
+  const pl = ctx.player, at = pl.vehicle?.pos || pl.car?.pos; if (!at || pl.car === o || Math.abs(o.pos.x - at.x) > 9 || Math.abs(o.pos.z - at.z) > 9 || (o.pos.x === x0 && o.pos.z === z0 && o.yaw === yaw0)) return false; const n = playersBodies(ctx); if (!n) return false;
+  const k = o.capsule, r = Math.max(k.r, k.r > 0.5 ? ARCH : 0), h = Math.hypot(k.bx - k.ax, k.bz - k.az) / 2 + k.r, q = looksOf(k) || { w: r, a: h, b: h }, l = { hw: q.w, front: q.a, back: q.b }, A = coreOf(l, x0, z0, yaw0, _q0), B = coreOf(l, o.pos.x, o.pos.z, o.yaw, _q1);
+  for (let i = 0; i < n; i++) { const full = _me[i].r + A.r, d = between(_me[i], B).d; if (d < full - slack && d < between(_me[i], A).d - 5e-4) return true; } return false;
+}
+
+const WAIT = 1.6, AGAIN = 0.7, TOUCH = 0.3, WRIGGLE = 2, LONG = 3.5;      // s: the stick is pushed and it does not get half a metre on: then somebody makes room; and again; m: as near as that it is him who is in the way; or it wriggles to and fro inside so many metres for so many seconds
+/**
+ * The one rule for whoever stands in the player's way (truck, classic, wreck on the hook, a customer's car on the lot): after a moment he backs up, whoever stands behind him first (giveGround in cars.js and traffic.js), and lets the player by.
+ * look() every frame while the player is at a wheel. counts.asked: how often somebody was asked, .none: nobody could.
+ */
+export class MakeRoom {
+  constructor(ctx) { this.ctx = ctx; this.counts = { asked: 0, none: 0 }; this.clear(); }
+  clear() { this.x = this.z = this.X = this.Z = 1e9; this.t = this.next = this.T = 0; }
+  look(dt, me, pos, stick) {
+    if (Math.hypot(pos.x - this.x, pos.z - this.z) > 0.5) { this.x = pos.x; this.z = pos.z; this.t = 0; } if (Math.hypot(pos.x - this.X, pos.z - this.Z) > WRIGGLE) { this.X = pos.x; this.Z = pos.z; this.T = this.next = 0; }
+    if (stick.mag > 0.3) { this.t += dt; this.T += dt; } else { this.t = Math.max(0, this.t - dt); return; } if ((this.next -= dt) > 0 || (this.t < WAIT && this.T < LONG)) return;
+    const n = playersBodies(this.ctx), l = [], len = Math.hypot(stick.x, stick.z) || 1, sx = stick.x / len, sz = stick.z / len; for (const c of this.ctx.capsules) {
+      const o = c.owner; if (!o?.giveGround || o === me || Math.abs(c.ax - pos.x) > 9 || Math.abs(c.az - pos.z) > 9) continue; const b = coreOfCapsule(c, _q0); let on = -2; for (let i = 0; i < n; i++) { const q = between(_me[i], b); if (q.d < _me[i].r + b.r + TOUCH) on = Math.max(on, -(q.x * sx + q.z * sz)); } if (on > -2) l.push({ o, on });
+    }
+    if (!l.length) return; this.next = AGAIN; l.sort((a, b) => b.on - a.on); let one = false; for (const { o, on } of l) if (on > 0.2 || !one) one = o.giveGround(1) || one; this.counts[one ? 'asked' : 'none']++;      // (everybody it pushes against; if none of them can, whoever holds its tail)
+  }
 }
 
 const S = 0.3, FAR = 5, N = Math.ceil(FAR / S), W = 2 * N + 1, seen = new Uint8Array(W * W), queue = new Int16Array(W * W);
