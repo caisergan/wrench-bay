@@ -28,7 +28,7 @@ import { gapTo } from './room.js';
 import { createCrossing } from './crossing.js';
 import { seatOwner } from './owners.js';
 import { HAND } from './getin.js';
-import { LaneKeeper, besideTow, bodyAhead, byPlayer, comes, comesOut, follow, middle, queueOf, roadAt, waitsToJoin, roundable, solid, STAND, DRIVE_GAP, turnsAcross, waitsFor } from './passing.js';
+import { LaneKeeper, besideTow, bodyAhead, byPlayer, comes, comesOut, follow, middle, pace, queueOf, roadAt, waitsToJoin, roundable, solid, STAND, DRIVE_GAP, turnsAcross, waitsFor } from './passing.js';
 import { Tag, damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 
 const ACCEL = 6.5, BRAKE = 10;
@@ -72,7 +72,7 @@ export class Car {
     this.owner = null; this.ownerIn = false; this.lift = null; this.claim = null;
     this.enterT = 0; this.queuedT = 0; this.readyT = 0; this.waitT = 0;
     this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.ghostBy = 'all'; this.honked = false;
-    this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.letIn = this.truckWait = 0;      // on a street (passing.js)
+    this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.gaveT = this.letIn = this.truckWait = 0;      // on a street (passing.js)
     this.asks = false; this.roundT = 0;      // the player is shut in: we make room; at the edge of the exit lane
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
@@ -190,6 +190,8 @@ export class Car {
     // across both lanes for no reason: one honk, after a while. Nose to nose: two steps back
     if (this.bodyT > (own ? 2 : 5) && !this.bodyHonk && byPlayer(w) && !this.ctx.rescue?.calls?.some((c) => c.state === 'hooking' || c.state === 'dropping')) { this.bodyHonk = true; this.ctx.sfxAt('honk', this.pos); }
     if (st && this.bodyT > 2.5 && (B.d < (round ? 2.7 : 1.2) || this.keeper.cramped) && !(this.backT > 0)) { if (this.freeBehind()) this.backT = 1.7; else this.tail?.askBack?.(1); }
+    // (nose to nose with the player off the street: the same, now and then)
+    this.gaveT -= dt; if (!st && this.bodyT > 3.5 && byPlayer(w) && B.d < 1 && pace(w) < 0.3 && this.gaveT <= 0 && !(this.backT > 0) && this.freeBehind()) { this.gaveT = 8; this.goBack(1.2); }
     if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
     if (own && !st && !this.reverse && this.bodyT > 1.5 && w.speed < 0.4 && (this.roundT -= dt) <= 0) { this.roundT = 0.5; if (this.goRound(w)) { this.bodyT = 0; return 1; } }
     if (byPlayer(w) && this.bodyT > 6 && this.ctx.player.standT > AWAY && !st) { this.throughT = 3; this.creep = true; return 0; }      // left standing with the player in it, and there is no way round: past it at walking pace
@@ -353,7 +355,7 @@ export class Car {
     if (v > 0.25) {
       const vy = Math.atan2(this.vx, this.vz) + (this.reverse ? Math.PI : 0);
       this.yaw = lerpAngle(this.yaw, vy, damp(7.5, dt));
-    } else if (this.speed > 0.05) this.yaw = lerpAngle(this.yaw, faceYaw, damp(5, dt));      // (one that stands does not turn on the spot)
+    } else if (this.speed > 0.05 || this.pos.z < LOT) this.yaw = lerpAngle(this.yaw, faceYaw, damp(5, dt));      // (in the street one that stands does not turn on the spot. On the lot it lines up in the exit lane: crosswise it would shut the way behind it)
     this.wheelSpeed = this.reverse ? -this.speed : this.speed;
     return false;
   }
