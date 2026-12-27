@@ -107,13 +107,13 @@ const ROOM = 4.6, NEAR = 2.5;      // m: sees it from there; pulls out at the la
 export function atCorner(r, g) { if (g.v < 0.6) return false; let end = 1e9; for (const q of ROADS) if (q.axis !== r.axis) { const e = middle(q) * r.dir; if (e > g.to - 3) end = Math.min(end, e); } return end - g.to < 11; }
 /** One customer's car on a straight stretch of a street. */
 export class LaneKeeper {
-  constructor(car, half, width) { this.car = car; this.half = half; this.hw = width / 2; this.width = width; this.r = null; this.lane = 0; this.a = this.b = 0; this.run = this.len = 1; this.side = 0; this.signT = 0; this.out = this.passes = false; this.waitT = 0; this.back = 0; this.backT = 0; this.lamps = null; this.blink = 0; this.g = { ..._g }; this.slow = 0; }
+  constructor(car, half, width) { this.car = car; this.half = half; this.hw = width / 2; this.width = width; this.r = null; this.lane = 0; this.a = this.b = 0; this.run = this.len = 1; this.side = 0; this.signT = 0; this.out = this.passes = this.wants = false; this.waitT = 0; this.back = 0; this.backT = 0; this.lamps = null; this.blink = 0; this.g = { ..._g }; this.slow = 0; }
   /** The stretch: its street, the lane of the next place on the way; false = this is not a straight stretch of a street. */
   on(pos, wp) {
     const r = roadAt(pos.x, pos.z); if (!r) return this.off(); const x = r.axis === 'x', w = x ? wp.z : wp.x, rest = ((x ? wp.x : wp.z) - (x ? pos.x : pos.z)) * r.dir;
     if (Math.abs(w - middle(r)) > r.halfWidth || rest < (this.r === r && Math.abs(this.lane - w) < 0.05 ? -1.5 : 1.2)) return this.off();      // (out of a drive one comes across the street first)
     this.u = (x ? pos.x : pos.z) * r.dir; this.lat = x ? pos.z : pos.x; this.rest = rest;
-    if (this.r !== r || Math.abs(this.lane - w) > 0.05) { this.r = r; this.lane = w; this.a = this.lat; this.b = w; this.run = 0; this.len = clamp(Math.abs(w - this.lat) * 3.4, 1, 9); this.out = false; this.side = 0; }
+    if (this.r !== r || Math.abs(this.lane - w) > 0.05) { this.r = r; this.lane = w; this.a = this.lat; this.b = w; this.run = 0; this.len = clamp(Math.abs(w - this.lat) * 3.4, 1, 9); this.out = false; this.side = 0; this.wants = Math.abs(w - this.lat) > 1.3; if (this.wants) this.to(this.lat, 1); }      // (wants: over into the other lane, once that is free)
     return true;
   }
   off() { if (this.r) { this.r = null; this.out = false; this.signal(0, 1); } return false; }
@@ -124,6 +124,7 @@ export class LaneKeeper {
   think(dt, speed, top, turn) {
     const ctx = this.car.ctx, r = this.r, c = middle(r), me = this.car, own = this.lane < c ? -1 : 1, left = this.rest + (turn ? 0.5 : 60), u = this.u, half = this.half; this.run += speed * dt; this.blink += dt; this.sees = this.cramped = false;
     const g = ahead(ctx, r, me, u, this.lane, this.hw + 0.12, this.out ? half + SPARE : -half + 0.2, half + SEE, half * 2 + SPARE, this.g);
+    if (this.wants) { const s = (this.lane > this.lat ? 1 : -1) * r.dir * (r.axis === 'x' ? -1 : 1); this.signal(s, dt); if (laneFree(ctx, r, me, u, this.lane, half, this.hw, u + half + 6, speed) || this.rest < 3) { this.wants = false; this.side = s; this.signT = 1.1; this.to(this.lane, clamp(Math.abs(this.lane - this.lat) * 3.4, 4, 9)); } return; }
     // (a small step round something at the kerb, and that has pulled out before us meanwhile, or stands there now and wants to back up: decide again, now it takes the other lane)
     if (this.out && !this.passes && g.hit && g.round && (g.v > 0.5 ? g.from > u + half + 0.8 : speed < 0.1) && (this.lane - ((own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18))) * own >= DODGE) { this.out = false; this.waitT = 0; }
     if (this.out) {

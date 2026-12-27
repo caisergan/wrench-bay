@@ -219,7 +219,7 @@ export class Car {
       if (c.owner !== w) continue; let d = 9, nx = 0, nz = 0; const sx = c.bx - c.ax, sz = c.bz - c.az, l = sx * sx + sz * sz || 1e-6;
       for (const k of [0, 0.5, 1]) { const x = m.ax + (m.bx - m.ax) * k, z = m.az + (m.bz - m.az) * k, t = clamp(((x - c.ax) * sx + (z - c.az) * sz) / l, 0, 1), dx = x - c.ax - sx * t, dz = z - c.az - sz * t, e = Math.hypot(dx, dz); if (e < d) { d = e; nx = dx / (e || 1); nz = dz / (e || 1); } }
       if (d > c.r + CAP_R + 0.12) continue; const x = X + nx * 0.6 * dt, z = Z + nz * 0.6 * dt, s = Math.sin(this.yaw) * HALF_SEG, k = Math.cos(this.yaw) * HALF_SEG;
-      if (circleHitsBoxes(x + s, z + k, CAP_R - 0.05, this.ctx.obstacles) || circleHitsBoxes(x - s, z - k, CAP_R - 0.05, this.ctx.obstacles)) continue; if (this.ctx.allCars.some((o) => o !== this && o.mode !== 'gone' && Math.hypot(o.pos.x - x, o.pos.z - z) < Math.min(2, Math.hypot(o.pos.x - X, o.pos.z - Z)))) continue; this.pos.x = x; this.pos.z = z;
+      if (circleHitsBoxes(x + s, z + k, CAP_R - 0.05, this.ctx.obstacles) || circleHitsBoxes(x - s, z - k, CAP_R - 0.05, this.ctx.obstacles)) continue; if (this.ctx.capsules.some((o) => o.owner !== this && o.owner !== w && Math.abs(o.ax - x) < 6 && Math.abs(o.az - z) < 6 && [0, 1, -1].some((e) => { const g = gapTo(x + s * e, z + k * e, o); return g < CAP_R && g < gapTo(X + s * e, Z + k * e, o) - 1e-4; }))) continue; this.pos.x = x; this.pos.z = z;
     }
   }
   /** The player's car stands in our way and there is real room beside it: round it, a hand's breadth off, on the shorter side. */
@@ -310,7 +310,7 @@ export class Car {
     vt *= clamp((align + 0.25) / 1.25, 0.14, 1);
     if (this.reverse) vt = Math.min(vt, this.maxSpeed * 0.62);
     if (this.reverse && (this.mode === 'reversing' || this.mode === 'ride')) vt = Math.min(vt, this.backOut());
-    const cross = this.sys.cross, gap = this.mode === 'toPickup' && !cross.rounds(this) ? cross.rest(this) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
+    const cross = this.sys.cross, gap = (this.mode === 'toPickup' && !cross.rounds(this)) || (this.mode === 'valet' && !cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ - 2) ? cross.rest(this) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
 
     // (a wreck is set down at the end of the way in: until it has rolled into the line nobody comes nearer, or it cannot get out)
     const down = this.sys.setDown && (this.mode === 'arriving' || this.mode === 'offerIn') && !this.rescue && Math.abs(this.pos.x - this.fac.L.carEntry[0].x) < 1.4 ? this.pos.z - DOWN : -1; if (down > -0.3 && down < 6) { vt = Math.min(vt, follow(Math.max(0, down), 0, 0, 5)); if (down < 0.3) this.waits = 1; }
