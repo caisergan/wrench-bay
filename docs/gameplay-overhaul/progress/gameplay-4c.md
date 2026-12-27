@@ -6,7 +6,8 @@
 - Page: `browser/page-finds.mjs` (map, sheet, take, fresh). Saves on 127.0.0.1:5214: `finds0` (empty town), `findsT` (mid), `findsM` (all built).
 - Picture `../pictures/g4c-wrenches.jpg`.
 
-## Step 2, gulls: see below
+## Step 2, gulls: DONE (`src/game/gulls.js`, `GULLS`, `checks/gulls.mjs`: all green; TOWN.md 4.10)
+The ferry's agent: `ctx.gulls.follow(ship)`; a ship at the quay higher than 2 m belongs into `GULLS.tall`.
 ## Step 3, shoppers: only after the lead says so
 
 ## Traps
