@@ -18,7 +18,11 @@ import { createVehicles } from './vehicles.js';
 import { createTown } from './town.js';
 import { createPointers } from './pointers.js';
 import { systems as featureSystems, facilityDefs } from './registry.js';
+import { createOpening } from './warmup.js';
 import './features.js';
+
+/** Systems with much to make that is out of the picture at the start: their first turn comes in this frame, not all in the first one. */
+const LATER = { fishing: 2, walkers: 3 };
 
 export function createWorld(game) {
   const ctx = {
@@ -87,6 +91,7 @@ export function createWorld(game) {
     sparkle: (p) => M.sparkle?.(scene, _fx.set(p.x, p.y || 1, p.z)),
   };
 
+  ctx.opening = createOpening();
   ctx.cash = createCashSystem(ctx);
   ctx.extras = createExtras(ctx);
 
@@ -162,9 +167,9 @@ export function createWorld(game) {
   checkComplete();
 
   // feature systems (registry.js)
-  const features = [];
+  const features = [], later = []; let frame = 0;
   for (const s of featureSystems) {
-    try { const sys = s.factory(ctx); if (sys) { features.push(sys); ctx[s.id] ??= sys; } } catch (err) { console.error('[wrench-bay] feature', s.id, err); }
+    try { const sys = s.factory(ctx); if (sys) { features.push(sys); later.push(LATER[s.id] || 0); ctx[s.id] ??= sys; } } catch (err) { console.error('[wrench-bay] feature', s.id, err); }
   }
 
   const caps = ctx.capsules;
@@ -197,7 +202,9 @@ export function createWorld(game) {
       ctx.cash.update(dt, t);
       for (let i = 0; i < facs.length; i++) { facs[i].pads?.update(dt, t); facs[i].board?.update(dt, t); }
       ctx.town.update(dt, t);
-      for (let i = 0; i < features.length; i++) features[i].update?.(dt, t);
+      if (frame < 9) frame++;
+      for (let i = 0; i < features.length; i++) if (frame >= later[i]) features[i].update?.(dt, t);
+      if (frame > 3) ctx.opening.update();
       ctx.guide.update(dt, t);
       ctx.pointers.update(dt, t);
     },

@@ -52,3 +52,23 @@ export function warmShapes() {
   };
   requestAnimationFrame(tick);
 }
+
+// The first moments of a town (world.js, streets.js, cars.js): the first customer of every hall and the cars on the streets used to come in one frame, half a second on a
+// phone. Now they come one after the other. A shape is worked out in steps (stepwise.js), one step a frame, and whoever it is for comes when it is ready:
+// always from where nobody looks, so nobody sees that he comes a second later. Counted in frames of the game, so that a run in Node repeats itself.
+//   const o = createOpening()   o.add(job): job() a frame, true = done     o.first(hall) -> null = not yet, else the options for its next customer     o.came(hall) -> 0
+export const warmLook = (kind, look) => (kind === 'car' ? warmCar(look) : warmTraffic(kind));
+export function createOpening() {
+  const jobs = [], halls = new Map(); let front = 0;      // front: so many customers' cars at the head of the queue, the garage's first
+  return {
+    get busy() { return jobs.length > 0; },
+    add(job) { jobs.push(job); },
+    first(fac) {
+      let h = halls.get(fac); if (h === true) return {};
+      if (!h) { halls.set(fac, h = { look: fac.h('rollLook', {}), ready: false }); jobs.splice(front++, 0, () => { if (h.ready = warmCar(h.look)) front--; return h.ready; }); }
+      return h.ready ? { look: h.look } : null;
+    },
+    came(fac) { halls.set(fac, true); return 0; },
+    update() { if (jobs.length && jobs[0]()) jobs.shift(); },
+  };
+}

@@ -673,7 +673,7 @@ export function createCars(ctx, fac) {
       if (!sys.paused && fac.h('canSpawn')) {
         const interval = fac.h('spawnInterval');
         spawnT = Math.min(spawnT + dt, interval);
-        if (spawnT >= interval && sys.spawn()) spawnT = 0;
+        const o = spawnT >= interval && ctx.opening.first(fac); if (o && sys.spawn(o)) spawnT = ctx.opening.came(fac);      // (the very first one when his car's shape is ready: warmup.js)
       }
       // ---- departures: one car every exitGap seconds, longest-waiting first (the driver of a special job gets in at the lift)
       if (clock - lastDepart >= ECONOMY.exitGap && !sys.clearWay) {

@@ -8,7 +8,9 @@
 import { TOWN, TRAFFIC, TRAFFIC_TYPES } from '../config.js';
 import { districtOpen, townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
+import * as M from '../models/index.js';
 import { registerSystem } from './registry.js';
+import { warmLook } from './warmup.js';
 import { rand } from './util.js';
 
 const T = TRAFFIC, R = TOWN.roads, X0 = TOWN.edge.westX, X1 = TOWN.edge.eastX, [H0, H1] = R.harbor.lanes, [M0, M1] = R.main.lanes, E = R.east.lanes[0], W = R.west.lanes[0], p = (x, z) => ({ x, z });
@@ -27,7 +29,7 @@ const ONE = new Set(['bus', 'police', 'icecream', 'garbage']);          // never
 const WIDE = new Set(['bus', 'garbage']);                               // they keep to the outer lane and do not turn into the avenues
 
 registerSystem('streets', (ctx) => {
-  const list = [], calms = new Map(), lines = LINES.map((l) => ({ ...l, rail: null })), tr = ctx.traffic; let t = 0, lookT = 0, open = false, last = '';
+  const list = [], calms = new Map(), lines = LINES.map((l) => ({ ...l, rail: null })), tr = ctx.traffic; let t = 0, lookT = 0, open = false, last = '', soon = null, warmT = false, gone = false;
   const railOf = (l) => (l.rail ||= tr.line(l.pts)), seen = (q, m = 4) => ctx.near(q, m), far = (q) => Math.hypot(q.x - me().x, q.z - me().z), me = () => (ctx.player.vehicle || ctx.player.car || ctx.player).pos;
 
   /** At most so many. A test drive has the street to itself, already while its car waits on the lot; a tow and a star's tour meet few. */
@@ -65,11 +67,11 @@ registerSystem('streets', (ctx) => {
     let n = Math.random() * sum; for (let i = 0; i < l.length; i++) if ((n -= w[i]) <= 0) return l[i]; return l[0];
   }
   /** One more car. at: metres along the line instead of a place nobody sees. plan(line, s) -> legs for somebody who has something to do on the way, to(line) -> metres where they stop. */
-  function send(kind = kindNow(), { line = null, at = null, plan = null, to = null } = {}) {
+  function send(kind = kindNow(), { line = null, at = null, plan = null, to = null, look } = {}) {
     if (ONE.has(kind) && list.some((c) => c.kind === kind && !c.gone)) return null;      // (there is only one of it: two would share one body)
     const l = line ? lines.find((q) => q.id === line) : lineFor(kind), size = TRAFFIC_TYPES[kind].size, r = railOf(l), s = at ?? (to ? before(l, size[1] / 2, to(r)) : start(l, size[1] / 2)); if (s === null) return null;
     const legs = plan ? plan(r, s) : [{ line: r, from: s, out: true }]; if (!legs) return null;
-    const c = tr.drive({ kind, street: true, legs, speed: (T.speeds[kind] || T.speed) * rand(0.92, 1.06), onStop: (q, i) => q.plan?.stop?.(i), onGone: () => {} }); c.speed = c.cruise * 0.9; c.wheelSpeed = c.speed; c.lineId = l.id; c.plan = null; list.push(c); last = kind; return c;
+    const c = tr.drive({ kind, look, street: true, legs, speed: (T.speeds[kind] || T.speed) * rand(0.92, 1.06), onStop: (q, i) => q.plan?.stop?.(i), onGone: () => {} }); c.speed = c.cruise * 0.9; c.wheelSpeed = c.speed; c.lineId = l.id; c.plan = null; list.push(c); last = kind; return c;
   }
   const alive = (c) => !c.gone;
   function tidy(n) {
@@ -80,8 +82,14 @@ registerSystem('streets', (ctx) => {
     }
     for (let i = list.length - 1; i >= 0; i--) if (!alive(list[i])) list.splice(i, 1);
   }
-  /** The streets as they are in the middle of a day, wherever nobody looks. */
-  function fill(n = Math.min(4, limit())) { for (let i = 0; i < 12 && list.length < n; i++) { const kind = kindNow(); if (ONE.has(kind)) continue; const l = lineFor(kind), r = railOf(l), s = start(l, 1.6); if (s === null) continue; const q = rand(0.2, 0.9), a = Math.max(2, s - q * 30), at = r[Math.min(r.length - 1, Math.round((a / r[r.length - 1].s) * (r.length - 1)))]; if (!seen(at, 5) && far(at) < T.activeRadius && room(at, 1.6)) send(kind, { line: l.id, at: a }); } }
+  /** Who comes next, and his car's look: its shape is worked out before he comes (warmup.js). once: also those of whom there is only one. */
+  function pick(once = true) { let kind = kindNow(); if (!once) for (let i = 0; i < 8 && ONE.has(kind); i++) kind = kindNow(); return { kind, look: kind === 'car' ? M.randomCarLook({ vip: false }) : undefined, ready: false }; }
+  /** One car somewhere in the middle of its way, where nobody looks; null = no such place this time. */
+  function place(kind, look) { const l = lineFor(kind), r = railOf(l), s = start(l, 1.6); if (s === null) return null; const q = rand(0.2, 0.9), a = Math.max(2, s - q * 30), at = r[Math.min(r.length - 1, Math.round((a / r[r.length - 1].s) * (r.length - 1)))]; if (!seen(at, 5) && far(at) < T.activeRadius && room(at, 1.6)) return send(kind, { line: l.id, at: a, look }); return null; }
+  /** The streets as they are in the middle of a day, wherever nobody looks: one car after the other. */
+  function fill(n = Math.min(4, limit())) {
+    for (let i = 0; i < n; i++) { const q = pick(false); let tries = 5; ctx.opening.add(() => { if (gone || list.length >= Math.min(n, limit())) return true; if (!q.ready) { q.ready = warmLook(q.kind, q.look); return false; } return !!place(q.kind, q.look) || --tries <= 0; }); }
+  }
 
   const sys = {
     list, lines, limit, send, fill, stops: null,
@@ -90,10 +98,10 @@ registerSystem('streets', (ctx) => {
       if (!townOpen()) return;
       if (!open) { open = true; t = rand(0.5, 1.5); if (!opened) fill(); }
       const n = limit(); if ((lookT -= dt) <= 0) { lookT = 0.3; tidy(n); }
-      if ((t -= dt) <= 0) { t = list.length < n ? (send() ? T.spawnEvery * rand(0.7, 1.3) : 0.6) : 1; }
-
+      if (!ctx.opening.busy && (warmT = !warmT)) { soon ||= pick(); soon.ready ||= warmLook(soon.kind, soon.look); }
+      if ((t -= dt) <= 0) { if (list.length >= n) t = 1; else if (!soon?.ready) t = 0.1; else { t = send(soon.kind, { look: soon.look }) ? T.spawnEvery * rand(0.7, 1.3) : 0.6; soon = null; } }
     },
-    dispose() { off(); for (const c of list) c.remove(); list.length = 0; },
+    dispose() { gone = true; off(); for (const c of list) c.remove(); list.length = 0; },
   };
   // the town opens: the first car is on the road at once
   let opened = false; const off = events.on('town:opened', () => { opened = true; open = true; send('taxi', { line: 'quay' }) || send('car', { line: 'quayOuter' }); t = 2; });
