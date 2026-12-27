@@ -415,8 +415,8 @@ export const TRIAL = {
   pace: { step: 0.4, most: 5, usual: 1.4 },  // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with
   pass: { side: 2.5, faster: 1.5, from: 1.2 },      // overtaken: this near beside it, so much faster (m/s); it counts once it is this far behind (and once a lap)
   bump: { push: 2.6, gap: 1.1 },             // pushed back by more m/s than this; seconds until the next one counts
-  road: 3.4, off: 0.5, stop: 4, back: 7,     // over without a word: this far from the middle of the street for so long, standing still so long, so many metres back
-  medals: { gold: 1.0, silver: 1.1, bronze: 1.19 },      // 1 = all the way round at its own speed + pace.usual (check trialRules)
+  road: 3.4, wide: 6, off: 0.8, stop: 4, back: 7,      // over without a word: this far from the middle of the street on the inside, or on the outside (too fast in a bend is no end), for so long; no way made for so long; so many metres back
+  medals: { gold: 1.0, silver: 1.12, bronze: 1.27 },      // 1 = all the way round at its own speed + pace.usual (check trialRules)
   ghost: { every: 0.25, step: 4.6, side: 3.4, most: 480, opacity: 0.55 },      // written down every so many seconds; most metres in that time; most letters for one lap
   // the start: the box to stop in (metres before the line, in the inner lane), the arch (metres after it, its post a hand off the people's way), the board
   box: 4.6, lane: 0.98, arch: 1.5, post: 0.3, board: { x: 12.4, y: 1.15, z: -25.6 }, stopBox: { x: 1.7, z: 0.85, time: 0.3 },

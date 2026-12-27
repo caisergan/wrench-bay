@@ -24,7 +24,7 @@ registerSystem('trial', (ctx) => createTrial(ctx));
 
 function createTrial(ctx) {
   const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [];
-  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0;
+  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '';
 
   // ---- what stands there
   function make() {
@@ -59,7 +59,7 @@ function createTrial(ctx) {
 
   // ---- phases
   function ready() {
-    phase = 'ready'; t = 0; lamps = 0; pushed = -1; away = 0; before = V.slowK ?? 1; V.slowK = 0; quiet(true); ghost?.dispose?.(); ghost = ghostCar(key); board({ key, speed: V.maxSpeed() }); P.board.setNow(null);
+    phase = 'ready'; t = 0; lamps = 0; pushed = -1; away = 0; before = V.slowK ?? 1; V.slowK = 0; lane = V.opts.keepsLane; V.opts.keepsLane = true; quiet(true); ghost?.dispose?.(); ghost = ghostCar(key); board({ key, speed: V.maxSpeed() }); P.board.setNow(null);
     lap = createLap({ speed: V.maxSpeed(), half: V.width / 2, on: said }); lap.begin(V.pos.x, V.pos.z); setGates(); kerbs(true); events.emit('trial:ready', { key });
   }
   function go() {
@@ -77,7 +77,7 @@ function createTrial(ctx) {
     ctx.sfxAt('trial-lap', V.pos, true); const l = lap.last; side = 0; if (!l) { if (ghost) ghost.gone = false; return; }
     const R = rec(), was = R.best[key], time = Math.round(l.time * 100) / 100, speed = V.maxSpeed(), m = medalFor(time, speed), better = !was || time < was.t, medal = m && RANK[m] > (RANK[was?.m] || 0) ? m : was?.m || '';
     R.laps = (R.laps || 0) + 1; R.last = key; R.speed = speed; R.now = time; if (better || medal !== (was?.m || '')) R.best[key] = { t: better ? time : was.t, m: medal, g: better ? (l.ghost.length <= T.ghost.most ? l.ghost : '') : was.g };
-    board({ key, speed }); if (better) P.board.flash(); if (m) { ctx.sfxAt('trial-medal', V.pos, true, { band: RANK[m] }); prize(m); } if (better && was) ctx.sfxAt('trial-record', V.pos, true); if (m === 'gold' || (better && was)) ctx.fx.confetti({ x: ARCH.x, y: 2.6, z: LINE.z });
+    board({ key, speed }); if (better) P.board.flash(); if (m) { ctx.sfxAt('trial-medal', V.pos, true, { band: RANK[m] }); prize(m); } if (better && was) ctx.sfxAt('trial-record', V.pos, true); if (m === 'gold' || (better && was)) ctx.fx.confetti({ x: ARCH.x, y: 2.6, z: LINE.z }); if (m || better) ctx.walkers?.wave?.(V.pos, 3);
     say(time, m, better && !!was); if (better) { ghost?.dispose(); ghost = ghostCar(key); } if (ghost) ghost.gone = false; save(); events.emit('trial:lap', { key, time, medal: m, record: better, clean: l.clean, gates: l.gates, passed: l.passed });
   }
   /** Once a day a small prize for a medal, for the best one of the day. */
@@ -91,7 +91,7 @@ function createTrial(ctx) {
   function quiet(on) { if (on === calm) return; calm = on; ui.calm(on); }
   /** Over, without a word. */
   function stop() {
-    if (V) { V.slowK = phase === 'ready' ? before : 1; } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
+    if (V) { V.slowK = phase === 'ready' ? before : 1; V.opts.keepsLane = lane; } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
   }
 
   /** People at the kerb let him by: nobody steps onto a crossing he reaches within T.kerb seconds. (pedestrians.js asks its own clear(); while a lap runs it asks here first.) */
@@ -118,7 +118,7 @@ function createTrial(ctx) {
   function run(dt) {
     if (pl.vehicle !== V || V.mode !== 'driven' || keyOf(V) !== key) { stop(); return; }
     if (t > 1.2) { ui.nudge(null); if (t < 1.2 + dt) P.arch.setLights(0); } if (t < 0.25 && lap.pace === 0 && pushed < 0 && input.vector.mag > 0.3) { pushed = 0; lap.pace = 1; kick(3); }      // off with the green light: a quick start
-    const r = lap.step(dt, V.pos.x, V.pos.z, pushT); if (r === 'line') { line(); setGates(); } else if (r === 'off') { stop(); return; }
+    const r = lap.step(dt, V.pos.x, V.pos.z, pushT); if (r === 'line') { line(); setGates(); } else if (r === 'off') { why = lap.over; stop(); return; }
     if (Math.abs(V.pos.z - T.ring.south) < 2.5) { others(ctx.allCars); others(ctx.traffic.cars); }
     V.slowK = lap.boost; look(dt, V.speed); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
   }
@@ -136,7 +136,7 @@ function createTrial(ctx) {
 
   const sys = {
     get busy() { return phase !== 'idle'; }, get phase() { return phase; }, get lap() { return lap; }, get props() { return P; }, get ghost() { return ghost; }, gates,
-    state: () => ({ phase, key, t: +t.toFixed(2), lamps, lap: lap && { t: lap.t === null ? null : +lap.t.toFixed(2), s: +(lap.s ?? 0).toFixed(1), run: +lap.run.toFixed(1), pace: lap.pace, clean: lap.clean, next: lap.index }, ghost: !!ghost, best: Object.fromEntries(Object.entries(rec().best).map(([k, b]) => [k, [b.t, b.m, b.g.length]])) }),
+    state: () => ({ phase, key, why, t: +t.toFixed(2), lamps, lap: lap && { t: lap.t === null ? null : +lap.t.toFixed(2), s: +(lap.s ?? 0).toFixed(1), run: +lap.run.toFixed(1), pace: lap.pace, clean: lap.clean, next: lap.index }, ghost: !!ghost, best: Object.fromEntries(Object.entries(rec().best).map(([k, b]) => [k, [b.t, b.m, b.g.length]])) }),
     /** Checks and the dev console: puts the vehicle one drives into the box. */ set() { const v = pl.vehicle; if (!v) return false; v.pos.x = BOX.x; v.pos.z = BOX.z; v.yaw = BOX.yaw; v.speed = 0; armed = true; return true; }, BOX,
     update(dt) {
       if (!P) { if (!districtOpen(T.needs)) return; make(); } t += dt;

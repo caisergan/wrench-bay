@@ -82,7 +82,7 @@ export function createLap({ speed = 8.6, half = 0.85, on = () => {} } = {}) {
     step(dt, x, z, push = 0) {
       const q = locate(x, z, near); if (!q) return 'off'; const ds = wrap(q.s - near + LENGTH / 2) - LENGTH / 2, run0 = run; near = q.s; run += ds; soft -= dt;
       // ---- off the road, turned back, no way made for a while: over
-      lost = q.d > T.road ? lost + dt : 0; if (run > top + 1 || run < top - LENGTH / 2) { top = run; still = 0; } else still += dt; sum = ds < 0 ? sum - ds : Math.max(0, sum - ds); if (lost > T.off || still > T.stop || sum > T.back) return 'off';
+      lost = q.d > (q.lat > 0 ? T.road : T.wide) ? lost + dt : 0; if (run > top + 1 || run < top - LENGTH / 2) { top = run; still = 0; } else still += dt; sum = ds < 0 ? sum - ds : Math.max(0, sum - ds); if (lost > T.off || still > T.stop || sum > T.back) { L.over = `${lost > T.off ? 'road' : still > T.stop ? 'no way made' : 'back'} at ${near.toFixed(0)}, ${q.lat.toFixed(1)}`; return 'off'; }
       if (push > T.bump.push && soft <= 0) { soft = T.bump.gap; if (L.t !== null && L.pace > 0) step(-1); on('slip', { pace: L.pace }); }
       // ---- gates: where it was and where it is, either side of one
       const g = GATES[idx]; if (g && was && run >= g.s && run0 < g.s) { const k = (g.s - run0) / Math.max(1e-6, run - run0), lat = was.lat + (q.lat - was.lat) * k, off = lat - g.lat, w = T.gate / 2; idx++;
