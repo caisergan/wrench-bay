@@ -5,9 +5,10 @@
 // A run is red when a check of the job fails, somebody stands for good in it (longer than 60 s and not behind the player), or somebody drives through somebody in the picture (deeper than half a metre or longer than 2 s; less is a scrape in a bend: in the table, not red).
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-export const NET = ['streets1', 'passJams', 'passDriver', 'passStops', 'offersLate1', 'offersLate2', 'offersLate3', 'offersGarage1', 'offersGarage2', 'townHour1', 'townHour2', 'clubHour1', 'clubHour2', 'clubHour3', 'trafficGas', 'trafficQuickfit'];
+export const NET = ['streets1', 'passJams', 'passDriver', 'passStops', 'offersLate1', 'offersLate2', 'offersLate3', 'offersGarage1', 'offersGarage2', 'townHour1', 'townHour2', 'clubHour1', 'clubHour2', 'clubHour3', 'trafficGas', 'trafficQuickfit', 'dayBusy', 'dayNormal', 'dayIdle'];
+const DAY = { dayBusy: 'busy', dayNormal: 'normal', dayIdle: 'idle' };      // whole games of 75 minutes from the first screwdriver on (tools/balance/play.mjs, seed = set + 1): they find what 25 minutes do not
 const REAL = { offersLate1: 'offersLate', offersGarage1: 'offersGarage' };      // (the first half of a stage has no number in the list of jobs)
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; }, has = (k) => args.includes('--' + k);
 const takes = new Set(['--sets', '--workers', '--out', '--read']), names = args.filter((a, i) => !a.startsWith('--') && !takes.has(args[i - 1]));
@@ -15,9 +16,14 @@ const sets = opt('sets', '0-9').split(',').flatMap((s) => { const [a, b = a] = s
 let runs = [];
 if (opt('read')) runs = JSON.parse(readFileSync(opt('read'), 'utf8')); else {
   const queue = (names.length ? names : NET).flatMap((job) => sets.map((set) => ({ job, set }))), t0 = Date.now(), total = queue.length, out = opt('out', '/tmp/wb-watchdog.json');
+  const day = (q) => new Promise((done) => {
+    const file = `/tmp/wb-day-${process.pid}-${q.job}-${q.set}.json`, p = fork(fileURLToPath(new URL('../balance/play.mjs', import.meta.url)), [`who=${DAY[q.job]}`, `seed=${q.set + 1}`, `until=${opt('until', 75)}`, 'full', 'jams=0'], { execArgv: ['--no-warnings', '--import', new URL('./lib/watch-preload.mjs', import.meta.url).href], env: { ...process.env, WATCH_OUT: file }, silent: true }); let text = '';
+    p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; }); const limit = setTimeout(() => p.kill('SIGKILL'), 9e5);
+    p.on('exit', (c) => { clearTimeout(limit); const faults = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []; rmSync(file, { force: true }); done({ out: [{ name: 'the long game runs to its end', pass: c === 0, detail: `exit code ${c} ${text.slice(-300)}` }], faults }); });
+  });
   const one = async () => {
     for (let q = queue.shift(); q; q = queue.shift()) {
-      const start = Date.now(), msg = await new Promise((done) => { let m = null; const p = fork(fileURLToPath(new URL('./run.mjs', import.meta.url)), ['--job', REAL[q.job] || q.job], { execArgv: ['--no-warnings'], env: { ...process.env, SEED: String(q.set), WATCH: '1' } }); const limit = setTimeout(() => p.kill('SIGKILL'), 6e5); p.on('message', (x) => { m = x; }); p.on('exit', (c) => { clearTimeout(limit); done(m || { out: [{ name: 'the job runs', pass: false, detail: 'exit code ' + c }], faults: [] }); }); });
+      const start = Date.now(), msg = DAY[q.job] ? await day(q) : await new Promise((done) => { let m = null; const p = fork(fileURLToPath(new URL('./run.mjs', import.meta.url)), ['--job', REAL[q.job] || q.job], { execArgv: ['--no-warnings'], env: { ...process.env, SEED: String(q.set), WATCH: '1' } }); const limit = setTimeout(() => p.kill('SIGKILL'), 6e5); p.on('message', (x) => { m = x; }); p.on('exit', (c) => { clearTimeout(limit); done(m || { out: [{ name: 'the job runs', pass: false, detail: 'exit code ' + c }], faults: [] }); }); });
       const r = { ...q, checks: msg.out.filter((x) => !x.pass).map((x) => `${x.name}: ${x.detail}`.slice(0, 700)), faults: msg.faults || [], sec: (Date.now() - start) / 1000 }; runs.push(r); writeFileSync(out, JSON.stringify(runs));
       console.log(`${red(r) ? 'RED ' : 'ok  '} ${r.job} set ${r.set}  ${r.checks.length} checks red, ${r.faults.length} faults, ${r.sec.toFixed(0)} s  (${runs.length}/${total})`);
       if (has('why') || names.length) { for (const c of r.checks) console.log('     - ' + c.slice(0, 420)); for (const f of r.faults) { console.log('     * ' + say(f)); if (has('why')) for (const l of f.near) console.log('          ' + l); } }

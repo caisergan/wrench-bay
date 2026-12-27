@@ -257,6 +257,8 @@ export class Car {
   }
   /** Asks for the ground of its way over the exit lane (crossing.js). Whoever was held up on it has given it back and asks only now and then: nobody waits for him meanwhile. */
   mayGo(dt) {
+    // (... and it does not stand with its nose in the exit lane meanwhile, or that waits for us and we for it: back out of it, the line behind makes room)
+    const L = this.fac.L, c = this.capsule; if (this.gaveBack && this.backT <= 0 && this.pos.z > L.exitLaneZ + 0.8 && Math.min(c.az, c.bz) < L.exitLaneZ + 2 * CAP_R + 0.12) { if (this.freeBehind()) this.backT = 0.4; else if (this.tail?.mode === 'queued') this.sys.shove = 3; }
     if (this.gaveBack && (this.askT -= dt) > 0) return false; if (this.sys.cross.ask(this, [this.pos, ...this.path])) { this.gaveBack = false; return true; }
     if (this.gaveBack) { this.sys.cross.done(this); this.askT = 1.5; } return false;
   }
@@ -377,7 +379,7 @@ export class Car {
   }
 
   /** Comes to a stop and waits as it stands: it does not turn on the spot. */
-  stand(dt) { this.speed = Math.max(0, this.speed - BRAKE * dt); this.vx = Math.sin(this.yaw) * this.speed; this.vz = Math.cos(this.yaw) * this.speed; this.pos.x += this.vx * dt; this.pos.z += this.vz * dt; this.wheelSpeed = this.speed; }
+  stand(dt) { this.bodyT = 0; this.bodyBy = null; this.speed = Math.max(0, this.speed - BRAKE * dt); this.vx = Math.sin(this.yaw) * this.speed; this.vz = Math.cos(this.yaw) * this.speed; this.pos.x += this.vx * dt; this.pos.z += this.vz * dt; this.wheelSpeed = this.speed; }
   coast(dt) {
     this.speed = Math.max(0, this.speed - BRAKE * dt);
     this.vx = this.vz = 0;

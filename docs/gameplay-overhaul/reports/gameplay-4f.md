@@ -17,4 +17,14 @@ The rules as built: `TOWN.md` 4.10b, "Manners". Details, traps: `../progress/gam
 ## The watchdog
 `nice -n 10 node tools/gameplay-check/watchdog.mjs` (16 jobs, ten sets each). It sees every step of every run: who stands longer than 45 s and who is at the head of that queue, who is in whom and how deep. Red = a check of the job fails, somebody stands over a minute (not behind the player), or somebody is more than half a metre deep or longer than 2 s in somebody in the picture.
 
-RESULTS
+**Result, 170 runs (17 jobs x sets 0 to 9) on 288113d: 4 red**, first run of the day for comparison: every job had faults in most sets, `passJams` 9 of 10 red.
+| Red | What | |
+|---|---|---|
+| offersLate2 set 8 | the garage stood **for good**: the player's car had pushed a waiting guest into the lane; the car before their own waited for them, they waited for their own | **repaired** in 94f7a92 (owners.js: whoever is pushed off their waiting place goes back to it); set 8 and set 3 green after it |
+| passStops set 3 | Main Street: the rubbish truck pulls back into its lane while the delivery van it has just passed sets off, 0.58 m for 1.7 s, nobody looks | left: the town's long vehicles, needs a rule for whoever is being passed (do not set off beside somebody) |
+| townHour2 set 7 | two town cars on Main Street touch at (20, -21), two moments | left, same kind |
+| passJams set 5 | a broken-down car comes out of the west tunnel in the same moment as a taxi, 0.85 m for 1.4 s | left: rescue-scene.js clears the tunnel only where nobody looks |
+
+Left are therefore 3 in 170 (1.8 %), all of them brushes for one or two seconds; **nobody stands for good in any of them**. That is above the one in a hundred of the brief.
+`forced` (driving through somebody as the last way out, in the picture): **never used** in 170 runs.
+Not red, but in the table: out of the picture, club entrance against wash exit and the valet's crossing at the club, 0.4 to 0.9 m for a second.
