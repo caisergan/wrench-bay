@@ -38,13 +38,20 @@ export function createCrossing(ctx, fac) {
       let k = find(car); if (!k) list.push(k = { car, way: laid(pts), go: false, t: 0 }); else if (k.go) return true;
       return k.go = free(k);
     },
-    goes: (car) => !!find(car)?.go,
+    goes: (car) => { const k = find(car); return !!k?.go && !k.via; },
+    /** On its way round somebody: it has its ground and drives on, whoever else asks. */
+    rounds: (car) => !!find(car)?.via,
+    /** A way round somebody who was left standing (cars.js): ground of its own too, until the car is back in the lane. false = somebody else is going over it. */
+    round(car, pts) {
+      const way = laid(pts); if (list.some((o) => o.car !== car && o.go && o.way.some((a) => way.some((b) => air(a, b) < 0 || air(b, a) < 0)))) return false;
+      X.done(car); list.push({ car, way, go: true, via: true, t: 0 }); return true;
+    },
     done(car) { const i = list.findIndex((k) => k.car === car); if (i >= 0) list.splice(i, 1); },
     /** A car in the exit lane: metres it can roll on before ground somebody has asked for (99 = none). */
-    rest(car) {
+    rest(car, only = false) {      // only: before ground somebody is going over (not what is only asked for)
       let best = 99;
       for (const k of list) {
-        if (k.car === car) continue; if (k.way.some((w) => air(car.capsule, w) < AIR)) { if (k.go) return 0; continue; }      // (on it already: on, off it; a hand's breadth too far while somebody goes: not one further)
+        if (k.car === car || (only && !k.go)) continue; if (k.way.some((w) => air(car.capsule, w) < AIR)) { if (k.go) return 0; continue; }      // (on it already: on, off it; a hand's breadth too far while somebody goes: not one further)
         for (let d = 0; d < Math.min(LOOK, best); d += 0.25) { car.wayPoint(d + HALF, _q, false); if (k.way.some((w) => gapTo(_q.x, _q.z, w) < R + 0.1)) { best = Math.max(0, d - 0.25); break; } }
       }
       return best;
@@ -52,7 +59,7 @@ export function createCrossing(ctx, fac) {
     /** The player at a wheel asks for the ground before the nearest free lift, as long as they get on. */
     update(dt) {
       const pl = ctx.player, car = pl?.mode === 'driving' && pl.car?.fac === fac && !pl.car.ownWay && !pl.car.pushStep ? pl.car : null;
-      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : !ASKS.has(k.car.mode)) list.splice(i, 1); }
+      for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; k.t += dt; if (k.wheel ? k.car !== car : k.via ? !(k.car.path[0]?.via || (k.car.mode === 'valet' && k.car.pos.z > fac.L.exitLaneZ - 2.3) || (k.car.mode === 'toPickup' && Math.abs(k.car.pos.z - fac.L.exitLaneZ) > 0.4)) : !ASKS.has(k.car.mode)) list.splice(i, 1); }
       if (!car) return;
       const p = car.pos, z = fac.L.exitLaneZ; let to = null;
       if (pl.standT < GIVEN && p.z < z + 3.4 && p.z > z - 2.4) for (const l of fac.bays.list) if (l?.canCapture && Math.abs(l.x - p.x) < Math.min(2.3, to ? Math.abs(to.x - p.x) : 9)) to = l;

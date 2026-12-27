@@ -16,10 +16,11 @@ import * as M from '../models/index.js';
 import { DRIVE, TOWN, TRAFFIC, TRAFFIC_TYPES, VISITS } from '../config.js';
 import { registerSystem } from './registry.js';
 import { shirtOf } from './getin.js';
-import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, passLine, roadAt, roundable } from './passing.js';
+import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, pace, passLine, roadAt, roundable } from './passing.js';
 import { angleDiff, clamp, damp, detach } from './util.js';
 
 const STEP = 0.25, R = 2.9, ACC = 2.6, BRAKE = 4.2, GAP = 0.75, CORNER = 3.4, SIGNAL = 9, ROOM = 5.3, LINE = 1.05, LET = 7;      // ROOM: m kept to something one can drive round; LINE: m before a crossing; LET: seconds the player's truck is let out of a drive m; m/s2; m between two bumpers; m/s in a bend; m before a turn the indicator starts
+const TURNS = new Set(['arriving', 'offerIn']);      // customers on their way in: they turn across our lane
 /** Corners rounded off, a point every STEP metres: { x, z, s, k (how sharp it bends here) }. */
 function rail(pts, radius = R) {
   const out = [], put = (x, z) => { const p = out[out.length - 1]; if (p && Math.hypot(x - p.x, z - p.z) < 1e-3) return; out.push({ x, z, s: 0, k: 0 }); };
@@ -103,7 +104,7 @@ class TrafficCar {
     const east = Math.sin(this.yaw) > 0.9 && Math.abs(Z - H0) < 0.6;
     for (const c of ctx.allCars) {
       // (one in the far lane who signals to turn across ours goes first, as long as we can still stop for it)
-      const e = east && c.mode === 'arriving' && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - X - this.half : -1;
+      const e = east && TURNS.has(c.mode) && c.pos.z > 13.5 && c.speed > 1 && this.blockT < 2 ? c.fac?.L.carEntry?.[0] : null, gap = e ? e.x - 0.9 - X - this.half : -1;
       if (e && e.x - c.pos.x < 8 && e.x - c.pos.x > -1 && gap > 0.3 + (this.speed * this.speed) / (2 * BRAKE) && gap < reach) sys.put(e.x, 14.2, e.x, 11, 0.9, c, true);
       const v = c.speed || 0; if (Math.abs(v) < 0.8 || c.mode === 'gone' || Math.abs(c.pos.x - X) > reach + 4 || Math.abs(c.pos.z - Z) > reach + 4 || Math.abs(Math.sin(c.yaw - this.yaw)) < 0.3) continue;
       const l = Math.sign(v) * (1.4 + Math.abs(v) * 0.85); sys.put(c.pos.x, c.pos.z, c.pos.x + Math.sin(c.yaw) * l, c.pos.z + Math.cos(c.yaw) * l, 0.75, c);
@@ -136,7 +137,7 @@ class TrafficCar {
     at(this.rail, j.s, _c); const r = j.road, ax = r.axis === 'x', u = ax ? _c.x : _c.z, v = j.lane;      // (the lane we go to: whoever drives in the other one does not matter)
     for (const c of this.ctx.allCars) if (c.mode !== 'gone' && this.meets(c, r, ax, u, v, sec, c.speed)) return true;
     // a customer who is about to turn across our lane just behind the corner looks at the garage, not at us
-    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = c.mode === 'arriving' && c.pos.z > 12 && (this.wait < 8 || c.speed > 0.5) ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 6 ? 24 : this.wait < 12 ? 14 : 9) && e.x - c.pos.x > -1.5) return true; }
+    if (ax && r === TOWN.roads.harbor && v < 13.5) for (const c of this.ctx.allCars) { const e = TURNS.has(c.mode) && c.pos.z > 12 && (this.wait < 8 || c.speed > 0.5) ? c.fac?.L.carEntry?.[0] : null; if (e && e.x - u > -1.5 && e.x - u < 8 && e.x - c.pos.x < (over ? 9 : this.wait < 6 ? 24 : this.wait < 12 ? 14 : 9) && e.x - c.pos.x > -1.5) return true; }
     // (over a crossing only when nobody rolls out of a drive just before it: they are not in the lane yet, but will be)
     if (!over && this.wait < 14) for (const c of this.sys.cars) { const q = c.joinT; if (c === this || !q || q.road !== r || Math.abs(q.lane - v) > 0.6 || c.speed < 0.6) continue; at(c.rail, q.s, _d); const d = (u - (ax ? _d.x : _d.z)) * r.dir; if (d > 0 && d < 12) return true; }
     for (const c of this.sys.cars) if (!(c.stopped || c.gone || (c.by === this && c.speed < 0.3)) && this.meets(c, r, ax, u, v, sec, c.speed * (c.back ? -1 : 1))) return true;      // (one that stands and lets us out is not coming)
@@ -152,8 +153,8 @@ class TrafficCar {
   // ---------------------------------------------------------------- round what stands in the lane
   /** The player's truck, a car on somebody's hook, a bus at its stop: one may drive round it. Whoever waits in a queue, for a crossing or to turn is waited for. */
   round(o) { return !!o && (o === this.ctx.player ? this.byStill > 3 : roundable(o)); }
-  /** Metres until our line leaves this lane of the street (a turn, a drive), 1e9 = it goes on to the tunnel. */
-  leaves(r, ax, v) { const l = this.rail; for (let i = 0; i < l.length; i += 2) { if (l[i].s <= this.s) continue; if (l[i].s > this.end) return this.end - this.s; if (Math.abs((ax ? l[i].z : l[i].x) - v) > 0.35 || roadAt(l[i].x, l[i].z) !== r) return Math.abs(l[i].x) > 60 ? 1e9 : l[i].s - this.s; } return 1e9; }
+  /** Metres until our line leaves this lane of the street (a turn, a drive), 1e9 = it goes on to the tunnel (the cars for the ferry turn off just before it). */
+  leaves(r, ax, v) { const l = this.rail; for (let i = 0; i < l.length; i += 2) { if (l[i].s <= this.s) continue; if (l[i].s > this.end) return this.end - this.s; if (Math.abs((ax ? l[i].z : l[i].x) - v) > 0.35 || roadAt(l[i].x, l[i].z) !== r) return Math.abs(l[i].x) > 60 && Math.abs(l[l.length - 1].x) > 62 ? 1e9 : l[i].s - this.s; } return 1e9; }
   /**
    * Round who stands or creeps ahead (passing.js: truck and towed car are one long thing), or back to our own lane when they are behind us. Decides early and once, signals, goes.
    * false = not now: it turns off soon, people are on a crossing, somebody is in the other lane. Then it follows.
@@ -202,8 +203,8 @@ class TrafficCar {
     // whoever is ahead
     // (the next place where one must not stop, with those behind it that leave no room for a car in between)
     let zone = null, clear = 0; if (!this.back) for (const z of r.zones) { if (z.a < nose + 0.15) continue; if (!zone) { zone = z; clear = z.b; } else if (z.a - clear < this.half * 2 + LINE + 0.4) clear = Math.max(clear, z.b); else break; }
-    const road0 = this.onRoad = this.street || (!this.back && !!roadAt(this.pos.x, this.pos.z)); let far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6) + (this.street ? 3 : 0); if (zone && zone.a < nose + far) far = Math.min(26, Math.max(far, clear + this.half * 2 + GAP + 0.6 - nose)); const free = this.free(far), o = this.by, still = !!o && Math.abs(o.speed || o.wheelSpeed || 0) < 0.3;
-    this.byStill = o && still && o === this.byWas ? this.byStill + dt : 0; this.byWas = o; const truck = !!o && o.driver !== undefined, onRoad = this.street || (truck && !!roadAt(this.pos.x, this.pos.z)), round = onRoad && still && this.round(o), gap = round ? this.room : onRoad && truck ? this.room - (Math.min(3, Math.abs(o.speed || 0)) / 3) * (this.room - 2.5) : this.street && o === this.ctx.player ? 1.9 : GAP;
+    const road0 = this.onRoad = this.street || (!this.back && !!roadAt(this.pos.x, this.pos.z)); let far = 3 + this.speed * 0.9 + (this.speed * this.speed) / (2 * BRAKE * 0.6) + (this.street ? 3 : 0); if (zone && zone.a < nose + far) far = Math.min(26, Math.max(far, clear + this.half * 2 + GAP + 0.6 - nose)); const free = this.free(far), o = this.by, still = !!o && pace(o) < 0.3;
+    this.byStill = o && still && o === this.byWas ? this.byStill + dt : 0; this.byWas = o; const truck = !!o && o.driver !== undefined, onRoad = this.street || (truck && !!roadAt(this.pos.x, this.pos.z)), round = onRoad && still && this.round(o), gap = round ? this.room : onRoad && truck ? this.room - (Math.min(3, pace(o)) / 3) * (this.room - 2.5) : this.street && o === this.ctx.player ? 1.9 : GAP;
     if (free < far) v = Math.min(v, Math.sqrt(2 * BRAKE * 0.6 * Math.max(0, free - gap)));
     // crossings, drives, junctions: not into one that we could not leave again, and for people we stop at the line
     this.atZebra = zone && zone.zebra >= 0 && this.speed < 0.3 && zone.a - LINE - nose < 1.2 ? zone.zebra : -1;      // (the crossing it stands before: pedestrians.js)
@@ -241,7 +242,7 @@ class TrafficCar {
   /** Somebody before us wants to back up and we stand in their way: we go first, or ask whoever stands behind us. */
   askBack(n) { if (n > 5 || this.speed > 0.1 || this.backT > 0 || this.stopped) return; if (this.canBack()) this.backT = 1.9; else this.tail?.askBack?.(n + 1); }
   canBack() {
-    this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.b < tail + 0.1 && z.b > tail - 1.5) return false;      // (not onto a crossing)
+    this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.zebra >= 0 && z.b < tail + 0.1 && z.b > tail - 1.5 && (this.blockT < 8 || this.sys.folk(z.zebra, this))) return false;      // (not onto a crossing; when nothing else helps over an empty one. A drive is no crossing)
     const near = (x, z, h) => { const dx = x - p.x, dz = z - p.z, on = -(dx * s + dz * c), side = Math.abs(dx * c - dz * s); return on > 0 && on < this.half + h + 1.2 && side < 1.5; };
     for (const o of this.ctx.capsules) if (o.owner !== this && near((o.ax + o.bx) / 2, (o.az + o.bz) / 2, Math.hypot(o.bx - o.ax, o.bz - o.az) / 2 + o.r)) { this.tail = o.owner; return false; } const q = this.ctx.player; if (q.onFoot && near(q.pos.x, q.pos.z, 0.4)) return false;
     for (const m of this.ctx.movers) if (m.owner !== this && !m.hidden && !m.owner?.capsule && near(m.pos.x, m.pos.z, m.radius || 0.5)) return false; return true;

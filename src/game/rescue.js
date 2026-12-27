@@ -426,7 +426,7 @@ function createRescue(ctx) {
       holds.splice(i, 1);
     }
   }
-  const MOVING = new Set(['arriving', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
+  const MOVING = new Set(['arriving', 'offerIn', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
   /** Nothing in the dropped car's way: not the truck (any part of it), not a garage car on the move. */
   function wayClear(car, h) {
     const boxes = _boxes;
@@ -452,7 +452,9 @@ function createRescue(ctx) {
       const o = list[i];
       if (o === car || !MOVING.has(o.mode)) continue;
       // a garage arrival stopped behind this car waits for it: let this one go first (else neither ever moves)
-      if (o.blockedBy === car || (o.blockT > 1 && Math.abs(o.speed || 0) < 0.05)) continue;
+      if (o.blockedBy === car || (o.blockT > 1 && Math.abs(o.speed || 0) < 0.05) || o.backT > 0) {
+        const c = o.capsule; if (h.t > 25 || ![[c.ax, c.az], [c.bx, c.bz]].some(([x, z]) => circleHitsBoxes(x, z, c.r - 0.3, _boxList))) continue; o.askBack?.(1); return false;      // (with its nose in the way: two steps back first)
+      }
       if (circleHitsBoxes(o.pos.x, o.pos.z, 0.9, _boxList)) return false;
     }
     return true;

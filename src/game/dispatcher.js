@@ -30,6 +30,8 @@ import { popIn, tween } from './tween.js';
 import { act } from './moods.js';
 import { getIn, getOut, nearDoor, DOOR } from './getin.js';
 import { angleDiff, clamp } from './util.js';
+import { waitsFor } from './passing.js';
+import { circleHitsBoxes } from './collision.js';
 
 const DSP = RESCUE.dispatcher;
 const AXLE = 0.92;                 // truck centre ahead of its rear axle (the axle is the point that follows the road)
@@ -62,7 +64,7 @@ class TruckDriver {
     this.ignore = null;            // capsule / mover owner the corridor check skips (the call: its stranded car)
     this.ignorePos = null;         // ... and anything centred within 1 m of this point (the stranded car again)
     this.ownTow = null;            // position of the car we tow (its mover is skipped)
-    this.blockT = 0; this.mouthT = 0; this.honked = false; this.blocker = null;
+    this.blockT = 0; this.mouthT = 0; this.honked = false; this.blocker = null; this.back = this.rest = 0;      // back: m it still backs up (from a leg in reverse: rolls forward); rest: s it lets the others go after that
     this.step = this.step.bind(this);
   }
   /** Take the truck: mode 'auto' with our script step, reference pose from where it stands. */
@@ -82,7 +84,7 @@ class TruckDriver {
     else this.syncFromTruck();
     this.leg = { path, dir }; this.onLeg = onDone;
     this.follower.start(path, dir);
-    this.blockT = 0; this.honked = false;
+    this.blockT = 0; this.honked = false; this.back = this.rest = 0;
   }
   /** Stand still (keeps the script so the vehicle stays in 'auto'). */
   hold() { this.leg = null; this.onLeg = null; this.ref.v = 0; this.blocker = null; this.blockT = 0; }
@@ -90,13 +92,18 @@ class TruckDriver {
   step(dt) {
     const t = this.truck, r = this.ref;
     if (!this.leg) { r.v = 0; t.speed = 0; t.wheelSpeed = 0; t.vx = t.vz = 0; return false; }
-    const cap = this.corridorCap(dt);
-    const done = this.follower.step(dt, r, cap);
-    const dir = this.leg.dir;
+    let cap = this.corridorCap(dt);
+    // whoever holds it waits for it as well (nose to nose, or a ring): a truck with nothing on its hook backs up, lets them go and comes again
+    const D = -this.leg.dir;
+    if (this.back <= 0 && this.blockT > 3.5 && !this.ownTow && waitsFor(this.blocker, t) && this.room(0.4, D)) this.back = 3;
+    if (this.back > 0) { const s = Math.min(1.3 * dt, this.back); if (this.room(0.4, D)) { r.x += fwdX(r.yaw) * s * D; r.z += fwdZ(r.yaw) * s * D; this.back -= s; } else this.back = 0; r.v = 0; this.blockT = 0; if (this.back <= 0) this.rest = 3; cap = 0; }
+    else if (this.rest > 0) { this.rest -= dt; cap = 0; }
+    const back = this.back > 0, done = this.follower.step(dt, r, cap);
+    const dir = back ? D : this.leg.dir;
     t.yaw = r.yaw;
     const px = t.pos.x, pz = t.pos.z;
     t.pos.x = r.x + fwdX(r.yaw) * AXLE; t.pos.z = r.z + fwdZ(r.yaw) * AXLE;
-    t.speed = r.v; t.wheelSpeed = dir * r.v;
+    t.speed = r.v; t.wheelSpeed = back ? 1.3 * D : dir * r.v;
     t.vx = (t.pos.x - px) / (dt || 1); t.vz = (t.pos.z - pz) / (dt || 1);
     if (done) {
       const cb = this.onLeg;
@@ -107,6 +114,8 @@ class TruckDriver {
     return false;
   }
 
+  /** Room for so many metres behind the tail (dir -1) or before the nose (1)? */
+  room(m, dir) { const r = this.ref; for (const d of [m, m + 0.8]) { const e = dir * (TRUCK_LEN / 2 - TRUCK_HALF + d) + AXLE, x = r.x + fwdX(r.yaw) * e, z = r.z + fwdZ(r.yaw) * e; if (this.hitAt(x, z, TRUCK_HALF) || circleHitsBoxes(x, z, TRUCK_HALF - 0.05, this.ctx.obstacles)) return false; } return true; }
   /** Is something solid at (x, z) within rad? Returns it (for the honk / debug) or null. */
   hitAt(x, z, rad) {
     const ctx = this.ctx, t = this.truck, ig = this.ignorePos;

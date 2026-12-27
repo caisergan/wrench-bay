@@ -91,7 +91,7 @@ export async function bootGame(save = null, { env = false } = {}) {
   const { initGame } = await src('game/index.js');
   initGame();
   const { findWay } = await src('game/way.js');
-  const view = () => { const t0 = clock; return {
+  const view = () => { const t0 = clock, G = {
     ...core, engine, stick, log, registry, findWay,
     get ctx() { return window.__game.world; },
     get game() { return window.__game; },
@@ -102,10 +102,11 @@ export async function bootGame(save = null, { env = false } = {}) {
       for (let i = 0; i < n; i++) {
         clock += dt;
         for (const fn of engine.updaters) fn(dt, clock);
+        globalThis.__watch?.look(G, dt);      // (the watchdog, watch.mjs: only with WATCH=1)
         if (every && every(dt) === true) break;
       }
     },
-  }; };
+  }; return G; };
   begun = { ...core, view };
   return view();
 }

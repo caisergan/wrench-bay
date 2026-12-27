@@ -65,7 +65,7 @@ export class SpecialCar extends Car {
   promise(reward) { this.reward = reward; this.won = reward > 0; this.tag.setBonus(reward > 0 ? '$' + fmt(reward) : null); }
   update(dt) {
     // (it drives over the exit lane as well: it waits at the edge of the lot until it gets through in one go, crossing.js)
-    if (this.mode === 'offerIn' && this.asks && this.path.length < 4 && this.pos.x > LAYOUT.bounds.minX - 2.5) { this.waits = 1; if (this.sys.cross.ask(this, [this.pos, ...this.path])) this.asks = false; else this.stand(dt); }
+    if (this.mode === 'offerIn' && this.asks && this.path.length < 4 && this.pos.x > LAYOUT.bounds.minX - 2.5) { this.waits = 1; if (this.backT > 0) this.drive(dt); else if (this.mayGo(dt)) this.asks = false; else this.stand(dt); }
     else if (this.mode === 'offerIn') { if (this.drive(dt)) { this.mode = 'offer'; this.restYaw = Math.PI; this.onOffer?.(); } }
     else if (this.mode === 'offer') this.coast(dt);
     else if (this.mode === 'ride' && this.drive(dt)) this.onRide?.();
@@ -368,7 +368,7 @@ function createSpecials(ctx) {
       const car = cur.car;
       ptr?.setVisible(lotT > 0);
       switch (cur.phase) {
-        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; } break;       // it has stood that long, wedged behind something: it gets through
+        case 'coming': cur.held = car.speed > 0.3 ? 0 : (cur.held || 0) + dt; if (cur.held > 25 && !ctx.near(car.pos, 3)) { cur.held = 19; car.asks = false; car.ghostT = 3; car.ghostBy = 'all'; car.forced = true; } break;       // it has stood that long, wedged behind something, and nobody looks: it gets through
         case 'waiting': updateWaiting(dt); break;
         case 'leaving': if (car.ownerIn && car.mode === 'offer') driveOff(car); break;
         case 'lift': updateLift(dt); break;
