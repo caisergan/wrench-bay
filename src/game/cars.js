@@ -73,7 +73,7 @@ export class Car {
     this.enterT = 0; this.queuedT = 0; this.readyT = 0; this.waitT = 0;
     this.blockT = this.jamT = 0; this.blockedBy = null; this.ghostT = 0; this.ghostBy = 'all'; this.honked = false;
     this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.gaveT = this.leanT = this.letIn = this.truckWait = 0;      // on a street (passing.js)
-    this.asks = false; this.roundT = 0;      // the player is shut in: we make room; at the edge of the exit lane
+    this.asks = this.gaveBack = false; this.askT = 0; this.roundT = 0;      // the player is shut in: we make room; at the edge of the exit lane
     this.wheelSpeed = 0;
     this.jobsDirty = true; this.patShown = -1;
     this.tagUp = 0; this.turnUp = 0; this.tagHop = 0;      // the bubble makes room: for a look at the nose, for the ring round the player; a hop
@@ -192,6 +192,8 @@ export class Car {
     if (st && this.bodyT > 2.5 && (B.d < (round ? 2.7 : 1.2) || this.keeper.cramped) && !(this.backT > 0)) { if (this.freeBehind()) this.backT = 1.7; else this.tail?.askBack?.(1); }
     // (nose to nose with the player off the street: the same, now and then)
     // (leanT: also while they wriggle to and fro. The line behind a valet makes room first, as it does for the player)
+    // held up on ground it has claimed: it gives the ground back, or the exit lane waits for us, the player for the exit lane, and we for the player
+    if (this.leanT > 3.5 && (this.mode === 'valet' || this.mode === 'offerIn') && this.sys.cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ + 1) { this.sys.cross.done(this); this.asks = this.gaveBack = true; this.askT = 2; }
     this.gaveT -= dt; if (!st && this.leanT > 3.5 && B.d < 1 && this.gaveT <= 0 && !(this.backT > 0)) { if (this.freeBehind()) { this.gaveT = 8; this.goBack(1.6); } else if (this.tail?.mode === 'queued') this.sys.shove = 3; else this.tail?.askBack?.(1); }
     if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
     if (own && !st && !this.reverse && this.bodyT > 1.5 && w.speed < 0.4 && (this.roundT -= dt) <= 0) { this.roundT = 0.5; if (this.goRound(w)) { this.bodyT = 0; return 1; } }
@@ -250,6 +252,11 @@ export class Car {
   backOut() {
     const L = this.fac.L, z = L.exitLaneZ, rest = z - LINE - this.pos.z; if (rest > 2.6 || rest < -0.3) return 99;
     const x = this.path[this.path.length - 1].x; return this.sys.cross.ask(this, [{ x: this.pos.x, z: z - 0.6 }, { x, z: z + 0.65 }, { x: x - 0.65, z }, { x: x + 0.65, z }]) ? 99 : follow(Math.max(0, rest), 0, 0, 5);
+  }
+  /** Asks for the ground of its way over the exit lane (crossing.js). Whoever was held up on it has given it back and asks only now and then: nobody waits for him meanwhile. */
+  mayGo(dt) {
+    if (this.gaveBack && (this.askT -= dt) > 0) return false; if (this.sys.cross.ask(this, [this.pos, ...this.path])) { this.gaveBack = false; return true; }
+    if (this.gaveBack) { this.sys.cross.done(this); this.askT = 1.5; } return false;
   }
   /** Two stand in each other's way and neither gets past the other: the later one of the line (or whoever has room behind) backs up a little, then the other one goes. */
   roomAgain(o) {
@@ -403,7 +410,7 @@ export class Car {
         break;
       case 'valet':
         // (sits in the car and waits for the moment to drive over the exit lane in one go)
-        if (this.asks) { this.waits = 1; if (!this.sys.cross.ask(this, [this.pos, ...this.path])) { this.stand(dt); break; } this.asks = false; }
+        if (this.asks) { this.waits = 1; if (this.backT > 0) { this.drive(dt); break; } if (!this.mayGo(dt)) { this.stand(dt); break; } this.asks = false; }
         if (this.pos.z < L.exitLaneZ - LINE) this.sys.cross.done(this);
         if (this.drive(dt) && this.onArrive) { const f = this.onArrive; this.onArrive = null; f(this); }
         break;
