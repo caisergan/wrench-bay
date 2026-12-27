@@ -290,13 +290,13 @@ export class Car {
   /** The player cannot get on because of us (room.js, MakeRoom): two steps back and a moment's patience, or whoever stands behind us first. -> somebody makes room */
   giveGround(n) {
     if (n > 7 || !GIVES.has(this.mode) || this.holding || (this.mode === 'reversing' && this.sys.cross.goes(this))) return false;      // (off its lift and out over the exit lane: it has to get out of there, and nudges)
-    if (this.backT > 0) return true; const L = this.fac.L; this.letT = Math.max(this.letT, 1);
+    if (this.backT > 0) return true; const L = this.fac.L;
     if (this.speed > 0.1) return true;
     // (the line backs up as one, and a valet does not leave its place in it backwards: the next one has moved up by then)
     if (L.exitLaneZ !== undefined && ((this.mode === 'queued' && this.sys.lane.includes(this)) || (this.mode === 'valet' && this.pos.z > L.queueLaneZ - 1.5))) { this.letT = 0; this.sys.openAt(this.ctx.player.wheelAt?.x); return true; }
     if (!this.freeBehind()) return this.tail?.giveGround?.(n + 1) || false;
     if (this.sys.cross.goes(this) && !this.reverse) { this.sys.cross.done(this); if (this.mode !== 'toPickup' && this.pos.z > L.exitLaneZ + 1) { this.asks = this.gaveBack = true; this.askT = 2; } }      // (the ground it had claimed is given back)
-    if (!this.path.length) this.path = [{ x: this.pos.x, z: this.pos.z }]; this.goBack(1.7); this.letT = 3.5; return true;
+    if (!this.path.length) this.path = [{ x: this.pos.x, z: this.pos.z }]; this.goBack(n > 1 ? 2.3 : 1.7); this.letT = 3.5; return true;      // (further, when somebody before it has to follow)
   }
   /** At a wheel, thumb on the stick, that near? */
   playerNear(d) { const p = this.ctx.player, a = p.wheelAt; return !!a && p.restT < 1 && Math.hypot(a.x - this.pos.x, a.z - this.pos.z) < d; }
@@ -319,7 +319,7 @@ export class Car {
     // (the other lane is not free yet: straight on in ours and over later, as long as the way goes on along the street)
     if (st && K.wants && K.rest < 4 && this.path[1] && Math.abs(K.r.axis === 'x' ? this.path[1].z - wp.z : this.path[1].x - wp.x) < 0.05) { this.path.shift(); wp = this.path[0]; st = K.on(this.pos, wp); }
     if (!wp) { this.coast(dt); return true; }
-    if (this.letT > 0) { if (!this.playerNear(8)) this.letT = 0; else if (this.speed < 0.15) { this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; this.waits = 1; return false; } }      // (it has made room for the player: they go first)
+    if (this.letT > 0) { if (!this.playerNear(20)) this.letT = 0; else if (this.speed < 0.15) { this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0; this.waits = 1; return false; } }      // (it has made room for the player: they go first)
     this.viaT = wp.via && this.speed < 0.1 ? (this.viaT || 0) + dt : 0;
     if (wp.via && (this.blockT > 1.5 || this.viaT > 2.5)) { this.viaT = 0; if (this.sys.cross.rounds(this)) this.sys.cross.done(this); this.path = this.path.filter((q) => !q.via); this.blockT = 0; this.roundT = 1; return false; }      // (somebody stands in the way round by now: back to the lane, and look again from there)
     const last = this.path.length === 1;

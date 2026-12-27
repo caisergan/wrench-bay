@@ -10,9 +10,16 @@ import { Walker } from './walker.js';
 import { detach } from './util.js';
 
 const SPOT = LAYOUT.bossSpot;
-const GATE = { x: LAYOUT.carEntry[0].x, z: LAYOUT.bossLaneZ }, LOT = [{ x: SPOT.x - 2.4, z: LAYOUT.bossLaneZ }, { x: SPOT.x, z: SPOT.z + 2.4 }, { x: SPOT.x, z: SPOT.z }];
+const OUT = LAYOUT.carExit[0], GATE = { x: LAYOUT.carEntry[0].x, z: LAYOUT.bossLaneZ }, LOT = [{ x: SPOT.x - 2.4, z: LAYOUT.bossLaneZ }, { x: SPOT.x, z: SPOT.z + 2.4 }, { x: SPOT.x, z: SPOT.z }];
 /** Home over the streets, round everything solid, onto the lot from the west like the special customers: along the free strip between the two lanes, and over the exit lane in one go (it asks first: crossing.js). */
-const wayHome = (ctx, from) => (from.x > GATE.x && from.x < LOT[0].x - 1 && Math.abs(from.z - GATE.z) < 1.4 ? LOT : [...(findWay(ctx, from, GATE) || [GATE]), ...LOT]).map((p) => ({ ...p }));
+const wayHome = (ctx, from) => {
+  const x = from.x, z = from.z; let way;
+  if (x > GATE.x && x < LOT[0].x - 1 && z > 3.9 && z < GATE.z + 1.4) way = LOT;
+  // (left in the exit lane or at its end: out with the others and round, never against them)
+  else if (x > LAYOUT.bounds.minX && x < OUT.x - 0.5 && z > 0.8 && z < GATE.z + 1.4) { const on = { x: OUT.x, z: 5 }; way = [...(x < LAYOUT.pickupStop.x - 0.5 ? [LAYOUT.pickupStop] : []), OUT, ...(findWay(ctx, on, GATE) || [GATE]), ...LOT]; }
+  else way = [...(findWay(ctx, from, GATE) || [GATE]), ...LOT];
+  return way.map((p) => ({ x: p.x, z: p.z }));
+};
 /** The point `d` metres along a way and what comes before it, from there back to the start. */
 function backFrom(route, d) {
   const out = []; let left = d;
