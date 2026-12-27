@@ -30,3 +30,7 @@ Lines in files of others: special-star.js (1, the booth's time), rescue.js (`way
 - Whoever has claimed ground (`cross.rounds`) must not wait for those who only ask (`cross.rest`): ring at once.
 - `roomFor` for both at the same moment = both go = into each other. One of the two.
 - A car that `asks` (specials.js) does not call `drive`: backing up has to be called there too.
+
+## Where this stands
+All parts committed, `asset-remake` merged in. Next steps = "Open" in `../reports/gameplay-4f.md`, first the fetched car (`fetch.js`). Read for it: `crossing.js`, `mayGo` / `roomAgain` / `onWay` / `clearRoad` in cars.js; the rest can be skipped.
+Trace a fault: `watchdog.mjs <job> --sets n --why`, then `PROBE=from,to,x,z WATCH=1 SEED=n node --no-warnings tools/gameplay-check/run.mjs --job <job>`.

@@ -28,3 +28,29 @@ The rules as built: `TOWN.md` 4.10b, "Manners". Details, traps: `../progress/gam
 Left are therefore 3 in 170 (1.8 %), all of them brushes for one or two seconds; **nobody stands for good in any of them**. That is above the one in a hundred of the brief.
 `forced` (driving through somebody as the last way out, in the picture): **never used** in 170 runs.
 Not red, but in the table: out of the picture, club entrance against wash exit and the valet's crossing at the club, 0.4 to 0.9 m for a second.
+
+## After the merge with `asset-remake` (truck G4g, balance; no conflicts)
+- **The lead's jam** (`play.mjs who=busy seed=2 until=31 jams=0`, valet between the lanes against a car that backs off lift 2): does not come any more. Cause: the valet held ground on the exit lane while the player stood in his way. Rule: whoever is held up on claimed ground gives it back, backs out of the exit lane and asks again later (`mayGo`, cars.js).
+  The same fault in the Spray Bay (`dayNormal` set 1, over ten minutes) went with it.
+- **Long whole games are in the watchdog**: `dayBusy`, `dayNormal`, `dayIdle`, 75 minutes each from the first screwdriver on (`until=90` as `--until 90`), 40 s of computing per game.
+- On the merged state, standard numbers, green: passDriver, offersGarage2, offersLate3, projectGt, flowLate1 to 4, ferryTurns1 to 4, ferryBlocked, ferryReload, ferryWay, trialLap, streetsKerb, shutIn, wayOutLane, leftAtTheWheel, dinerStaff, driveSmooth.
+NET2
+
+## The whole suite
+Once, on 94f7a92 (before the merge, without `guideTown`): 1973 ok, 7 failed in 5 jobs. **It was not run again on the merged state.**
+| Red | Now |
+|---|---|
+| leftAtTheWheel | mine, repaired (commit "A car left standing"), green |
+| dinerStaff (60 s, limit 60), driveSmooth | green on the merged state |
+| catPlayer | red before this work |
+| catComes | standard numbers only (1 of 9 sets; before this work 0 of 7): the cat wants to run where the test's player stands and needs 16 s instead of 15. For the cat's owner |
+`wayOutTruck` (the new truck, G4g): red with the standard numbers on the merged state, green with sets 1 and 2; on `asset-remake` without this work red in both sets tried. One of 60 places each time. For the truck's owner.
+
+## Open, in this order
+1. **A car somebody of the crew brings home** (`fetch.js`, mode `valet` to the boss spot) crosses the exit lane without asking: at (4, 2.4) it is 0.6 to 0.95 m in a car for a second, **in the picture**, in about every fourth long game. It should ask like the valet (`mayGo`).
+2. projectGt set 5: the player drives his classic against the one-way street, nose to nose with a taxi; it backs up only every 12 s and the test driver runs out of time.
+3. Main Street: a town car sets off beside a long one that is just passing it (passStops set 3, townHour2 set 7).
+4. A car whose player has put the phone down in the exit lane is still driven through at walking pace after ten seconds (old rule, `leftAtTheWheel`), up to 1.5 m deep.
+5. Not looked at in the page: no browser was used at all. How the backing up looks to the eye is unchecked.
+
+Files of others with small changes: special-star.js (1 line), rescue.js (`wayClear`, `MOVING`), gas.js (1 condition in `toGarage`), owners.js (waiting place at the kerb).
