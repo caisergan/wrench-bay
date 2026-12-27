@@ -7,6 +7,8 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
   not a stuck game: `liftKept`, `liftKept2`, `liftMeets` prove that the last lift stays free for whoever sits in a car.
 - **Passing the tow truck: `844cd4a` can be merged** (2026-12-25): the whole check in both parts on a frozen copy, 653 + 813 = 1466 ok, 0 failed (26 minutes, one process a part). Later commits only add the film's script, two pictures and documents: merge the tip of the branch.
   `asset-remake` with balance (c8cfe70) is in it.
+- **The standstill: `0ae3c5d` can be merged** (2026-12-27; `asset-remake` with fishing, ea426c3, is in it; the time trial, 990d535, is not). Whole suite on 07bea3a: 141 of 143 jobs green, red were `passDriver` and `townHour2`; both causes repaired in 0ae3c5d (street rules only). On 0ae3c5d again: 47 runs of every job that commit can touch, 45 green.
+  Red there: `passStops` 8/10 with the standard numbers (below; it was green on 07bea3a) and `passJams` with SEED=1 (solved in 22fdb7e). `guideTown` 4/5: no way for the guide from the end of the fishing pier (0.1, 25.5); the same on `asset-remake` ea426c3, comes from the fishing merge.
 - **Paused here** (the user's wish: all agents stop after their current task). Nothing of the ferry, the gulls or the wrenches was begun: "Next, in this order" below is untouched.
 
 ## Fifth session (gameplay-town5): the standstill at its cause (design as built: TOWN.md 4.10b)
@@ -14,19 +16,28 @@ Branch `mc/agent-gameplay-1564524633482209`, `asset-remake` (perf) merged in. De
 The player's pushing made the valet roll back again and again (`askRoom`), his 6 s never ran out: that is why hands off the stick let it run.
 **One rule** (`src/game/crossing.js`, 70 lines): the exit lane is a crossing. Who crosses it asks for all the ground he needs and goes when it is free; the lane stops before ground somebody asked for. One waits only for cars further down the lane, so no ring is possible.
 **Taken out**: `askRoom`, `giveRoom`, `leaned`, `canGo`, `canRoll`, `ROLLS`, `roomPast`, squeezing past customers on the lot. **Kept**: `stepBody` and `WayOut` (the net below), `goRound` (only for the player's car left standing), `solid()`.
-**Measured**, late garage, 25 minutes, 14 sets of random numbers: no pause over 22 s, 250 to 267 cars (262 before), the garage's own cars never in each other in half of the runs, else under 0.3 % of the time.
+**Measured** on 0ae3c5d, late garage, 25 minutes, ten sets of random numbers besides `flowLate1..4`: no pause over 26 s, 256 to 268 cars (262 before), the garage's own cars never in each other in half of the runs, else under 0.3 % of the time.
 **In the street** (old faults that other random numbers brought up; the street rules themselves are those of 31824c3):
 - The hired truck looked at where a moving car is now and in 0.9 s, nothing between, and never at the town's traffic (it has `speed`, no `vx`): it turned off across the nose of a car beside it, and both stood for good. Now three moments of that second, everybody (`hitAt` in dispatcher.js).
 - People at a crossing waited for a car that stood on it, the car waited for the people: whoever waits for a standing car has no turn yet (`shut` in pedestrians.js).
 - A car on its way back to its lane when the truck stops again may pull out again at once (`think` in passing.js).
 - A town car that had changed lanes shortly before a corner took the lane of the old street (a coordinate) as a place in the new one and cut across the paint shop (`road0` in traffic.js).
 - A car that had made a small step round the wreck never decided again when the truck stopped before it: now it does, and backs up if it has no room to swing out (`cramped`). The stretch behind a truck is his at the kerb too, not only on the street (`keepOff`).
+- Whoever left the wash never let the cars on the street go first (its way enters the street at an angle, the rule did not see it: `giveWay` in cars.js), and after 7 s of waiting nobody looked at all. This is the old weak spot at (27, 12).
+- A second rubbish truck was sent while the first was still driving: there is one model, two shared it (`send` in streets.js).
 - A special car and a customer came out of the tunnel in the same place and drove inside each other all the way; its old emergency rule (through everybody after 45 s on the way) now needs 25 s of standing.
 - Strollers: keep apart while they wait for a car (`stand`), are not pushed off the kerb into the road (`offRoad`), do not step aside into a wall (`aside`).
 **The thrown car** (`catBusy` SEED=7, other agent's finding): `resolveCircle` pushed the player's car out of a car that rolled into it, at the edge of the lot in one jump. `notThrown` shows 0.90 m in one frame on 31824c3, none now (`stepBody` never moves it by more than its own step plus 5 cm). The watchdog (`flow.mjs`) looks for it in every long run.
 **Checks changed**: thumb in `stuck.mjs` keeps its goal; `streets*`: the line at a pump has a limit of its own (45 s: whoever stands behind a car that is being filled is not stuck); `stops`: a second round where luck decides (which stop, whom the taxi brings). Out of the bus over four sets of random numbers: 34 people, 32 on 31824c3.
 **In the browser** with a real finger (`browser/page-finger.mjs`: the test player sends pointer events to the game's own joystick and watches): 280 s, 48 cars, nobody of the garage's cars in another, no jump; picture `pictures/g4b-crossing.jpg`. Seen there: the waiting valet's car turned on the spot (fixed, `stand`).
 Known and left alone: the player's car is a circle of 0.85 m for others, drawn 2.8 m long, so its nose or tail can stand in a car it pushes against (6 to 13 % of the time with a test player who pushes on).
+**After 0ae3c5d** (22fdb7e, then `asset-remake` with the time trial merged in): the jam of `passJams` SEED=1 is solved. Whoever stands behind somebody who wants to back up for a truck backs up first (`askBack` in cars.js and traffic.js); a town car caught between truck and wreck squeezes out after ten seconds (`byStill > 10` in `relane`).
+**Open in the street**, in this order:
+1. **A customer drives into a standing town car** (lead: `passSlow` on 0ae3c5d + trial, taxi at (23.0, 12.6); here with 22fdb7e: seeds 0 to 4 green, SEED=5 red, t 182, `exiting` at (20.7 to 21.5, 12.6) into a car at (22.8, 12.6), up to 1.4 m). Not traced yet. Suspect: squeezing. In the street `pass()` in cars.js sets `ghostBy = 'all'`, so who squeezes past one customer sees nobody else for 1.6 s; and the movers of the town's traffic lose `ped` after 12 s of blocking, then customers squeeze through them on purpose.
+   First try: `ghostBy = who` in the street too; keep `ped` as long as somebody can see it. Check `passSlow` with SEED=0 to 5, `passJams` 0, 1, 4, 6, 7, `passRate`.
+2. `passStops`, standard numbers, 8/10 on 0ae3c5d (tail of the car on the hook, truck turns off at (45, 12.6), customer at 41.9, 14.5): not looked at.
+3. `passHalf` bus and rubbish truck 0.15 m (lead, 0ae3c5d + trial): green on the merged state with seeds 0, 1, 2; not traced.
+`shutIn`: the scene is built safely now (it waits for the tunnel). 0.0 m in one of the four directions is allowed: the thumb pushes straight into the wall there, two of the four have to lead out.
 Traps:
 - `rest()` and `free()` must use the same distance (`AIR`): a car that is a hand's breadth too near for one and not near enough for the other makes both wait for ever.
 - The player's claim is the way he takes from where he is, not only the column before the lift: whoever he leans on must be "on it", else that car yields to him and he waits for it.
