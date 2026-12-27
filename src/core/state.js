@@ -56,6 +56,7 @@ function fresh() {
     // the time trial (game/trial.js): best = by vehicle ('tow', the id of a classic) { t seconds, m medal or '', g the ghost (trial-lap.js) }, day + paid = the medal
     // paid for that day (0..3), starts, laps, last / speed / now = what the board shows
     trial: { best: {}, day: '', paid: 0, starts: 0, laps: 0, last: '', speed: 0, now: 0 },
+    goldCap: false,              // all golden wrenches of a town were found once (game/wrenches.js): worn for good, also in the next town
     missions: { day: '', claimed: [] },
     tutorialDone: false,
     lastSeen: 0,                 // ms timestamp of the last save (offline earnings)

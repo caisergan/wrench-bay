@@ -96,7 +96,7 @@ function lanes(t) {
   trio(26.8, -9.8, -HALF); stack(24.8, 0.5, HALF, { n: 1, kind: 'cartons' }); P.drums(t, 26.7, 1.4, [TONE.mustard, TONE.coral]); addSolid(26.05, 27.35, 1.05, 1.75);
   nooks(t, { skip, trio });
 }
-/** The paved gaps between the houses north of Main Street. Three of them hide a golden wrench. */
+/** The paved gaps between the houses north of Main Street. */
 export const NOOKS = [[-25.5, -23.5], [-9.5, -7.5], [6.5, 8.5], [21.5, 23.5]];
 function nooks(t, { skip, trio }) {
   const { S, N } = t;

@@ -8,6 +8,7 @@ import { rectPts } from './outline.js';
 import { wrenchPts } from './fittings.js';
 import { lettering, roundRect } from './signs.js';
 import { prop, shape, solid } from './parts.js';
+import { crowd } from '../crowd.js';
 import { Sculpt } from './sculpt.js';
 
 const DARK = 0x2b3037, plain = { r: 0, fade: 0 }, GOLD = 0xe2ad2c, GOLD_L = 0xf6d574, GOLD_D = 0xab7d16, W = TONE.wood, WL = TONE.woodLight;
@@ -182,28 +183,28 @@ export function createDropRing() {
 }
 
 // ------------------------------------------------------------------ golden wrench (collectible)
-const goldMat = new THREE.MeshLambertMaterial({ color: 0xf6c94e, emissive: 0x7a5200 }), glintMat = new THREE.MeshBasicMaterial({ color: 0xfff6c8, side: THREE.DoubleSide });
-const haloMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-let halo = null;
-function haloGeo() {                                                            // glow on the floor, bright in the middle, gone at the rim
-  if (halo) return halo;
-  halo = new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2); const n = halo.attributes.position.count, c = new Float32Array(n * 4), col = new THREE.Color(0xffd34d);
-  for (let i = 0; i < n; i++) c.set([col.r, col.g, col.b, i ? 0 : 0.85], i * 4);
-  halo.setAttribute('color', new THREE.BufferAttribute(c, 4)); return halo;
-}
-const star = (k) => { const q = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.022 : 0.1; q.push([Math.cos(a) * r, Math.sin(a) * r]); } k.extrude(q, 0.004, 0xffffff, 0, 0, 0, { bevel: 0, fade: 0, back: true }); };
+const goldMat = new THREE.MeshLambertMaterial({ color: 0xf6c94e, emissive: 0x7a5200 }), glintMat = new THREE.MeshBasicMaterial({ color: 0xfffbe6, side: THREE.DoubleSide });
+export const GOLD_WRENCH = { length: 0.86, thick: 0.1 };
+const star = (k) => { const q = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.05 : 0.3; q.push([Math.cos(a) * r, Math.sin(a) * r]); } k.extrude(q, 0.004, 0xffffff, 0, 0, 0, { bevel: 0, fade: 0, back: true }); };
+/** It lies on its underside (y = 0, the middle at the origin), the upper jaw towards +z. Somebody left it there: it does not float and does not turn. rest(place) puts it onto a
+ *  place { x, y, z, yaw, lean }: yaw = where that jaw points, lean = how far it stands up on the other end. glint(): the light catches it, a star for half a second. */
 export function createGoldenWrench() {
-  const group = new THREE.Group(), spin = new THREE.Group(), w = new THREE.Mesh(shape('gold-wrench', (k) => k.extrude(wrenchPts(1.1, 0.13), 0.12, 0xffffff, 0, -0.32, -0.055, { bevel: 0.024, back: true, fade: 0 })), goldMat);
-  w.castShadow = true; w.rotation.z = 0.6; w.position.y = 0.3; spin.position.y = 0.75; spin.add(w);
-  const glow = new THREE.Mesh(haloGeo(), haloMat); glow.position.y = 0.025; group.add(spin, glow);
-  const glints = [0, 1, 2].map(() => { const s = new THREE.Mesh(shape('glint', star), glintMat); group.add(s); return s; });
-  let t = Math.random() * 6;
-  function update(dt = 0.016) {
-    t += dt; spin.rotation.y += dt * 1.6; spin.position.y = 0.8 + Math.sin(t * 2.2) * 0.1; glow.scale.setScalar(1 + Math.sin(t * 2.2) * 0.08);
-    for (let i = 0; i < 3; i++) { const s = glints[i], a = t * 1.3 + i * 2.1, k = (t * 0.9 + i * 0.33) % 1; s.position.set(Math.cos(a) * 0.38, 0.55 + i * 0.22, Math.sin(a) * 0.38); s.scale.setScalar(Math.sin(k * Math.PI) * 1.2 + 0.01); s.rotation.set(-0.9, 0, t); }
-  }
-  update(0);
-  return { group, update };
+  const group = new THREE.Group(), { length: L, thick: T } = GOLD_WRENCH; group.name = 'golden-wrench';
+  const mesh = crowd(new THREE.Mesh(shape('gold-wrench', (k) => k.extrude(wrenchPts(L, 0.112), T, 0xffffff, 0, 0, 0, { bevel: 0.02, back: true, fade: 0 })), goldMat)); mesh.castShadow = true;
+  const lie = new THREE.Group(); lie.rotation.x = Math.PI / 2; lie.position.y = T; lie.add(mesh); group.add(lie); group.rotation.order = 'YXZ';
+  const spark = new THREE.Mesh(shape('glint', star), glintMat); spark.visible = false; let t = -1;
+  return {
+    group, mesh,
+    rest({ x, y = 0, z, yaw = 0, lean = 0 }) { group.position.set(x, y, z); group.rotation.set(-lean, yaw, 0); return this; },
+    glint() { if (t < 0) t = 0; }, get glinting() { return t >= 0; },
+    update(dt = 0.016) {
+      if (t < 0) return; t += dt / 0.6; if (t >= 1) { t = -1; spark.removeFromParent(); spark.visible = false; return; }
+      const top = group.parent; if (!spark.parent && top) top.add(spark);                  // it always faces the camera, however the wrench lies
+      spark.position.set(0, T, L * 0.34).applyMatrix4(group.matrix); spark.position.y += 0.12; spark.position.z += 0.07;
+      spark.scale.setScalar(Math.sin(t * Math.PI) + 0.01); spark.rotation.set(-1.03, 0, 0.5 * t, 'XYZ'); spark.visible = true;
+    },
+    dispose() { spark.removeFromParent(); group.removeFromParent(); },
+  };
 }
 
 // ------------------------------------------------------------------ tip tray, coins, safe

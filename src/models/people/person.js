@@ -63,7 +63,7 @@ export function createCharacter(look = {}, opts = {}) {
   const group = figure(new THREE.Group(), 5);          // (a tall pile in the arms)
   const { root, bones, skeleton } = createBones(p);
   const rig = new Rig(p, bones), P = new Float32Array(NCH);
-  const bareGeo = personGeometry(l, p);
+  let bareGeo = personGeometry(l, p);
   const skin = (geo, mat) => {
     const m = new THREE.SkinnedMesh(geo, mat);
     m.castShadow = true; m.bind(skeleton, new THREE.Matrix4()); m.boundingSphere = BOUNDS; m.boundingBox = BOX;
@@ -484,6 +484,11 @@ export function createCharacter(look = {}, opts = {}) {
     setGolden(on) { golden = on ? 1 : 0; for (const q of tools) if (q.kind === 'wrench') q.mesh.geometry = toolGeometry('wrench', hexOf('wrench', q.hex)); },
     /** Put the paint suit (look `suitLook`) on / take it off; animate false = at once (e.g. while hidden in a car). */
     setSuit,
+    /** Another hat from now on, of the same cut (hat, hatColor, hatBadge); also while it is in the air (capToss). */
+    setHat(h) {
+      const was = bareGeo; Object.assign(l, h); bareGeo = personGeometry(l, p); if (body.geometry === was) body.geometry = bareGeo;
+      for (const m of [capMesh, freeCap]) if (m) m.geometry = hatGeometry(l, p);
+    },
     /** One looping action by name (ACTIVITIES) or null. opts.height: where the hands work (m above the floor, may change
      *  while it runs); opts.prop = false: without its tool in the hand. All names and timings: moves.js. */
     setActivity: setNamed,
