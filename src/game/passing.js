@@ -121,6 +121,8 @@ export class LaneKeeper {
   off() { if (this.r) { this.r = null; this.out = false; this.signal(0, 1); } return false; }
   /** The lateral line d metres ahead. */
   at(d) { const k = clamp((this.run + d) / this.len, 0, 1); return this.a + (this.b - this.a) * k * k * (3 - 2 * k); }
+  /** The line that just clears it on our side. */
+  need(g, own) { return (own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18); }
   to(lat, len) { this.a = this.lat; this.b = lat; this.run = 0; this.len = len; }
   /** Every frame: decides, moves the line on. turn: what comes after this stretch leads across the other lane. top: how fast we would like to go. */
   think(dt, speed, top, turn) {
@@ -128,7 +130,7 @@ export class LaneKeeper {
     const g = ahead(ctx, r, me, u, this.lane, this.hw + 0.12, this.out ? half + SPARE : -half + 0.2, half + SEE, half * 2 + SPARE, this.g);
     if (this.wants) { const s = (this.lane > this.lat ? 1 : -1) * r.dir * (r.axis === 'x' ? -1 : 1); this.signal(s, dt); if (laneFree(ctx, r, me, u, this.lane, half, this.hw, u + half + 6, speed) || this.rest < 3) { this.wants = false; this.side = s; this.signT = 1.1; this.to(this.lane, clamp(Math.abs(this.lane - this.lat) * 3.4, 4, 9)); } return; }
     // (a small step round something at the kerb, and that has pulled out before us meanwhile, or stands there now and wants to back up: decide again, now it takes the other lane)
-    if (this.out && !this.passes && g.hit && g.round && (g.v > 0.5 ? g.from > u + half + 0.8 : speed < 0.1) && (this.lane - ((own > 0 ? g.lo : g.hi) - own * (this.hw + 0.18))) * own >= DODGE) { this.out = false; this.waitT = 0; }
+    if (this.out && !this.passes && g.hit && g.round && (g.v > 0.5 ? g.from > u + half + 0.8 : speed < 0.1) && ((this.lane - this.need(g, own)) * own >= DODGE || (speed < 0.1 && (this.b - this.need(g, own)) * own > 0.04))) { this.out = false; this.waitT = 0; }      // (... or the small step is a hand's breadth too small by now)
     if (this.out) {
       // back again when they are a car's length behind us; whoever turns off across this lane anyway stays
       this.signal(this.signT > 0 ? this.side : 0, dt); this.signT -= dt; const block = g.hit && (g.round || g.v < 1.5) && g.to > u - half - SPARE && g.from < u + left;

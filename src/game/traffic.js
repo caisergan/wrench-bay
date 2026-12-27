@@ -153,8 +153,8 @@ class TrafficCar {
   // ---------------------------------------------------------------- round what stands in the lane
   /** The player's truck, a car on somebody's hook, a bus at its stop: one may drive round it. Whoever waits in a queue, for a crossing or to turn is waited for. */
   round(o) { return !!o && (o === this.ctx.player ? this.byStill > 3 : roundable(o)); }
-  /** Metres until our line leaves this lane of the street (a turn, a drive), 1e9 = it goes on to the tunnel. */
-  leaves(r, ax, v) { const l = this.rail; for (let i = 0; i < l.length; i += 2) { if (l[i].s <= this.s) continue; if (l[i].s > this.end) return this.end - this.s; if (Math.abs((ax ? l[i].z : l[i].x) - v) > 0.35 || roadAt(l[i].x, l[i].z) !== r) return Math.abs(l[i].x) > 60 ? 1e9 : l[i].s - this.s; } return 1e9; }
+  /** Metres until our line leaves this lane of the street (a turn, a drive), 1e9 = it goes on to the tunnel (the cars for the ferry turn off just before it). */
+  leaves(r, ax, v) { const l = this.rail; for (let i = 0; i < l.length; i += 2) { if (l[i].s <= this.s) continue; if (l[i].s > this.end) return this.end - this.s; if (Math.abs((ax ? l[i].z : l[i].x) - v) > 0.35 || roadAt(l[i].x, l[i].z) !== r) return Math.abs(l[i].x) > 60 && Math.abs(l[l.length - 1].x) > 62 ? 1e9 : l[i].s - this.s; } return 1e9; }
   /**
    * Round who stands or creeps ahead (passing.js: truck and towed car are one long thing), or back to our own lane when they are behind us. Decides early and once, signals, goes.
    * false = not now: it turns off soon, people are on a crossing, somebody is in the other lane. Then it follows.

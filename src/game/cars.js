@@ -267,7 +267,7 @@ export class Car {
       // (somebody crosses our way at speed: seen where he will be in half a second as well. One of the two only, or both stop: whoever drives straight along a street goes first, else the one who was there first)
       if (!st && o.fac && o.speed > 1 && !o.reverse && Math.abs(Math.sin(o.yaw - this.yaw)) > 0.5 && (o.onStreet || this.id > o.id)) { const l = o.speed * 0.55, x = Math.sin(o.yaw) * l, z = Math.cos(o.yaw) * l; near.push({ ax: c.ax + x, az: c.az + z, bx: c.bx + x, bz: c.bz + z, r: c.r, owner: o, now: 0 }); } }
     if (!near.length) return 99;
-    this.wayPoint(HALF_SEG, q, st); for (const c of near) c.now = Math.min(CAP_R - 0.05, gapTo(q.x, q.z, c) - 0.03);
+    this.wayPoint(HALF_SEG, q, st); for (const c of near) c.now = Math.min(CAP_R - 0.05, gapTo(q.x, q.z, c) - 0.004);
     for (let d = 0.2; d <= far; d += 0.25) { this.wayPoint(d + HALF_SEG, q, st); for (const c of near) if (gapTo(q.x, q.z, c) < c.now) { this.wayBy = c.owner; return d - 0.2; } } return 99;
   }
   /** Somebody before us in the street wants to back up and we stand in their way: we go first, or ask whoever stands behind us. */
