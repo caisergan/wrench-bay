@@ -48,10 +48,10 @@ export function createCrossing(ctx, fac) {
     },
     done(car) { const i = list.findIndex((k) => k.car === car); if (i >= 0) list.splice(i, 1); },
     /** A car in the exit lane: metres it can roll on before ground somebody has asked for (99 = none). */
-    rest(car) {
+    rest(car, only = false) {      // only: before ground somebody is going over (not what is only asked for)
       let best = 99;
       for (const k of list) {
-        if (k.car === car) continue; if (k.way.some((w) => air(car.capsule, w) < AIR)) { if (k.go) return 0; continue; }      // (on it already: on, off it; a hand's breadth too far while somebody goes: not one further)
+        if (k.car === car || (only && !k.go)) continue; if (k.way.some((w) => air(car.capsule, w) < AIR)) { if (k.go) return 0; continue; }      // (on it already: on, off it; a hand's breadth too far while somebody goes: not one further)
         for (let d = 0; d < Math.min(LOOK, best); d += 0.25) { car.wayPoint(d + HALF, _q, false); if (k.way.some((w) => gapTo(_q.x, _q.z, w) < R + 0.1)) { best = Math.max(0, d - 0.25); break; } }
       }
       return best;

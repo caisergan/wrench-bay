@@ -71,7 +71,7 @@ export class Car {
     this.patience = 1; this.patienceMax = 1; this.patienceOn = false; this.patienceGone = false;
     this.owner = null; this.ownerIn = false; this.lift = null; this.claim = null;
     this.enterT = 0; this.queuedT = 0; this.readyT = 0; this.waitT = 0;
-    this.blockT = 0; this.blockedBy = null; this.ghostT = 0; this.ghostBy = 'all'; this.honked = false;
+    this.blockT = this.jamT = 0; this.blockedBy = null; this.ghostT = 0; this.ghostBy = 'all'; this.honked = false;
     this.keeper = null; this.bodyT = this.throughT = this.backT = this.giveT = this.gaveT = this.letIn = this.truckWait = 0;      // on a street (passing.js)
     this.asks = false; this.roundT = 0;      // the player is shut in: we make room; at the edge of the exit lane
     this.wheelSpeed = 0;
@@ -253,9 +253,9 @@ export class Car {
   /** Two stand in each other's way and neither gets past the other: the later one of the line (or whoever has room behind) backs up a little, then the other one goes. */
   roomAgain(o) {
     if (this.backT > 0 || o.backT > 0 || this.speed > 0.1 || this.sys.cross.goes(this)) return;
-    if (o.rail) { if (this.blockT < 1.5) return; if (o.canBack()) o.askBack(1); else if (this.freeBehind()) this.goBack(1.2); else { this.tail?.askBack?.(1); o.tail?.askBack?.(1); } return; }      // (a town car: it goes first)
+    if (o.rail) { if (this.jamT < 1.5) return; if (o.canBack()) o.askBack(1); else if (this.freeBehind()) this.goBack(1.2); else { this.tail?.askBack?.(1); o.tail?.askBack?.(1); } return; }      // (a town car: it goes first)
     const l = this.sys.lane, a = l.indexOf(this), b = l.indexOf(o), later = !this.reverse !== !o.reverse ? this.reverse : a >= 0 && b >= 0 ? a > b : this.id > o.id;      // (who backs off a lift rolls forward again)
-    if (!later && this.blockT < 2.5) return; if (this.freeBehind()) this.goBack(1.2); else if (this.blockT > 2) this.tail?.askBack?.(1);
+    if (!later && this.jamT < 2.5) return; if (this.freeBehind()) this.goBack(1.2); else if (this.jamT > 2) this.tail?.askBack?.(1);
   }
   /** Two steps back; out of a bend it comes back the way it went. */
   goBack(sec) { this.backT = sec; if (!this.reverse && this.path.length && !this.path[0].via && !this.keeper?.r) this.path.unshift({ x: this.pos.x, z: this.pos.z, via: true }); }
@@ -312,7 +312,7 @@ export class Car {
     vt *= clamp((align + 0.25) / 1.25, 0.14, 1);
     if (this.reverse) vt = Math.min(vt, this.maxSpeed * 0.62);
     if (this.reverse && (this.mode === 'reversing' || this.mode === 'ride')) vt = Math.min(vt, this.backOut());
-    const cross = this.sys.cross, gap = (this.mode === 'toPickup' && !cross.rounds(this)) || (this.mode === 'valet' && !cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ - 2) ? cross.rest(this) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
+    const cross = this.sys.cross, gap = (this.mode === 'toPickup' && !cross.rounds(this)) || (this.mode === 'valet' && !cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ - 2) ? cross.rest(this) : this.mode === 'reversing' && !cross.goes(this) ? cross.rest(this, true) : 99; if (gap < 99) vt = Math.min(vt, follow(gap, 0, 0, 5));      // (crossing.js)
 
     // (a wreck is set down at the end of the way in: until it has rolled into the line nobody comes nearer, or it cannot get out)
     const down = this.sys.setDown && (this.mode === 'arriving' || this.mode === 'offerIn') && !this.rescue && Math.abs(this.pos.x - this.fac.L.carEntry[0].x) < 1.4 ? this.pos.z - DOWN : -1; if (down > -0.3 && down < 6) { vt = Math.min(vt, follow(Math.max(0, down), 0, 0, 5)); if (down < 0.3) this.waits = 1; }
@@ -324,16 +324,17 @@ export class Car {
       let go = false; const pass = (who, t, forced = false) => { this.ghostBy = who; this.ghostT = t; this.forced = forced; go = true; if (forced && this.ctx.near(this.pos, 1)) this.ctx.forced = (this.ctx.forced || 0) + 1; }, lot = this.pos.z < LOT && this.pos.z > -12 && !roadAt(this.pos.x, this.pos.z) && this.fac.L.exitLaneZ !== undefined;      // (the club has no exit lane)
       this.blockT = b.waits ? Math.min(this.blockT, 1) : this.blockT + dt;      // (behind somebody who waits for a reason: that is no jam)
       // each in the other's way: whoever has room goes, the other one waits; only when neither has any does one squeeze past (on the lot that is only where the truck sets a car down in the way in: crossing.js)
-      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, late = this.blockT > (this.ctx.near(this.pos, 3) ? 60 : 12); if (both && this.blockT > 0.8 && !this.roomFor(b, st)) this.roomAgain(b); else if (!both && this.blockT > 3 + (this.id % 4) && !this.sys.cross.goes(this) && waitsFor(b === 'ped' ? this.pedBy : b, this) && this.backT <= 0 && !this.reverse && this.freeBehind()) this.goBack(1.2); if (both && this.ghostT <= 0 && b.ghostT <= 0 && (b.speed < 0.3 || this.id < b.id) && this.roomFor(b, st)) pass(b, 0.25);      // (one of the two, not both at once)
+      const both = b !== 'player' && b !== 'ped' && b.blockedBy === this, late = this.jamT > (this.ctx.near(this.pos, 3) ? 60 : 12); this.jamT = this.speed < 0.15 ? this.jamT + dt : 0;      // (how long it has really stood: also behind somebody who waits for a reason, that reason may be us)
+      if (both && this.jamT > 0.8 && !this.roomFor(b, st)) this.roomAgain(b); else if (!both && this.jamT > 3 + (this.id % 4) && !this.sys.cross.goes(this) && waitsFor(b === 'ped' ? this.pedBy : b, this) && this.backT <= 0 && !this.reverse && this.freeBehind()) this.goBack(1.2); if (both && this.ghostT <= 0 && b.ghostT <= 0 && (b.speed < 0.3 || this.id < b.id) && this.roomFor(b, st)) pass(b, 0.25);      // (one of the two, not both at once)
       if (b === 'player') {
         if (!this.honked && this.blockT > 0.35) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
         if (this.blockT > 1.2) pass('player', 1);
       } else if (b === 'ped') {
         // someone on a zebra crossing: wait, no honk, never ghost through (they keep walking, so no deadlock). A town car that waits for us as we wait for it: past it where there is room, else one of us backs up
-        const o = this.pedBy; if (o?.rail && (o.by === this || o.blockedBy === this) && this.blockT > 0.8) { if (this.roomFor(o, st)) pass(o, 0.25); else this.roomAgain(o); }
+        const o = this.pedBy; if (o?.rail && (o.by === this || o.blockedBy === this) && this.jamT > 0.8) { if (this.roomFor(o, st)) pass(o, 0.25); else this.roomAgain(o); }
       } else if (late && (both || !lot) && !stays(b) && !b.waits) pass(b, 1.6, true);   // the very last way out: twelve seconds where nobody looks, a minute in the picture (counted: ctx.forced). Never through a car held on purpose (at the pick-up stop, before the wash)
       if (!go) vt = 0;
-    } else { this.blockT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }
+    } else { this.blockT = this.jamT = 0; this.honked = false; vt = Math.min(vt, this.easeV); }
     this.waits = b === 'ped' || (b && b !== 'player' && stays(b)) || (down > -0.3 && down < 0.3) ? 1 : b?.waits > 0 && b.waits < 9 ? b.waits + 1 : 0;      // for people on a crossing, or behind somebody who does: no deadlock
     this.blockedBy = b && b !== 'player' && b !== 'ped' ? b : null;
 
