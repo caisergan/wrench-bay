@@ -38,6 +38,8 @@ export async function hands(o = {}) {
 function fire(type) { const x = hand.x + hand.dx, y = hand.y + hand.dy, el = type === 'pointerdown' ? document.elementFromPoint(x, y) || document.querySelector('canvas') : window; el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })); }
 function lift() { fire('pointerup'); hand.down = false; }
 export const box = () => T().set();
+/** Out of this vehicle, into that one ('gt', 'tow'), and into the box: with the clock held (ps) or not. */
+export async function change(ps, kind) { bot(null); const pl = g().player, L = g().world.vehicles.list, v = L.find((x) => x.id === kind || x.classic?.id === kind); if (pl.vehicle) { pl.exitVehicle(); await ps.runTo(() => pl.mode === 'foot' && !pl.vehicle, 8); } g().drive(v.id); await ps.runTo(() => pl.vehicle === v && v.mode === 'driven', 12); if (pl.vehicle !== v) return 'not in it: ' + pl.mode; v.pos.x = 34; v.pos.z = -22.8; v.yaw = -Math.PI / 2; await ps.run(0.5); return v.id; }
 /** The clock in our hands (page-strip.mjs). */
 export async function stage(port = 5314) { window.__shotPort = port; const ps = await import('/tools/gameplay-check/browser/page-strip.mjs'); ps.hold(); await new Promise((r) => setTimeout(r, 200)); if (!loop) bot(null); return ps; }
 /** The whole picture, what lies between the HUD and the thumb, n times. */
@@ -80,6 +82,16 @@ export async function rate(n = 4, sec = 14) {
   };
   for (let i = 0; i < n; i++) { await one(i % 2 ? 'plain' : 'lap'); await one(i % 2 ? 'lap' : 'plain'); } bot(null); const sum = {}; for (const k of ['lap', 'plain']) { const l = rows.filter((r) => r.kind === k); sum[k] = Object.fromEntries(['fps', 'ms', 'p95', 'long', 'calls', 'tris', 'cam', 'mps'].map((q) => [q, mid(l.map((r) => r[q]))])); } return { sum, rows };
 }
+/** The same without the screen's 60 a second: the clock in our hands, every frame drawn and waited for (readPixels). kinds: 'lap', 'plain', and a lap without 'ghost', without 'gates', with the picture as in ordinary driving 'near'. Milliseconds: mean (the page's clock only knows whole ones), 95 of 100 */
+export async function cost(ps, kinds = ['lap', 'plain', 'plain', 'lap', 'ghost', 'gates', 'near'], sec = 9) {
+  const E = g().engine, gl = E.renderer.getContext(), px = new Uint8Array(4), now = window.__realTime.now, info = E.renderer.info, mid = (l, k = 0.5) => +[...l].sort((x, y) => x - y)[Math.floor(l.length * k)].toFixed(2), rows = [], C = g().world.cam, lead0 = C.lead;
+  for (const kind of kinds) {
+    const lap = kind !== 'plain'; bot(null); await ps.run(5); C.lead = kind === 'near' ? (x, z) => lead0.call(C, x, z, 1.15) : lead0; if (lap) { box(); bot({ lag: 0.14, slip: 0.03 }); await ps.runTo(() => T().phase === 'run' && T().lap?.t > 0.5, 20); } else { const v = g().player.vehicle; v.pos.x = 24; v.pos.z = -21; v.yaw = -Math.PI / 2; along(); await ps.run(2); }
+    const all = [], draw = [], calls = [], tris = []; for (let i = 0; i < sec * 60; i++) { if (kind === 'ghost' && T().ghost) T().ghost.group.visible = false; if (kind === 'gates') for (const q of T().gates) q.m.group.visible = false; ps.frame(1 / 60, false); const t = now(); ps.frame(1 / 600, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); draw.push(now() - t); calls.push(info.render.calls); tris.push(info.render.triangles / 1000); if (i % 30 === 29) await new Promise((r) => setTimeout(r)); }
+    rows.push({ kind, phase: T().phase, mean: +(draw.reduce((a, b) => a + b, 0) / draw.length).toFixed(2), p95: mid(draw, 0.95), calls: mid(calls), tris: mid(tris) });
+  }
+  C.lead = lead0; bot(null); return rows;
+}
 /** The time over the roof and the white stick are HTML: drawn in by hand. */
 function over(k, w) {
   const root = document.getElementById('ui').getBoundingClientRect(), q = w / root.width, tag = document.querySelector('.lap-time b'); if (tag) { const r = tag.getBoundingClientRect(), x = (r.left - root.left) * q, y = (r.top - root.top) * q, m = tag.parentElement.dataset.medal; k.fillStyle = { gold: '#ffc93c', silver: '#e3ebf2', bronze: '#d98d52' }[m] || 'rgba(47,72,88,.93)'; k.beginPath(); k.roundRect(x, y, r.width * q, r.height * q, 8); k.fill(); k.fillStyle = m ? '#33414d' : '#fff'; k.font = '700 ' + 28 * q + 'px Fredoka, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(tag.textContent, x + (r.width * q) / 2, y + (r.height * q) / 2 + 1); k.textAlign = 'left'; k.textBaseline = 'alphabetic'; }
@@ -88,10 +100,13 @@ function over(k, w) {
 const SCENES = {
   async arrive(ps) { aim = null; const v = g().player.vehicle; v.pos.x = 40; v.pos.z = -21; v.yaw = -Math.PI / 2; await ps.run(1); drive = go(T().BOX.x, T().BOX.z); const r = await ps.film('trial', { from: 0, max: 7, text: 'The arch on Main Street', over, until: () => T().phase === 'ready' }); drive = null; return r; },
   async lights(ps) { bot({ lag: 0.14, slip: 0.05 }); return ps.film('trial', { max: 5, text: 'Stop in the box: three lamps', over, until: () => T().phase === 'run' && T().lap?.t !== null }); },
-  lap: (ps) => ps.film('trial', { max: 12, speed: 1.3, text: 'Clean gates let it run faster', over, until: () => T().lap?.s > 99 && T().lap?.s < 200 }),
-  harbor: (ps) => ps.film('trial', { max: 9, speed: 1.3, text: 'Harbor Street: overtake', over, until: () => T().lap?.s > 188 }),
+  lap: (ps) => ps.film('trial', { max: 12, text: 'Clean gates let it run faster', over, until: () => T().lap?.s > 99 && T().lap?.s < 200 }),
+  harbor: (ps) => ps.film('trial', { max: 9, text: 'Harbor Street: overtake', over, until: () => T().lap?.s > 188 }),
   line: (ps) => ps.film('trial', { max: 9, text: 'Over the line', over, until: () => T().lap?.t > 1.6 && T().lap?.t < 6 }),
-  second: (ps) => ps.film('trial', { max: 12, speed: 1.3, text: 'Against your own best lap', over, until: () => T().lap?.s > 100 && T().lap?.s < 200 }),
-  classic: (ps) => ps.film('trial', { max: 9, text: 'Every vehicle has its own time', over }),
+  second: (ps) => ps.film('trial', { max: 12, text: 'Against your own best lap', over, until: () => T().lap?.s > 100 && T().lap?.s < 200 }),
+  /** Half on the quay, where people walk. */
+  async quay(ps) { along(-1.9); const w = g().world.walkers; for (const [x, to] of [[-22, -40], [-14, 10], [-8.5, null], [2, -30], [9, null]]) { const p = w.person({ x, z: 15.95, yaw: 0 }); if (p) to === null ? p.setPath([]) : p.follow([{ x: to, z: 15.95 }], (o) => o.free()); } const r = await ps.film('trial', { max: 5, text: 'On the pavement people step back', over, until: () => T().lap?.s > 152 }); bot({ lag: 0.14, slip: 0.04 }); return r; },
+  /** A restored classic: over the line with a gold and a record (from: number of the last picture so far). */
+  async classic(ps, from = null) { const id = await change(ps, 'gt'); if (!/classic/.test(id)) return id; g().state.trial.best.gt = { t: 23.5, m: '', g: '' }; box(); bot({ lag: 0.12, slip: 0.03 }); await ps.runTo(() => T().phase === 'run' && T().lap?.t > 14 && T().lap.s > 240, 40); return ps.film('trial', { from, max: 6, text: 'Every vehicle has its own time', over, until: () => T().lap?.t > 2.4 && T().lap.t < 8 }); },
 };
-export const film = (ps, name) => SCENES[name](ps);
+export const film = (ps, name, ...a) => SCENES[name](ps, ...a);
