@@ -11,7 +11,7 @@ import * as M from '../models/index.js';
 import { FERRY as F, LANES, TOWN, TRAFFIC_TYPES } from '../config.js';
 import { townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
-import { setCameraBounds } from '../core/engine.js';
+import * as engine from '../core/engine.js';
 import { registerSystem } from './registry.js';
 import { IN, OUT, LINES } from './ferry-way.js';
 import { act } from './moods.js';
@@ -26,13 +26,14 @@ const KINDS = ['car', 'car', 'taxi', 'car', 'delivery'];
 
 registerSystem('ferry', (ctx) => {
   const wk = ctx.walkers, st = ctx.streets, tr = ctx.traffic, pl = ctx.player, pose = {}, aboard = { cars: [], folk: [] }, queue = [], folk = [];
-  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, openT = 0, prep = null, due = 0, looks = false, bar = null, heel = 0, moving = [], sent = 0, called = 0;
+  let S = null, wake = null, gull = null, phase = 'away', step = '', t = 0, stepT = 0, ramp = 0, gate = 0, awake = false, power = 0, blockT = 0, honkT = 0, opened = false, prep = null, due = 0, looks = false, bar = null, heel = 0, moving = [], sent = 0, called = 0;
   const me = () => (pl.vehicle || pl.car || pl).pos, terminal = () => ctx.town?.building('ferry'), at = (x, z) => ({ x, z }), go = (s) => { step = s; stepT = 0; blockT = honkT = 0; };
   const left = () => (phase === 'away' ? F.away - t + IN.time : phase === 'in' ? IN.time - t : 0);      // seconds until it lands
 
   // ---------------------------------------------------------------- the ship
   function make() {
     if (S) return; S = M.createFerry(); wake = M.createFerryWake(LINES.map((l, i) => ({ line: l, from: [24, 0, 30][i], to: l.len }))); S.group.add(wake.hull); S.deck.rotation.order = 'YXZ'; S.group.visible = false; ctx.root.add(S.group, wake.root);
+    try { engine.renderer?.compile?.(wake.root, engine.camera, engine.scene); engine.renderer?.compile?.(S.group, engine.camera, engine.scene); } catch { /* (no picture yet: then with the first one) */ }
   }
   /** Where it is now, how it leans. */
   function sail(dt, time) {
@@ -178,8 +179,8 @@ registerSystem('ferry', (ctx) => {
   /** On the square he sees the ship: the picture moves over towards it and draws back, as far as he stays in it himself. Without a ship it rests on the water before the berth. */
   const eye = { x: 0, z: 0, k: 0 };
   function look(dt) {
-    const L = F.look, p = pl.pos, on = pl.onFoot && p.x > L.minX && p.z > L.minZ && !ctx.fishing?.busy; if (!on) { if (looks) { looks = false; if (pl.onFoot) ctx.cam.lead(0, 0, 1); setCameraBounds({ ...TOWN.camClamp }); } return; }
-    if (!looks) { looks = true; eye.x = eye.z = eye.k = 0; setCameraBounds({ ...TOWN.camClamp, maxZ: L.maxZ }); }
+    const L = F.look, p = pl.pos, on = pl.onFoot && p.x > L.minX && p.z > L.minZ && !ctx.fishing?.busy; if (!on) { if (looks) { looks = false; if (pl.onFoot) ctx.cam.lead(0, 0, 1); engine.setCameraBounds({ ...TOWN.camClamp }); } return; }
+    if (!looks) { looks = true; eye.x = eye.z = eye.k = 0; engine.setCameraBounds({ ...TOWN.camClamp, maxZ: L.maxZ }); }
     const there = phase !== 'away' && awake && S.group.position.z < 42, k = (eye.k += ((there ? 1 : 0) - eye.k) * damp(1.2, dt)), q = there ? S.group.position : D, e = damp(2.5, dt);
     eye.x += (clamp((q.x - p.x) * 0.62, -L.side[0] - (L.side[1] - L.side[0]) * k, 0) - eye.x) * e; eye.z += (clamp((q.z - 4 - p.z) * 0.6, -4, L.down * k) - eye.z) * e; ctx.cam.lead(eye.x, eye.z, L.zoom[0] + (L.zoom[1] - L.zoom[0]) * k);
   }
@@ -191,7 +192,7 @@ registerSystem('ferry', (ctx) => {
     /** (dev, checks) straight to the beginning of a part. */
     skip(p) { make(); sleep(); sent = called = 0; due = Math.round(rand(...F.people.on)) - 1; setGate(0); setRamp(0); S.moor(false); if (p === 'quay') { begin('in', IN.time - 0.2); } else begin(p, 0); if (p === 'out') prep = { n: 99 }; return sys.state(); },
     update(dt, time) {
-      if (!townOpen() || !(dt > 0)) return; if (!S) { if ((openT += dt) < 2.5) return; make(); setGate(0); }
+      if (!townOpen() || !(dt > 0)) return; if (!opened) { opened = true; setGate(0); }
       t += dt; if (phase === 'away' && t >= F.away) { begin('in'); if (awake) ctx.sfxAt('farHorn', { x: 44, z: 27 }); }
       const p = me(), was = awake; awake = ctx.near(at(46, 20), 9) || Math.hypot(p.x - 50, p.z - 19) < F.reach; if (awake !== was) { if (awake) wakeUp(); else if (!moving.some((c) => ctx.near(c.pos, 3))) sleep(); else awake = true; }
       if (phase === 'in' && t >= IN.time) { begin('quay'); if (awake) ctx.sfxAt('ferry-in', { x: 47, z: 20.3 }); } if (phase === 'out' && t >= Math.min(OUT.time, 24)) begin('away');
@@ -202,7 +203,8 @@ registerSystem('ferry', (ctx) => {
     dispose() { off(); sleep(); gull?.stop(); if (looks) { looks = false; ctx.cam?.lead(0, 0, 1); } if (S) { detach(S.group); wake.dispose(); detach(wake.root); } },
   };
   const off = events.on('town:opened', () => { phase = 'away'; t = F.away - F.first; });
-  if (townOpen()) { make(); setRamp(0); phase = 'quay'; t = 34; step = 'on'; }      // (a loaded town: it lies at the quay)
+  make(); setRamp(0);      // (behind the title screen, also while the town is still closed: no pause when it opens)
+  if (townOpen()) { phase = 'quay'; t = 34; step = 'on'; }      // (a loaded town: it lies at the quay)
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.ferry = (p) => (p ? sys.skip(p) : sys.state()); });
   return sys;
 }, { after: 'stops' });
