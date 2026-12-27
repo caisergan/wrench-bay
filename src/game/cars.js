@@ -193,6 +193,8 @@ export class Car {
     // (nose to nose with the player off the street: the same, now and then)
     // (leanT: also while they wriggle to and fro. The line behind a valet makes room first, as it does for the player)
     // held up on ground it has claimed: it gives the ground back, or the exit lane waits for us, the player for the exit lane, and we for the player
+    // (none of this for a car that was left standing: one goes round it or past it, below)
+    if (byPlayer(w) && this.ctx.player.standT > AWAY) this.leanT = 0;
     if (this.leanT > 3.5 && (this.mode === 'valet' || this.mode === 'offerIn') && this.sys.cross.goes(this) && this.pos.z > this.fac.L.exitLaneZ + 1) { this.sys.cross.done(this); this.asks = this.gaveBack = true; this.askT = 2; }
     this.gaveT -= dt; if (!st && this.leanT > 3.5 && B.d < 1 && this.gaveT <= 0 && !(this.backT > 0)) { if (this.freeBehind()) { this.gaveT = 8; this.goBack(1.6); } else if (this.tail?.mode === 'queued') this.sys.shove = 3; else this.tail?.askBack?.(1); }
     if (this.bodyT > 3 && byPlayer(w)) this.makeRoom(dt, w);
