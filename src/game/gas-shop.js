@@ -39,12 +39,20 @@ export function createGasShop(ctx, { till, cars }) {
   // ---------------------------------------------------------------- the hatch: one after the other
   function place() { line.forEach((p, i) => { if (p.slot === i) return; const q = at.line[Math.min(i, at.line.length - 1)], b = at.line[Math.max(0, i - 1)], pts = p.slot === undefined ? p.via || [] : []; p.slot = i; p.sell = 0; p.st = 0; go(p, [...pts, q], i ? Math.atan2(b.x - q.x, b.z - q.z) : Math.PI); }); }
   function join(p, via = []) { p.via = via; p.slot = undefined; if (!p.follow) p.state = 'line'; line.push(p); place(); }
-  function leaveLine(p) { const i = line.indexOf(p); if (i < 0) return; line.splice(i, 1); if (!i) detach(bag); p.slot = undefined; place(); }
+  function leaveLine(p) { const i = line.indexOf(p); if (i < 0) return; line.splice(i, 1); p.asideT = p.pressT = 0; if (!i) detach(bag); p.slot = undefined; place(); }
   const onShelf = (x, y) => new THREE.Vector3(at.hatch.x + x, at.hatch.y + y, at.hatch.z + 0.24);
   /** From the hand onto the shelf. */
   function lay(p, m, to, scale = 1) { p.ch.sockets.handR.getWorldPosition(_v); detach(m); root.add(m); m.position.copy(_v); m.visible = true; hop(m, _v.clone(), to, { duration: 0.16, height: 0.06, scaleFrom: scale, scaleTo: scale }); }
+  /** The boss presses against somebody in the line, with the wall or a crate behind them: a few steps aside, and back when he has moved on. */
+  function shoved(dt) {
+    const b = ctx.player; if (!b.onFoot) return; for (const p of line) {
+      if (p.asideT > 0) { if ((p.asideT -= dt) <= 0) { p.slot = -1; place(); } continue; }
+      p.pressT = Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) < 0.4 ? (p.pressT || 0) + dt : 0; if (p.pressT < 0.3) continue;
+      p.pressT = 0; p.asideT = 1.4; const q = [{ x: at.hatch.x + 1.3, z: at.hatch.z + 1.5 }, { x: at.hatch.x - 0.9, z: at.hatch.z + 1.9 }].sort((u, v) => Math.hypot(v.x - b.pos.x, v.z - b.pos.z) - Math.hypot(u.x - b.pos.x, u.z - b.pos.z))[0]; go(p, [q], Math.PI);
+    }
+  }
   function serve(dt) {
-    const p = line[0]; if (!p || !there(p) || !faces(p, Math.PI)) return; const t = (p.st += dt), step = (k) => { p.sell = k; p.st = 0; };
+    const p = line[0]; if (!p || p.asideT > 0 || !there(p) || !faces(p, Math.PI)) return; const t = (p.st += dt), step = (k) => { p.sell = k; p.st = 0; };
     switch (p.sell) {
       case 0: if (t < 0.25) break; if (!p.fruit) { p.ch.play('nod'); step(2); break; } p.ch.play('handOver', { height: at.hatch.y }); step(1); break;
       case 1: if (t > 0.28 && p.fruit) { lay(p, p.fruit, onShelf(-0.2, 0.09)); p.laid = p.fruit; p.fruit = null; } if (t > 0.75) step(2); break;
@@ -159,7 +167,7 @@ export function createGasShop(ctx, { till, cars }) {
       for (const d of list) if (d.state !== 'line') send(d); line.forEach((p) => { p.slot = -1; }); place();
     },
     update(dt, on) {
-      live = on; carry(); for (const d of drivers.slice()) walkDriver(d, dt); for (const q of shoppers.slice()) shopper(q, dt); serve(dt);
+      live = on; carry(); for (const d of drivers.slice()) walkDriver(d, dt); for (const q of shoppers.slice()) shopper(q, dt); shoved(dt); serve(dt);
       if (live && lvl >= 5 && (nextT -= dt) <= 0) { nextT = rand(...S.every); if (shoppers.length < S.shoppers && line.length < 3) call(); }
     },
     sleep() { live = false; for (const d of drivers.slice()) release(d); for (const q of shoppers.slice()) { const w = q.w, busy = w.state === 'script'; lose(q); if (busy) { if (ctx.near(w.pos, 1)) w.free(); else ctx.walkers.gone(w); } } line.length = 0; },
