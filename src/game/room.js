@@ -145,6 +145,18 @@ function tryStep(w, p, from, b, yaw0, yaw1, dt, out) {
   }
 }
 
+const _p = core(), _q0 = core(), _q1 = core();
+/**
+ * For everybody else's cars (cars.js, traffic.js): does a step of car o, from (x0, z0, yaw0) to where it stands now, lead deeper into what the player drives or into the car on its hook?
+ * Then that step is not made. Who already is in it may always go out.
+ */
+export function intoPlayer(ctx, o, x0, z0, yaw0) {
+  const V = ctx.player.vehicle; if (!V || V.mode !== 'driven' || Math.abs(o.pos.x - V.pos.x) > 9 || Math.abs(o.pos.z - V.pos.z) > 9) return false; const q = looksOf(o.capsule); if (!q) return false;
+  const l = { hw: q.w, front: q.a, back: q.b }, T = V.hung, A = coreOf(l, x0, z0, yaw0, _q0), B = coreOf(l, o.pos.x, o.pos.z, o.yaw, _q1);
+  const deeper = (shape, x, z, yaw) => { coreOf(shape, x, z, yaw, _p); const full = _p.r + A.r, d1 = between(_p, B).d; return d1 < full && d1 < between(_p, A).d - 5e-4; };
+  for (const h of T ? T.truckShapes() : V.alone) if (deeper(h, V.pos.x, V.pos.z, V.yaw)) return true; return !!T && deeper(T.shape, T.pos.x, T.pos.z, T.h);
+}
+
 const S = 0.3, FAR = 5, N = Math.ceil(FAR / S), W = 2 * N + 1, seen = new Uint8Array(W * W), queue = new Int16Array(W * W);
 /** Floods the free ground round a body of radius r. -> { open, by }: open = it gets five metres from here (or to a place where(x, z) likes), by = the cars that shut it in. */
 export function pocket(w, pos, r, skip, where = null) {

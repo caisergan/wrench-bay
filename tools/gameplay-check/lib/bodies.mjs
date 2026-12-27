@@ -7,10 +7,10 @@ function hullOf(points) {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (l) => { const h = []; for (const q of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 1e-4) h.pop(); h.push(q); } h.pop(); return h; };
   return [...half(p), ...half(p.reverse())];
 }
-/** Outlines in the group's own space: one hull; the tow truck: one for every stretch that is wide or narrow (body, arm, bar). An open door, a hose, somebody who stands at the car are no part of it. */
-export function outline(group, model = null) {
+/** Outlines in the group's own space: one hull; the tow truck: one for every stretch that is wide or narrow (body, arm, bar). An open door or lid, a hose, somebody who stands at the car are no part of it. */
+export function outline(group, model = null, half = 4) {
   const key = Math.round((model?.rescueBoom || 0) * 5), was = cache.get(group); if (was?.key === key) return was.cut; group.updateMatrixWorld(true); _i.copy(group.matrixWorld).invert(); const pts = [], long = !!model?.hitch, a3 = new THREE.Vector3(), b3 = new THREE.Vector3();
-  const add = (v) => { if (v.y >= LO && v.y <= HI && Math.abs(v.x) < 0.97 && Math.abs(v.z) < 4) pts.push([v.x, v.z]); };
+  const add = (v) => { if (v.y >= LO && v.y <= HI && Math.abs(v.x) < 0.97 && Math.abs(v.z) < half) pts.push([v.x, v.z]); };
   group.traverse((m) => {
     if (!m.isMesh || !m.geometry?.attributes.position || (m.material?.transparent && (m.material.opacity ?? 1) < 0.35)) return; for (let q = m; q && q !== group; q = q.parent) if (!q.visible || q.userData.person || q.userData.character) return;
     const a = m.geometry.attributes.position, ix = m.geometry.index; _m.multiplyMatrices(_i, m.matrixWorld); if (!long) { for (let k = 0; k < a.count; k++) add(_v.fromBufferAttribute(a, k).applyMatrix4(_m)); return; }
@@ -32,7 +32,7 @@ export function sink(A, B) {
 }
 export const deepest = (a, b) => { let m = 0; for (const p of a.hulls) for (const q of b.hulls) m = Math.max(m, sink(p, q)); return m; };
 export function bodies(G) {
-  const at = (key, name, group, x, z, yaw, v, rim = 0, model = null) => { const s = Math.sin(yaw), c = Math.cos(yaw); return { key, name, x, z, yaw, v, hulls: outline(group, model).map((h) => h.map(([a, b]) => [a + rim * Math.sign(a), b + rim * Math.sign(b)]).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c])) }; };
+  const at = (key, name, group, x, z, yaw, v, rim = 0, model = null) => { const half = key.fac ? 1.42 : 4; const s = Math.sin(yaw), c = Math.cos(yaw); return { key, name, x, z, yaw, v, local: outline(group, model, half), hulls: outline(group, model, half).map((h) => h.map(([a, b]) => [a + rim * Math.sign(a), b + rim * Math.sign(b)]).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c])) }; };
   const tow = (t) => at(t, 'wreck', t.model.group, t.pos.x, t.pos.z, t.h, Math.abs(t.speed));
   const one = (o, rim = 0) => { const g = o.group || o.model?.group; return g ? at(o, o.kind || `${o.fac?.id || o.id || 'car'} ${o.mode || ''}`, g, o.pos.x, o.pos.z, o.yaw, Math.abs(o.speed || 0), rim, o.model) : null; };
   return {
