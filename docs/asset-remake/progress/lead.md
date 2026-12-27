@@ -2,7 +2,8 @@
 
 **Going on since 2026-12-27 (the user: look at what the agents did, give their tasks to new ones).** Running, both fresh sessions:
 - `gameplay-town5` (port 5217, brief `gameplay-4b-3.md`): finish the standstill fix (measured on 874c04b: with the default random numbers the garage still stands for good from second 389 on, `tools/gameplay-check/probe-flow.mjs`), `STATUS: MERGE POINT`, then shoppers, gulls, ferry, golden wrenches.
-- `gameplay-trial` (port 5214, brief `gameplay-5c-3.md`): close the fishing, `STATUS: MERGE POINT`, then the time trial.
+- `gameplay-trial` (port 5214, brief `gameplay-5c-3.md`): fishing and the livelier cat are merged (ea426c3, 200 checks of the jobs that belong to it green, build ok); now the time trial. **Not run on purpose**: suite parts 1, 2, 5, 6, 7, `guideTown`, the street comparison (`passDriver`, `streets1` were red on its branch with the default dice). All of it runs once on the merged state, after the standstill fix is in.
+- **Disk rule since 2026-12-27, 04:15 (2.0 GB free, 4 swap files)**: tests go on from 1.5 GB up with ONE process per agent, no game tab under 2.5 GB, stop under 1.2 GB. The packages of the six idle worktrees (cars, cars2, lab, people, sound, ui) are removed: `pnpm install --frozen-lockfile --prefer-offline` there before the next use.
 - Merging: both branches change `specials.js`, `checks/index.mjs`, TOWN.md, the check README; only the list in `checks/index.mjs` conflicts (keep both sides). After both are in: `passDriver`, `streets1`, `streetsParks` with several seeds on the merged state.
 Then: `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages. At most two at once. The version on GitHub (7126740) has the standstill fault: ask for the OK to push when the fix is merged. Long runs with `nice -n 10`; disk 5 GB free on 2026-12-27.
 
