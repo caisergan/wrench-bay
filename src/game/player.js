@@ -355,7 +355,7 @@ export function createPlayer(ctx) {
   /** The customer's car at the wheel: walls meet a circle, other cars what is drawn. */
   const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 };
   function asBody(car, dt) {
-    if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; atWheel.shapes[0].hw = Math.min(0.75, atWheel.shapes[0].hw); }      // (its doors may stand open: not wider than a car is)
+    if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; const q = atWheel.shapes[0]; q.hw = Math.min(0.72, q.hw); q.round = 0.36; q.front -= 0.04; q.back -= 0.04; }      // (its doors may stand open: not wider than a car is; a hand's breadth rounder than drawn, so that it slides along others on the narrow lot)
     atWheel.soft = way.soft; const b = wheelBody; b.pos = car.pos; b.yaw = car.yaw;
     b.turn = (yaw) => { _was.x = car.pos.x; _was.z = car.pos.z; car.yaw = b.yaw = stepDrawn(solidCar, car.pos, _was, atWheel, car.yaw, yaw, dt, 0); }; return b;
   }
