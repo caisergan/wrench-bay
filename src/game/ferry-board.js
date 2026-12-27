@@ -13,7 +13,7 @@ import { angleDiff, clamp, damp, detach, lerpAngle } from './util.js';
 
 const D = M.FERRY_DOCK, H1 = LANES.harbor[1], at = (x, z) => ({ x, z }), DECK = 0.3, TRUCK_AT = [-0.98, DECK, -3.35], CAT_AT = [0.42, DECK, -4.45], SIDE = 2.12;
 /** The deck he may walk on, the ramp (world, with the ship at its berth). */
-const FLOOR = { minX: 42.55, maxX: 49.45, minZ: D.z - 2.36, maxZ: D.z + 2.36 }, RAMP = { minX: 49.4, maxX: 50.95, minZ: D.z - 1.62, maxZ: D.z + 1.62 };
+const FLOOR = { minX: 42.55, maxX: 49.45, minZ: D.z - 2.36, maxZ: D.z + 2.36 }, RAMP = { minX: 49.4, maxX: 50.95, minZ: D.z - 1.75, maxZ: D.z + 1.75 };
 /** People of his who wave: who they work for (null: always there), look, place. Their places lie along the rail, two on the pier, some on the square. */
 const CREW = [['tow', () => M.towDriverLook(), 51.45, 17.5], ['garage', () => M.mechanicLook(0), 52.6, 22.9], ['diner', () => M.waitressLook(0), 54.1, 22.95], ['paint', () => M.painterLook(0), 46.6, 16.35], ['garage', () => M.valetLook(), 44.9, 16.4], ['vip', () => M.hostLook(), 41.3, 16.35],
   ['garage', () => M.mechanicLook(1), 38.6, 16.4], ['diner', () => M.cookLook(), 35.2, 16.4], ['quickfit', () => M.pitCrewLook(0), 33.4, 16.35], ['gas', () => M.attendantLook(), 29.6, 23.9], ['garage', () => M.mechanicLook(2), 28.3, 23.7]];
@@ -62,7 +62,7 @@ export function createBoarding(ctx, F) {
     const c = ctx.traffic.drive({ kind: 'delivery', own, speed: 6, legs: legs || [{ pts, radius: FERRY.lane.radius }], onStop: (q, i) => { if (i + 1 < q.legs.length && !q.sailing) { q.go(); return; } q.waits1 = true; } });
     c.keep = c.polite = true; c.ferry = 'mine'; c.slotFor = slot; c.sailing = !legs || legs.length < 2; convoy.push(c); return c;
   }
-  function fetchClassic() { const m = classic(); if (!m) return; const d = m.dims, L = FERRY.lane; m.setDriver?.(shirtOf(M.valetLook())); send(m, d, [at(L.inn, H1), at(L.inn, L.z), at(L.nose + d.length / 2, L.z)], null, 0); }
+  function fetchClassic() { const m = F.room() ? classic() : null; if (!m) return; const d = m.dims, L = FERRY.lane; m.setDriver?.(shirtOf(M.valetLook())); send(m, d, [at(L.inn, H1), at(L.inn, L.z), at(L.nose + d.length / 2, L.z)], null, 0); }
 
   // ---------------------------------------------------------------- the deck as ground
   function openDeck(ramp = true) {
@@ -77,8 +77,9 @@ export function createBoarding(ctx, F) {
   ctx.guide?.toys?.push?.(() => !over && stage === 'aboard');
   const B = {
     get stage() { return stage; }, get convoy() { return convoy; }, get aboard() { return stage === 'aboard'; }, folk,
-    /** The convoy still has something to bring onto the ship. */ get loading() { return convoy.some((c) => !c.landed && !c.gone); }, cat: () => cat, evening: () => evening,
-    /** Next in the lane that may roll on now, or null. */ next() { const c = convoy.find((q) => !q.rolls); return c?.waits1 ? c : null; },
+    /** The convoy still has something to bring onto the ship. */ get loading() { const w = pl.vehicle?.id === 'tow'; return convoy.some((c) => !c.landed && !c.gone && (c.rolls || !w || c.pos.x < pl.vehicle.pos.x)); },      // (he sits in his truck in the lane himself: who stands behind him does not hold him up)
+    cat: () => cat, evening: () => evening,
+    /** Next in the lane that may roll on now, or null. */ next() { if (stage === 'open' || stage === 'aboard') return null; const c = convoy.find((q) => !q.rolls); return c?.waits1 ? c : null; },
     landed(c) { c.landed = true; c.model.setDriver?.(null); },
     update(dt) {
       t += dt; const p = pl.pos, ship = F.ship().group.position;
@@ -91,7 +92,7 @@ export function createBoarding(ctx, F) {
       if (!called && t > 0.4) { called = true; fetchClassic(); }
       if (!real && !driven && stage !== 'aboard' && pl.vehicle?.id !== 'tow' && made > CREW.length + 3 && convoy.length < 2) fetchTruck();
       if (cat && !catDown && convoy.some((c) => c.slotFor === 2 && c.landed)) { catDown = true; F.ship().deck.attach(cat.group); cat.jump(new THREE.Vector3(...CAT_AT), { yaw: Math.PI }); }
-      const ready = F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading;
+      const ready = F.phase() === 'quay' && F.step() === 'on' && F.ramp() === 1 && !F.moving.length && !B.loading && F.quiet();
       if (stage === 'come' && F.phase() === 'quay') stage = 'load';
       if (stage === 'load' && ready) { stage = 'open'; openDeck(); }
       if (stage === 'open' && !ready && !on(p, RAMP.maxX)) { stage = 'load'; closeDeck(); }
@@ -114,7 +115,7 @@ export function createBoarding(ctx, F) {
     start() {
       ctx.guide?.hide?.('sail', true); say(null); closeDeck(); over = true; const S = F.ship(), q = new THREE.Vector3().copy(pl.pos); hero ||= M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })); S.group.updateMatrixWorld(true); S.deck.worldToLocal(q); hero.group.position.set(clamp(q.x, -SIDE, SIDE), DECK, clamp(q.z, -5, 1.2)); hero.group.rotation.y = pl.group.rotation.y - S.group.rotation.y; S.deck.add(hero.group);
       let truck = F.aboard.cars.find((c) => c.slot === 2)?.own.model || null; if (!truck && driven) { truck = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))); driven.v.group.visible = false; truck.group.position.set(...TRUCK_AT); truck.group.rotation.set(0, 0, 0); S.deck.add(truck.group); }
-      if (!cat && state.cat?.stage >= 4) { cat = M.createCat(state.cat.coat || 'ginger'); cat.group.position.set(...CAT_AT); cat.group.rotation.y = Math.PI; cat.setState('sit', { now: true }); S.deck.add(cat.group); }
+      if (!cat && state.cat?.stage >= 4) cat = M.createCat(state.cat.coat || 'ginger'); if (cat && !cat.group.parent) { cat.group.position.set(...CAT_AT); cat.group.rotation.y = Math.PI; cat.setState('sit', { now: true }); S.deck.add(cat.group); }
       return setSail(ctx, { ship: S, wake: F.wake(), truck, classic: F.aboard.cars.find((c) => c.slot === 0 && c.mine)?.own.model || null, cat, folk, hand: F.hand(), sky: evening, hero: { who: hero, yaw: hero.group.rotation.y } });
     },
     /** He has walked away, or the ferry sleeps: as if nothing had been said. */

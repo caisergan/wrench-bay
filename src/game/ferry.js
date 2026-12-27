@@ -233,7 +233,7 @@ registerSystem('ferry', (ctx) => {
     dispose() { off(); if (sailing()?.ship === S) { aboard.cars.length = 0; for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; S = wake = null; } sleep(); gull?.stop(); if (looks) { looks = false; ctx.cam?.lead(0, 0, 1); } if (S) { detach(S.group); wake.dispose(); detach(wake.root); } },
   };
   /** What the boarding needs of the ship. */
-  const lend = { ship: () => S, wake: () => wake, hand: () => hand, phase: () => phase, step: () => step, ramp: () => ramp, aboard, moving, ride, height, warm(g) { try { S.group.parent.add(g); g.visible = true; engine.renderer?.compile?.(g, engine.camera, engine.scene); } catch { /* (then with the first picture) */ } g.removeFromParent(); } };
+  const lend = { room: () => aboard.cars.filter((c) => !c.off).length + queue.length + moving.filter((c) => c.ferry !== 'off').length < 2, quiet: () => !queue.some((c) => !c.gone) && !folk.some((o) => o.go || o.there) && !aboard.folk.some((o) => o.coming), ship: () => S, wake: () => wake, hand: () => hand, phase: () => phase, step: () => step, ramp: () => ramp, aboard, moving, ride, height, warm(g) { try { S.group.parent.add(g); g.visible = true; engine.renderer?.compile?.(g, engine.camera, engine.scene); } catch { /* (then with the first picture) */ } g.removeFromParent(); } };
   /** One picture from somewhere else, 8 x 8 pixels in the corner of the frame that is drawn right after it: only so that everything there is known. */
   let spy = null;
   lend.look = (x, z, tx, tz, far) => {
