@@ -415,7 +415,7 @@ export const TRIAL = {
   pace: { step: 0.4, most: 5, usual: 1.4 },  // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with
   bump: { push: 2.6, gap: 1.1 },             // pushed back by more m/s than this; seconds until the next one counts
   road: 3.4, off: 0.5, stop: 4, back: 7,     // over without a word: this far from the middle of the street for so long, standing still so long, so many metres back
-  medals: { gold: 1.0, silver: 1.08, bronze: 1.19 },      // 1 = all the way round at its own speed + pace.usual (check trialRules)
+  medals: { gold: 1.0, silver: 1.1, bronze: 1.19 },      // 1 = all the way round at its own speed + pace.usual (check trialRules)
   ghost: { every: 0.25, step: 4.6, side: 3.4, most: 480 },      // written down every so many seconds; most metres in that time; most letters for one lap
 };
 
