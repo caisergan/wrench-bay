@@ -108,7 +108,8 @@ class Voyage {
   }
   look(cam, centre, dt) {
     if (this.shot) { this.shot(cam, centre, dt); return; }
-    this.camAt(this.t, cam.position, _q); cam.lookAt(_q); const f = this.fov + (47 - this.fov) * smooth(0, T.down, this.t); if (Math.abs(cam.fov - f) > 1e-3 || cam.far !== 300) { cam.fov = f; cam.far = 300; cam.updateProjectionMatrix(); }
+    this.camAt(this.t, cam.position, _q); cam.lookAt(_q); const f = this.fov + (47 - this.fov) * smooth(0, T.down, this.t) - (cam.aspect > 1 ? 10 * smooth(7.5, 12, this.t) : 0);      // (a wide picture would show where the headland ends)
+    if (Math.abs(cam.fov - f) > 1e-3 || cam.far !== 300) { cam.fov = f; cam.far = 300; cam.updateProjectionMatrix(); }
     const g = this.ship.group.position, k = smooth(3, 7, this.t); centre.set(g.x + (18 - g.x) * k, 0, g.z - 4 + (6 - g.z) * k);
   }
   // ---- the ship and whoever is on it

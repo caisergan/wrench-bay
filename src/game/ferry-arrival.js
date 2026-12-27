@@ -25,7 +25,7 @@ export function arrive(V) {
   hero.play?.(null); V.hw.path = [[1.02, -2.15]]; if (cat) cat.group.rotation.y = 0.15;
 
   // ---------------------------------------------------------------- the camera
-  const cam = (c, at, look, fov = 47) => { c.position.copy(at); c.lookAt(look); if (Math.abs(c.fov - fov) > 1e-3) { c.fov = fov; c.updateProjectionMatrix(); } };
+  const cam = (c, at, look, fov = 47) => { c.position.copy(at); c.lookAt(look); if (Math.abs(c.fov - fov) > 1e-3 || c.far !== 300) { c.fov = fov; c.far = 300; c.updateProjectionMatrix(); } };
   const behind = (x, y, z, out) => { const o = ship.group.position, a = Math.sin(V.camYaw), b = Math.cos(V.camYaw); return out.set(o.x + x * b + z * a, y, o.z - x * a + z * b); };
   V.shot = (c, centre) => {
     if (part === 'sea') { const k = smooth(0, 4.6, t); behind(1.9 - 0.7 * k, 4.3 + 1.5 * k, -11.6 - 1.2 * k, p1); behind(0.35, 1.9 + 0.5 * k, 6, l1); cam(c, p1, l1); centre.copy(ship.group.position); centre.y = 0; return; }
