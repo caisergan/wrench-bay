@@ -1,9 +1,15 @@
 # Lead: how to go on (kept current; last change 2026-12-27)
 
 **State 2026-12-27, late morning.** Merged here: standstill fix up to 7ab3818 (12 seeds of late garage, no stop over 31 s), time trial, golden wrenches and gulls (0113c33), and by the lead: nobody squeezes through a waiting town car (74f6145), the guide's way from the pier (60abb8a). **Whole suite on this merged state**: only `catPlayer` red (by chance, `gameplay-shop` repairs it) and one place of `wayOutLift` that took 3.27 s instead of 3 (limit now 4, 9ca1446). `guideTown` green. Known red with other numbers: `passStops` SEED=2 (truck 0.86 m in the bus it cuts off; `gameplay-shop`, part 3).
-Running:
-- `gameplay-ferry` (port 5217, brief `gameplay-4d.md`): part 1 comes and goes, MERGE POINT, then part 2 setting sail.
-- `gameplay-shop` (port 5214, brief `gameplay-4e.md`): cat on the bonnet, shoppers and the driver with the bag, truck drawn in cars.
+Ferry part 1 is merged (92e9c4f). It moved the random numbers: `passDriver`, `offersGarage2`, `offersLate3`, `projectGt` red with the standard numbers: real rare faults, `gameplay-street` traces them.
+Running (three, as there are 13 GB of free disk and the third needs no browser):
+- `finish-3` (port 5217) waits, 33 % of its context: parts 1 and 2 merged (new icon and launch screen, `FISHING.share` 0.04; the curve is on its aims). Its part 3 (the start: one car a frame) after `gameplay-street` is merged; then the curve once more.
+- **Two permanent jams found by whole games of 60 minutes** (`tools/balance/play.mjs ... jams=0 debug`, `reports/finish-3.md`): asset-remake from minute 52 (idle, seed 1; gone on `cars2`), `cars2` from minute 27 (busy, seed 2; `gameplay-street` has it). So the garage can still stand for good, later than `flowLate` looks.
+- Open from `finish-2`: 69 to 82 ms in one frame while he waits for the ferry (`runScript` in vehicles.js, probably the dispatcher planning a trip): next session on `dispatcher.js`. The voyage in WebKit on a quiet Mac: `node tools/perf/voyage.mjs`.
+- After `gameplay-street` and `gameplay-truck`: `balance` once more (`tools/balance/curve.mjs`: fishing, laps, wrenches, faster staff at Pump & Go came after it), whole suite, then the user plays on his iPhone.
+- `gameplay-street` (worktree `cars2`, brief `gameplay-4f.md`): the four red jobs, then ten sets of random numbers for every street and garage job.
+- `gameplay-truck` is merged (ca10d55): a careless thumb had the truck in others for 58 to 93 s in 20 minutes, now 0.3 to 12 s (12 with the merged dice: shut in between cars that do not back up). Next in that worktree, when `gameplay-street` is merged: `gameplay-room` (brief `docs/gameplay-overhaul/briefs/gameplay-4h.md`): whoever holds the player fast backs up. For `balance` later: staff alone now fill 40 to 46 cars in 8 minutes at level 5 (34 to 35 before).
+- Conflicts in `checks/index.mjs`: `python3 docs/asset-remake/tools/merge-jobs.py` keeps both sides.
 Next: the whole suite again on the merged state (`--part 1/3`, `2/3`, `3/3` side by side with `WORKERS=2`, 15 minutes; `guideTown` alone), **ask for the OK to push** (the version on GitHub, 7126740, has the standstill fault), then `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages.
 - Merging: only the list in `checks/index.mjs` conflicts (keep both sides' names).
 - At the end: stop the servers 5209, 5210 and every agent's, close game tabs, `xcrun simctl shutdown` of what we started (the user, 2026-12-27: leave nothing of the tests open).

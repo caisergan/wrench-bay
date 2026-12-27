@@ -3,18 +3,17 @@
 // and rebuild the world the way the ferry does (debounced, so a few taps cost one rebuild).
 import { events } from '../core/events.js';
 import {
-  state, save, resetSave, setStreak, streakMult, upgradeValue, offlineRate, refreshOffline, isUnlocked, openTown,
+  state, save, resetSave, setStreak, streakMult, offlineRate, refreshOffline, isUnlocked, openTown,
   openDistrict, fameNeed, fameProgress, addFame, propLevel, tillCap, addTill, takeTill, shopMult, progress, nextShop,
 } from '../core/state.js';
 import { finishMissions } from '../core/missions.js';
 import {
   UNLOCKS, UPGRADES, BOOSTS, PROPERTIES, PRO_UPGRADES, MANAGERS, CLASSICS, PAINT_UNLOCKS, VIP_UNLOCKS, BUSINESS, FAME,
-  TOWN, SHOP_NAMES, PROJECT, PAINT_COLORS,
+  TOWN, PROJECT, PAINT_COLORS,
 } from '../config.js';
 
 const G = () => window.__game || null;      // gameplay debug API (src/game/index.js); null with ?nogame
 const T = () => state.town;
-export const hasGame = () => !!G();
 
 // ---------------------------------------------------------------- world rebuild (debounced)
 let rebuildTimer = 0;
@@ -31,7 +30,6 @@ export function rebuild(delay = 450) {
     rebuildListeners.forEach((fn) => fn(false));
   }, delay);
 }
-export const rebuildPending = () => !!rebuildTimer;
 
 // ---------------------------------------------------------------- money
 export function setCash(n) {
@@ -82,7 +80,6 @@ export function simulateAway(seconds, ui) {
 }
 
 // ---------------------------------------------------------------- garage
-export const shopLabel = (lvl = state.shopLevel) => `${SHOP_NAMES[lvl % SHOP_NAMES.length]} · x${Math.pow(3, lvl)}`;
 /** Jump to garage `lvl` keeping everything else (prices x3 per garage). The ferry's real reset is ferry(). */
 export function setShopLevel(lvl) {
   state.shopLevel = Math.max(0, lvl | 0);
@@ -113,7 +110,6 @@ export function setUpgrade(key, lvl) {
   events.emit('upgrades:changed', { ...state.upgrades });
   save();
 }
-export const upgradeMult = (key) => upgradeValue(key);
 
 /** Spawn a garage customer. type: car class or '' (random), problems: [] = random. null = the drop-off lane is full. */
 export function spawnCar({ type = '', vip = false, problems = [] } = {}) {

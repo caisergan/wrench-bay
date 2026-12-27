@@ -453,4 +453,4 @@ export class Shape {
     return this;
   }
 }
-export { mid, add as offsetPoint, crossN, lerp3, Kit };
+export { mid, crossN, lerp3, Kit };

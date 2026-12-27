@@ -8,7 +8,6 @@ import { events } from '../core/events.js';
 const { state } = S;
 let mock = null;
 export function setMock(m) { mock = m; }
-export const isMock = () => !!mock;
 
 const town = () => state.town || {};
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);

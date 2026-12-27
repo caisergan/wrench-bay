@@ -11,7 +11,7 @@ import { Kit } from '../cars/kit-mesh.js';
 import { COL } from '../cars/kit-parts.js';
 import { carMat } from '../cars/kit-mat.js';
 import { wheelGeo } from '../cars/kit-wheel.js';
-import { createRig } from './rig.js';
+import { createRig, warmVehicle } from './rig.js';
 import { truckSpec, hazard, STEEL, STEEL_D, HAZ } from './tow-shape.js';
 
 const cache = new Map();
@@ -70,7 +70,7 @@ const innerTyre = (r, w) => part(`twin|${r}`, (k) => { k.surf = 'rubber'; k.lath
 /** Places on the deck: beside the boom, three a side behind the winch, then a second layer (metres from the boom's foot). */
 const DECK = { x: 0.43, y: 0.26, z0: -0.38, dz: 0.4, crate: 0.12 };
 const specs = new Map();
-export function createTowTruck(level = 1) {
+function specFor(level) {
   const lv = level >= 3 ? 3 : level >= 2 ? 2 : 1, hv = lv > 1;
   let spec = specs.get(lv);
   if (!spec) {
@@ -78,6 +78,12 @@ export function createTowTruck(level = 1) {
     const { S } = spec, outer = (sx, z, front) => ({ x: sx * S.wx, z, front });
     spec.wheels = [1, -1].flatMap((sx) => [outer(sx, S.ax, true), outer(sx, S.axR), ...(hv ? [{ x: sx * (S.wx - S.wr - 0.012), z: S.axR, geo: innerTyre(S.r, S.wr) }] : [])]);
   }
+  return spec;
+}
+/** One step of the work the first truck of this level needs; true when it is done. */
+export const warmTow = (level) => warmVehicle(specFor(level));
+export function createTowTruck(level = 1) {
+  const lv = level >= 3 ? 3 : level >= 2 ? 2 : 1, hv = lv > 1, spec = specFor(level);
   const S = spec.S, rig = createRig(spec), { group } = rig;
   const mesh = (geo, parent = group) => { const m = new THREE.Mesh(geo, carMat); m.castShadow = true; parent.add(m); return m; };
 

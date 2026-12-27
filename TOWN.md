@@ -82,11 +82,12 @@ their gameplay exists (4.3). Their rows below are the plan. Until then the way t
 | $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $70K). |
 | $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.3x; collection wall. |
 | $60K, fame 12 / $100K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each ($70K .. $270K). |
-| $4M, fame 21, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
+| $4M, fame 21, everything owned | Ferry | He sails to the next town (4.15): `nextShop()` (3x), town resets, collection, gems, cat and showroom stay; the truck waits under its tarpaulin, so its place is called "Tow Shed" there. |
 
-Balance (measured 2026-12-25 with `tools/balance`, report `docs/gameplay-overhaul/reports/balance.md`): town opens after ~19 min, garage complete
-~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). Money and fame for the ferry arrive
-within ten minutes of each other. `node tools/balance/curve.mjs` shows the whole curve in a minute: run it after every change of a price or an income.
+Balance (measured 2026-12-27 with `tools/balance`, reports `docs/gameplay-overhaul/reports/balance.md`, `docs/asset-remake/reports/finish-3.md`): town opens after ~19 min, garage complete
+~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). The money for the ferry is
+there 5 to 25 minutes before the fame. `node tools/balance/curve.mjs` shows the whole curve in two to three minutes: run it after every change of a price or an income.
+No toy may beat the garage: `node tools/balance/toys.mjs`.
 
 ## 3. The map
 See the ASCII map at the top of `src/config.town.js`. Facts every area must respect:
@@ -144,7 +145,7 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
   plus the cheapest next goal).
 
 - **Opening soon** (`PROPERTIES[id].soon: true`, `isSoon(id)`): a place without gameplay is not sold. Its plot has no pad and no tag, only an "OPENING SOON"
-  sign (`game/soon-sign.js`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
+  sign (`createForSaleSign().setState('soon')`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
   manager, missions and Fame-panel rows stay away. A save that owns one keeps it ("Yours, opening soon"). **To open a place**: register its system or
   facility and delete the flag; everything comes back by itself. Dev builds warn in the console when flag and code disagree (`registry.js auditPlaces`),
   `tools/gameplay-check` fails. Ask `placeWorks(id)`, never `owns(id)`, before you offer something that needs a place (missions, managers, town events).
@@ -154,6 +155,11 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
   Standing in it `PLAYER.enterCarDelay` s hops the player in (same hop as customer cars).
 - Driving: same joystick handling as customer cars, own top speed / radius. Collides with buildings, cars, the
   bounds. AI traffic brakes for it and honks; pedestrians step aside (nobody is ever run over).
+- Nobody is drawn inside anybody (`room.js`, G4g): walls and the bounds meet two circles, other cars the **box as it is drawn** (round corners, measured once from
+  the model: `shapeOf`; the truck with its arm, while it tows also the bar of the wheel-lift). `stepDrawn` makes a step or a turn as far as there is room: the
+  vehicle slides along, round somebody it runs straight into (1.6 m/s), or stops; whoever drives into it takes it along. Nets: jammed in with no way out, after
+  1.7 s it inches through (`WayOut`); pushed for 3.3 s against somebody without getting on, it is slim and round for the next metre and a half (at most a quarter of a metre inside) and the car on its hook comes along; after 6.5 s it inches through. A customer's car at the player's wheel
+  stays a circle for others: as the drawn box it stood nose to nose with somebody in the alley on the lot for minutes (measured, G4g).
 - Getting out: only in a parking bay (`TOWN.parking`, blue "P"). Stop inside one for 0.6 s: the vehicle straightens
   into the bay, the player hops out. At `home` the tow truck then **reverses into its shed by itself**.
 - While driving the HUD shows a hint pill ("Park in a P bay to get out") and a pointer to the nearest bay when
@@ -204,7 +210,8 @@ reversing or pivoting on the spot. Push the rear axle's circle out of static obs
 along it instead of through it. Car group: yaw = heading, position = `F - forward * dims.ax` (TOW_LIFT pose from
 `setTowed(1)`). No jitter at rest (no change when F did not move). Rear wheels spin with the car's own travel,
 front wheels hang still (model). The towed car: a capsule in `ctx.capsules` (owner = the truck, so the truck ignores
-it), a mover in `ctx.movers` (AI cars brake for it). Hazards stay on while towed (as in real life).
+it), a mover in `ctx.movers` (AI cars brake for it). It swings out of other cars (as the box it is drawn as); where it cannot, the truck does
+not go on (`Tow.fits`, G4g). Hazards stay on while towed (as in real life).
 
 **4. Drop.** (moved by the user 2026-11-13: a drop ZONE in front of the tow shed, no longer a ring in the driveway)
 The drop zone (`RESCUE.drop`: a rectangle on the paved patch between the shed / garage west end and the drop-off
@@ -487,6 +494,12 @@ Each place has three layers: it **earns alone**, it **looks busy because it is b
   **The exact fill**: standing still between pump and car takes the nozzle; counter and ring over the car and the dial on the giant pump climb, quick at first, slower towards the end. Walking off in the green part = "clack", a round
   number ($20 .. $50), a tip. Too early: the attendant tops it up. Too late: it clicks off by itself. Three in a row light the globe on the roof for a minute and pay more. Rules of the ring: `game/exact.js`, shared with the perfect turn.
   The attendants leave the nozzle to a player who is filling (`leave` s), not to one who only watches. No visitors while a stranded car stands at the way in (rescue spots h6, h7, h4).
+- **The market at Pump & Go** (`game/gas-shop.js`, `GAS.shop`, places from the model: `M.gasShop(level)`): only to look at. The money is the till's; a buyer pays in what it has earned since the last one, never more.
+  A *driver* (half of them, at every level) gets out while an attendant fills the car, walks round its tail to the hatch, buys, comes back with a bag, throws it in, gets in; only then the car goes. Not when the boss fills by
+  hand or stands within 3 m of the car, not when somebody is in line, not when the car is nearly full. Once it is full they walk faster. If the lane stays shut (the boss stands in it) they go round the pumps' far side.
+  A *shopper* (level 5, two at most) is one of the town's strollers: looks at one or two crates, takes a fruit, puts it on the hatch, pays, strolls home with the bag until nobody sees them.
+  Who has no place yet waits a step behind the last car, so that people fit between the two bumpers, or on the avenue if its tail would stand across the pavement (`holds`). A car that a long one in front keeps
+  0.8 m or less short of its mark counts as there (`near` in gas.js): before that the second place stood unserved until the first car had gone. A filled car that drives on to the garage keeps its driver (`ownerLook`).
 - **Quick-Fit Express** (`game/quickfit.js`, `QUICKFIT`): one bay, two from level 2, two mechanics each. They take the wheels off one after the other, carry them to the tyres, bring new ones, tighten the nuts: about 25 s a car. A car backs
   off the lift and leaves forwards; only one car moves on the forecourt at a time.
   **The pit stop**: a car has come up in bay 0 and the player is there: the chequered mat lights up for `offer` s. Step on it: the crew does the front (faster than usual), the player the back: walk up to the wheel, to the tyres, back,
@@ -525,7 +538,16 @@ The goal of the game. Needs every property owned, the garage complete, fame 21 a
   Suitcases: activity `case`. When nobody looks and the player is farther than `FERRY.reach`, nobody exists and only the clock runs; coming back in the middle of its stay he finds it loaded.
 - **Picture**: whoever stands on the square sees the picture move over to the ship and draw back (`FERRY.look`), never so far that he leaves it himself. Wake and foam are drawn by the graphics card from five numbers a frame. A gull sails along.
   Cost: ship with all on it 13 draw calls; the wider picture on the square 186 to 200 (the garage: 173).
-- **The ticket**: "Not yet" in the modal keeps it. A teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free. Setting sail itself (part 2: he goes aboard, the town passes, the next one appears) is not built yet: the window still calls `nextShop()` at once.
+- **The ticket**: first the joy (confetti), then the window: next stop, what comes along, what stays behind. "Not yet" keeps it; a teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free.
+- **Setting sail (as built, G4d part 2)**, three files. `game/ferry-board.js` (`ctx.ferry.board()`): the ferry comes at once (18 s, or it is there already), empty, for him. His crew (whoever works in the places he owns) lines up along the quay; the dearest classic of his showroom and
+  his tow truck, driven by his people, the cat on it, come through the waiting lane onto the deck. The real truck is away meanwhile (`mode 'away'`). Then the deck is ground for him (`openDeck` cuts it out of the water box), on foot or at the wheel. Once he is on it: barrier, ramp, horn; he may walk about until then.
+  Whoever walks away (36 m) has said nothing: truck back at its place, ticket kept. Everything the voyage needs is made in these seconds, one thing a frame.
+- **The voyage** (`game/ferry-voyage.js`, numbers `T`, `MOOD`): 14 s in one picture without a cut. The camera sinks from the game's place to above the wheelhouse (`engine.setCameraShot`, `gamePose`), looks back over deck, truck, cat and him to the waving crew; the ship turns until its stern looks along the town; the sun sets,
+  the places light up one after the other, each a note higher, always one the camera sees, the garage last; the camera lets the ship go; mist; the next town's name. Sky, lamps, light on floors and water: `models/world/evening.js`, two draw calls; street lamps and windows are read out of the built town.
+  In the thickest mist `nextShop()` runs (saved in the same moment): the voyage hangs in the scene itself and outlives the old world; the new ferry system goes on with it. The interface is out of the picture (`ui.film`, `ui/voyage.js`).
+  Cost (2026-12-27): 338 draw calls at most on a phone; the old town is cleared in one frame and the next one built in the frame after it (`game/index.js`), the rest of the old one goes a few things a frame. No new customers set out during the voyage.
+- **The arrival** (`game/ferry-arrival.js`), 15 s: morning, the bay with one garage and empty plots, "Everything pays x3"; the ramp, he drives off; he backs the truck into the corner beside the garage, gets out, the cat behind him, and pulls the tarpaulin over it: that is the covered truck every new town has beside the garage (`lots.js` `tow`),
+  it waits there until he has a shed. No price changes. A touch after 2 s skips to the mist, then to the quay, then to the garage. New harbour and streets are still closed: nothing in it needs them open.
 
 ### 4.16 Guidance
 - **Pointers** at the screen edge for off-screen targets: active rescue, your parked vehicle when a call waits,
@@ -836,6 +858,7 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   its first-time hint; it was watched end to end at 1x speed from the game camera.
 
 ## 11. Waves, owners, files
+How the expansion was built; file names are those of the plan (`vip.js` became `club.js` and `club-*.js`, `services.js` is `business.js`, `townevents.js` is `specials.js` and `special-*.js`).
 | Wave | Agent | Owns | Delivers |
 |---|---|---|---|
 | 0 | `core` | `src/core/*`, `src/config*.js`, all existing `src/game/*`, new `src/game/town.js`, `vehicles.js`, `facility*.js` | 4.1-4.4, section 5, section 6 (facility refactor, properties, districts, player vehicles), section 6a |
@@ -854,8 +877,8 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 | 2 | `endgame` | `src/game/townevents.js`, `ferry.js`, guide / pointers / missions wiring | 4.14-4.17 |
 | 3 | `balance` | config numbers only | section 2 targets, measured |
 | 3 | `qa` | fixes anywhere, by agreement with the lead | full playthrough, performance, iOS build |
-`src/models/index.js`: each models agent appends only its own export lines. `src/models/preview.js` / `.html` are
-frozen; make your own preview page. Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
+`src/models/index.js`: each models agent appends only its own export lines. New models are looked at in the
+lab (`src/models/lab.html`, `tools/asset-check/README.md`). Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
 report or, for a one-line registration (adding their system to the world), make it and say so.
 
 ## 6a. Gameplay API (as built) — written by `core`; read this before writing a feature
@@ -1130,7 +1153,7 @@ one of the three), and a pointer within 6 m of that target makes way for it.
 
 ### 6a.9 State helpers (`core/state.js`) as built
 Section 5 names exist with these extras: `ownsAllProperties()`, `fameNeed(L)`, `fameUnlocksAt(level)`,
-`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `classicIds()`, `hasManager(id)`, `buyManager(id)` (fame + cash,
+`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `hasManager(id)`, `buyManager(id)` (fame + cash,
 emits `manager:hired`), `addOfflineSource(fn)` (+ `refreshOffline(true)`) for offline income of a facility.
 `nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`; null when maxed or opening soon.
 `isSoon(id)`, `placeWorks(id)` (owned and open for business), `ferryPlaces()`, `managerAvailable(id)`, `crewMult()`; `stats.purchases`, `stats.cashWorked`,

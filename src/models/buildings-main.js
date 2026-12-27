@@ -5,6 +5,6 @@ export { createDepot } from './world/depot.js';
 export { createDiner, tablesOf, roofSeats } from './world/diner.js';
 export { createAcademy } from './world/academy.js';
 export { createShowroom } from './world/showroom.js';
-export { createGasStation, gasSolids } from './world/gas.js';
+export { createGasStation, createFruit, gasShop, gasSolids } from './world/gas.js';
 export { createQuickFit, quickfitSolids } from './world/quickfit.js';
 export { createFerryTerminal } from './world/ferry-terminal.js';

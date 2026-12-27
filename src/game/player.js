@@ -26,7 +26,7 @@ const _from = { x: 0, z: 0 };
 /**
  * One step of joystick driving (customer cars and player vehicles share the handling).
  * st = { dSpeed, vYaw } (persistent), body = { pos, yaw } (yaw is written back), collide(pos, from) resolves the
- * position (from = where it was). Returns the real speed moved.
+ * position (from = where it was); body.turn(yaw): it turns itself, as far as there is room. Returns the real speed moved.
  */
 export function joystickDrive(dt, st, maxS, body, collide) {
   const inp = input.vector;
@@ -49,7 +49,7 @@ export function joystickDrive(dt, st, maxS, body, collide) {
   _from.x = px; _from.z = pz; collide(body.pos, _from);
   const real = Math.hypot(body.pos.x - px, body.pos.z - pz) / dt;
   if (real < st.dSpeed && !st.inch) st.dSpeed = Math.max(real, st.dSpeed - 14 * dt);   // walls eat speed instead of storing it
-  if (st.dSpeed > 0.15) body.yaw = lerpAngle(body.yaw, st.vYaw, damp(11, dt));
+  if (st.dSpeed > 0.15) { const yaw = lerpAngle(body.yaw, st.vYaw, damp(11, dt)); if (body.turn) body.turn(yaw); else body.yaw = yaw; }
   return real;
 }
 

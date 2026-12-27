@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../config.js';
 import { isBrowserView, onViewMode } from './view.js';
 import { perf, perfStats } from './perf.js';
-import { now } from './cull.js';
+import { far, lookFrom, now, tooSmall } from './cull.js';
 import { reachOf, rowDepth, shadowMap } from './shadow-reach.js';
 import { gather, scatter } from '../models/crowd.js';
 import { beginFrame, endFrame } from '../models/sleep.js';
@@ -45,11 +45,17 @@ const SUN_OFFSET = new THREE.Vector3(-8, 18, 10);
 const SUN_DIR = SUN_OFFSET.clone().normalize();
 /** Leaves casters out of the shadow pass whose shadow lands outside the picture. */
 export const sunReach = reachOf(sun, camera, SUN_DIR);
-const inPicture = (ball) => sunReach.inPicture(ball), throwsIn = (ball) => sun.castShadow && sunReach.reaches(ball);
+const inPicture = (ball) => sunReach.inPicture(ball) && !tooSmall(ball), throwsIn = (ball) => sun.castShadow && held < 2 && sunReach.reaches(ball);
 const inSight = (ball) => sunReach.inPicture(ball) || throwsIn(ball);
+let held = 0;        // the shadow map stands still: 1 = it is drawn once more, whole, 2 = it stands
+/**
+ * The whole town from far away, and it moves little there (the ferry's voyage). small: things with a smaller radius than this share of half the picture's height are not drawn
+ * (0.015 = 7 pixels on a phone); still: the shadow map is drawn once more for all that stands in the sun's box, not only for what is in the picture now, and then kept. No arguments: all as ever.
+ */
+export function setFarView({ small = 0, still = false } = {}) { far.small = perf.savings ? small : 0; held = still && perf.savings ? held || 1 : 0; }
 /** Runs once per picture, when every matrix is fresh: whose picture it is, and equal things into one draw call (models/crowd.js). */
 scene.onAfterRender = () => { now.game = false; };
-scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = sunReach.on = perf.savings; sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); else scatter(); };
+scene.onBeforeRender = (r, s, cam) => { now.game = true; now.boxes = perf.savings; sunReach.on = perf.savings && held !== 1; lookFrom(cam); sunReach.camera = cam; sunReach.look(); if (perf.savings) gather(s, inPicture, throwsIn, rowDepth); else scatter(); };
 const PHONE_SHADOW = { size: 2048, left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 };
 const shadowCentre = new THREE.Vector2();   // shadow box centre, relative to camTarget (browser view)
 // Light-space axes of the sun's shadow camera (three.js aims it from the sun at its target, up = +y).
@@ -106,7 +112,18 @@ const camPinned = camParam ? camParam.split(',').map(Number) : null;
 if (camPinned) camTarget.set(camPinned[0] || 0, 0, camPinned[1] || 0);
 
 const _off = new THREE.Vector3(), X_AXIS = new THREE.Vector3(1, 0, 0);
+// A scene with a camera of its own (the ferry's voyage). fn(camera, centre, dt) sets place, direction and lens every frame, and where the shadows are needed most (centre, on the ground;
+// it is camTarget meanwhile). null: the follow camera again, at once where it belongs.
+let shot = null;
+export function setCameraShot(fn) { if (shot && !fn) { shot = null; camera.far = 140; resize(); updateCamera(0, true); } else shot = fn; }
+/** Where the game's own camera would stand for the followed object, settled: at = its place, look = what it looks at. A shot begins or ends there without a jump. */
+export function gamePose(at, look) {
+  const f = focus || followObj?.position || camTarget, C = townClamp || CAM_CLAMP, lx = focus ? 0 : leadGoal.x, lz = focus ? 0 : leadGoal.y;
+  const x = THREE.MathUtils.clamp(townClamp ? f.x + lx : f.x * 0.85 + lx, C.minX, C.maxX), z = THREE.MathUtils.clamp(f.z + lz, C.minZ, C.maxZ);
+  at.copy(CAMERA_OFFSET).multiplyScalar(zoomGoal); at.x += x; at.z += z; look.set(x, 0, z - 1.2);
+}
 function updateCamera(dt, snap = false) {
+  if (shot) { shot(camera, camTarget, dt); if (isBrowserView()) placeSun(camTarget.x + shadowCentre.x, camTarget.z + shadowCentre.y, SUN_DIST); else placeSun(camTarget.x, camTarget.z, PHONE_SUN_DIST); return; }
   const kl = snap ? 1 : 1 - Math.exp(-dt * 2.2);
   lead.lerp(leadGoal, kl);
   zoom += (zoomGoal - zoom) * kl; tilt += (tiltGoal - tilt) * kl;
@@ -277,6 +294,20 @@ export function drawScene() {
   beginFrame(perf.savings ? inSight : null);
   try { renderer.render(scene, camera); } finally { endFrame(); }
 }
+/** Shaders of materials that have never been drawn, n of them: started now, the card's driver works them out beside the game; drawn first in the picture they stop it for 10 to 50 ms. Returns how many are left. */
+export function warmShaders(n = 2) {
+  const list = [], seen = new Set(); const ask = (o) => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!renderer.properties.get(m).currentProgram) list.push(o); };
+  scene.traverseVisible(ask); for (const o of scene.children) if (o.name === 'crowd') ask(o);      // (rows made by dryLook() are hidden until a picture shows them)
+ 
+  const some = list.slice(0, n); if (some.length) renderer.compile({ traverse: (fn) => some.forEach(fn), traverseVisible() {} }, camera, scene); return list.length - some.length;
+}
+/** The same for pictures: one that has never been on the graphics card is sent there now (a floor of 2000 pixels: 10 ms). Returns whether there may be more. */
+export function warmTexture() {
+  let t = null; scene.traverseVisible((o) => { if (t || !o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const q = [m.map, m.alphaMap, m.emissiveMap]; for (const k in m.uniforms) q.push(m.uniforms[k]?.value); for (const x of q) if (x?.isTexture && !x.isRenderTargetTexture && x.version > 0 && renderer.properties.get(x).__version === undefined) { t = x; return; } } });
+  if (t) renderer.initTexture(t); return !!t;
+}
+/** What a picture from this camera would need, without drawing it: equal things get their rows (models/crowd.js), whose materials warmShaders() then finds. */
+export function dryLook(cam) { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, cam); scene.onAfterRender(); }
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   const fps = targetFps();
@@ -285,18 +316,19 @@ function frame(now = performance.now()) {
   const gap = lastDraw ? now - lastDraw : 0;
   lastDraw = now;
   const t0 = performance.now();
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const dt = Math.max(0, Math.min(clock.getDelta(), 1 / 20));      // (never back in time: a negative step throws the camera out of the world)
   if (!paused && dt > 0) {
     elapsed += dt;
     for (const fn of updaters) fn(dt, elapsed);
   }
   updateCamera(dt);
-  if (perf.shadowEvery > 1) {
+  if (held) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = held === 1; }
+  else if (perf.shadowEvery > 1) {
     renderer.shadowMap.autoUpdate = false;
     if (++shadowTick >= perf.shadowEvery) { shadowTick = 0; renderer.shadowMap.needsUpdate = true; }
   } else renderer.shadowMap.autoUpdate = true;
   if (sun.castShadow && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)) perfStats.shadowDraws++;
-  drawScene();
+  drawScene(); if (held === 1) held = 2;
   perfStats.ms = performance.now() - t0; perfStats.cpuMs += (perfStats.ms - perfStats.cpuMs) * 0.1;
   perfStats.drawn++;
   perfStats.maxGap = Math.max(perfStats.maxGap, gap);

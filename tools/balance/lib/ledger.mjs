@@ -52,16 +52,22 @@ export function createLedger(G) {
     delete out.boost; delete out.project;                   // (a wreck is bought and sold once: lumps, not a rate)
     return out;
   }
+  /** Something in one piece (a bucket of fish, a prize, a golden wrench): counted, but no rate that goes on. */
+  function gift(src, { cash = 0, gems = 0, fame = 0 } = {}) {
+    if (cash) { sums[src] = (sums[src] || 0) + cash; S.addCash(cash, null, { gift: true }); }
+    if (gems) { S.addGems(gems); lastGems += gems; (L.gems[src] ||= 0); L.gems[src] += gems; }
+    if (fame) { const was = st.town.fameXp, g = st.gems, a = L.fameGems || 0; S.addFame(fame); lastFame += st.town.fameXp - was; lastGems += st.gems - g; L.fameGems = a; }
+  }
   const per = (k) => (rate[k] ? rate[k].v / Math.max(60, rate[k].w) : 0);
-  /** T seconds pass without being played: the same rates go on. boost = share of the time the income boost runs. */
-  function skip(T, boost = 0) {
-    const r = rates(); let sum = 0;
+  /** T seconds pass without being played: the same rates go on (hands = false: without what one does oneself). boost = share of the time the income boost runs. */
+  function skip(T, boost = 0, hands = true) {
+    const r = rates(); if (!hands) for (const k of HAND) delete r[k]; let sum = 0;
     for (const s in r) { const v = r[s] * T; sums[s] = (sums[s] || 0) + v; sum += v; }
     const tills = ['diner', 'gas', 'quickfit'].reduce((a, id) => a + (r[id] || 0), 0) * T, b = Math.max(0, (sum - tills)) * boost; if (b) { sums.boost = (sums.boost || 0) + b; sum += b; }
-    if (sum > 0) { S.addCash(sum); }
+    if (sum > 0) S.addCash(sum, null, { gift: true });       // (not as earned by work: the game measures what the town brings by its own clock, and that stands still here. Special jobs, fish and prizes are paid by it)
     const g = per('~gems') * T; if (g > 0) { st.gems += g; }
     const x = per('~fame') * T; if (x > 0) S.addFame(x / (1 + S.proValue('renown')));
     lastFame = st.town.fameXp; lastGems = st.gems;
   }
-  return Object.assign(L, { sweep, tick, rates, skip, fameRate: () => per('~fame'), gemRate: () => per('~gems'), total: () => Object.values(rates()).reduce((a, b) => a + b, 0) });
+  return Object.assign(L, { sweep, tick, rates, skip, gift, fameRate: () => per('~fame'), gemRate: () => per('~gems'), total: () => Object.values(rates()).reduce((a, b) => a + b, 0) });
 }

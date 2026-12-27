@@ -1,6 +1,8 @@
 // Room to move for whoever the player steers (on foot, a customer's car, the tow truck, a classic): nobody is ever held for good.
 //   stepBody()   one step against everything solid. A body that is inside somebody (a car backed into it, it turned on the spot) is never pushed
 //                further than it can go: it may not get deeper, every step that leads out is free, and it is eased out gently where there is room.
+//                With `own` it is the box it is drawn as (the player's vehicles), else circles.
+//   stepDrawn()  a step or a turn of such a vehicle, as far as there is room.
 //   pocket()     is there a way out of here at all, and who shuts it?
 //   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
 //                the body inches out between them (counts.squeezed at a wheel, counts.slipped on foot; the checks want squeezed to stay next to never).
@@ -21,12 +23,63 @@ function toCapsule(x, z, c, o = _n) {
 }
 export const gapTo = (x, z, c) => toCapsule(x, z, c).d - c.r;
 
+// ---- bodies as they are drawn: boxes with round corners. The player's vehicle and the car on its hook meet other cars like this (walls: circles, as before).
+const ROUND = 0.15, ARCH = 0.72;      // radius of the corners; a car is this wide to each side, wheel arches included (where nobody can be measured)
+const core = () => ({ x: 0, z: 0, s: 0, c: 1, w: 0, l: 0, r: ROUND });
+/** shape = { hw, back, front } (metres from the middle) standing at (x, z), yaw -> its core box: what is left without the round rim. */
+export function coreOf(shape, x, z, yaw, o = core()) {
+  const s = Math.sin(yaw), c = Math.cos(yaw), m = (shape.front - shape.back) / 2; o.r = Math.min(shape.round ?? ROUND, shape.hw);
+  o.x = x + s * m; o.z = z + c * m; o.s = s; o.c = c; o.w = shape.hw - o.r; o.l = (shape.front + shape.back) / 2 - o.r; return o;
+}
+const looks = new WeakMap();
+/** How long and wide somebody's car is drawn (once per car; an open door does not count). */
+function looksOf(k) {
+  const g = k.owner?.kind || k.owner?.fac ? k.owner.group : null; if (!g) return null; let q = looks.get(g); if (q) return q;
+  const l = Math.hypot(k.bx - k.ax, k.bz - k.az) / 2 + k.r; if (l - k.r < 0.05) return null; const m = shapeOf(g, 2 * k.r, 2 * l, -l - 0.7, l + 0.7);
+  q = m ? { w: clamp(m.hw, k.r - 0.05, k.r + 0.1), a: clamp(m.front, l - 0.25, l + 0.7), b: clamp(m.back, l - 0.25, l + 0.7) } : { w: Math.max(k.r, k.r > 0.5 ? ARCH : 0), a: l, b: l }; looks.set(g, q); return q;
+}
+export function coreOfCapsule(k, o = core()) {
+  const dx = k.bx - k.ax, dz = k.bz - k.az, l = Math.hypot(dx, dz); o.x = (k.ax + k.bx) / 2; o.z = (k.az + k.bz) / 2;
+  if (l < 0.05) { o.s = 0; o.c = 1; o.w = o.l = 0; o.r = k.r; } else { const w = k.r > 0.5 ? Math.max(k.r, ARCH) : k.r; o.s = dx / l; o.c = dz / l; o.r = Math.min(ROUND, k.r); o.w = w - o.r; o.l = l / 2 + k.r - o.r; const q = looksOf(k); if (q) { const m = (q.a - q.b) / 2; o.w = q.w - o.r; o.l = (q.a + q.b) / 2 - o.r; o.x += o.s * m; o.z += o.c * m; } } return o;
+}
+/** Nearest corner of a to box b, a's way off b (sign -1: the other way round). */
+function corners(a, b, sign, o) {
+  for (let i = 0; i < 4; i++) {
+    const u = i & 1 ? a.w : -a.w, v = i & 2 ? a.l : -a.l, x = a.x + a.c * u + a.s * v, z = a.z - a.s * u + a.c * v, dx = x - b.x, dz = z - b.z, p = dx * b.c - dz * b.s, q = dx * b.s + dz * b.c, ex = p - clamp(p, -b.w, b.w), ez = q - clamp(q, -b.l, b.l), d = Math.hypot(ex, ez);
+    if (d < o.d) { o.d = d; if (d > 1e-6) { o.x = (sign * (ex * b.c + ez * b.s)) / d; o.z = (sign * (-ex * b.s + ez * b.c)) / d; } }
+  }
+}
+/** Two core boxes: metres between them (negative = that deep in each other) and the way a gets off b. */
+export function between(a, b, o = _n) {
+  const dx = a.x - b.x, dz = a.z - b.z, cc = Math.abs(a.c * b.c + a.s * b.s), sc = Math.abs(a.s * b.c - a.c * b.s); let best = -1e9;
+  for (let i = 0; i < 4; i++) {
+    const k = i < 2 ? a : b, q = i < 2 ? b : a, along = i & 1, x = along ? k.s : k.c, z = along ? k.c : -k.s, h = dx * x + dz * z, m = Math.abs(h) - (along ? k.l + q.l * cc + q.w * sc : k.w + q.w * cc + q.l * sc);
+    if (m > best) { best = m; o.x = h < 0 ? -x : x; o.z = h < 0 ? -z : z; }
+  }
+  o.d = best; if (best > 0) { o.d = 1e9; corners(a, b, 1, o); corners(b, a, -1, o); } return o;
+}
+/** The same, slim and all round: it slips past where the drawn one is held. */
+export const slim = (q) => ({ hw: q.hw - 0.1, round: q.hw - 0.1, front: q.front - 0.25, back: q.back - 0.25 });
+/** The outline of a model from above: half width (without the mirrors), front and back from its middle. from, to: only this stretch of it (z), as it is. */
+export function shapeOf(group, width, length, from = -9, to = 9) {
+  let x = 0, a = -9, b = -9, v = 0, w = 0; const lo = 0.25, hi = 1.2; group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = inv.clone();
+  group.traverse((q) => {
+    const p = q.isMesh && q.visible && !q.material?.transparent && q.geometry?.attributes.position; if (!p) return; const e = m.multiplyMatrices(inv, q.matrixWorld).elements;
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; if (y < lo || y > hi) continue; v = Math.abs(e[0] * X + e[4] * Y + e[8] * Z + e[12]); w = e[2] * X + e[6] * Y + e[10] * Z + e[14]; if (w < from || w > to) continue; x = Math.max(x, v); a = Math.max(a, w); b = Math.max(b, -w); }
+  });
+  const half = length / 2; if (from > -9 || to < 9) return a > -9 && x > 0.1 ? { hw: x, front: a, back: b } : null; if (a < 0 || b < 0) return { hw: width / 2, front: half, back: half };
+  return { hw: clamp(x - 0.05, width / 2, width / 2 + 0.3), front: clamp(a, half - 0.3, half + 0.5), back: clamp(b, half - 0.3, half + 0.5) };
+}
+/** How fast somebody comes towards us (m/s along the way we get off them). */
+export function closing(c, q) { const o = c.owner, vx = c.vx ?? o?.vx, vz = c.vz ?? o?.vz, v = o?.speed || 0; return Math.max(0, vx !== undefined && vx !== 0 ? vx * q.x + (vz || 0) * q.z : o?.yaw !== undefined ? v * (Math.sin(o.yaw) * q.x + Math.cos(o.yaw) * q.z) : 0); }
+
 // what is near enough to matter: one entry per circle of the body and obstacle (reused, nothing is allocated while driving)
 const near = []; let n = 0;
-const put = (box, o, k, full, d) => { const e = near[n] ||= {}; n++; e.box = box; e.o = o; e.k = k; e.full = full; e.d0 = d; e.lim = Math.min(full, d); };
-const measure = (e, p, offs) => (e.box ? toBox : toCapsule)(p.x + offs[e.k].x, p.z + offs[e.k].z, e.o);
-function solve(p, offs, r, bounds) {
-  for (let pass = 0; pass < 4; pass++) {
+const put = (box, o, k, full, d) => { const e = near[n] ||= {}; n++; e.box = box; e.o = o; e.k = k; e.full = full; e.d0 = d; e.lim = Math.min(full, d); e.push = 0; return e; };
+const _own = [], _was = [];      // the parts of the body that steps, as they stand after the step (gx, gz: from its place to the middle of the part) and before it
+const measure = (e, p, offs) => { if (e.k >= 0) return (e.box ? toBox : toCapsule)(p.x + offs[e.k].x, p.z + offs[e.k].z, e.o); const a = _own[-1 - e.k]; a.x = p.x + a.gx; a.z = p.z + a.gz; return between(a, e.body); };
+function solve(p, offs, r, bounds, most = 4) {
+  for (let pass = 0; pass < most; pass++) {
     let hit = false;
     for (let i = 0; i < n; i++) { const e = near[i], q = measure(e, p, offs); if (q.d < e.lim - 1e-6) { const m = e.lim - q.d; p.x += q.x * m; p.z += q.z * m; hit = true; } }
     for (const o of offs) { p.x = clamp(p.x + o.x, bounds.minX + r, bounds.maxX - r) - o.x; p.z = clamp(p.z + o.z, bounds.minZ + r, bounds.maxZ - r) - o.z; }
@@ -38,28 +91,73 @@ const _q = { x: 0, z: 0 }, ONE = [{ x: 0, z: 0 }];
 /**
  * p = where the step would lead (written back), from = where the body was. offs = its circles of radius r, measured from its middle (null = one).
  * w = { boxes, bounds, capsules }, skip = the owner of our own capsule. ease = metres it may be pushed out of a car this time, soft = cars do not count.
- * -> metres something solid took off the step.
+ * own = { shapes, yaw0, yaw1 }: against cars it is the boxes it is drawn as, not the circles, and turns from yaw0 to yaw1 in this step; who drives into it takes it along.
+ * -> metres something solid took off the step; stepBody.short = metres it is deeper in a car than before all the same (between a car and a wall).
  */
-export function stepBody(w, p, from, offs, r, skip, ease, soft = false) {
-  offs ||= ONE; n = 0; const step = Math.hypot(p.x - from.x, p.z - from.z) + 0.2;
+export function stepBody(w, p, from, offs, r, skip, ease, soft = false, own = null, dt = 0) {
+  offs ||= ONE; n = 0; const parts = own ? own.shapes.length : 0; for (let j = 0; j < parts; j++) { const a = _own[j] ||= core(); coreOf(own.shapes[j], from.x, from.z, own.yaw0, _was[j] ||= core()); coreOf(own.shapes[j], 0, 0, own.yaw1, a); a.gx = a.x; a.gz = a.z; } const step = Math.hypot(p.x - from.x, p.z - from.z) + 0.2;
   // (cars first, walls last: where both cannot be had, the wall wins)
   if (!soft) for (let i = 0; i < w.capsules.length; i++) {
     const c = w.capsules[i], R = r + c.r; if (c.owner === skip) continue;
+    if (own) {
+      const m = 4 + step + c.r; if (Math.min(Math.abs(from.x - c.ax), Math.abs(from.x - c.bx)) > m || Math.min(Math.abs(from.z - c.az), Math.abs(from.z - c.bz)) > m) continue;
+      for (let j = 0; j < parts; j++) { const e = put(false, c, -1 - j, 0, 0), b = coreOfCapsule(c, e.body ||= core()), q = between(_was[j], b); e.full = b.r + _was[j].r; if (q.d > e.full + step + 0.6) { n--; continue; } e.lim = e.lim0 = Math.min(e.full, q.d); e.push = Math.min(8, closing(c, q)) * dt; }
+      continue;
+    }
     for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z; if (Math.abs(x - c.ax) > R + step + 4 || Math.abs(z - c.az) > R + step + 4) continue; const d = toCapsule(x, z, c).d; if (d < R + step) put(false, c, k, R, d); }
   }
   for (let i = 0; i < w.boxes.length; i++) {
     const b = w.boxes[i];
     for (let k = 0; k < offs.length; k++) { const x = from.x + offs[k].x, z = from.z + offs[k].z, m = r + step; if (x < b.minX - m || x > b.maxX + m || z < b.minZ - m || z > b.maxZ + m) continue; const d = toBox(x, z, b).d; if (d < m) put(true, b, k, r, d); }
   }
-  const wx = p.x, wz = p.z; solve(p, offs, r, w.bounds); const pushed = Math.hypot(p.x - wx, p.z - wz);
+  const wx = p.x, wz = p.z; solve(p, offs, r, w.bounds, own ? 10 : 4); const pushed = Math.hypot(p.x - wx, p.z - wz);
   // still inside somebody: out, gently, as long as that leads nobody deeper into anybody else
-  let inside = false; for (let i = 0; i < n; i++) { const e = near[i]; e.at = measure(e, p, offs).d; if (e.at < e.full - 1e-3) inside = true; }
+  stepBody.eased = 0; let inside = false; for (let i = 0; i < n; i++) { const e = near[i]; e.at = measure(e, p, offs).d; if (e.at < e.full - 1e-3) inside = true; }
   if (inside) for (const cars of [true, false]) {
-    _q.x = p.x; _q.z = p.z; for (let i = 0; i < n; i++) { const e = near[i]; e.lim = e.box ? e.full : Math.min(e.full, e.at + (cars ? ease : 0)); }
-    solve(_q, offs, r, w.bounds); let good = true; for (let i = 0; i < n && good; i++) { const e = near[i]; good = measure(e, _q, offs).d >= Math.min(e.full, e.at) - 2e-3; }
-    if (good) { p.x = _q.x; p.z = _q.z; break; }
+    _q.x = p.x; _q.z = p.z; for (let i = 0; i < n; i++) { const e = near[i]; e.lim = e.box ? e.full : Math.min(e.full, e.at + (cars ? ease + e.push : 0)); }
+    solve(_q, offs, r, w.bounds); let good = true;
+    if (own) { let most = ease + 0.02; for (let i = 0; i < n; i++) most = Math.max(most, ease + near[i].push); const d = Math.hypot(_q.x - p.x, _q.z - p.z); if (d > most) { _q.x = p.x + ((_q.x - p.x) * most) / d; _q.z = p.z + ((_q.z - p.z) * most) / d; } }      // (never farther than that in one frame)
+    for (let i = 0; i < n && good; i++) { const e = near[i]; good = measure(e, _q, offs).d >= Math.min(e.full, e.at) - 2e-3; }
+    if (good) { stepBody.eased = Math.hypot(_q.x - p.x, _q.z - p.z); p.x = _q.x; p.z = _q.z; break; }
   }
+  stepBody.short = 0; if (own) for (let i = 0; i < n; i++) if (near[i].k < 0) stepBody.short = Math.max(stepBody.short, near[i].lim0 - measure(near[i], p, offs).d);
   return pushed;
+}
+
+const SWING = 1.2, _turn = { shapes: null, yaw0: 0, yaw1: 0 };      // m/s: a turn may push the vehicle aside that fast
+/**
+ * One step of a vehicle the player steers, drawn as b.shapes: to p, or turning from yaw0 to yaw1, as far as there is room for both (halved, and halved again: it slides along or stops).
+ * b = { shapes, offs, r (its circles against walls), ends(yaw) sets them, skip, soft, shoved = whoever drives into it takes it along, fits(x, z, yaw)? = has what hangs on it room there? }. -> the yaw it got to; stepDrawn.pushed as stepBody returns it, held = it hardly got on, and a car is why.
+ */
+export function stepDrawn(w, p, from, b, yaw0, yaw1, dt, out) {
+  const x = p.x - from.x, z = p.z - from.z, far = Math.hypot(x, z); if (yaw0 === yaw1) stepDrawn.held = false; const h = tryStep(w, p, from, b, yaw0, yaw1, dt, out), got = far > 1e-4 ? ((p.x - from.x) * x + (p.z - from.z) * z) / far : far; if (yaw0 !== yaw1 || b.soft || far < 1e-4 || got > far * 0.3) return h;
+  for (let i = 0; i < n; i++) if (near[i].k < 0 && measure(near[i], p, b.offs || ONE).d < near[i].full + 0.05) stepDrawn.held = true;
+  // straight into somebody: along them, to the side it stands on already, as a round nose would
+  let e = null, most = 0.5; for (let i = 0; i < n; i++) { const q = near[i]; if (q.k >= 0) continue; const m = measure(q, p, b.offs || ONE), on = -(m.x * x + m.z * z) / far; if (m.d < q.full + 0.03 && on > most) { most = on; e = q; } } if (!e) return h;
+  const side = (p.x - e.body.x) * z - (p.z - e.body.z) * x < 0 ? -1 : 1, l = Math.max(0, Math.min(far * 4, SLIP * dt) - stepBody.eased), was = stepDrawn.pushed, X = p.x, Z = p.z; _from.x = X; _from.z = Z; p.x += (side * z * l) / far; p.z -= (side * x * l) / far; tryStep(w, p, _from, b, h, h, dt, 0); stepDrawn.pushed = was; return h;
+}
+const SLIP = 1.6, _from = { x: 0, z: 0 };      // m/s
+function tryStep(w, p, from, b, yaw0, yaw1, dt, out) {
+  const x = p.x, z = p.z, far = Math.hypot(x - from.x, z - from.z), turns = yaw0 !== yaw1, ease = turns ? 0 : out * dt, d = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0)), o = _turn; o.shapes = b.shapes; o.yaw0 = yaw0;      // (who came too close is left while it drives, not once more while it turns)
+  for (let k = 1, i = 0; ; i++, k = i === 4 ? 0 : k / 2) {
+    const h = yaw0 + d * k; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k; b.ends?.(h); o.yaw1 = h; const push = stepBody(w, p, from, b.offs, b.r, b.skip, ease, b.soft, o, turns || !b.shoved ? 0 : dt); if (!i) stepDrawn.pushed = push;
+    if (!k || b.soft) return h;
+    // its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car
+    if ((turns && push > SWING * dt) || stepBody.short > 2e-4 || Math.hypot(p.x - from.x, p.z - from.z) > far + stepBody.eased + (turns ? SWING : 0.3) * dt) continue;
+    if (!b.fits || b.fits(p.x, p.z, h)) return h; if (!turns) stepDrawn.held = true;
+  }
+}
+
+const _p = core(), _q0 = core(), _q1 = core();
+/**
+ * For everybody else's cars (cars.js, traffic.js): does a step of car o, from (x0, z0, yaw0) to where it stands now, lead deeper into what the player drives or into the car on its hook?
+ * Then that step is not made. Who already is in it may always go out.
+ */
+export function intoPlayer(ctx, o, x0, z0, yaw0) {
+  const V = ctx.player.vehicle; if (!V || V.mode !== 'driven' || Math.abs(o.pos.x - V.pos.x) > 9 || Math.abs(o.pos.z - V.pos.z) > 9) return false; const q = looksOf(o.capsule); if (!q) return false;
+  const l = { hw: q.w, front: q.a, back: q.b }, T = V.hung, A = coreOf(l, x0, z0, yaw0, _q0), B = coreOf(l, o.pos.x, o.pos.z, o.yaw, _q1);
+  const deeper = (shape, x, z, yaw) => { coreOf(shape, x, z, yaw, _p); const full = _p.r + A.r, d1 = between(_p, B).d; return d1 < full && d1 < between(_p, A).d - 5e-4; };
+  for (const h of T ? T.truckShapes() : V.alone) if (deeper(h, V.pos.x, V.pos.z, V.yaw)) return true; return !!T && deeper(T.shape, T.pos.x, T.pos.z, T.h);
 }
 
 const S = 0.3, FAR = 5, N = Math.ceil(FAR / S), W = 2 * N + 1, seen = new Uint8Array(W * W), queue = new Int16Array(W * W);
@@ -89,7 +187,7 @@ export class WayOut {
   constructor() { this.counts = { shut: 0, squeezed: 0, slipped: 0, freed: 0 }; this.clear(); }
   clear() { this.press = this.roam = this.shut = this.wait = 0; this.soft = false; this.ax = this.az = 1e9; }
   deep(b) { const o = b.offs || ONE; for (const c of b.w.capsules) if (c.owner !== b.skip) for (const q of o) if (toCapsule(b.pos.x + q.x, b.pos.z + q.z, c).d < b.r + c.r - DEEP) return true; return false; }
-  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where } */
+  /** b = { w, pos, r, skip, pushed (does the stick want to move?), v (m/s it really moved), offs (its circles), where, free (s: deep inside somebody it goes through them after so long; one that meets cars as a box is eased out of them first) } */
   look(dt, b) {
     const p = b.pos;
     if (Math.hypot(p.x - this.ax, p.z - this.az) > 3) { this.ax = p.x; this.az = p.z; this.roam = 0; }
@@ -101,7 +199,7 @@ export class WayOut {
       if (!touch || this.idle > 1.5) this.clear(); return;
     }
     if (this.press < PRESS && this.roam < ROAM) { this.shut = Math.max(0, this.shut - dt); this.wait = 0; return; }
-    if (this.press > FREE && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
+    if (this.press > (b.free ?? FREE) && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
     if ((this.wait -= dt) > 0) { if (this.shut > 0) this.shut += dt; } else {
       this.wait = 0.25; const q = pocket(b.w, p, b.r, b.skip, b.where);
       if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }

@@ -13,7 +13,8 @@ const PRIMER = 0xa9aeb3, PRIMER_D = 0x878d94, EDGE = role('paint', 0.45), RUST =
  *  rustIn: rust only further out than this |x| (not on the side of a scoop),
  *  lift: this much further off the skin (a car with signs on its paint),
  *  roofCol: colour role of a roof that is not 'paint' }. */
-export function paintDamage(on, s, seed = 7) {
+/** In steps, for whoever has time (stepwise.js): the last one returns the skin. */
+export function* damageJob(on, s, seed = 7) {
   const k = new Kit(), rnd = mulberry32(seed), lift = s.damage.lift ?? 0, paint = (t) => t.surf === 'paint' && t.tag !== 'fit';
   const cut = (dir, poly, col, off, o) => on.decal(k, dir, poly, { col, off: off + lift, filter: paint, ...o });
   // paint that peeled down to the primer: two overlapping patches with a thin dark edge, a worn-through corner, chips
@@ -45,15 +46,15 @@ export function paintDamage(on, s, seed = 7) {
     on.ribbon(k, dir, [[u0, v0], m, [u1, v1]], [w * 0.35, w, w * 0.3], { col: METAL, off: 0.0196 + lift, filter: paint, ...o });
   };
   const D = s.damage, [hx, hz] = D.hood, [rx, rz] = D.roof ?? [0, 0], y = D.doors, low = { max: s.top - 0.2 }, high = { min: s.top - 0.12 };
-  const Z = D.size ?? 1; patch('top', hx + 0.17, hz, 0.21 * Z, 0.15 * Z, low); dent('top', hx - 0.2, hz + 0.1, 0.13, low);
-  scratch('top', hx - 0.36, hz - 0.2, hx + 0.02, hz + 0.16, 0.022, low); scratch('top', hx - 0.28, hz - 0.22, hx + 0.08, hz + 0.1, 0.018, low);
-  if (D.roof) { patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, D.roofCol ? { ...high, edge: role(D.roofCol, 0.45) } : high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high); }
-  if (D.deck) patch('top', D.deck[0], D.deck[1], 0.17, 0.09, low);
+  const Z = D.size ?? 1; patch('top', hx + 0.17, hz, 0.21 * Z, 0.15 * Z, low); yield; dent('top', hx - 0.2, hz + 0.1, 0.13, low); yield;
+  scratch('top', hx - 0.36, hz - 0.2, hx + 0.02, hz + 0.16, 0.022, low); scratch('top', hx - 0.28, hz - 0.22, hx + 0.08, hz + 0.1, 0.018, low); yield;
+  if (D.roof) { patch('top', rx - 0.14, rz + 0.05, 0.17, 0.2, D.roofCol ? { ...high, edge: role(D.roofCol, 0.45) } : high); scratch('top', rx + 0.08, rz - 0.22, rx + 0.24, rz + 0.18, 0.02, high); yield; }
+  if (D.deck) patch('top', D.deck[0], D.deck[1], 0.17, 0.09, low); yield;
   for (const dir of ['left', 'right']) {
     const f = dir === 'left' ? 1 : -1, o = { max: undefined };
-    patch(dir, 0.12 * f - 0.05, y - 0.02, 0.19, 0.085, o);
-    dent(dir, -0.3 * f, y - 0.015, 0.09, o);
-    for (let i = 0; i < 3; i++) scratch(dir, -0.42 + i * 0.05, y + 0.045 - i * 0.04, 0.3 - i * 0.06, y + 0.07 - i * 0.046, 0.02, o);
+    patch(dir, 0.12 * f - 0.05, y - 0.02, 0.19, 0.085, o); yield;
+    dent(dir, -0.3 * f, y - 0.015, 0.09, o); yield;
+    for (let i = 0; i < 3; i++) scratch(dir, -0.42 + i * 0.05, y + 0.045 - i * 0.04, 0.3 - i * 0.06, y + 0.07 - i * 0.046, 0.02, o); yield;
     for (const [z, r] of [[s.ax, s.rf ?? s.r], [s.axR, s.r]]) {      // rust creeping along the arch lip, thinning out upwards
       const a0 = f > 0 ? 0.55 : 1.75, R = r + 0.066 + (D.rustOut ?? 0);
       for (let i = 0; i < 4; i++) {
@@ -61,6 +62,7 @@ export function paintDamage(on, s, seed = 7) {
         cut(dir, blob(u, v, size * 1.15, size * 0.8, rnd, 10, 0.24), i === 1 ? RUST_D : RUST, [0.008, 0.0118, 0.0156, 0.008][i], { surf: 'matte', face: D.rustFace, ...(D.rustIn && (f > 0 ? { min: D.rustIn } : { max: -D.rustIn })) });
       }
     }
+    yield;
   }
   return k.finish();
 }

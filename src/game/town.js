@@ -218,7 +218,21 @@ function fameLock(need) {
   return { lockText: `Fame ${f.level} / ${need}`, lockLeft: `${Math.max(1, need - f.level)} to go`, lockP: Math.min(1, (f.level + f.frac) / need) };
 }
 
+// From the second town on his truck comes along on the ferry and waits under a tarpaulin beside the garage: what is for sale there is its shed and the rescue calls, not the truck.
+const TOW_FIRST = { name: PROPERTIES.tow.name, blurb: PROPERTIES.tow.blurb, label: PROPERTIES.tow.levels[0].label };
+const TOW_LATER = { name: 'Tow Shed', blurb: 'A home for your truck, and rescue calls around town', label: 'Your truck is back at work! Rescue calls incoming' };
+
+/** The chains round the lot until the town opens. */
+const CHAINS = [
+  { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
+  { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
+  { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
+];
+const lengthOf = (s) => (s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0);
+export const chainLengths = () => CHAINS.map(lengthOf);
+
 export function createTown(ctx) {
+  { const T = state.shopLevel > 0 ? TOW_LATER : TOW_FIRST, P = PROPERTIES.tow; P.name = T.name; P.blurb = T.blurb; P.levels[0].label = T.label; }
   const root = new THREE.Group();
   root.name = 'town';
   ctx.root.add(root);
@@ -304,13 +318,8 @@ export function createTown(ctx) {
 
   /** Chain barriers along the lot edges until the town opens (decor; the legacy bounds do the blocking). */
   function placeBarriers() {
-    const segs = [
-      { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
-      { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
-      { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
-    ];
-    for (const s of segs) {
-      const len = s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0;
+    for (const s of CHAINS) {
+      const len = lengthOf(s);
       const m = makeModel('createChainBarrier', [len]);
       if (!m) continue;
       const g = m.group;
@@ -467,7 +476,7 @@ export function createTown(ctx) {
       rec.level = level;
       let handled = false;
       for (const s of rec.systems) if (s.onLevel) { s.onLevel(level, true); handled = true; }
-      if (!handled) { refreshBoarding(); sail(); }
+      if (!handled) { refreshBoarding(); ctx.fx.confetti({ ...at, size: 1.5 }); ctx.fx.confetti({ x: at.x - 1.6, z: at.z + 1, size: 1 }); ctx.player.ch?.cheer?.(); tween({ duration: 0.01, delay: 1.5, onComplete: sail }); }      // (what he has worked for all the time: first the joy, then the window)
       return;
     }
     if (level === 1) startSite(rec);
@@ -481,7 +490,8 @@ export function createTown(ctx) {
   // ---- the ticket is bought: a teal pad at the pier asks again whenever the player steps on it, so "Not yet" (or a
   // reload before sailing) never costs the ticket
   let boarding = null;
-  function sail() { if (ui.showFerry) ui.showFerry(() => nextShop()); else nextShop(); }
+  const away = () => { if (owns('ferry') && !ctx.ferry?.board?.() && !ctx.ferry?.trip) nextShop(); };      // (ferry.js: he goes aboard himself; nextShop() comes in the middle of the voyage; without the ticket, in the town after this one, the window has nothing to say)
+  function sail() { if (ctx.ferry?.trip) return; if (ui.showFerry) ui.showFerry(away); else away(); }
   function refreshBoarding() {
     if (boarding || !townOpen() || !owns('ferry') || recs.ferry.systems.some((s) => s.onLevel)) return;
     const at = PROPERTIES.ferry.pad, model = makeModel('createUpgradePad');

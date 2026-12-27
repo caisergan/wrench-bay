@@ -6,6 +6,13 @@ import * as THREE from 'three';
 const BIG = 2, MARGIN = 0.35;
 /** game: the engine is drawing its own picture just now (scene.onBeforeRender .. onAfterRender), not one for a menu or the lab. */
 export const now = { game: false, boxes: true };
+// Seen from far away (the ferry's voyage: the whole town at once) most meshes are parts, tools and handles a few pixels wide, and they are half the draw calls.
+/** small: whatever has a smaller radius than this share of half the picture's height is left out (0 = nothing is). Set by engine.setFarView(). */
+export const far = { small: 0, x: 0, y: 0, z: 0, k: 1 };
+/** The engine, once a picture: from where it is seen. */
+export function lookFrom(camera) { const e = camera.matrixWorld.elements; far.x = e[12]; far.y = e[13]; far.z = e[14]; far.k = far.small * Math.tan((camera.fov * Math.PI) / 360); }
+export function tooSmall(ball) { if (!far.small) return false; const c = ball.center, x = c.x - far.x, y = c.y - far.y, z = c.z - far.z, r = ball.radius; return r * r < far.k * far.k * (x * x + y * y + z * z); }
+const _b = new THREE.Sphere();
 const boxes = new WeakMap();        // geometry -> { v: version of the positions the box was made of, c, h } or null (moving vertices)
 function boxOf(g) {
   const p = g.attributes.position; let b = boxes.get(g);
@@ -29,5 +36,6 @@ export function boxSeen(f, mesh) {
 THREE.Mesh.prototype.intersectsFrustum = function (f) {
   if (now.game && !f.isReach && this.geometry.userData.shade) return false;
   if (!plain.call(this, f)) return false;
+  if (far.small && now.game && !f.isReach && !this.isInstancedMesh && tooSmall(_b.copy(this.boundingSphere || this.geometry.boundingSphere).applyMatrix4(this.matrixWorld))) return false;
   return !now.boxes || this.isSkinnedMesh || this.isInstancedMesh || !(this.geometry.boundingSphere?.radius > BIG) || boxSeen(f, this);
 };

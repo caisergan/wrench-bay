@@ -24,7 +24,7 @@ function band(line, from, to) {
 function skirt(outline) {
   const half = outline.map(([x, z], i) => { const a = outline[Math.max(0, i - 1)], b = outline[Math.min(outline.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x, z, nx: i ? -(b[1] - a[1]) / l : 0, nz: i ? (b[0] - a[0]) / l : 1 }; }), last = half.at(-1); last.nx = 0.7; last.nz = -0.7;
   const ring = [...half, { x: 0, z: last.z, nx: 0, nz: -1 }, ...half.slice(1).reverse().map((q) => ({ ...q, x: -q.x, nx: -q.nx }))], p = [], f = [], ix = [], n = ring.length, OUT = 1.5;
-  ring.forEach((q, i) => { const aft = Math.max(0, -q.nz), o = OUT + aft * 2.6; p.push(q.x - q.nx * 0.12, 0, q.z - q.nz * 0.12, q.x + q.nx * o, 0, q.z + q.nz * o); f.push(0, q.z, aft, 0, o, q.z, aft, 0); const a = i * 2, b = ((i + 1) % n) * 2; ix.push(a, a + 1, b + 1, a, b + 1, b); });
+  ring.forEach((q, i) => { const aft = Math.max(0, -q.nz), o = OUT + aft * 2.6; p.push(q.x - q.nx * 0.12, 0, q.z - q.nz * 0.12, q.x + q.nx * o, 0, q.z + q.nz * o); f.push(0, q.z, aft, o, o, q.z, aft, o); const a = i * 2, b = ((i + 1) % n) * 2; ix.push(a, a + 1, b + 1, a, b + 1, b); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(f, 4)); g.setIndex(ix); return g;
 }
 const NOISE = 'float a = texture2D( noise, vP * 0.21 + vec2( time * 0.05, -time * 0.035 ) ).r, b = texture2D( noise, vP.yx * 0.47 - vec2( time * 0.07, time * 0.06 ) ).r, n = a * 0.55 + b * 0.45;';
@@ -43,7 +43,7 @@ export function createFerryWake(lines, outline = WATERLINE) {
   const hu = own({ dir: { value: 0 } }), hull = new THREE.Mesh(skirt(outline), mat(hu, `uniform float dir; void main() { ${NOISE}
     float bow = smoothstep( -5.0, 5.0, vF.y * ( dir < 0.0 ? -1.0 : 1.0 ) ), wide = 0.13 + 0.1 * n + power * ( 0.24 + 0.5 * bow ), o = vF.x;
     float seam = ( 1.0 - smoothstep( wide * 0.6, wide, o ) ) * 0.85;
-    float churn = vF.z * power * ( 1.0 - smoothstep( 0.6, 3.6, o ) ) * ( 0.3 + 0.7 * smoothstep( 0.36, 0.66, n + 0.08 ) );
+    float churn = vF.z * vF.z * power * ( 1.0 - smoothstep( 0.6, 3.6, o ) ) * ( 1.0 - smoothstep( 0.45, 1.0, o / vF.w ) ) * ( 0.3 + 0.7 * smoothstep( 0.36, 0.66, n + 0.08 ) );
     gl_FragColor = vec4( ${FOAM}, clamp( max( seam, churn * 0.9 ), 0.0, 0.9 ) );`, 'vec4 at', 'vF = at;'));
   hull.position.y = WATER_Y + 0.03; hull.renderOrder = 2; hull.name = 'ferry-foam';
   return { root, hull, sail(i, s, way, power, dir = way) { wakes.forEach((w, k) => { const p = k === i ? power : 0; w.u.power.value = p; w.m.visible = p > 0.01; if (k === i) { w.u.head.value = s; w.u.way.value = way; } }); hu.power.value = power; hu.dir.value = dir; }, update(time) { shared.time.value = time % 1000; }, dispose() { for (const w of wakes) w.m.geometry.dispose(); hull.geometry.dispose(); } };

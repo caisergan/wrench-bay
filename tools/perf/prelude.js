@@ -23,10 +23,14 @@
   P.takeTimers = () => { P.timers = []; for (const q of every.splice(0)) { ct(q.n); later(q.fn, q.ms, q.ms, q.a); } };
   const due = () => { if (!P.timers) return; for (const q of P.timers.filter((x) => x.at <= P.t).sort((x, y) => x.at - y.at)) { if (q.rep) q.at += q.rep; else P.timers = P.timers.filter((x) => x !== q); if (typeof q.fn === 'function') q.fn(...q.a); } };
   /** One frame of 1/60 s: runs what waits for it. Returns the real time it took (ms). */
-  P.pump = () => { P.t += 1000 / 60; const q = P.queue; P.queue = []; const t0 = real.now(); due(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
+  P.step = 1000 / 60;
+  P.pump = () => { P.t += P.step; const q = P.queue; P.queue = []; const t0 = real.now(); due(); for (const [, fn] of q) { try { fn(P.t); } catch (e) { if (P.errors.length < 5) P.errors.push(String(e?.stack || e).slice(0, 300)); } } return real.now() - t0; };
 
   // ---- who made a mesh (views.mjs --census): three sets isMesh in the constructor, that is the moment to note the way there
   if (window.__perfTrace) for (const k of ['isMesh', 'isPoints', 'isSprite']) Object.defineProperty(Object.prototype, k, { configurable: true, get() { return undefined; }, set(v) { Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true }); const lim = Error.stackTraceLimit; Error.stackTraceLimit = 14; this.__by = new Error(); Error.stackTraceLimit = lim; } });
+  // ... and who made what lies on the card (long.mjs --who): every texture and geometry, kept; three listens for the dispose of whatever it has sent there
+  if (window.__perfTrace) { P.made = []; for (const k of ['isTexture', 'isBufferGeometry']) Object.defineProperty(Object.prototype, k, { configurable: true, get() { return undefined; }, set(v) { Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true }); const lim = Error.stackTraceLimit; Error.stackTraceLimit = 16; this.__by = new Error(); Error.stackTraceLimit = lim; P.made.push(this); } }); }
+  P.onCard = () => P.made.filter((o) => o._listeners?.dispose?.length);
   P.by = (o) => { const out = []; for (const l of String(o.__by?.stack ?? '').split('\n')) { const m = /at (?:new )?(?:Object\.)?([\w$.<>]*) ?\(?.*\/src\/([\w/.-]+\.js)/.exec(l); if (m) { const f = m[2].replace(/^models\//, ''); if (out.at(-1)?.f !== f) out.push({ f, n: m[1] }); } } return out.slice(0, 4).map((q) => q.f + ':' + (q.n || '?')).join(' < '); };
 
   // ---- what lies on the graphics card

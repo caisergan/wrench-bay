@@ -70,6 +70,8 @@ export const sheet = {
   },
   has: (name) => cells.has(name),
 };
+/** Where in the town's texture a drawn face lies: [x, y, w, h (pixels), layer]; evening.js finds the houses' windows by it. */
+export const cellOf = (name) => cells.get(name) ?? null, CELL_PX = PX;
 /** Puts everything drawn so far on the graphics card. buildLayers does it; call it yourself after late cells. */
 export function refreshTown() {
   const depth = 2 + names.length + sheets.length;

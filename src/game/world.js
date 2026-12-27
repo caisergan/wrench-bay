@@ -8,7 +8,7 @@ import { state, isUnlocked, save, townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { clearTweens, tween } from './tween.js';
-import { disposeTree } from './util.js';
+import { disposeLater } from './util.js';
 import { createCashSystem } from './cash.js';
 import { createPlayer } from './player.js';
 import { createExtras } from './extras.js';
@@ -214,7 +214,7 @@ export function createWorld(game) {
       ctx.pointers.dispose();
       ctx.cam.reset();
       scene.remove(ctx.root);
-      disposeTree(ctx.root);
+      disposeLater(ctx.root);
     },
   };
 }

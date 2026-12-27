@@ -87,12 +87,13 @@ export async function catPlayer(t) {
   // ---- the golden wrench
   quiet(); pl().teleport(0, 2.4); C().want('tell'); run(14, () => C().act === 'tell' && C().cat.state === 'sit' && A().act.told); const wr = A().act?.wrench; if (wr) { const e = C().cat.group.rotation.y - Math.atan2(wr.x - p().x, wr.z - p().z), off = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); t.ok('it sits down and looks towards a golden wrench', off < 0.3, `${wr.id}, ${off.toFixed(2)} off`); } else t.ok('it sits down and looks towards a golden wrench', false, C().act);
   // ---- on a car the player wants
-  for (const type of ['sedan', 'compact', 'pickup']) {
-    quiet(); G.ctx.cars.paused = true; for (const c of G.ctx.cars.list.slice()) G.ctx.cars.remove(c); G.ctx.staff.valet.pickCar = () => null; pl().teleport(-2, 9.7); run(1); const car = G.ctx.cars.spawn({ type, vip: false, problems: ['tire'] }, true); run(12, () => car.mode === 'queued' && !car.path.length); A().wait.bonnet = 0;
-    const up = run(25, () => C().act === 'bonnet' && C().cat.state === 'sleep'), sand = car.patience; run(2); t.ok(`${type}: it sleeps on the warm bonnet, the sand stands still`, up && car.patience === sand && C().on(car) && p().y > 0.4, `${C().act} y ${p().y.toFixed(2)}, special ${G.ctx.specials.current?.id}, wait ${A().wait.bonnet}, claim ${car.claim} ${car.mode} ${car.queuedT.toFixed(0)} s, owner ${car.owner?.state}, driving ${pl().driving}`);
-    const t0 = G.time; pl().teleport(car.pos.x, car.pos.z - 1.55); const inn = run(12, () => pl().mode === 'driving'); t.ok(`${type}: the player gets the car once it is down`, inn && G.time - t0 < 6 && p().y < 0.05 && car.patienceOn, `${(G.time - t0).toFixed(1)} s, claim ${car.claim}`);
+  // (no special jobs from here on: the cat leaves the garage alone while one is about; and it comes from each of the places it sleeps at, not from the one luck gave it)
+  G.C.SPECIALS.crew = 99; run(120, () => !G.ctx.specials.current); const sun = L.sun; for (const type of ['sedan', 'compact', 'pickup']) for (const bed of sun) {
+    const from = `${type}, cat at ${bed.x},${bed.z}`; quiet(); L.sun = [bed]; G.ctx.cars.paused = true; for (const c of G.ctx.cars.list.slice()) G.ctx.cars.remove(c); G.ctx.staff.valet.pickCar = () => null; pl().teleport(-2, 9.7); C().want('rest'); run(20, () => C().act === 'rest' && Math.hypot(p().x - bed.x, p().z - bed.z) < 0.3 && C().cat.state !== 'stand'); const there = Math.hypot(p().x - bed.x, p().z - bed.z) < 0.5; const car = G.ctx.cars.spawn({ type, vip: false, problems: ['tire'] }, true); run(12, () => car.mode === 'queued' && !car.path.length); A().wait.bonnet = 0;
+    const up = run(25, () => C().act === 'bonnet' && C().cat.state === 'sleep'), sand = car.patience; run(2); t.ok(`${from}: it sleeps on the warm bonnet, the sand stands still`, there && up && car.patience === sand && C().on(car) && p().y > 0.4, `${there ? '' : 'not in its place, '}${C().act} y ${p().y.toFixed(2)}, special ${G.ctx.specials.current?.id}, wait ${A().wait.bonnet}, claim ${car.claim} ${car.mode} ${car.queuedT.toFixed(0)} s, owner ${car.owner?.state}, driving ${pl().driving}`);
+    const t0 = G.time; pl().teleport(car.pos.x, car.pos.z - 1.55); const inn = run(12, () => pl().mode === 'driving'); t.ok(`${from}: the player gets the car once it is down`, inn && G.time - t0 < 6 && p().y < 0.05 && car.patienceOn, `${(G.time - t0).toFixed(1)} s, claim ${car.claim}`);
     car.mode = 'queued'; pl().car = null; pl().mode = 'foot'; G.ctx.cars.remove(car); pl().group.visible = true; run(0.5);
-  }
+  } L.sun = sun;
   w.judge(t, 'with the player');
 }
 

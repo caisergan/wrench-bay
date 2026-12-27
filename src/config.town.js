@@ -235,11 +235,11 @@ export const FERRY = {
   gate: { x: 53.8, minZ: 20.05, maxZ: 22.4 },                            // the barrier across the waiting lane
   ramp: { minX: 50.0, maxX: 51.2, minZ: 18.45, maxZ: 22.2 },              // where the ramp comes down: free, or it waits
   lane: { z: 21.2, nose: 54.25, gap: 1.25, inn: 61.5, radius: 1.9, call: [66, 40] },  // cars that go aboard: the nose of the first one, metres between two, where they turn in, seconds before it lands when they set off
-  slots: [[44.33, 21.29], [44.33, 19.31]], out: { x: 52.88, shift: 19.5 },             // places on the deck; the way out for those who come off, and where the southern lane swings over to on the ramp
+  slots: [[44.33, 21.29], [44.33, 19.31], [47.28, 19.32]], out: { x: 52.88, shift: 19.5 },             // places on the deck; the way out for those who come off, and where the southern lane swings over to on the ramp
   wait: [[51.3, 17.05], [50.9, 17.3], [51.3, 17.72], [51.35, 17.4]],     // people who wait for it, at the edge of the glass roof: not farther east, cars that come off pass there
   walk: { from: [[47.5, 15.95], [50.9, 15.95]], ramp: [51.15, 18.35] },  // their way from the quay's pavement to the ramp
   people: { on: [3, 4], off: [3, 4] }, honk: [5, 11],                    // how many; seconds until the horn when somebody stands in the way, seconds between two
-  look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6], down: 8, zoom: [1.12, 1.48] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship)
+  look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6, 9.6], down: 8, zoom: [1.12, 1.48, 1.62], turn: [11, 26] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship, while it turns: seconds of its way in)
 };
 
 // ---------------------------------------------------------------- properties
@@ -693,6 +693,13 @@ export const GAS = {
   row: 3, globe: 60,                                       // round numbers in a row that light the globe on the roof; seconds it stays lit without another one
   tip: 3, tipRow: 3.8,                                   // average garage cars per round number / while the globe is lit
   toGarage: 4,                                             // every so many cars drives on to the garage as a customer (instead of the next one that would come)
+  // the hatch of the kiosk and, from level 5, the fruit in front of it (game/gas-shop.js): only to look at, they pay with what the place earns anyway
+  shop: {
+    chance: 0.5, out: 2, pace: 1.9, hurry: 1.45,           // this part of the drivers gets out while the car is filled, so many at once; m/s, and so much faster once the car is full
+    first: [6, 14], every: [14, 26], shoppers: 2, far: 45, // s until somebody on the pavement (at most `far` m away) comes over for some fruit; so many at once
+    gate: { x: -56.5, z: 10.9 }, inn: [{ x: -56.55, z: 8.5 }, { x: -56.85, z: 7.5 }, { x: -58.15, z: 7.3 }, { x: -58.0, z: 5.6 }, { x: -58.0, z: 0.7 }],      // between the P bay and the cars, then along the pumps' far side
+    off: [{ x: -58.25, z: 0.5 }, { x: -58.25, z: 7.4 }, { x: -56.95, z: 7.55 }, { x: -56.75, z: 8.5 }, { x: -56.7, z: 10.9 }],
+  },
 };
 
 // Quick-Fit Express (game/quickfit.js). Bay 0 is where the player's pit stop is, bay 1 comes with level 2. Ways: in, and out again: they back off the lift, tail to one

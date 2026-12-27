@@ -31,6 +31,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | gullsPerch, gullsHour1 to 4, gullsScare | every place to sit is there; half an hour along the quay: through nothing, never two in one place, no jump, more gliding than flapping; horn, somebody close, the fisherman, the bucket, following a ship, a reload, what they cost |
 | ferryTurns1 to 4 | ten turns of the ferry, other random numbers each: the player on the square, along the quay, round the block in the truck, in the time trial; nobody in anybody or in the water, nobody on the ramp or under the barrier while it moves, nobody left behind |
 | ferryBlocked, ferryReload, ferryWay | the player in every place where he is in the way: all wait, ask with the horn, go on; a save in every part of a turn; the ship's way touches nothing |
+| ferrySail | setting sail: "Set sail!", convoy through the lane, on foot aboard, voyage, next town, and from there once more: nobody in anybody, truck, classic and cat aboard, gems kept, nothing left behind, the stick is his |
+| ferrySailTruck, Leave, Reload, Skip | aboard at the wheel of his own truck; he walks away in three stages and asks again; the game closed at ten moments (always the old town with the ticket or the new one); a touch, early, once, twice |
 | openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |
@@ -55,6 +57,8 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | dinerStaff, dinerHand | staff alone at levels 1 and 5, five minutes by hand well and five clumsily: as many plates as wishes, nobody waits for ever, nobody walks through a table |
 | dinerLeave, dinerGuide | the player leaves with plates, the game is closed in each phase of a meal, the diner grows while guests sit; the first visit, with a rescue call waiting |
 | gasLevels, pitLevels | what each of the five levels of Pump & Go and Quick-Fit brings: money, cars, places |
+| shopFirst, shopSecond, shopMarket, shopBot, shopWalk | Pump & Go's market, eight minutes each at level 1, 3 and 5: the boss stands by, fills by hand, runs about in between. Order of every trip, nobody in a car, pump, hose or person, how long a full car waits for its driver, the pavement stays free (`WHY=1` prints the times) |
+| shopMoney, shopInTheWay, shopLeave1 to 4 | the till earns the same with and without them; the boss stands where they want to go; leaving, closing the game and a new level in every step |
 | gasStaff, pitStaff | staff alone at levels 1 and 5: always, slowly; nobody walks through anybody, no car in another |
 | gasHand, pitHand | the toys four minutes well and clumsily: round numbers, globe, bands, a record that stays, no harm done |
 | gasLeave, pitLeave | the player leaves, the game is closed, a new level is bought, in every phase: hands free, it goes on |

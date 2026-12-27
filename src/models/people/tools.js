@@ -70,7 +70,7 @@ const BUILD = {
   },
   /** Suitcase: the handle in the fist, the case hangs below it (the thumb points forward). */
   case(m) {
-    m.box([0.03, -0.21, 0], [0.16, 0.28, 0.42], 0x9a5a3c); for (const z of [-0.12, 0.12]) m.box([0.03, -0.21, z], [0.17, 0.29, 0.035], 0xe8c98a); m.box([0.03, -0.045, 0], [0.03, 0.03, 0.16], DARK);
+    m.box([0.03, -0.21, 0], [0.16, 0.28, 0.42], 0x9a5a3c); for (const z of [-0.12, 0.12]) m.box([0.03, -0.21, z], [0.17, 0.29, 0.035], 0xe8c98a); m.box([0.026, -0.018, 0], [0.028, 0.028, 0.16], DARK); for (const z of [-0.066, 0.066]) m.box([0.028, -0.052, z], [0.022, 0.044, 0.024], DARK);
   },
   /** Spray can, upright when the thumb points up. */
   aerosol(m) { m.tube([[0.045, 0, -0.1], [0.045, 0, -0.099], [0.045, 0, 0.07], [0.045, 0, 0.09], [0.045, 0, 0.091], [0.045, 0, 0.125], [0.045, 0, 0.126]], [0, 0.05, 0.05, 0.032, 0.03, 0.03, 0], (i) => (i < 2 ? CORAL : i === 2 ? STEEL : 0xf7f4ee), 0, { seg: 8, up: [1, 0, 0], hard: [1, 2, 3, 4, 5] }); },

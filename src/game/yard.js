@@ -204,6 +204,7 @@ registerPropertySystem('junkyard', (ctx) => {
     return true;
   }
 
+  let fillT = 1.2;
   for (const s of stands) s.next = Y.stands[s.i];
   refill(true);
   const sys = { man, stands, refill, change, fetch, meet: () => { met = 0.6; }, get unveiling() { return !!show; } };
@@ -228,7 +229,7 @@ registerPropertySystem('junkyard', (ctx) => {
         else if (!can && s.pad) { s.pad.remove(); s.pad = null; }
         if (s.pad?.update(dt)) return;
       }
-      const n = stands.find((s) => s.next); if (n) put(n, n.next);
+      const n = stands.find((s) => s.next); if (n && ((fillT -= dt) < 0 || ctx.near(n, 3))) { fillT = 0.4; put(n, n.next); }      // (a wreck is 40 ms of work: not in the first second of the game, when everything else is made as well)
       Y.t -= dt;
       if (Y.t <= 0) Y.t = change() ? PROJECT.refresh : 5;
       if (stands.some((s) => !s.id && !s.next && !(s.sold > 0))) refill();

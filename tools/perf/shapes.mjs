@@ -11,6 +11,10 @@ const print = (name, root) => { let h = 2166136261, n = 0; const seen = new Set(
 const real = performance.now.bind(performance); performance.now = () => 1000; Date.now = () => 1.8e12;
 const time = (name, fn) => { seed(); const t = real(), r = fn(); times[name] = +(real() - t).toFixed(1); return r; };
 const M = { ...(await src('models/cars.js')), ...(await src('models/index.js')) }, { buildEnvironment } = await src('models/environment.js'), W = await src('models/world/water.js');
+if (arg('steps')) {      // --steps: the shapes are worked out in turns, a step of each type (cars/stepwise.js), as game/warmup.js does; prints the longest steps
+  const jobs = [...M.CAR_TYPE_IDS.map((type) => ['car ' + type, () => M.warmCar({ type })]), ...['taxi', 'police', 'delivery', 'icecream', 'garbage', 'bus', 'scooter'].map((k) => [k, () => M.warmTraffic(k)]), ...[1, 2, 3].map((l) => ['tow ' + l, () => M.warmTow(l)])], took = [];
+  for (let left = jobs, n = 0; left.length; n++) left = left.filter(([name, fn]) => { const t = real(), done = fn(); took.push([+(real() - t).toFixed(1), name + ' step ' + n]); return !done; }); took.sort((x, y) => y[0] - x[0]); console.log(`${took.length} steps, longest: ${took.slice(0, 8).map((q) => q.join(' ms ')).join(', ')}; ${took.filter((q) => q[0] > 8).length} over 8 ms, usual ${took[took.length >> 1][0]}`);
+}
 const scene = new THREE.Scene(); time('environment', () => buildEnvironment(scene)); print('environment', scene);
 if (W.shoreData) out.shore = String(fnv(2166136261, W.shoreData()));
 for (const id of M.CAR_TYPE_IDS) { const c = time('car ' + id, () => { const q = M.createCar({ type: id, color: 0x3366aa }); q.setProblems(['tire', 'oil', 'battery', 'engine', 'paint']); q.update(0.016, 0); q.setDoor?.('L', true); q.setDriver?.(0x3366aa); q.setDirt?.(1); q.setFoam?.(1); q.setMasked?.(true); q.update(0.05, 0); return q; }); print('car ' + id, c.group); }

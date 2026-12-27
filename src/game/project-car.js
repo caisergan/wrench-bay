@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { PROJECT, PLAYER } from '../config.js';
 import { Car } from './cars.js';
-import { stepBody } from './room.js';
+import { stepBody, shapeOf } from './room.js';
 import { Walker } from './walker.js';
 import { manoeuvre } from './roads.js';
 import { angleDiff, clamp, damp, lerpAngle, detach } from './util.js';
@@ -91,10 +91,10 @@ export function projectCarClass(Base = Car) {
       const acc = on ? (Math.sign(target) === Math.sign(this.speed || target) ? PU.accel : PU.accel * 2) : 2.4;
       this.speed += clamp(target - this.speed, -acc * dt, acc * dt);
       const k = Math.min(1, Math.abs(this.speed) / PU.speed);
-      if (on && ready) this.yaw += clamp(e, -PU.turn * dt * (0.25 + 0.75 * k), PU.turn * dt * (0.25 + 0.75 * k));
+      const was = this.yaw; if (on && ready) this.yaw += clamp(e, -PU.turn * dt * (0.25 + 0.75 * k), PU.turn * dt * (0.25 + 0.75 * k));
       const px = this.pos.x, pz = this.pos.z, f0 = Math.sin(this.yaw), f1 = Math.cos(this.yaw);
       this.pos.x += f0 * this.speed * dt; this.pos.z += f1 * this.speed * dt;
-      this.collide(px, pz, dt);
+      this.collide(px, pz, dt, was);
       const real = ((this.pos.x - px) * f0 + (this.pos.z - pz) * f1) / dt;
       if (Math.abs(real) < Math.abs(this.speed)) this.speed = Math.sign(this.speed) * Math.max(Math.abs(real), Math.abs(this.speed) - 10 * dt);
       this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;
@@ -107,9 +107,9 @@ export function projectCarClass(Base = Car) {
       group.rotation.y = lerpAngle(group.rotation.y, Math.atan2(this.pos.x - group.position.x, this.pos.z - group.position.z), damp(14, dt));
       if (this.idleT > 0.8 && Math.abs(this.speed) < 0.05) { this.pushEnd(); this.mode = 'parked'; this.claim = null; this.ctx.player.letGo(); }
     }
-    collide(px, pz, dt) {
+    collide(px, pz, dt, yaw = this.yaw) {
       const x = Math.sin(this.yaw) * this.halfSeg, z = Math.cos(this.yaw) * this.halfSeg, c = this.ctx;
-      _a.set(px, 0, pz); stepBody({ boxes: c.obstacles, bounds: AREA, capsules: c.capsules }, this.pos, _a, [{ x, z }, { x: -x, z: -z }], this.radius, this, 1.6 * dt);
+      _a.set(px, 0, pz); stepBody({ boxes: c.obstacles, bounds: AREA, capsules: c.capsules }, this.pos, _a, [{ x, z }, { x: -x, z: -z }], this.radius, this, 1.6 * dt, false, { shapes: this.shapes ||= [shapeOf(this.group, this.model.dims.width, this.model.dims.length)], yaw0: yaw, yaw1: this.yaw }, dt);
     }
     /** Walking up to it and leaning against it is enough. */
     wantsGrab(dt) {
