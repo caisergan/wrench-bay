@@ -2,6 +2,8 @@
 Test slot in the browser: `?autoplay&save=ferry&view=mobile` on 5217 (preset late). Receiver 5317. Tool: `tools/gameplay-check/browser/page-ferry.mjs` (`stage`, `cost`, `turn`), plan picture: `page-finds.mjs` `map()`.
 **Part 1 is built** (design as built: TOWN.md 4.15). **Part 2 (setting sail) is not begun**; it starts after the lead's word.
 
+**Merge point**: the tip of this branch (2026-12-27). Open with the standard random numbers, not from the ferry's rules: passDriver, streetsKerb, projectGt, offersGarage2, offersLate3 (report).
+
 ## Files
 `src/game/ferry.js` (the turn, cars, people, camera on the square), `src/game/ferry-way.js` (the way as a table), `src/models/vehicles/ferry-wake.js` (foam), `models/vehicles/ferry.js` (`deck`, `moor`, `update(dt, t, calm, heel, trim)`), `models/world/ferry-terminal.js` (new square, `setNext`, solids),
 `FERRY` in config.town.js, hooks: `release()`, `own`, `polite` in traffic.js; `carry`, `person({ extra })` in pedestrians.js; activity `case` (people/*). Checks: `checks/ferry.mjs`.

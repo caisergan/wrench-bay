@@ -141,7 +141,7 @@ registerSystem('ferry', (ctx) => {
   function unload() { for (const c of aboard.cars.slice()) { unstow(c); tr.fleet.give(c.kind, c.own); } for (const o of aboard.folk) drop(o.w); aboard.folk.length = 0; prep = null; }
   /** Nobody looks and nobody is near: only the clock goes on. */
   function sleep() { unload(); for (const c of moving) if (c.ferry && !c.gone) c.leave(); moving.length = 0; for (const c of queue) if (!c.gone) c.leave(); queue.length = 0; for (const q of folk) drop(q.w); folk.length = 0; }
-  function begin(p, from = 0) { phase = p; t = from; go(p === 'quay' ? 'land' : ''); if (p === 'away') { unload(); gull?.stop(); gull = null; S.group.visible = wake.root.visible = false; sent = called = 0; } if (p === 'in') S.moor(false); if (p === 'out') { if (!awake) { S.moor(false); setRamp(0); setGate(0); } if (awake) gull = ctx.gulls?.follow?.(S.group, { back: 5.5, up: 4.6 }) || null; } }
+  function begin(p, from = 0) { phase = p; t = from; go(p === 'quay' ? 'land' : ''); if (p === 'away') { unload(); gull?.stop(); gull = null; S.group.visible = wake.root.visible = false; sent = called = 0; } if (p === 'in') S.moor(false); if (p === 'out') { if (!awake) { S.moor(false); setRamp(0); setGate(0); } else ctx.gulls?.scare?.({ x: 45, z: 20.3 }, 7); } }
   /** People and cars for the next one, spread over the time before it lands. */
   function invite() {
     const l = left(); if (sent < 2 && l < F.lane.call[sent] && callCar()) sent++;
@@ -198,7 +198,9 @@ registerSystem('ferry', (ctx) => {
       const p = me(), was = awake; awake = ctx.near(at(46, 20), 9) || Math.hypot(p.x - 50, p.z - 19) < F.reach; if (awake !== was) { if (awake) wakeUp(); else if (!moving.some((c) => ctx.near(c.pos, 3))) sleep(); else awake = true; }
       if (phase === 'in' && t >= IN.time) { begin('quay'); if (awake) ctx.sfxAt('ferry-in', { x: 47, z: 20.3 }); } if (phase === 'out' && t >= Math.min(OUT.time, 24)) begin('away');
       if (!awake) { if (phase === 'quay' && t > F.quay) begin('out'); if (S.group.visible) S.group.visible = wake.root.visible = false; if (looks) look(dt); return; }
-      if (phase !== 'away') sail(dt, time); if ((phase === 'away' && left() < 62) || phase === 'in') { if (!prep || prep.n < 2 + prep.people) prepare(dt); invite(); }
+      if (phase !== 'away') sail(dt, time);
+      // (the horn has sent some of them up: one that is in the air near the ship goes along; none is taken from its perch)
+      if (phase === 'out' && !gull && t > 1.5 && t < 11) { const G = ctx.gulls, a = G?.list?.find((g) => g.state === 'air'); if (a && Math.hypot(a.pos.x - S.group.position.x, a.pos.z - S.group.position.z) < 16) gull = G.follow(S.group, { back: 5.5, up: 4.6 }); } if ((phase === 'away' && left() < 62) || phase === 'in') { if (!prep || prep.n < 2 + prep.people) prepare(dt); invite(); }
       if (phase === 'quay') quay(dt); drives(dt); sign(dt); look(dt);
     },
     dispose() { off(); sleep(); gull?.stop(); if (looks) { looks = false; ctx.cam?.lead(0, 0, 1); } if (S) { detach(S.group); wake.dispose(); detach(wake.root); } },
