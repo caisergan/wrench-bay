@@ -144,7 +144,7 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
   plus the cheapest next goal).
 
 - **Opening soon** (`PROPERTIES[id].soon: true`, `isSoon(id)`): a place without gameplay is not sold. Its plot has no pad and no tag, only an "OPENING SOON"
-  sign (`game/soon-sign.js`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
+  sign (`createForSaleSign().setState('soon')`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
   manager, missions and Fame-panel rows stay away. A save that owns one keeps it ("Yours, opening soon"). **To open a place**: register its system or
   facility and delete the flag; everything comes back by itself. Dev builds warn in the console when flag and code disagree (`registry.js auditPlaces`),
   `tools/gameplay-check` fails. Ask `placeWorks(id)`, never `owns(id)`, before you offer something that needs a place (missions, managers, town events).
@@ -841,6 +841,7 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   its first-time hint; it was watched end to end at 1x speed from the game camera.
 
 ## 11. Waves, owners, files
+How the expansion was built; file names are those of the plan (`vip.js` became `club.js` and `club-*.js`, `services.js` is `business.js`, `townevents.js` is `specials.js` and `special-*.js`).
 | Wave | Agent | Owns | Delivers |
 |---|---|---|---|
 | 0 | `core` | `src/core/*`, `src/config*.js`, all existing `src/game/*`, new `src/game/town.js`, `vehicles.js`, `facility*.js` | 4.1-4.4, section 5, section 6 (facility refactor, properties, districts, player vehicles), section 6a |
@@ -859,8 +860,8 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 | 2 | `endgame` | `src/game/townevents.js`, `ferry.js`, guide / pointers / missions wiring | 4.14-4.17 |
 | 3 | `balance` | config numbers only | section 2 targets, measured |
 | 3 | `qa` | fixes anywhere, by agreement with the lead | full playthrough, performance, iOS build |
-`src/models/index.js`: each models agent appends only its own export lines. `src/models/preview.js` / `.html` are
-frozen; make your own preview page. Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
+`src/models/index.js`: each models agent appends only its own export lines. New models are looked at in the
+lab (`src/models/lab.html`, `tools/asset-check/README.md`). Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
 report or, for a one-line registration (adding their system to the world), make it and say so.
 
 ## 6a. Gameplay API (as built) — written by `core`; read this before writing a feature
@@ -1135,7 +1136,7 @@ one of the three), and a pointer within 6 m of that target makes way for it.
 
 ### 6a.9 State helpers (`core/state.js`) as built
 Section 5 names exist with these extras: `ownsAllProperties()`, `fameNeed(L)`, `fameUnlocksAt(level)`,
-`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `classicIds()`, `hasManager(id)`, `buyManager(id)` (fame + cash,
+`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `hasManager(id)`, `buyManager(id)` (fame + cash,
 emits `manager:hired`), `addOfflineSource(fn)` (+ `refreshOffline(true)`) for offline income of a facility.
 `nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`; null when maxed or opening soon.
 `isSoon(id)`, `placeWorks(id)` (owned and open for business), `ferryPlaces()`, `managerAvailable(id)`, `crewMult()`; `stats.purchases`, `stats.cashWorked`,

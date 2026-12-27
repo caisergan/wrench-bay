@@ -25,7 +25,7 @@ hide the HUD (`?nohud` starts with a clean screen). See `docs/dev-tool.md`.
 
 Debug: `?autoplay` skips the title; `?nogame` boots only the environment + UI; `?cam=x,z` pins the camera;
 `?uitest` spawns sample UI; `window.__game` has `teleport(x,z)`, `giveCash(n)`, `spawnCar()`, `unlockAll()`...;
-`/src/models/preview.html` shows every model.
+`/src/models/lab.html` shows every model (`tools/asset-check/README.md`).
 Layout, prices and balance all live in `src/config.js`. Game design and module contracts: `CONTRACTS.md`.
 
 ## iOS app

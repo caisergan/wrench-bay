@@ -14,7 +14,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `cars2`: wash, paint and restore states on the three new cars | Opus 5.6, xhigh | **done**, integrated (7c3e2b9). Report `reports/cars2.md`, pictures `img/cars2-states-*.jpg` |
 | `cars3`: compact, pickup, van, four service cars | Opus 5.6, high | **done**, integrated (58ce120). Report `reports/cars3.md` (**how to make a new type**), pictures `img/cars3-*.jpg` |
 | `cars-town`: hatch, suv, muscle, camper, roadster, rally | Opus 5.6, high | **done**, integrated (584230c). Report `reports/cars-town.md` (**open cars**), pictures `img/town-*.jpg` |
-| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | **done**, integrated. Report `reports/cars-club.md`, pictures `img/club-*.jpg`. **All 22 car types are new now**; `legacy.js` can go in `finish` |
+| `cars-club`: supercar, limo, classic, gsuv | Opus 5.6, high | **done**, integrated. Report `reports/cars-club.md`, pictures `img/club-*.jpg`. **All 22 car types are new now**; `legacy.js` is gone |
 | `cars-classics`: 6 classics with restore stages and tarps | Opus 5.6, xhigh | **done**, integrated (7577866). Report `reports/cars-classics.md`, pictures `img/classics-*.jpg` |
 | `vehicles`: tow truck, traffic, ferry | Opus 5.6, high | **done**, integrated (91d438d). Report `reports/vehicles.md`, pictures `img/vehicles-*.jpg` |
 | `people2`: the full set of movements | Opus 5.6, xhigh | **done**, integrated (587d3cb). Report `reports/people2.md` (**all movements with timings, for `wiring`**) |
@@ -32,7 +32,7 @@ Servers: old game 5209 (worktree `asset-baseline`), integration 5210, agents 521
 | `wiring`: gameplay uses the new motion | Opus 5.6, xhigh | **done**, integrated (fb9451b). Report `reports/wiring.md`. Small rest: customers get in on the kerb side; rescued car without a driver (in G5b) |
 | `play-props`: small things for G4 and G5c (dishes, hose, pit stop, cat, fishing, time trial) | Opus 5.6, xhigh | first half (diner, pumps, pit stop) **done**, integrated (be4dddd), pictures `img/play-*.jpg`; second half (cat, fishing, time trial) **done**, integrated (92cb147). Brief `briefs/play-props.md`, report `reports/play-props.md` |
 | `perf`: every view cheaper than in the old game, loading, old code out | Opus 5.6, xhigh | **done**, integrated (d80a42b). All 14 measured views draw 1.2 to 5 times fewer calls than the old game. Report `reports/perf.md`. Open: a real iPhone |
-| `finish`: iPhone performance, old code out, contracts | Opus 5.6, high | |
+| `finish`: speed, iPhone simulator, old code out, contracts | Opus 5.6, high | parts 1 to 3 **done**. Reports `reports/finish-1.md`, `reports/finish-2.md`. Open: the ten minutes on a real iPhone (list in `finish-2.md`), icon and splash screen |
 
 At most 2 agents at once since 2026-12-25 (memory is tight and the disk is nearly full; see `progress/lead.md`).
 
@@ -51,7 +51,6 @@ fresh session. `python3 docs/asset-remake/tools/context.py` shows all sessions.
 - The garage view is at 1.49x to 1.53x of the old triangles (limit 1.5x), with fewer draw calls and shadow triangles than the old game: `finish` measures on the iPhone and trims if needed.
 - `wiring`: `docs/asset-remake/tools/people-test/moves.mjs` has 16 failures since compact, pickup and van are in (hand not on the handle, body in the door of the compact): fix `boarding.js` for all 22 car types and the truck before `enterCar` is used in the game.
 - `world/fillers.js` still brings two meshes per block; moved into the town's shared layers (`town-kit.js`) it would save up to eight calls.
-- `src/game/soon-sign.js` can go: `createForSaleSign().setState('soon')` does it now (for a gameplay step).
 
 ## Decisions
 - **2026-12-24, the user: "from now on go on automatically with your recommendations".** The lead decides checkpoints and open questions, starts the next step at once and reports with pictures. Pushing, PRs and merging into `dev` still need an

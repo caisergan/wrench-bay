@@ -16,10 +16,6 @@ export function lerpAngle(a, b, k) { return a + angleDiff(a, b) * k; }
 /** 950, 1.2K, 34K, 3.4M ... */
 export function fmt(n) { return ui.fmt ? ui.fmt(n) : String(Math.round(n)); }
 
-export function disposeTree(obj) {
-  obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-}
-
 let dying = new Set(), fresh = false;
 /** Everything of these objects that lies on the graphics card: shapes, pictures, bones, rows of copies. Shaders stay, the next town needs the same. */
 function onCard(root, each) {

@@ -314,9 +314,4 @@ export function createFacility(ctx, def) {
   return fac;
 }
 
-/** Which unlock-chain entries are still to buy (in order) for a facility. */
-export function pendingUnlocks(fac) {
-  const c = fac.def.unlocks;
-  return c ? c.list.filter((u) => !c.isUnlocked(u.id)) : [];
-}
 export { VISIBLE_PADS };

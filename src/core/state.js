@@ -561,9 +561,6 @@ export function buyManager(id) {
   return true;
 }
 
-/** Classic ids (CLASSICS) for completeness checks. */
-export const classicIds = () => CLASSICS.map((c) => c.id);
-
 // autosave. Skipped while hidden: the game does not run in the background, and lastSeen must stay at the moment
 // the player left so that time counts as offline earnings. (main.js also saves when the game is hidden.)
 setInterval(() => { if (!document.hidden) save(); }, 5000);

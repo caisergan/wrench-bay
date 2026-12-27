@@ -100,7 +100,6 @@ const DEFS = {
 for (const id in DEFS) { DEFS[id].id = id; DEFS[id].town = id.startsWith('t-'); }
 const GARAGE = ['repair', 'earn', 'unlock', 'vip', 'streak'], SPARE = ['jobs'];
 const TOWN_IDS = Object.keys(DEFS).filter((id) => DEFS[id].town);
-export const MISSION_IDS = Object.keys(DEFS);
 
 /** Today's record in the save (state.missions); a new day starts it afresh, an older save's day goes on. */
 function today() {
