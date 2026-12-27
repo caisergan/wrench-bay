@@ -79,7 +79,8 @@ export function createCatWalk(ctx, cat) {
     const aim = (c) => (q) => {
       q.yaw = c.yaw; q.l = c.sys ? CAR_L : (c.length || 3.4) / 2; q.w = c.sys ? CAR_W : (c.width || 1.8) / 2;
       // one that stands but is about to go: as if it moved already
-      const end = c.path?.[c.path.length - 1], way = c.mode === 'snap' && c.lift ? [{ x: c.lift.x, z: c.lift.z }] : c.mode === 'valet' && end ? [...c.path, { x: end.x, z: end.z - 3.2 }] : c.mode === 'reversing' && end ? [...c.path, LAYOUT.pickupStop] : c.path?.length && c.mode !== 'lift' ? c.path : c.mode === 'ready' ? [{ x: c.pos.x, z: c.pos.z + 4 }] : null;
+      const end = c.path?.[c.path.length - 1], way = c.mode === 'snap' && c.lift ? [{ x: c.lift.x, z: c.lift.z }] : c.mode === 'valet' && end ? [...c.path, { x: end.x, z: end.z - 3.2 }] : c.mode === 'reversing' && end ? [...c.path, LAYOUT.pickupStop] : c.path?.length && c.mode !== 'lift' ? c.path : c.mode === 'ready' ? [{ x: c.pos.x, z: c.pos.z + 4 }] : c.mode === 'boarding' && c.pos.z > 5 ? [{ x: c.pos.x, z: c.pos.z - 4 }] : null;
+      q.swings = !!way && (c.mode === 'boarding' || c.mode === 'valet') && Math.hypot(q.vx, q.vz) < 1.5;      // out of the lane it turns on the spot first: its tail comes round
       q.wild = c.mode === 'driven' || c.driver === 'player';                       // the player's thumb: it may turn any moment
       ahead(q, way, way && c.maxSpeed !== 0 ? 2.6 : 0);
     };
@@ -96,6 +97,7 @@ export function createCatWalk(ctx, cat) {
       let left = sp * LOOK[k] + (least > 0 ? Math.min(6.5 - sp, 2 * LOOK[k]) * LOOK[k] : 0) - s; const w = q.at[k];
       if (!way?.length) { const f = real > 0.3 ? LOOK[k] : 0; w.x = q.x + q.vx * f; w.z = q.z + q.vz * f; w.yaw = yaw; continue; }
       while (left > 1e-4 && i < way.length) { const dx = way[i].x - x, dz = way[i].z - z, d = Math.hypot(dx, dz); if (d < 1e-3) { i++; continue; } const r = Math.min(d, left); x += (dx / d) * r; z += (dz / d) * r; s += r; left -= r; if (sp > 0.6 && s > 0.8) yaw = Math.atan2(dx, dz); if (r === d) i++; }
+      if (q.swings) { const e = way.find((n) => Math.hypot(n.x - q.x, n.z - q.z) > 0.3); if (e) yaw = q.yaw + clamp(angleDiff(q.yaw, Math.atan2(e.x - q.x, e.z - q.z)), -6 * LOOK[k], 6 * LOOK[k]); }
       w.x = x; w.z = z; w.yaw = yaw;
     }
   }
