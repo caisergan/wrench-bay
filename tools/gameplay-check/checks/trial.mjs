@@ -73,8 +73,21 @@ export async function trialLap(t) {
   t.ok('two gates stand on the road, no more', most <= 2, `${most}`); t.ok('the best lap is kept with its ghost', G.state.trial.best.tow?.t === Math.min(...a.laps.map((l) => l.time)) && !!R.ghostOf(G.state.trial.best.tow.g), JSON.stringify(G.state.trial.best).slice(0, 80)); t.ok('the prize comes once a day', G.state.trial.paid >= 1 && G.state.trial.day !== '');
   // ---- over: everything as before
   push(G, 0); G.step(3, F, () => tr.phase === 'idle'); rest(G); G.step(2, F); t.ok('off the street it is over, everything is as before', tr.phase === 'idle' && V.slowK === 1 && !tr.gates.length && !tr.ghost, JSON.stringify(tr.state())); void bumps;
+  // ---- other people's cars and the gates
+  const { deep } = await import('./town-life.mjs'), row = []; for (let i = 0; i < 3; i++) row.push(await busyLaps(G, 3, deep)); const cars = row.reduce((x, r) => x + r.others, 0), nearest = Math.min(...row.map((r) => r.near)), told = row.map((r) => `${r.laps} laps, ${r.others} cars on Harbor Street, nearest to a cone ${r.near.toFixed(2)} m (${r.who}), over a line ${r.line}, cones knocked by them ${r.bowled}, somebody on the corner ${(100 * r.corner).toFixed(0)} %, deepest bump ${r.depth.toFixed(2)} m`).join(' | ');
+  t.ok('no other car comes nearer than 5 cm to a standing cone', cars > 15 && nearest > 0.05, told); t.ok('and none has to cross a gate', row.reduce((x, r) => x + r.bowled, 0) <= 1 && row.reduce((x, r) => x + r.line, 0) < 20, told); t.ok('the corner onto Harbor Street is free when he comes out of West Avenue', row.reduce((x, r) => x + r.corner, 0) / 3 < 0.2, told);
   // ---- half on the pavement, on either side, all of it: people step back, nobody is in the car's side, nobody is shoved along
   const k = []; for (const [lat, swing] of [[-1.9, 0], [-1.4, 1], [1.9, 0], [-2.4, 0]]) k.push(await kerbRide(G, lat, swing)); t.ok('on the pavement: people step back, nobody walks into the car', k.every((r) => r.laps === 1 && r.near > 0.08) && k.reduce((x, r) => x + r.met, 0) > 8, k.map((r) => r.say).join(' | ')); t.ok('they step, they do not slide, and go on as before', k.every((r) => r.slid <= 6 && !r.left), k.map((r) => `${r.slid} ${r.left}`).join(' | '));
+}
+
+/** A lap series in the busy town, the camera with the car: does another car's real shape come near a standing cone, onto the line of a gate? Who stands where he turns onto a street? How deep are the bumps? */
+async function busyLaps(G, n, deep) {
+  const { TRIAL: T, TOWN } = await src('config.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, gap = (x, z, c) => { const sx = c.bx - c.ax, sz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / (sx * sx + sz * sz || 1e-6))); return Math.hypot(x - c.ax - sx * k, z - c.az - sz * k) - c.r; };
+  let near = 9, who = '', line = 0, met = 0, corner = 0, frames = 0, depth = 0, seen = 0; const others = new Set(), bowled = tr.bowled; const r = await race(G, n, {}, () => {
+    if (tr.phase !== 'run' || tr.lap?.s == null) return; G.engine.camTarget.set(V.pos.x, 0, V.pos.z); const s = tr.lap.s; for (const c of G.ctx.capsules) { if (c.owner === V) continue; depth = Math.max(depth, deep(V.capsule, c));
+      for (const q of tr.gates) for (const e of [-1, -0.6, -0.2, 0.2, 0.6, 1]) { const x = q.g.x + Math.cos(q.g.yaw) * e * T.gate / 2, z = q.g.z - Math.sin(q.g.yaw) * e * T.gate / 2, d = gap(x, z, c); if (Math.abs(e) < 1) { if (d < 0) { line++; met++; } continue; } if (q.m.cones[e < 0 ? 0 : 1].v) continue; if (d - T.coneSize < near) { near = d - T.coneSize; who = `gate ${q.g.i} at ${x.toFixed(1)},${z.toFixed(1)}: ${c.owner?.kind || c.owner?.type || ''} ${c.owner?.mode || c.owner?.state || ''}`; } } if (Math.abs(c.owner?.pos?.z - 13.6) < 2) others.add(c.owner); }
+    if (s > 96.5 && s < 104) { frames++; if ([...G.ctx.allCars, ...G.ctx.traffic.cars].some((c) => c.mode !== 'gone' && !c.gone && c.pos.x > -50 && c.pos.x < -41 && Math.abs(c.pos.z - TOWN.roads.harbor.z) < 2)) corner++; } seen++; });
+  return { laps: r.laps.length, near, who, line, corner: corner / Math.max(1, frames), depth, others: others.size, bowled: tr.bowled - bowled, phase: r.phase, seen };
 }
 
 /** A truck half on the pavement (lat, swerving by `swing`), people ahead of it on that pavement who walk its way, against it or stand: how near does anybody come to its side? */

@@ -409,9 +409,9 @@ export const TRIAL = {
   ring: { x: 48, north: -22, south: 13.6 }, corner: 2.8,
   line: 15,                                  // x of the line on Main Street, right after the showroom and the academy
   // gates [metres from the line, metres from the middle of the street, + = the lane on the inside]: from lane to lane, on the inside in the bends. The outer cone stands at the kerb, not where people walk. None on a crossing or where somebody
-  // drives out, and none on Harbor Street: the customers' cars come and go there in both lanes. Whoever overtakes one there without touching it gets a step of pace instead.
-  gates: [[16.2, 0.6], [25.5, -0.8], [36, 0.6], [52.2, -0.8], [63.2, 0.4], [76.5, -0.8], [87, -0.8], [97.7, 0.4], [190.7, 0.4], [203.5, -0.8], [212.5, 0.6], [225, 0.4], [239.2, -0.8]],      // (no lamp, tree or street sign between the camera and cones, bar, arrows: q.hidden in page-trial.mjs)
-  gate: 2.7, cone: -0.03,                     // metres between two cones; how much of a cone counts (a light brush of its foot does not)
+  // drives out, and none on Harbor Street: the customers' cars come and go there in both lanes. (The one at its western corner stands on the inner lane, theirs is the outer one there; at its eastern corner they fill the street, that gate stands behind the crossing on East Avenue.) Whoever overtakes one there without touching it gets a step of pace instead.
+  gates: [[16.2, 0.6], [25.5, -0.8], [36, 0.6], [52.2, -0.8], [63.2, 0.4], [76.5, -0.8], [87, -0.8], [96, 0.4], [198, 0.4], [205.5, -0.8], [213.5, 0.6], [225, 0.4], [239.2, -0.8]],      // (no lamp, tree or street sign between the camera and cones, bar, arrows: q.hidden in page-trial.mjs)
+  gate: 2.7, coneSize: 0.35, cone: -0.03,                     // metres between two cones; how much of a cone counts (a light brush of its foot does not)
   pace: { step: 0.5, most: 5, usual: 1.7, kick: 1.8, fade: 0.7 },      // every clean gate lets it run this much faster (m/s), up to so many steps; a cone, a gate left out, a bump costs one; usual = what the medals reckon with. kick: and a shove on top of it that is over after `fade` seconds
   pass: { side: 2.5, faster: 1.5, from: 1.2 },      // overtaken: this near beside it, so much faster (m/s); it counts once it is this far behind (and once a lap)
   bump: { push: 2.6, gap: 1.1 },             // pushed back by more m/s than this; seconds until the next one counts
@@ -422,6 +422,8 @@ export const TRIAL = {
   box: 4.6, lane: 0.98, arch: 1.5, post: 0.3, board: { x: 17.0, y: 1.15, z: -18.45 }, stopBox: { x: 1.7, z: 0.85, time: 0.3 },
   near: 18, again: 4,                        // the lamps run while somebody who could drive a lap is this near; after a lap it begins again once he has been this far away
   kerb: 4.5, traffic: 0,                     // most cars on the street from the moment somebody is near (whoever is in the picture drives on out of it). kerb: nobody steps onto a crossing he reaches within so many seconds
+  // where he turns onto a street: metres on the way, and where cars that come along it wait (x, their lanes) while he is within `time` seconds of it, until `past` metres after it
+  corners: { time: 2.3, past: 5, list: [{ s: 96.8, x: -50.2, lanes: 'harbor' }, { s: 226, x: 50.2, lanes: 'main' }] },
   aside: { see: 1.1, room: 0.5, step: 1.1, speed: 2.7, kerb: 1.9, air: 0.36, push: 7 },      // people on a pavement he comes onto: seconds before he is there; nearer than this to his side they step back, so far off him, m/s; metres from the middle of the street to its kerb; where they cannot, he is kept this far off them (m/s)
   lamp: 0.62, hold: 0.5, quick: 0.5,         // seconds from lamp to lamp, from the third to green; the stick pushed no longer than this before green (or just after) = a quick start
   leave: 0.35, hints: 3,                     // the stick leads somewhere else for so long: he drives on; so many starts with the white stick
