@@ -17,6 +17,9 @@ Everything is committed (9b16a95). Fishing is playable and filmed. Open before i
 - Other random numbers (`/tmp/wb-final.txt`, cut off): `catBusy` seed 7: one frame under the player's car (191.7 s, cat 5.1, 3.4, car 6.1, 3.6); `catLate` seeds 5 and 8: only two things done in 6 minutes (rest 344 s); `fishGood` seed 0: 14/15, times per kind.
 - `streets1`, `streetsParks` fail now and then with other random numbers, before fishing as well (3 of 5 sets before, 2 of 5 after).
 
+### DONE after the merge, 2026-12-27: no gate where other cars drive, cars wait before the corner. First section of `../reports/gameplay-5c-3.md`
+Try-outs in `/tmp/wb-snap` (may be gone): `corners.mjs` (who drives where, a grid of 0.25 m; who meets cones; depth of bumps), `bumps.mjs` (lap against ordinary driving).
+
 ### DONE, 2026-12-27: the time trial is finished, waits to be merged. Report: `../reports/gameplay-5c-3.md`
 All five points of the hand-off below are done (looks, people on the pavement, frame rate, film, checks). Open: a person's laps, a phone's frame rate, the whole suite on the merged state.
 Traps found: the checks' stand-in camera must follow the car (`G.engine.camTarget.set`), else people far from 0, 0 only slide and never step; `V.vx`, `V.vz` contain whatever pushed the car, take speed and yaw instead; `Walker.giveWay` shoves people sideways into the road; a page tab restarts by itself when memory is short, so measure in short runs.
