@@ -12,7 +12,9 @@ Drawn inside others for a third of the time at the wheel (circle of 0.85 m, draw
 - `passSlow` standard numbers: bus and rubbish truck 0.14 m in each other on Main Street (`stops`, `passHalf`: the same pair).
 - 69 to 82 ms in one frame while he waits for the ferry: `runScript` in `vehicles.js`, probably the dispatcher planning a trip (`docs/asset-remake/reports/finish-2.md`): plan it over several frames.
 - `perfectPayLate`: a ring on 36 % of the visits, the check wants 40 %: is it the player's chance (visits come faster since Pump & Go's staff works faster), or does something take the ring away?
-- What `gameplay-street` leaves open in its report.
+- What `gameplay-street` leaves open in its report (`gameplay-4f.md`, "Open"), above all number 1: **a car that somebody of the crew brings home (`fetch.js`) crosses the exit lane without asking** and is 0.6 to 0.95 m in another one for a second, in the picture, in 5 of 30 long games: it asks like the valet (`mayGo`). Then 3 (a town car sets off beside a long one that is passing it: bus / rubbish truck, the same pair as above) and 4 (a customer's car left standing in the exit lane is driven through after ten seconds: with "back up" and "go round" that old rule may go).
+- `catComes` red with the standard numbers only (16 s instead of 15; the test's player stands in its way): repair the check's scene, not the limit.
+- **How the backing up looks**: nobody has seen it in the page. Film 30 s of three cases (town car for the truck, customer for a customer, valet for the player) and look at it: reverse lights, no jerk, no turning on the spot.
 ## Done
 `truck*` with SEED 0 to 4 at 30 and 60 frames: SHUT IN under 2 s in 10 minutes; `wayOut*` SEED 0 to 4; `flowLate1..4`; the watchdog of G4f with ten sets no worse than in its report; `passRate`, `trialLap`, `ferrySail*`, `ferryTurns1..4`; whole suite once at the end. Tighten the limits in `truck.mjs` to what is reached.
 Two processes at most, `nice -n 10`. Progress `../progress/gameplay-4h.md`, report `../reports/gameplay-4h.md`. Commit after each fault, hand off at 55 %, end with `STATUS: MERGE POINT`. Never push.
