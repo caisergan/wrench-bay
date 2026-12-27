@@ -5,8 +5,8 @@
 .vy-skip { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b, 0px) + 26px); font-size: 14.5px; font-weight: 600; opacity: 0; transition: opacity .8s; text-shadow: 0 1px 6px rgba(20, 28, 60, .55); }
 .vy.skip .vy-skip { opacity: .78; }
 .vy-card { position: absolute; left: 0; right: 0; top: 21%; }
-.vy-card span { display: block; font-size: 17px; font-weight: 600; opacity: 0; transform: translateY(8px); }
-.vy-card b { display: block; margin: 3px 0 0; font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-shadow: 0 3px 18px rgba(24, 30, 66, .42); }
+.vy-card span { display: block; text-shadow: 0 1px 3px rgba(24, 30, 66, .6), 0 2px 10px rgba(24, 30, 66, .5); font-size: 17px; font-weight: 600; opacity: 0; transform: translateY(8px); }
+.vy-card b { display: block; margin: 3px 0 0; font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-shadow: 0 2px 3px rgba(24, 30, 66, .5), 0 4px 22px rgba(24, 30, 66, .6); }
 .vy-card b i { display: inline-block; font-style: normal; white-space: pre; opacity: 0; transform: translateY(16px); }
 .vy-mult { display: inline-block; margin-top: 15px; padding: 7px 17px 8px; border-radius: 999px; background: var(--k-gold, #f6c453); color: var(--k-ink, #1f3340); font-size: 20px; font-weight: 700; line-height: 1.1; opacity: 0; transform: scale(.6); }
 .vy.name .vy-card span { opacity: .92; transform: none; transition: opacity .6s, transform .6s cubic-bezier(.2, .8, .3, 1); }

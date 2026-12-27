@@ -47,3 +47,9 @@ export async function cost(dt = 1 / 60) {
   while (window.sailing() && n < 4000) { const a = now(); window.ps.frame(dt, true); const d = now() - a; sum += d; n++; calls = Math.max(calls, I.calls); slow.push([+d.toFixed(1), +v.t.toFixed(2)]); if (++k % 30 === 0) await new Promise((r) => setTimeout(r, 0)); }
   slow.sort((a, b) => b[0] - a[0]); return `${n} frames, ${(sum / n).toFixed(2)} ms on average, most calls ${calls}, slowest ${slow.slice(0, 6).map((s) => s.join(' at ')).join('; ')}`;
 }
+/** Which frames of the voyage took longer than ms, and whether something new came onto the graphics card in them. */
+export async function slow(ms = 22) {
+  const V = window.voyage, I = G().engine.renderer.info, now = () => (window.__realTime?.now || performance.now)(), log = []; let k = 0, g = I.memory.geometries, p = I.programs.length;
+  while (window.sailing() && k++ < 2200) { const a = now(); window.ps.frame(1 / 60, true); const d = now() - a; if (d > ms) log.push(`${V.t.toFixed(2)}: ${d.toFixed(0)} (geo ${I.memory.geometries - g}, prog ${I.programs.length - p})`); g = I.memory.geometries; p = I.programs.length; if (k % 30 === 0) await new Promise((r) => setTimeout(r, 0)); }
+  return log.join('; ') || 'none';
+}

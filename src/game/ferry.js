@@ -7,6 +7,7 @@
 // When the harbour is out of the picture and the player is far away, nobody exists and only the clock runs. Cars are the town's own (traffic.js: release() and `own`), people too
 // (pedestrians.js: person(), `carry` = somebody else moves them).
 //   ctx.ferry   { phase, step, t, ship, state(), skip(to) }      Debug: __game.ferry('in' | 'quay' | 'out' | 'away')
+import { Vector2 } from 'three';
 import * as M from '../models/index.js';
 import { FERRY as F, LANES, TOWN, TRAFFIC_TYPES } from '../config.js';
 import { townOpen } from '../core/state.js';
@@ -233,6 +234,12 @@ registerSystem('ferry', (ctx) => {
   };
   /** What the boarding needs of the ship. */
   const lend = { ship: () => S, wake: () => wake, hand: () => hand, phase: () => phase, step: () => step, ramp: () => ramp, aboard, moving, ride, height, warm(g) { try { S.group.parent.add(g); g.visible = true; engine.renderer?.compile?.(g, engine.camera, engine.scene); } catch { /* (then with the first picture) */ } g.removeFromParent(); } };
+  /** One picture from somewhere else, 8 x 8 pixels in the corner of the frame that is drawn right after it: only so that everything there is known. */
+  let spy = null;
+  lend.look = (x, z, tx, tz, far) => {
+    const r = engine.renderer; if (!r?.setViewport || !r.getSize) return; const size = r.getSize(new Vector2()), auto = r.shadowMap.autoUpdate; spy ||= engine.camera.clone(); spy.fov = 30; spy.aspect = 0.5; spy.far = far; spy.updateProjectionMatrix(); spy.position.set(x, 5, z); spy.lookAt(tx, 2, tz); spy.updateMatrixWorld(true);
+    r.shadowMap.autoUpdate = false; r.setViewport(0, 0, 8, 8); try { r.render(engine.scene, spy); } finally { r.setViewport(0, 0, size.x, size.y); r.shadowMap.autoUpdate = auto; }
+  };
   const off = events.on('town:opened', () => { phase = 'away'; t = F.away - F.first; });
   make(); setRamp(0);      // (behind the title screen, also while the town is still closed: no pause when it opens)
   if (townOpen()) { phase = 'quay'; t = 34; step = 'on'; }      // (a loaded town: it lies at the quay)
