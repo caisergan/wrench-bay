@@ -39,7 +39,7 @@ class Friend {
 
 export function createBoarding(ctx, F) {
   const pl = ctx.player, folk = [], root = new THREE.Group(), convoy = []; ctx.root.add(root);
-  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', body = null, hero = null, views = 0, viewT = 0, late = false, catDown = false, askT = 0, held = false, own1 = null, driven = null, evening = null, called = false, over = false, lampsRead = false, shaders = 1, shadeT = 0, dry = 0, sheets = true, fences = chainLengths();
+  let stage = 'come', t = 0, made = 0, madeT = 1, real = null, was = null, cat = null, solids = null, closed = false, hadT = 0, told = '', body = null, hero = null, views = 0, viewT = 0, late = false, catDown = false, askT = 0, held = false, own1 = null, driven = null, evening = null, called = false, over = false, truckDone = false, truckT = 0, lampsRead = false, shaders = 1, shadeT = 0, dry = 0, sheets = true, fences = chainLengths();
   const say = (text) => { if (text !== told) { told = text; ui.hint?.(text || null); } };
 
   // ---------------------------------------------------------------- what comes along
@@ -99,6 +99,7 @@ export function createBoarding(ctx, F) {
       if ((madeT -= dt) < 0 && made <= CREW.length + 3) {
         madeT = 0.25; const n = made - 2; if (made === 1) hero = M.createCharacter(M.playerLook({ goldCap: !!state.goldCap })); else if (n === CREW.length) body = M.createTowTruck(Math.max(1, Math.min(2, propLevel('tow')))); else if (n > CREW.length) { if (state.cat?.stage >= 4) { cat = M.createCat(state.cat.coat || 'ginger'); cat.setState('sit', { now: true }); } } else if (made === 0) { evening = M.createEvening(); F.warm(evening.group); } else { const [id, look, x, z] = CREW[made - 2]; if (id === 'garage' || propLevel(id) > 0) { let from = null; const pier = z > 23; if (ctx.near(at(x, z), 1.5)) for (let u = Math.min(x, 47) - 6; u > -30; u -= 3) if (!ctx.near(at(u, 15.75), 1.5)) { from = [u, x > 50 && z > 20 ? 15.75 : 15.75]; break; } void pier; const f = new Friend(look(), x, z, from, root); if (from && x > 50) f.way = z < 20 ? [[50.4, 15.75], [x, z]] : [[52.4, 15.75], [52.4, 19.6], [x, z]]; folk.push(f); } } made++;
       }
+      if (!truckDone && (truckT = (truckT + 1) % 4) === 0) truckDone = M.warmTow(Math.max(1, Math.min(2, propLevel('tow'))));      // (the shape of the truck that comes along, in steps)
       if (!lampsRead && made > 1) lampsRead = !!M.townLamps(ctx.root.parent || F.ship().group, 6000);
       if (made > CREW.length + 3 && (shadeT -= dt) < 0) {      // shaders and pictures of what he will see; then the chains round the next town's lot
         shadeT = 0.1; if (dry < VIEWS.length) F.look(...VIEWS[dry++], 300, true); else if (shaders) { try { shaders = engine.warmShaders?.(2) || 0; } catch { shaders = 0; } } else if (sheets) { shadeT = 0.05; try { sheets = !!engine.warmTexture?.(); } catch { sheets = false; } } else if (fences.length) M.createChainBarrier(fences.pop());

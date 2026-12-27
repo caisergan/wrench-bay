@@ -4,6 +4,7 @@
 // pivots ];  pivot (place, sinks when flat, turns to steer) > hold > spin (the wheel or just its rim), flat tyre, spare.
 // At rest a car is 5 draw calls: the body with hood and doors inside it, and the wheels. A panel that opens leaves the
 // body's index list and becomes its own mesh for as long as it is open.
+import { stepwise } from './stepwise.js';
 import * as THREE from 'three';
 import { crowd } from '../crowd.js';
 import { figure } from '../sleep.js';
@@ -14,7 +15,7 @@ import { carMat, lampMat } from './kit-mat.js';
 import { wheelGeo, rimGeo, hubGeo, ownFlat, squashTyre, SPARE_K, FLAT_DROP } from './kit-wheel.js';
 import { HOOD_OPEN, bust } from './kit-inside.js';
 import { openBust } from './kit-open.js';
-import { paintDamage } from './kit-damage.js';
+import { damageJob } from './kit-damage.js';
 import { Motion } from './kit-motion.js';
 import { Smoke, zap, sparkle, WARN } from './kit-fx.js';
 import { turnTo, turning, doorPlan } from './kit-door.js';
@@ -33,29 +34,36 @@ const DOOR_TIME = 0.18, SHINE_TIME = 3.2, PARKED = 0.6, CRANK = 0.55;
 const TOP_TIME = 0.45;            // an open car's soft top goes up or down
 const SPARE_RIM = 0xf6c453;
 
-const built = new Map();
 /** Everything one type shares between all its cars: shape, skins, sampler. Overlay skins are made when first needed. */
-export function typeKit(spec) {
-  let t = built.get(spec.id);
-  if (t) return t;
+const kits = stepwise(function* (spec) {
   const k = new Kit(), shape = new Shape(spec), outer = (x) => OUTER.has(x.part);
-  spec.build(k, shape);
-  const bare = k.tris.length;
-  spec.details?.(k, shape, new Sampler(k.finish().tris, outer));
+  spec.build(k, shape); yield;
+  const bare = k.tris.length, plain = k.finish(); yield;
+  spec.details?.(k, shape, new Sampler(plain.tris, outer)); yield;
   for (let i = bare; i < k.tris.length; i++) k.tris[i].fit = true;      // fittings: what foam and paper leave out
-  const skin = k.finish().setShadow(shape.shadowKit());
+  const whole = k.finish(); yield;
+  const skin = whole.setShadow(shape.shadowKit()); yield;
   // parts that only some restore stages show: 'body@0' (the wreck), 'doorL@23' (painted and finished) ... per base part
   const staged = {};
   for (const p of skin.index.keys()) { const [n, d] = p.split('@'); if (d) (staged[n] ??= []).push([p, d]); }
   const lazy = new Map();
-  t = { spec, shape, skin, staged, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
+  const t = { spec, shape, skin, staged, on: new Sampler(skin.tris, (x) => outer(x) && !x.lay),      // overlays are cut from the bare skin, not from its stripes
     /** A skin made on first use: get('paint', (on, spec, shape) => Skin). */
     get(key, fn) { let v = lazy.get(key); if (!v) lazy.set(key, v = fn(t.on, spec, shape)); return v; } };
   // an open car with its top up: what foam and masking paper lie on
   if (spec.open) t.up = new Sampler(skin.tris.map((x) => (x.part === 'top' ? { ...x, part: 'body' } : x)), (x) => outer(x) && !x.lay);
-  built.set(spec.id, t);
   return t;
+});
+export const typeKit = kits.get;
+const damages = new WeakMap();
+/** The scratches of a type, from where the steps before have come to: one step more, or (all) the rest of them. The skin when it is done. */
+function damageOf(T, all = true) {
+  let j = damages.get(T); if (!j) damages.set(T, j = { job: damageJob(T.on, T.spec), skin: null });
+  while (!j.skin) { const r = j.job.next(); if (r.done) { j.skin = r.value; j.job = null; } else if (!all) return null; }
+  return j.skin;
 }
+/** One step of the work for the first car of a type, its scratches last; true when there is nothing left to do. */
+export const warmType = (spec) => kits.step(spec) && !!damageOf(kits.get(spec), false);
 /** Lowest point of the drawn body straight above (x, +/-z). */
 function underside(tris, x, z) {
   let y = Infinity;
@@ -231,7 +239,7 @@ export function createCar(spec, look) {
       const on = types.includes(t);
       if (on === active.has(t)) continue;
       if (on) active.add(t); else active.delete(t);
-      if (t === 'paint') { if (on && !damage) damage = layer(T.get('paint', (o, sp) => paintDamage(o, sp))); setLayer(damage, on); }
+      if (t === 'paint') { if (on && !damage) damage = layer(damageOf(T)); setLayer(damage, on); }
       if (t === 'battery') { if (on) battery(); else if (bat) { bat.warn.visible = false; for (const z of bat.zaps) z.m.visible = false; if (bat.puffs) bat.puffs.mesh.visible = false; } }
       if (t === 'engine') {
         if (on && !smoke) { smoke = new Smoke(10); smoke.p = Array.from({ length: 10 }, (_, i) => ({ age: i / 10, ...fresh() })); chassis.add(smoke.mesh); }
