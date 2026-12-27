@@ -62,8 +62,8 @@ function trace(G) {
   if (l.length || process.env.ALL) console.log(`${G.time.toFixed(2)} (${f2(V.pos.x)}, ${f2(V.pos.z)}, ${f2(V.yaw)}) ${V.speed.toFixed(1)} ${wo.soft ? 'SOFT' : ''} me ${size(me.local)} | ${l.join(' | ')}`);
 }
 const MINE = 1;      // s: a customer drove onto the truck and is dragged along a little as it pulls out
-const NETS = 7;      // s: held by cars for 3.3 s with the stick pushed (SHUT IN): then it may scrape past, or it would stand there for good
-const THEIRS = 8;    // s: nothing of it is the truck's doing. With intoPlayer (room.js) asked by cars.js and traffic.js it is 0: then make this 0.2
+const NETS = 6;      // s in ten minutes: held by cars although they were asked to make room (room.js, MakeRoom): then it may scrape past. 40 runs, G4h: 0.6 s on average, 5.3 s at most
+const THEIRS = 2;    // s: nobody drives into what the player steers (intoPlayer, room.js). 40 runs, G4h: 1.7 s in all
 function judge(t, name, w, dt) {
   const r = w.end(dt); if (process.env.SAY) console.log(`${name}: ${tell(r)}`);
   const them = r.bumps.filter((b) => !byMe(b)), secs = them.reduce((a, b) => a + b.s, 0); const sum = (l) => l.reduce((a, b) => a + b.s, 0), own = r.bumps.filter(byMe), nets = own.filter((b) => /^SHUT/.test(b.say)); t.ok(`${name}: it gets into nobody`, sum(own) - sum(nets) < MINE, tell(r)); t.ok(`${name}: held fast for seconds and through somebody: hardly ever`, sum(nets) < NETS, tell(r));

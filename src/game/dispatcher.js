@@ -114,6 +114,8 @@ class TruckDriver {
     return false;
   }
 
+  /** The player cannot get on because of us (room.js, MakeRoom): 3 m back and a moment's patience, if there is room and nothing hangs on the hook. */
+  giveGround() { if (!this.leg || this.ownTow) return false; if (this.back > 0 || this.rest > 0) return true; if (!this.room(0.4, -this.leg.dir)) return false; this.back = 3; return true; }
   /** Room for so many metres behind the tail (dir -1) or before the nose (1)? */
   room(m, dir) { const r = this.ref; for (const d of [m, m + 0.8]) { const e = dir * (TRUCK_LEN / 2 - TRUCK_HALF + d) + AXLE, x = r.x + fwdX(r.yaw) * e, z = r.z + fwdZ(r.yaw) * e; if (this.hitAt(x, z, TRUCK_HALF) || circleHitsBoxes(x, z, TRUCK_HALF - 0.05, this.ctx.obstacles)) return false; } return true; }
   /** Is something solid at (x, z) within rad? Returns it (for the honk / debug) or null. */
@@ -196,12 +198,14 @@ function laneBeside(net, p) {
 }
 const lanePose = (l, t, lat) => ({ x: l.a.x + fwdX(l.h) * t + leftX(l.h) * lat, z: l.a.z + fwdZ(l.h) * t + leftZ(l.h) * lat, h: l.h });
 
+/** A trip is planned one piece a frame (a route, a sweep along it: 5 to 20 ms each): the two planners below pause after each. atOnce: all of it now (debug). */
+const atOnce = (g) => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /**
  * From `start` to the hook pose of a car on the kerb, the way a tow truck does it: along the lane, onto a passing
  * line with room beside the car, past it, stop ahead, then reverse onto the kerb (S-curve) into the hook pose.
  * Returns { approach (forward path), reverse (reverse path) } or null. opts: route opts (lead ...).
  */
-function planHookApproach(net, start, hook, car, opts = {}) {
+function* planHookApproach(net, start, hook, car, opts = {}) {
   const b = laneBeside(net, hook);
   if (!b) return null;
   const { lane, t: tH, lat: latH } = b;
@@ -215,6 +219,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // (a tighter one keeps the nose angled away from the kerb until the last moment, e.g. past h3's bait stall)
   let shape = null, bestMin = -1;
   for (const [r, settle] of REV_SHAPES) {
+    yield;
     const c = net.check(net.sCurve(hook, shift, { pre: settle, r }), { axle: AXLE - 0.15, length: TRUCK_LEN + 0.3 });
     if (c.min > bestMin) { bestMin = c.min; shape = { r, settle }; }
     if (c.min >= 0.12) break;
@@ -226,7 +231,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // 1) on the passing line before the car's tail reaches the truck's nose, past the car, stop ahead of it
   const tQ = tC - 1.5 - (AXLE + TRUCK_LEN / 2) - 0.4;
   if (tQ > 0 && tQ < tP0) {
-    const a = net.route(start, lanePose(lane, tQ, passLat), { ...opts, endV: passV });
+    yield; const a = net.route(start, lanePose(lane, tQ, passLat), { ...opts, endV: passV });
     if (a) {
       const straight = net.sCurve(lanePose(lane, tQ, passLat), 0, { pre: tP0 - tQ, v: passV });
       return { approach: net.join(a, straight), reverse: reverse() };
@@ -235,7 +240,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // 2) the lane can't be reached before the car (a car just past a junction, h5): come in after it, stop further
   //    on and reverse along the passing line first
   for (let tP = tP0; tP < tP0 + 20 && tP < lane.len; tP += 1) {
-    const a = net.route(start, lanePose(lane, tP, passLat), opts);
+    yield; const a = net.route(start, lanePose(lane, tP, passLat), opts);
     if (a) return { approach: a, reverse: reverse(tP - tP0) };
   }
   return null;
@@ -246,14 +251,15 @@ function planHookApproach(net, start, hook, car, opts = {}) {
  * direct turn into a crossing lane, a tight S) take the one whose sweep (truck + towed car, `tow` = rescue's Tow:
  * ax, Lh, L, W, hz) keeps clear of scenery, else the clearest.
  */
-function planTow(net, from, to, tow) {
+function* planTow(net, from, to, tow) {
   const opts = { speed: DSP.speed * 0.85, corner: DSP.cornerSpeed * 0.9 };
   const tries = [opts, { ...opts, mergeR: 7, noTurn: true }, { ...opts, mergeR: 3.2, noTurn: true }, { ...opts, noTurn: true }];
   let best = null, bestMin = -Infinity;
   for (const o of tries) {
-    const path = net.route(from, to, o);
+    yield; const path = net.route(from, to, o);
     if (!path) continue;
     if (!tow) return path;
+    yield;
     // (the hook pose itself may sit close to the quay edge: judge only what the pull-out adds)
     const c = net.check(path, { tow: { ax: tow.ax, lh: tow.Lh, length: tow.L, width: tow.W }, hitch: -(AXLE + tow.hz) });
     const m = Math.min(c.min, c.towMin);
@@ -362,7 +368,7 @@ class Dispatcher {
     this.td = this.truck ? new TruckDriver(ctx, this.truck) : null;
     this.driver = null;
     // idle | walk | board | out | kerb | hook | tow | drop | dropping | home | shed | alight
-    this.phase = 'idle';
+    this.phase = 'idle'; this.thought = null;      // thought: the trip he is working out (think)
     this.call = null; this.api = null;
     this.waitT = 0; this.retryT = 0; this.hookTries = 0;
     this.forced = false;           // debug stand-in run below level 3
@@ -411,6 +417,7 @@ class Dispatcher {
     }
     this.driver?.update(dt, this.truck);
     this.keepOff();
+    if (this.thought) { const T = this.thought, r = T.plan.next(); if (r.done) { this.thought = null; T.then(r.value); } return; }
     switch (this.phase) {
       case 'idle': this.updateIdle(dt); break;
       case 'walk': this.updateWalk(); break;
@@ -485,7 +492,12 @@ class Dispatcher {
     if (!this.callValid()) { this.release(); this.alight(); return; }
     const c = this.call;
     const hook = toRef(this.api.hookPose(c));
-    const plan = planHookApproach(net, refOf(t), hook, c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R });
+    this.think(planHookApproach(net, refOf(t), hook, c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R }), (plan) => this.goThere(c, plan));
+  }
+  /** He looks at the map for a moment: a trip is worked out over a few frames, then `then` gets it. */
+  think(plan, then) { this.thought = { plan, then }; }
+  goThere(c, plan) {
+    const t = this.truck; if (this.call !== c || !this.callValid()) { this.release(); this.alight(); return; }
     if (!plan) { console.warn('[wrench-bay] dispatcher: no route to', c.spot?.id); this.release(); this.alight(); return; }
     t.model.setBeacon?.(true);
     this.ctx.sfxAt('engine', t.pos);
@@ -520,9 +532,11 @@ class Dispatcher {
     this.phase = 'tow';
     this.td.ignorePos = null; this.td.ignore = null;
     this.td.ownTow = this.call?.model?.group?.position || null;
-    const path = planTow(net, refOf(t), toRef(this.api.dropPose()), this.call?.tow);
-    if (!path) { console.warn('[wrench-bay] dispatcher: no route to the drop'); this.td.attach(this); this.td.hold(); return; }
-    this.td.drive(path, 1, () => { this.phase = 'drop'; this.retryT = 0; });
+    this.td.attach(this); this.td.hold();
+    this.think(planTow(net, refOf(t), toRef(this.api.dropPose()), this.call?.tow), (path) => {
+      if (!path) { console.warn('[wrench-bay] dispatcher: no route to the drop'); return; }
+      this.td.drive(path, 1, () => { this.phase = 'drop'; this.retryT = 0; });
+    });
   }
 
   updateDrop(dt) {
@@ -561,7 +575,7 @@ class Dispatcher {
 
   /** Something broke the run before the hook-up: give the call back, drive home. */
   goHome() {
-    this.release();
+    this.thought = null; this.release();
     if (this.truck.script?.[0]?.fn !== this.td.step) this.td.attach(this);
     this.driveHome();
   }
@@ -642,8 +656,8 @@ function debugApi(d) {
       const dropC = R ? R.dropPose() : sa.dropPose();
       const home = toRef({ x: RESCUE.truck.home.x, z: RESCUE.truck.home.z, yaw: RESCUE.truck.home.yaw });
       return {
-        plan: planHookApproach(net, home, toRef(hookC), c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R }),
-        toDrop: planTow(net, toRef(finalC), toRef(dropC), { ax: 0.95, Lh: 1.9, L: 2.8, W: 1.5, hz: -2.7 }),
+        plan: atOnce(planHookApproach(net, home, toRef(hookC), c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R })),
+        toDrop: atOnce(planTow(net, toRef(finalC), toRef(dropC), { ax: 0.95, Lh: 1.9, L: 2.8, W: 1.5, hz: -2.7 })),
         home: shedManoeuvre(dropC.x, dropC.z, dropC.yaw),
         hook: hookC, final: finalC, drop: dropC,
       };

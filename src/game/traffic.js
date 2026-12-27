@@ -11,12 +11,13 @@
 //        instead of pts a leg may have { line: a rail other cars use too (sys.line(pts)), from, to } = the stretch of it in metres; kind: 'taxi' .. = one of TRAFFIC_TYPES instead of look
 //   ctx.traffic.visit('gas' | 'quickfit', { look, onStop }) -> TrafficCar      from the street to the place's post (VISITS) and, after go(), away again
 //   TrafficCar: { group, model, pos, yaw, speed, stopped, leg, engine, hold (true = stay), polite (waits for the player as long as it takes: the ferry), go(), remove() }
+import { intoPlayer } from './room.js';
 import * as THREE from 'three';
 import * as M from '../models/index.js';
 import { DRIVE, TOWN, TRAFFIC, TRAFFIC_TYPES, VISITS } from '../config.js';
 import { registerSystem } from './registry.js';
 import { shirtOf } from './getin.js';
-import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, shapes, laneFree, middle, pace, passLine, roadAt, roundable } from './passing.js';
+import { DODGE, SWING, atCorner, besideTow, OUT, SEE, SPARE, ahead, indicators, queueOf, reversing, shapes, laneFree, middle, pace, passLine, roadAt, roundable } from './passing.js';
 import { angleDiff, clamp, damp, detach } from './util.js';
 
 const STEP = 0.25, R = 2.9, ACC = 2.6, BRAKE = 4.2, GAP = 0.75, CORNER = 3.4, SIGNAL = 9, ROOM = 5.3, LINE = 1.05, LET = 7;      // ROOM: m kept to something one can drive round; LINE: m before a crossing; LET: seconds the player's truck is let out of a drive m; m/s2; m between two bumpers; m/s in a bend; m before a turn the indicator starts
@@ -66,7 +67,7 @@ class TrafficCar {
     this.group = m.group; this.pos = m.group.position; this.half = d.length / 2; this.width = d.width; this.axle = d.length * 0.31;
     if (!own) { m.setProblems?.([]); m.setDriver?.(shirtOf(M.randomCustomerLook?.() ?? null)); }
     this.legs = o.legs.map((l) => ({ ...l, rail: facts(l.line || rail(l.pts, l.radius)) })); this.leg = -1; this.street = !!o.street; this.cruise = o.speed || 0; this.s = 0; this.speed = 0; this.yaw = 0; this.stopped = false; this.hold = false; this.blockT = 0; this.gone = false; this.wait = 0; this.wheelSpeed = 0;
-    this.slowT = 0; this.room = ROOM + Math.max(0, this.half - 1.7) * 1.7; this.lane0 = undefined; this.signT = this.backed = 0; this.lineT = this.bold = 0; this.laneT = 0; this.laneSide = 0; this.backT = 0; this.stay = -1; this.atZebra = -1; this.onRoad = false; this.joinT = null; this.byStill = 0; this.byWas = null; this.yields = false;
+    this.slowT = 0; this.room = ROOM + Math.max(0, this.half - 1.7) * 1.7; this.lane0 = undefined; this.signT = this.backed = 0; this.lineT = this.bold = 0; this.laneT = 0; this.laneSide = 0; this.backT = 0; this.stay = -1; this.atZebra = -1; this.onRoad = false; this.joinT = null; this.byStill = 0; this.byWas = null; this.yields = false; this.letT = 0;
     this.capsule = { ax: 0, az: 0, bx: 0, bz: 0, r: d.width / 2, owner: this }; this.movers = [{}, {}].map(() => ({ pos: { x: 0, y: 0, z: 0 }, radius: Math.min(0.85, d.width / 2 + 0.12), owner: this, hidden: false, ped: true }));      // front and back: customers' cars wait for them
     // indicators: one small lamp at each corner, a pair a side
     this.lamps = own?.lamps || indicators(this.group, d.width, this.half); if (own) own.lamps = this.lamps;
@@ -215,6 +216,7 @@ class TrafficCar {
     }
     if (road0) v = Math.min(v, besideTow(this.ctx, this, this.half));
     if (this.stay >= 0) { v = 0; }      // (its driver waits: streets.js)
+    if (this.speed > 1.2) this.passT = 0; else if (v > 0 && road0 && !this.back && (this.passT || 0) < 9 && this.passed()) { this.passT = (this.passT || 0) + dt; v = 0; }
     // round it, when the other lane is free
     this.signT -= dt; this.backed -= dt; const road = road0;
     if (road && this.laneT <= 0) {
@@ -222,12 +224,13 @@ class TrafficCar {
       if (this.byStill > 2 && round && free < this.room - 0.9 && this.speed < 0.1 && !(this.backed > 0)) { if (this.canBack()) { this.backT = 1.6 + (this.room - free) / 1.2; this.backed = 12; } else this.tail?.askBack?.(1); }      // (nose to nose, or too close to get round it)
     }
     if (this.nudge > 0) { this.nudge -= dt; v = Math.min(v, 0.5); this.shoo(); } else if (!this.polite && this.blockT > (this.street ? 3.6 : 2) && this.blockedBy === this.ctx.player) this.nudge = 3.4;
+    if (this.letT > 0) { const p = this.ctx.player, a = p.wheelAt; this.letT -= dt; if (!a || p.restT > 1 || Math.hypot(a.x - this.pos.x, a.z - this.pos.z) > this.half + 7) this.letT = 0; else v = 0; }      // (it has made room for the player: they go first)
     if (this.hold) v = 0;
     const by = free < gap + 0.6 && this.speed < 0.3 ? o : null; if (by !== this.blockedBy) this.honked = false; this.blockedBy = by; this.blockT = by ? this.blockT + dt : 0;
     if (by === this.ctx.player && this.street && !this.polite && this.blockT > 1.6 && !this.honked) { this.honked = true; this.ctx.sfxAt('honk', this.pos); }
     this.speed += clamp(v - this.speed, -BRAKE * 1.9 * dt, ACC * dt); if (this.speed < 0.02 && v < 0.05) this.speed = 0;
-    this.s = Math.min(this.end, this.s + this.speed * dt); this.wheelSpeed = this.speed * (this.back ? -1 : 1);
-    this.place(); this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
+    const s0 = this.s; this.s = Math.min(this.end, this.s + this.speed * dt); this.wheelSpeed = this.speed * (this.back ? -1 : 1);
+    const X0 = this.pos.x, Z0 = this.pos.z, Y0 = this.yaw; this.place(); if (intoPlayer(this.ctx, this, X0, Z0, Y0)) { this.s = s0; this.speed = 0; this.place(); } this.signal(this.laneT > 1 || this.signT > 0 ? this.laneSide : sharp > 0.12 ? (this.back ? -bend : bend) : wait && j ? 1 : 0, dt); this.anim(dt);
     if (this.end - this.s < 0.05) {
       if (this.leg + 1 < this.legs.length || !this.legs[this.leg].out) { this.speed = 0; this.wheelSpeed = 0; this.stopped = true; this.blockedBy = this.by = null; this.blockT = 0; this.o.onStop?.(this, this.leg); } else this.leave();
     } else if (!this.street && this.legs[this.leg].out && this.s > this.end * 0.4 && !this.ctx.near(this.pos, 5)) this.leave();
@@ -239,8 +242,18 @@ class TrafficCar {
   }
   /** A few steps back on its own line, slowly, as long as nobody is there. */
   reverse(dt) { this.backT -= dt; const go = this.backT > 0.3 && this.canBack() ? -1.2 : 0; this.speed = 0; this.s = Math.max(this.axle + 0.05, this.s + go * dt); this.wheelSpeed = go; this.by = null; this.place(); this.signal(0, dt); this.anim(dt); if (!go) this.backT = 0; }
+  /** Is somebody in the other lane just driving round us (a bus, the rubbish truck, a customer)? They swing back in right before our nose: whoever stands lets them do it first. */
+  passed() {
+    const r = roadAt(this.pos.x, this.pos.z); if (!r) return false; const ax = r.axis === 'x', u = (ax ? this.pos.x : this.pos.z) * r.dir, w = ax ? this.pos.z : this.pos.x, side = (o, half) => { const d = (ax ? o.pos.x : o.pos.z) * r.dir - u, e = Math.abs((ax ? o.pos.z : o.pos.x) - w); return e > 0.5 && e < 3 && d > -this.half - half - 4 && d < this.half + half + 2.5 && o.speed > 0.6; };
+    for (const c of this.sys.cars) if (c !== this && c.road0 === r && (c.lane0 !== undefined || c.laneT > 0.8) && side(c, c.half)) return true; for (const c of this.ctx.allCars) if (c.keeper?.r === r && c.keeper.out && c.keeper.passes && side(c, 1.4)) return true; return false;
+  }
   /** Somebody before us wants to back up and we stand in their way: we go first, or ask whoever stands behind us. */
   askBack(n) { if (n > 5 || this.speed > 0.1 || this.backT > 0 || this.stopped) return; if (this.canBack()) this.backT = 1.9; else this.tail?.askBack?.(n + 1); }
+  /** The player cannot get on because of us (room.js, MakeRoom): the same, and then they go first. -> somebody makes room */
+  giveGround(n) {
+    if (n > 7 || this.stopped || this.stay >= 0) return false; this.letT = Math.max(this.letT, 1); if (this.backT > 0 || this.speed > 0.1) return true;
+    if (!this.canBack()) return this.tail?.giveGround?.(n + 1) || false; this.backT = 1.9; this.letT = 3.5; return true;
+  }
   canBack() {
     this.tail = null; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = this.pos; if (this.s < this.axle + 1) return false; const tail = this.s - this.half; for (const z of this.rail.zones) if (z.zebra >= 0 && z.b < tail + 0.1 && z.b > tail - 1.5 && (this.blockT < 8 || this.sys.folk(z.zebra, this))) return false;      // (not onto a crossing; when nothing else helps over an empty one. A drive is no crossing)
     const near = (x, z, h) => { const dx = x - p.x, dz = z - p.z, on = -(dx * s + dz * c), side = Math.abs(dx * c - dz * s); return on > 0 && on < this.half + h + 1.2 && side < 1.5; };
@@ -249,7 +262,7 @@ class TrafficCar {
   }
   /** side: 1 = left, -1 = right (as the car looks), 0 = off. */
   signal(side, dt) { if (side !== this.turn) { this.turn = side; this.blink = 0; } this.blink += dt; const on = side !== 0 && this.blink % 0.72 < 0.4; this.lamps[0].visible = on && side > 0; this.lamps[1].visible = on && side < 0; }
-  anim(dt) { if (this.ctx.near(this.pos, 3)) this.model.update(dt, this.wheelSpeed); }
+  anim(dt) { if (!this.ctx.near(this.pos, 3)) return; this.model.update(dt, this.wheelSpeed); reversing(this.own || this, this.group, this.width, this.half, this.wheelSpeed < -0.05); }
   /** Somebody else takes the body over (the ferry's deck): off the street, not back into the fleet. */
   release() { if (this.gone) return this.own; this.gone = true; detach(this.group); this.lamps[0].visible = this.lamps[1].visible = false; for (const m of this.movers) { const i = this.ctx.movers.indexOf(m); if (i >= 0) this.ctx.movers.splice(i, 1); } return this.own; }
   leave() { if (!this.gone) { this.remove(); this.o.onGone?.(this); } }

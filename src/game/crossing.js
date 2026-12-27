@@ -27,7 +27,8 @@ export function createCrossing(ctx, fac) {
     for (const c of ctx.capsules) {
       const o = c.owner; if (o === k.car || (k.wheel && (o?.asks || !FLOW.has(o?.mode))) || (ctx.player.standT > LEFT && (o === ctx.player.car || o === ctx.player.vehicle)) || (k.t > PARKED && !FLOW.has(o?.mode) && !(Math.abs(o?.speed || 0) > 0.3))) continue; let s = c; const v = o?.fac && o.mode !== 'driven' && !o.reverse ? o.speed : 0;
       if (v > 0.5) { const d = v * v / 9 + 0.3; _far.ax = c.ax; _far.az = c.az; _far.bx = c.bx + Math.sin(o.yaw) * d; _far.bz = c.bz + Math.cos(o.yaw) * d; s = _far; }
-      if (k.way.some((w) => air(s, w) < AIR)) return false;
+      // (whom he touches already where he stands, a car in the line beside him or a truck that leans on him, is in his way only if the way leads nearer to them. Or he waits for them for good)
+      const d0 = k.car.capsule ? air(c, k.car.capsule) : 9, lim = d0 < 0.35 ? Math.min(AIR, d0 - 0.02) : AIR; if (k.way.some((w) => air(s, w) < lim)) return false;
     }
     return true;
   }

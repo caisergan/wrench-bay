@@ -8,7 +8,7 @@ import { TOWN, LAYOUT } from '../config.js';
 const S = 0.5, B = TOWN.bounds, W = Math.ceil((B.maxX - B.minX) / S), H = Math.ceil((B.maxZ - B.minZ) / S), R = 0.9;
 const R4 = TOWN.roads, AL = TOWN.alleys, F = LAYOUT.forecourt;
 const band = (r) => (r.axis === 'x' ? { minX: B.minX, maxX: B.maxX, minZ: r.z - r.halfWidth, maxZ: r.z + r.halfWidth } : { minX: r.x - r.halfWidth, maxX: r.x + r.halfWidth, minZ: r.from, maxZ: r.to });
-const STREETS = Object.values(R4).map((r) => ({ ...band(r), axis: r.axis, dir: r.dir }));
+const STREETS = Object.values(R4).map((r) => ({ ...band(r), axis: r.axis, dir: r.dir })), ONEWAY = [...STREETS, { minX: -9, maxX: 12, minZ: LAYOUT.exitLaneZ - 1.3, maxZ: LAYOUT.exitLaneZ + 1.3, axis: 'x', dir: 1 }];      // (the garage's exit lane goes east as well)
 const PAVED = [AL.west, AL.east, AL.back, TOWN.towApron, F, { minX: 12.3, maxX: 14.7, minZ: 1.8, maxZ: 12 }, { minX: -13.2, maxX: -10.8, minZ: 4, maxZ: 12 }, { minX: B.minX, maxX: B.maxX, minZ: -18.9, maxZ: -18.9 }];
 const inside = (b, x, z, m = 0) => x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m;
 
@@ -44,7 +44,7 @@ function free(cost, [i, j]) {
 /** Going against a one-way street costs four times as much. */
 function against(k, dx, dz) {
   const x = B.minX + ((k % W) + 0.5) * S, z = B.minZ + (Math.floor(k / W) + 0.5) * S;
-  for (const b of STREETS) if (inside(b, x, z)) { const v = (b.axis === 'x' ? dx : dz) * b.dir; if (v < 0) return 4; if (v > 0) return 1; }
+  for (const b of ONEWAY) if (inside(b, x, z)) { const v = (b.axis === 'x' ? dx : dz) * b.dir; if (v < 0) return 4; if (v > 0) return 1; }
   return 1;
 }
 

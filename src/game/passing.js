@@ -103,6 +103,12 @@ export function indicators(group, width, half) {
   return [1, -1].map((side) => { const g = new THREE.Group(); for (const e of [1, -1]) { const q = new THREE.Mesh(lampGeo, amber); q.position.set(side * (width / 2 - 0.06), width > 1.7 ? 0.7 : 0.52, e * (half - 0.08)); g.add(q); } g.visible = false; group.add(g); return g; });
 }
 
+const white = new THREE.MeshBasicMaterial({ color: 0xfff8e6 });
+/** Reversing lamps: two small white ones at the tail, lit while it backs up (every frame; made when they are needed for the first time). keep = who remembers them. */
+export function reversing(keep, group, width, half, on) {
+  let g = keep.whiteLamps; if (!g) { if (!on) return; g = keep.whiteLamps = new THREE.Group(); for (const s of [1, -1]) { const q = new THREE.Mesh(lampGeo, white); q.position.set(s * (width / 2 - 0.27), width > 1.7 ? 0.7 : 0.52, -(half - 0.07)); g.add(q); } } if (g.parent !== group) group.add(g); g.visible = on;
+}
+
 export const SEE = 17, OUT = 10.5, SPARE = 2.8, DODGE = 0.42, SWING = 0.7;
 const ROOM = 4.6, NEAR = 2.5;      // m: sees it from there; pulls out at the latest that near; kept to something that stands (room to swing out), to something that drives; behind us before we go back; a small step inside one's own lane
 /** It rolls towards the end of the street, where it may turn: its tail goes wide there, so nobody goes beside it. */

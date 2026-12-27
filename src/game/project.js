@@ -27,6 +27,7 @@ import { hitchLocal } from './towing.js';
 import { TOW_BOOM } from './rescue-scene.js';
 import { tween } from './tween.js';
 import { damp, detach } from './util.js';
+import { gapTo } from './room.js';
 import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
@@ -195,8 +196,15 @@ function createProject(ctx) {
     c.pos.set(p.x, 0, p.z); c.yaw = LOT.yaw + dy;
     garage.cars.add(c);
     r.at = 'lot';
-    if (from) tween({ duration: 0.55 + 0.3 * Math.abs(p.x - LOT.x), onUpdate: (e) => { if (c.mode !== 'parked') return; const x = p.x + (LOT.x - p.x) * e; c.wheelSpeed = (x - c.pos.x) * 60 * Math.sin(c.yaw); c.pos.x = x; if (e >= 1) c.wheelSpeed = 0; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + flip + (dy - flip) * (1 - e); } });
+    if (from) settle = { c, p, dy, flip };
     keep();
+  }
+  /** The last bit onto its place, once the truck that set it down (or any other) is out of the way. */
+  let settle = null;
+  function settles() {
+    const { c, p, dy, flip } = settle; if (c.mode !== 'parked') { settle = null; return; } const e = c.capsule;
+    for (const v of ctx.vehicles.list) { const k = v.capsule; for (const x of [e.ax, e.bx, LOT.x - 0.65, LOT.x + 0.65]) if (gapTo(x, p.z, k) < e.r + 0.05 || gapTo(x, LOT.z, k) < e.r + 0.05) return; }
+    settle = null; tween({ duration: 0.55 + 0.3 * Math.abs(p.x - LOT.x), onUpdate: (e) => { if (c.mode !== 'parked') return; const x = p.x + (LOT.x - p.x) * e; c.wheelSpeed = (x - c.pos.x) * 60 * Math.sin(c.yaw); c.pos.x = x; if (e >= 1) c.wheelSpeed = 0; c.pos.z = p.z + (LOT.z - p.z) * e; c.yaw = LOT.yaw + flip + (dy - flip) * (1 - e); } });
   }
   function hookUp(c) {
     c.onLift = () => { pushing = false; keep(); uiT = 0; };
@@ -422,7 +430,7 @@ function createProject(ctx) {
 
   // ------------------------------------------------------------ per frame
   function update(dt) {
-    t += dt;
+    t += dt; if (settle) settles();
     const r = sys.rec;
     if (!place && placeWorks('junkyard')) { place = createProjectPlace(LOT.w, LOT.d); place.group.position.set(LOT.x, 0, LOT.z); ctx.root.add(place.group); }
     if (r && !model && placeWorks('junkyard')) restore();
