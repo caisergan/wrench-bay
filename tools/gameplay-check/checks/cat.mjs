@@ -47,7 +47,8 @@ export async function catComes(t) {
   let t0 = G.time; t.ok('it comes after a quiet while', run(L.visits[0] * 3, () => !!C().visit), `after ${(G.time - t0).toFixed(0)} s`);
   t.ok('... at the edge of the lot, and sits', run(40, () => C().visit?.phase === 'sit') && place(0) < 1, JSON.stringify(C().state().at));
   t.ok('an empty bowl stands by the wall', !!C().bowl && !S().bowl); run(L.seen);
-  { const p = C().cat.group.position; pl().teleport(p.x - 1.2, p.z); } t.ok('it runs off when somebody comes near', run(15, () => !C().visit) && S().stage === 1 && !C().cat.group.visible, C().state().stage);
+  { const p = C().cat.group.position; pl().teleport(p.x - 1.2, p.z); run(1.5); pl().teleport(4.2, -0.3); }      // (they walk up to it and stop there: not in the way it runs)
+  t.ok('it runs off when somebody comes near', run(15, () => !C().visit) && S().stage === 1 && !C().cat.group.visible, C().state().stage);
   pl().teleport(4.2, -0.3); S().t = 1; run(10, () => !!C().visit); t.ok('the next visit is nearer', run(40, () => C().visit?.phase === 'sit') && place(1) < 1, JSON.stringify(C().state().at));
   run(L.stay + 60, () => !C().visit); S().t = 1; t.ok('then it sits by the bowl', run(60, () => C().act === 'beg' && ['sit', 'lookUp', 'lick'].includes(C().cat.state)) && S().stage === 3, C().state().act);
   // ---- the bowl: a few coins
