@@ -7,7 +7,7 @@ import { noiseTex } from '../world/water.js';
 import { WATER_Y } from '../world/terrain.js';
 import { WATERLINE } from './ferry.js';
 
-const W = 7, FOAM = 'vec3( 0.93, 0.99, 0.98 )';
+const W = 6.4, FOAM = 'vec3( 0.93, 0.99, 0.98 )';
 const mat = (u, body, attr, set) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: u, side: THREE.DoubleSide,
   vertexShader: `attribute ${attr}; varying vec4 vF; varying vec2 vP; void main() { ${set} vec4 w = modelMatrix * vec4( position, 1.0 ); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -31,15 +31,15 @@ const NOISE = 'float a = texture2D( noise, vP * 0.21 + vec2( time * 0.05, -time 
 
 export function createFerryWake(lines, outline = WATERLINE) {
   const shared = { noise: { value: noiseTex() }, time: { value: 0 } }, own = (o) => ({ ...shared, power: { value: 0 }, ...o }), root = new THREE.Group();
-  const wakeMat = (u) => mat(u, `uniform float head, way; void main() {
+  const wakeMat = (u) => mat(u, `uniform float head, way, end; void main() {
     float d = way * ( head - vF.x ) - 4.6, x = abs( vF.y ); if ( d < 0.0 || power < 0.01 ) discard; ${NOISE}
     float arm = 2.35 + d * 0.17, k = ( x - arm ) / ( 0.2 + d * 0.028 );
     float s1 = texture2D( noise, vec2( vF.x * 0.045, vF.y * 0.30 ) + vec2( 0.0, time * 0.012 ) ).r, s2 = texture2D( noise, vec2( vF.x * 0.11, vF.y * 0.62 ) - vec2( time * 0.02, 0.0 ) ).r, q = s1 * 0.6 + s2 * 0.4;      // (streaks along the way)
     float arms = exp( -k * k ) * exp( -d / 13.0 ) * ( 0.35 + 0.65 * smoothstep( 0.36, 0.66, q * 0.6 + n * 0.4 + 0.1 * exp( -d / 6.0 ) ) );
     float mid = ( 1.0 - smoothstep( 1.1 + d * 0.04, 2.1 + d * 0.06, x ) ) * exp( -d / 9.0 ) * ( 0.16 + 0.84 * smoothstep( 0.40, 0.74, q + 0.22 * exp( -d / 3.5 ) ) );
-    float fade = smoothstep( 0.0, 1.2, d ) * ( 1.0 - smoothstep( ${(W - 1.2).toFixed(1)}, ${W.toFixed(1)}, x ) );
+    float fade = smoothstep( 0.0, 1.2, d ) * smoothstep( 0.0, 3.5, end - vF.x ) * ( 1.0 - smoothstep( ${(W - 1.2).toFixed(1)}, ${W.toFixed(1)}, x ) );
     gl_FragColor = vec4( ${FOAM}, clamp( ( arms * 0.75 + mid * 0.62 ) * power * fade, 0.0, 0.85 ) );`, 'vec2 at', 'vF = vec4( at, 0.0, 0.0 );');
-  const wakes = lines.map(({ line, from, to }) => { const u = own({ head: { value: 0 }, way: { value: 1 } }), m = new THREE.Mesh(band(line, from, to), wakeMat(u)); m.renderOrder = 1; m.visible = false; m.matrixAutoUpdate = false; m.name = 'ferry-wake'; root.add(m); return { m, u }; });
+  const wakes = lines.map(({ line, from, to }) => { const u = own({ head: { value: 0 }, way: { value: 1 }, end: { value: to } }), m = new THREE.Mesh(band(line, from, to), wakeMat(u)); m.renderOrder = 1; m.visible = false; m.matrixAutoUpdate = false; m.name = 'ferry-wake'; root.add(m); return { m, u }; });
   const hu = own({ dir: { value: 0 } }), hull = new THREE.Mesh(skirt(outline), mat(hu, `uniform float dir; void main() { ${NOISE}
     float bow = smoothstep( -5.0, 5.0, vF.y * ( dir < 0.0 ? -1.0 : 1.0 ) ), wide = 0.13 + 0.1 * n + power * ( 0.24 + 0.5 * bow ), o = vF.x;
     float seam = ( 1.0 - smoothstep( wide * 0.6, wide, o ) ) * 0.85;

@@ -8,7 +8,7 @@
 // (pedestrians.js: person(), `carry` = somebody else moves them).
 //   ctx.ferry   { phase, step, t, ship, state(), skip(to) }      Debug: __game.ferry('in' | 'quay' | 'out' | 'away')
 import * as M from '../models/index.js';
-import { FERRY as F, LANES, TOWN } from '../config.js';
+import { FERRY as F, LANES, TOWN, TRAFFIC_TYPES } from '../config.js';
 import { townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
 import { setCameraBounds } from '../core/engine.js';
@@ -17,12 +17,12 @@ import { IN, OUT, LINES } from './ferry-way.js';
 import { act } from './moods.js';
 import { clamp, damp, detach, lerpAngle, rand } from './util.js';
 
-const D = M.FERRY_DOCK, DECK = 0.3, HINGE = -5.5, TIP = -5.5 - 1.4 * Math.cos(Math.asin(DECK / 1.4)), H1 = LANES.harbor[1], TAU = Math.PI * 2;
+const D = M.FERRY_DOCK, DECK = 0.3, HINGE = -5.5, TIP = -5.5 - 1.4 * Math.cos(Math.asin(DECK / 1.4)), H1 = LANES.harbor[1];
 const RAMP_T = 2.6, GATE_T = 1.3, WALK = 1.55, SHUT = 13;      // seconds the ramp and the barrier take; m/s on the deck; seconds before it sails nobody new goes aboard
 /** Places at the ship's rail (its own coordinates), where they look, and the way there from the ramp: along the side, past the cars. */
 const RAIL = [[2.17, -1.1, 1], [2.17, 0.35, 1], [-2.17, -1.1, -1], [-2.17, 0.35, -1], [2.17, -2.5, 1], [-2.17, -2.5, -1]];
 const wayIn = (x, z) => [[-1.25, -5.45], [Math.sign(x) * 2.1, -4.25], [x, z]], wayOut = (x) => [[Math.sign(x) * 2.1, -4.25], [-1.25, -5.45], [-1.25, TIP - 0.06]];
-const KINDS = ['car', 'car', 'car', 'delivery', 'taxi'];
+const KINDS = ['car', 'car', 'taxi', 'car', 'delivery'];
 
 registerSystem('ferry', (ctx) => {
   const wk = ctx.walkers, st = ctx.streets, tr = ctx.traffic, pl = ctx.player, pose = {}, aboard = { cars: [], folk: [] }, queue = [], folk = [];
@@ -77,12 +77,12 @@ registerSystem('ferry', (ctx) => {
   }
   /** Somebody in the street traffic wants to go aboard: along the quay, round the ticket house, into the lane. */
   function callCar() {
-    const i = queue.length; if (i > 1 || st.limit() < 4 || st.list.length >= st.limit() || taken()) return false; const L = F.lane, x = L.front + i * L.gap, r = st.lines.find((l) => l.id === 'quayOuter');
-    const pts = [at(TOWN.edge.westX, H1), at(L.inn, H1), at(L.inn, L.z), at(x, L.z)], c = st.send(KINDS[Math.floor(Math.random() * KINDS.length)], { line: r.id, to: () => 58 - TOWN.edge.westX, plan: (rail, s) => (s > 116 ? null : [{ pts, from: s, radius: 2.2 }, { pts, radius: 2.2 }]) });
-    if (!c) return false; c.keep = true; c.ferry = 'queue'; c.place0 = i; c.plan = { stop() { c.waits1 = true; c.street = false; const k = st.list.indexOf(c); if (k >= 0) st.list.splice(k, 1); } }; queue.push(c); return true;
+    const i = queue.length; if (i > 1 || st.limit() < 4 || st.list.length >= st.limit() || taken()) return false; const L = F.lane, kind = KINDS[Math.floor(Math.random() * (i ? 3 : KINDS.length))], half = TRAFFIC_TYPES[kind].size[1] / 2, x = L.nose + half + (i ? queue[0].half * 2 + L.gap : 0), r = st.lines.find((l) => l.id === 'quayOuter');
+    const pts = [at(TOWN.edge.westX, H1), at(L.inn, H1), at(L.inn, L.z), at(x, L.z)], c = st.send(kind, { line: r.id, to: () => 58 - TOWN.edge.westX, plan: (rail, s) => (s > 116 ? null : [{ pts, from: s, radius: 2.2 }, { pts, radius: 2.2 }]) });
+    if (!c) return false; c.keep = true; c.ferry = 'queue'; c.plan = { stop() { c.waits1 = true; c.street = false; const k = st.list.indexOf(c); if (k >= 0) st.list.splice(k, 1); } }; queue.push(c); return true;
   }
   /** Is the lane taken by somebody who is not going aboard (a truck left there, the player's car)? */
-  const LANE = { minX: F.lane.front - 1.5, maxX: F.lane.inn + 0.8, minZ: F.lane.z - 0.8, maxZ: F.lane.z + 0.8 };
+  const LANE = { minX: F.lane.nose - 0.1, maxX: F.lane.inn + 0.8, minZ: F.lane.z - 0.8, maxZ: F.lane.z + 0.8 };
   function taken() { for (const c of ctx.capsules) if (!c.owner?.ferry && inside(LANE, (c.ax + c.bx) / 2, (c.az + c.bz) / 2, c.r + 0.2)) return true; return false; }
   /** It has not turned in yet and the lane is taken: it drives on through the tunnel. */
   function driveOn(c) { const r = st.lines.find((l) => l.id === 'quayOuter').rail; c.legs = [{ line: r, rail: r, from: c.pos.x - r[0].x, out: true }]; c.leg = 0; c.s = c.pos.x - r[0].x; c.end = r[r.length - 1].s; c.ferry = null; c.keep = false; c.lane0 = undefined; const i = queue.indexOf(c); queue.splice(i, 1); }
@@ -156,7 +156,7 @@ registerSystem('ferry', (ctx) => {
       case 'open': setGate(gate + dt / GATE_T); if (gate >= 1) go('on'); break;      // (it swings up: whoever leans on it is in nobody's way)
       case 'on': {      // then on: the cars, then whoever waits on foot
         const c = queue[0], busy = moving.length > 0, i = [0, 1].find((n) => !aboard.cars.some((q) => q.slot === n) && !moving.some((q) => q.slot === n)), late = t > F.quay - SHUT;
-        if (c?.waits1 && i !== undefined && !late && (!last || last.pos.x < 50)) { queue.shift(); goAboard(c, i); for (const q of queue) if (q.waits1) q.place0 = 1; }
+        if (c?.waits1 && i !== undefined && !late && (!last || last.pos.x < 50)) { queue.shift(); goAboard(c, i); }
         else if (!busy && !(c && !late && c.waits1)) { const q = folk.find((o) => o.there && !o.go); if (q && stepT > 0.5) { stepT = 0.5 - rand(0.8, 1.3); walkOn(q); } }
         if (called === due && t > 30 && t < F.quay - 30) { called++; if (!waiter(3, true)) called--; }      // (one of them is always late, and runs)
         if (late && !busy && !aboard.folk.some((o) => o.coming) && !folk.some((o) => o.go || (o.there && t < F.quay))) go('shut'); break;
@@ -204,5 +204,5 @@ registerSystem('ferry', (ctx) => {
   const off = events.on('town:opened', () => { phase = 'away'; t = F.away - F.first; });
   if (townOpen()) { make(); setRamp(0); phase = 'quay'; t = 34; step = 'on'; }      // (a loaded town: it lies at the quay)
   if (typeof window !== 'undefined') queueMicrotask(() => { if (window.__game) window.__game.ferry = (p) => (p ? sys.skip(p) : sys.state()); });
-  void TAU; return sys;
+  return sys;
 }, { after: 'stops' });

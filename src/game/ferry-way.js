@@ -20,7 +20,8 @@ function line(pts, lead = 0, soft = 1.6) {
 }
 const round = line([[C[0] + r, FAR], ...run([C[0] + r, FAR], [C[0] + r, C[1]]), ...arc(C[0], C[1], r, 0, -Math.PI / 2 - PAST, 26), ...run([STOP[0] - bow[0] * SWING, STOP[1] - bow[1] * SWING], STOP)]);
 const back = line([STOP, ...run(STOP, TAN), ...arc(D.x, Y0, R, -Math.PI / 2 - PAST, -Math.PI / 2, 20)], LEAD);
-const berth = line([[X, FAR + 6], ...run([X, FAR + 6], [X, Y0]), ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);      // between the quay and the open water
+const EAST = 7.5, sea = Array.from({ length: 60 }, (_, i) => { const z = FAR + 6 - i, u = Math.max(0, Math.min(1, (z - Y0 - 2) / 26)); return [X + EAST * u * u * (3 - 2 * u), z]; }).filter((p) => p[1] > Y0 + 0.5);      // (off the arc it swings back to the east: so it stays longer in the picture)
+const berth = line([...sea, [X, Y0], ...arc(D.x, Y0, R, -Math.PI, -Math.PI / 2, 24)], LEAD);      // between the quay and the open water
 export const LINES = [round, back, berth];
 
 /** legs: [{ line, from, to, back, top(s left, s done) = m/s it wants there, acc, brake }] -> a table over time. */

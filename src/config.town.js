@@ -233,10 +233,10 @@ export const FERRY = {
   first: 9, quay: 108, away: 80,                                         // seconds: after the town has opened it comes; at the quay (people may stretch it); out of sight
   reach: 40,                                                             // m: farther away than this and out of the picture nobody comes or goes, only the clock runs
   gate: { x: 53.8, minZ: 20.05, maxZ: 22.4 },                            // the barrier across the waiting lane
-  ramp: { minX: 50.0, maxX: 51.3, minZ: 18.3, maxZ: 22.3 },              // where the ramp comes down: free, or it waits
-  lane: { z: 21.2, front: 55.4, gap: 3.3, inn: 61.2, call: [66, 40] },   // cars that go aboard: middle of the first one, metres to the next, where they turn in, seconds before it lands when they set off
+  ramp: { minX: 50.0, maxX: 51.2, minZ: 18.45, maxZ: 22.2 },              // where the ramp comes down: free, or it waits
+  lane: { z: 21.2, nose: 54.25, gap: 0.85, inn: 61.6, call: [66, 40] },  // cars that go aboard: the nose of the first one, metres between two, where they turn in, seconds before it lands when they set off
   slots: [[44.33, 21.29], [44.33, 19.31]], out: { x: 52.8 },             // places on the deck; the way out for those who come off
-  wait: [[51.45, 16.75], [51.0, 17.0], [51.5, 17.35], [51.05, 17.6]],    // people who wait for it, under the glass roof
+  wait: [[51.6, 17.2], [51.05, 17.3], [51.65, 17.8], [52.1, 17.45]],     // people who wait for it, before the glass roof
   walk: { from: [[47.5, 15.95], [50.9, 15.95]], ramp: [51.15, 18.35] },  // their way from the quay's pavement to the ramp
   people: { on: [3, 4], off: [3, 4] }, honk: [5, 11],                    // how many; seconds until the horn when somebody stands in the way, seconds between two
   look: { minX: 49.6, minZ: 15.2, maxZ: 27, side: [2.5, 6.6], down: 8, zoom: [1.12, 1.48] },      // whoever stands on the square sees the ship: metres the picture moves to the side and down, how far it draws back (without, with a ship)
