@@ -21,6 +21,9 @@ plain Node, with stand-ins only for the renderer, the interface and the joystick
 | trialRules | the time trial without a world: hundreds of laps by thumbs of all kinds with the game's own handling; who knows the way is quicker, medal times for every vehicle, the ghost, its size, what ends a lap and what does not |
 | trialLap, trialLeave, trialReload | laps in the real town, no cone in a wall; four laps half or wholly on the pavement with people there: they step back, nobody is in the car's side; nine laps in the busy town: no other car's real shape within 5 cm of a standing cone, the corner onto Harbor Street free when he comes out; every way out, driving through, a car on the hook, a quick start, a classic; a save in every phase, odd saves |
 | trialSeen | what a phone's camera shows of a lap: the car, every gate a good second before one is there, lamps and board at the start |
+| findsPlaces, findsPlaces2 | the sixteen golden wrenches in six states of the town: each lies on something and in nothing, he can walk to it, the camera sees it, it is off roads, bays, pads, fishing and the trial |
+| findsHour1 to 6 | an hour of a busy town in six parts: no car's real shape near a wrench or him beside it |
+| findsTake, findsRules, findsReload | the find with the stick, saved at once, all sixteen and the cap; full hands, running by, at the wheel, the cat; a save in every step, the next town, old saves |
 | openings, specialPay | a building is made while its site stands, the yard's wrecks one a frame; what a special job pays in a small and a big town |
 | perfectTurn, perfectPay, perfectPayGarage, perfectPayLate | a hit, too early, too late, standing still, in a row, where there is no ring; what it is worth to somebody who hits 70 % |
 | driveCourses, driveSmooth, driveRough, driveRules | test drive in the real streets (`bootGame(save, { env: true })`): gates off every other car's way, smooth / rough / left standing, saves in the middle |

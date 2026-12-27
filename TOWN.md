@@ -396,8 +396,10 @@ Once the club stands no gold VIP comes to the garage lane (one that is on the lo
   (crowd.js), wait at the kerb until the street is free, and after somebody has crossed it is the cars' turn. `ctx.walkers.person()` lends one to somebody else's play. Two or three wave after a rescue, a finished
   classic or when a classic drives by.
 - **Gulls** on the quay rail and roofs; they take off when you come close and land again later.
-- **Golden wrenches** (`TOWN.wrenches`): a slowly turning golden wrench in a hidden corner. Walk into it:
-  gems + fame, counter toast "Golden wrench 3/16". All 16: bonus gems and the player wears a golden cap.
+- **Golden wrenches (as built, G4c)**: `game/wrenches.js`, places `TOWN.wrenches`, numbers `TOWN.wrench`. Sixteen lie where somebody left them, on or against something that stands there in every state of the town (oil drums, a bench, a box of
+  fish, a coil of rope): they do not hover or turn. Nothing announces them: a glint every few seconds, two soft notes within 5 m, and the cat looks towards the nearest one. Within 1.25 m he picks it up, holds it up for 1.5 s and puts it away; a push of
+  the stick ends that at once, with full hands it goes into the pocket. Saved the moment he takes it: 3 gems, fame, toast "Golden wrench 3/16". The sixteenth: 30 gems and, once in a save, his cap goes up and comes down golden (`state.goldCap`, comes along on the
+  ferry, glints now and then, goes with the fisher's little fish). The next town hides sixteen again. The row in the Fame panel comes with the first one. A new place: run `findsPlaces findsPlaces2` and the six `findsHour` jobs.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:
