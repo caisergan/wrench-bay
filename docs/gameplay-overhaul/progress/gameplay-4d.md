@@ -46,5 +46,12 @@ A touch after 2 s skips to the next town's first picture, another one to the gar
 **Honest**: the truck stays his and waits under its tarpaulin until he has a shed; classics wait as before (TOWN.md 4.7). No price changes.
 **Save**: `nextShop()` in the middle of the mist saves at once: before it he is in the old town with the ticket, after it at the new garage.
 
-## Parts
-1. three small things of part 1; 2. `ferry-voyage.js` (stage, camera, time), `ferry-light.js` (time of day, sky, lights of the places); 3. boarding (`ferry-board.js`): wanted, convoy, deck to walk on; 4. arrival; 5. window, words, sound; 6. checks, film.
+## State: built and committed (merge point), report `../reports/gameplay-4d-2.md`, design as built TOWN.md 4.15
+Files: `ferry-board.js` (boarding), `ferry-voyage.js` (voyage: `T`, `MOOD`, camera), `ferry-arrival.js`, `models/world/evening.js`, `ui/voyage.js` + `.css`, `checks/ferry-sail.mjs`. As built the arrival takes 15 s, not 12.
+Page tool `page-sail.mjs`: `stage`, `board` (the real way with the stick), `cast` (voyage at once), `moments`, `slow`, `cost`, `film`.
+## Traps of part 2
+- The page saves when it is left: go to `/package.json` first, then write the slot (with `lastSeen` in the future, or "Welcome back" holds the stick), then load the game.
+- The voyage outlives the world: whatever it shows must hang in the ship or in its stage, never in `ctx.root`.
+- Aboard the guide must have a goal beside him: from the ship no way leads anywhere, and the search for one took 140 ms.
+- `drive()` in traffic.js: a car with two legs that goes aboard must be cut down to its last one first (goAboard writes leg 1).
+- Resizing a tab to another view killed it: close it, open a new one.
