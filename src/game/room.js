@@ -2,7 +2,7 @@
 //   stepBody()   one step against everything solid. A body that is inside somebody (a car backed into it, it turned on the spot) is never pushed
 //                further than it can go: it may not get deeper, every step that leads out is free, and it is eased out gently where there is room.
 //   pocket()     is there a way out of here at all, and who shuts it?
-//   WayOut       watches the player's body: shut in? Then those around are asked to roll a metre (Car.giveRoom), and only if none of them can,
+//   WayOut       watches the player's body: shut in? A second later, if they have not driven on by themselves (crossing.js),
 //                the body inches out between them (counts.squeezed; the checks want that to stay next to never).
 import { clamp } from './util.js';
 
@@ -83,7 +83,7 @@ export function pocket(w, pos, r, skip, where = null) {
   return { open: false, by };
 }
 
-const PRESS = 0.35, ROAM = 4, ASK = 1, LEAN = 1.5, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to make room; leaning on a car that leaves; so deep inside somebody nobody gets by driving: out after so long
+const PRESS = 0.35, ROAM = 4, ASK = 1, DEEP = 0.3, FREE = 0.8;       // s: pushing without getting on; inside three metres although the stick is pushed; how long the others have to drive on; so deep inside somebody nobody gets by driving: out after so long
 /** One for the player. look() every frame with the body that is steered; soft = it inches out between the others now, slowly. */
 export class WayOut {
   constructor() { this.counts = { shut: 0, squeezed: 0, freed: 0 }; this.clear(); }
@@ -104,9 +104,8 @@ export class WayOut {
     if (this.press > FREE && this.deep(b)) { this.soft = true; this.idle = 0; this.counts.freed++; return; }
     if ((this.wait -= dt) > 0) { if (this.shut > 0) this.shut += dt; } else {
       this.wait = 0.25; const q = pocket(b.w, p, b.r, b.skip, b.where);
-      if (q.open && this.press > LEAN) for (const c of b.w.capsules) if (c.owner !== b.skip && toCapsule(p.x, p.z, c).d < b.r + c.r + 0.1) c.owner?.leaned?.(p);
       if (q.open || !q.by.size) { this.shut = 0; if (this.press < PRESS) { this.roam = 0; } return; }
-      if (!this.shut) this.counts.shut++; this.shut += 1e-3; for (const o of q.by) o.askRoom?.(p, b.r);
+      if (!this.shut) this.counts.shut++; this.shut += 1e-3;
     }
     if (this.shut > ASK && this.press > PRESS) { this.soft = true; this.idle = 0; this.counts.squeezed++; }
   }
