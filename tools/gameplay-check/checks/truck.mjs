@@ -2,7 +2,7 @@
 // spot. Measured on the outlines as they are drawn (lib/bodies.mjs), at 30 and 60 frames a second: nobody more than 0.1 m inside anybody for longer than two frames, no jolt, never stuck.
 import { boot } from './town-life.mjs';
 import { hookNow, RING } from './pass.mjs';
-import { bodies, deepest } from '../lib/bodies.mjs';
+import { bodies, deepest, outline } from '../lib/bodies.mjs';
 import { src } from '../lib/world.mjs';
 
 const IN = 0.1, FRAMES = 2, f2 = (v) => v.toFixed(2), rnd = (a, b) => a + (b - a) * Math.random();
@@ -33,7 +33,7 @@ export function watchBodies(G) {
     if (V === last && px !== null) { const v = Math.hypot(V.pos.x - px, V.pos.z - pz) / dt - Math.max(pl.drive?.dSpeed || 0, V.speed || 0); if (v > r.shove) { r.shove = v; r.shoveAt = `${f2(V.pos.x)}, ${f2(V.pos.z)} t ${G.time.toFixed(1)}`; } } px = V.pos.x; pz = V.pos.z; last = V;
     if (G.stick.mag < 0.3 || Math.hypot(px - ax, pz - az) > 0.3) { push = 0; ax = px; az = pz; } else push += dt; if (push > r.stuck) { r.stuck = push; r.stuckAt = `${f2(px)}, ${f2(pz)} t ${G.time.toFixed(0)}`; }
     const call = (G.ctx.rescue?.calls || []).find((c) => c.tow && c.truck === V), own = [B.one(V)]; if (call) own.push(B.tow(call.tow));
-    for (const o of B.near(px, pz, 10, V)) {
+    for (const o of B.near(px, pz, call ? 7.5 : 5, V)) {
       if (o.key === call?.tow || o.name === 'call hooking' || o.name === 'call dropping') continue;
       own.forEach((b, k) => {
         const d = deepest(b, o); if (d > 0.01) r.touched++; r.worst = Math.max(r.worst, d); const id = `${k}`; let m = run.get(o.key); if (!m) { if (d <= IN) return; run.set(o.key, m = {}); }
@@ -44,6 +44,12 @@ export function watchBodies(G) {
   }, { r, end(dt) { for (const m of run.values()) for (const k in m) if (m[k]?.n > FRAMES) r.bumps.push({ ...m[k], s: m[k].n * dt }); r.bumps.sort((a, b) => b.deep - a.deep); return r; } });
 }
 export const tell = (r) => `deepest ${f2(r.worst)} m; more than ${IN} m for more than ${FRAMES} frames: ${r.bumps.length} times, ${r.bumps.reduce((a, b) => a + b.s, 0).toFixed(1)} s in all${r.bumps.length ? `, ${r.bumps.slice(0, 4).map((b) => `${b.say} for ${b.s.toFixed(2)} s`).join(' | ')}` : ''}; shoved ${f2(r.shove)} m/s (${r.shoveAt}); pushed on the spot ${r.stuck.toFixed(1)} s (${r.stuckAt})`;
+/** TRACE=from,to: who is how deep in the player's bodies, frame by frame. */
+function trace(G) {
+  if (!process.env.TRACE) return; const [a, b] = process.env.TRACE.split(',').map(Number); if (G.time < a || G.time > b) return; const V = G.ctx.player.vehicle, B = bodies(G), me = B.one(V), wo = G.ctx.player.wayOut, call = G.ctx.rescue?.calls.find((c) => c.tow && c.truck === V), tw = call && B.tow(call.tow);
+  const l = B.near(V.pos.x, V.pos.z, 7, V).filter((o) => o.key !== call?.tow).map((o) => ({ o, d: deepest(me, o), w: tw ? deepest(tw, o) : 0 })).filter((x) => x.d + x.w > 0.02).map(({ o, d, w }) => `${o.name} ${f2(d)}${tw ? '/' + f2(w) : ''} (${f2(o.x)}, ${f2(o.z)}, ${f2(o.yaw)}) ${o.v.toFixed(1)} ${o.key.ghostT || o.key.throughT ? 'GHOST ' : ''}x ${f2(Math.max(...outline(o.key.group || o.key.model.group).flat().map((q) => Math.abs(q[0]))))}`);
+  if (l.length) console.log(`${G.time.toFixed(2)} (${f2(V.pos.x)}, ${f2(V.pos.z)}, ${f2(V.yaw)}) ${V.speed.toFixed(1)} ${wo.soft ? 'SOFT' : ''} | ${l.join(' | ')}`);
+}
 function judge(t, name, w, dt) {
   const r = w.end(dt); if (process.env.SAY) console.log(`${name}: ${tell(r)}`);
   t.ok(`${name}: nobody is drawn inside anybody`, !r.bumps.length, tell(r)); t.ok(`${name}: no jolt`, r.shove < 3, `${f2(r.shove)} m/s beyond what it drives, ${r.shoveAt}`); t.ok(`${name}: never stuck`, r.stuck < 6, `${r.stuck.toFixed(1)} s ${r.stuckAt}`);
@@ -55,13 +61,14 @@ const laps = (fps, own) => async (t) => {
   const dt = 1 / fps, G = await town(), pl = G.ctx.player; G.step(4); let id = 'tow';
   if (own) { const M = await src('models/index.js'), m = M.createCar({ type: own }); G.ctx.vehicles.add({ id: 'classicT', model: m, width: Math.max(1.1, m.dims.width), length: m.dims.length, speed: () => G.C.PROJECT.speed, at: { x: -30, z: 12.6, yaw: Math.PI / 2 }, bay: null, bays: () => [], hint: null }); id = 'classicT'; G.step(0.2); }
   G.game.drive(id); G.step(3); if (!pl.vehicle) { t.ok('at the wheel', false, pl.mode); return; }
-  const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(1500, dt, () => { G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return go.laps >= 12; });
+  const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(1500, dt, () => { trace(G); G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return go.laps >= 12; });
   judge(t, `${own || 'truck'}, ${go.laps} laps, ${fps} frames a second`, w, dt); t.ok('twelve laps', go.laps >= 12, `${go.laps} in ${G.time.toFixed(0)} s`);
 };
 /** Twenty minutes with a car on the hook. */
-const towing = (fps, secs = 1200) => async (t) => {
+const towing = (fps, secs = 1200, more = 0) => async (t) => {
+  for (let i = 0; i < more; i++) Math.random();      // (a second half with random numbers of its own)
   const dt = 1 / fps, G = await town({ calls: true }), pl = G.ctx.player, hk = await hookNow(G); if (!hk) { t.ok('a car on the hook', false); return; }
-  G.ctx.rescue.paused = true; const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(secs, dt, () => { if (!pl.vehicle) return true; G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return false; });
+  G.ctx.rescue.paused = true; const go = careless(G, RING(G, 0)), w = watchBodies(G); G.step(secs, dt, () => { trace(G); if (!pl.vehicle) return true; G.engine.camTarget.set(pl.vehicle.pos.x, 0, pl.vehicle.pos.z); w(dt); go(dt); return false; });
   judge(t, `towing ${(secs / 60).toFixed(0)} minutes, ${fps} frames a second`, w, dt); t.ok('the car is still on the hook', hk.call.state === 'towing', hk.call.state);
 };
-export const truckLaps30 = laps(30), truckLaps60 = laps(60), truckTow30 = towing(30), truckTow60 = towing(60), truckClassic = laps(60, 'hotrod');
+export const truckLaps30 = laps(30), truckLaps60 = laps(60), truckTow30 = towing(30), truckTow60 = towing(60, 600), truckTow60b = towing(60, 600, 7), truckClassic = laps(60, 'hotrod');

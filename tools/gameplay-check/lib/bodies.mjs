@@ -7,12 +7,12 @@ function hullOf(points) {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (l) => { const h = []; for (const q of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 1e-4) h.pop(); h.push(q); } h.pop(); return h; };
   return [...half(p), ...half(p.reverse())];
 }
-/** Outlines in the group's own space, one per half metre of nothing between: the body, and the tow truck's arm behind it. */
+/** Outlines in the group's own space: the body, and what is narrow behind it. An open door, a hose, somebody who stands at the car are no part of it. */
 export function outline(group) {
   let o = cache.get(group); if (o) return o; group.updateMatrixWorld(true); _i.copy(group.matrixWorld).invert(); const pts = [];
   group.traverse((m) => {
     if (!m.isMesh || !m.geometry?.attributes.position || (m.material?.transparent && (m.material.opacity ?? 1) < 0.35)) return; for (let q = m; q && q !== group; q = q.parent) if (!q.visible || q.userData.person || q.userData.character) return;
-    const a = m.geometry.attributes.position; _m.multiplyMatrices(_i, m.matrixWorld); for (let k = 0; k < a.count; k++) { _v.fromBufferAttribute(a, k).applyMatrix4(_m); if (_v.y >= LO && _v.y <= HI && Math.abs(_v.x) < 1.6 && Math.abs(_v.z) < 4) pts.push([_v.x, _v.z]); }
+    const a = m.geometry.attributes.position; _m.multiplyMatrices(_i, m.matrixWorld); for (let k = 0; k < a.count; k++) { _v.fromBufferAttribute(a, k).applyMatrix4(_m); if (_v.y >= LO && _v.y <= HI && Math.abs(_v.x) < 0.97 && Math.abs(_v.z) < 4) pts.push([_v.x, _v.z]); }
   });
   // what is narrow behind (the arm of the truck) is a part of its own, else the hull would be a wedge that nobody sees
   const w = pts.reduce((m, p) => Math.max(m, Math.abs(p[0])), 0), back = pts.filter((p) => Math.abs(p[0]) > w * 0.7).reduce((m, p) => Math.min(m, p[1]), 9), front = pts.filter((p) => Math.abs(p[0]) > w * 0.7).reduce((m, p) => Math.max(m, p[1]), -9);

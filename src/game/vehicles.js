@@ -18,7 +18,7 @@ import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
 import { joystickDrive, EASE, INCH } from './player.js';
 import { circleHitsBoxes } from './collision.js';
-import { stepBody } from './room.js';
+import { stepBody, shapeOf } from './room.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
 import { Walker } from './walker.js';
@@ -29,7 +29,7 @@ import { laneFree, roadAt } from './passing.js';
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
 const _w = new THREE.Vector3(), _f = new THREE.Vector3();
-const _side = new THREE.Vector3();
+const _side = new THREE.Vector3(), _t = new THREE.Vector3(), SWING = 2.5;      // m/s: a turn may push the vehicle aside that fast
 
 /** District a parking bay belongs to (north of the hoarding = Main Street). */
 const bayDistrict = (b) => (b.z < DISTRICT_MAIN_Z ? 'main' : 'harbor');
@@ -95,6 +95,7 @@ export class PlayerVehicle {
     this.group = this.model.group;
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.yaw;
+    this.shape = shapeOf(this.group, this.width, this.length);
     this.pos = this.group.position;   // the model's position IS the vehicle position from now on
     this.mover.pos = this.pos;
     this.ctx.root.add(this.group);
@@ -118,12 +119,24 @@ export class PlayerVehicle {
     this.mover.hidden = !(this.mode === 'driven' || this.mode === 'auto');
   }
 
-  /** Two circles (front, back) against static boxes, customer cars and the bounds. */
-  collide(p, from, dt) {
-    const fx = Math.sin(this.yaw) * this.halfSeg, fz = Math.cos(this.yaw) * this.halfSeg, o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {};
-    o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules;
-    stepBody(w, p, from, o, this.r, this, EASE * dt, this.playerIn && this.ctx.player.wayOut.soft);
+  /**
+   * One step to p: walls and the bounds meet two circles (front, back), cars the box it is drawn as. yaw = it also turns to that. With a car on the hook (towing.js)
+   * the step ends where that car would be pushed into somebody and cannot swing out of the way.
+   */
+  collide(p, from, dt, yaw = this.yaw) {
+    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, own = this.own ||= {}, soft = this.playerIn && this.ctx.player.wayOut.soft, tow = this.hung;
+    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; own.shape = this.shape; own.yaw0 = this.yaw;
+    const x = p.x, z = p.z;
+    for (let k = 1, i = 0; i < 5; i++, k = i === 4 ? 0 : k / 2) {
+      const h = this.yaw + angleDiff(this.yaw, yaw) * k, fx = Math.sin(h) * this.halfSeg, fz = Math.cos(h) * this.halfSeg; p.x = from.x + (x - from.x) * k; p.z = from.z + (z - from.z) * k;
+      o[0].x = fx; o[0].z = fz; o[1].x = -fx; o[1].z = -fz; own.yaw1 = h; const push = stepBody(w, p, from, o, this.r, this, EASE * dt, soft, own, dt);
+      if (!k || soft) return h; if ((h !== this.yaw && push > SWING * dt) || stepBody.short > 1.5e-3) continue;      // (its tail meets somebody: it turns as far as that lets it, nothing is thrown aside; nor does a wall press it into a car)
+      if (!tow || tow.fits(p.x, p.z, h, dt)) return h;
+    }
+    return this.yaw;
   }
+  /** Turns to yaw, or as far as there is room. */
+  turnTo(yaw, dt) { _t.copy(this.pos); this.yaw = this.collide(this.pos, _t, dt, yaw); }
 
   // ------------------------------------------------------------ player driving
   onPlayerIn() {
@@ -139,10 +152,10 @@ export class PlayerVehicle {
     if (this.mode !== 'driven') return;
     const out = this.ctx.player.wayOut; if (drv.inch = out.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
     const max = out.soft ? INCH : this.maxSpeed() * (this.slowK ?? 1);          // slowK: somebody asks for care (project.js, over the lay-by)
-    const body = { pos: this.pos, yaw: this.yaw };
+    const body = this.body ||= { pos: null, yaw: 0, turn: (yaw) => { this.turnTo(yaw, this.dt); body.yaw = this.yaw; } }; body.pos = this.pos; body.yaw = this.yaw; this.dt = dt; this.hung = this.towed; this.towed = null;      // (towing.js says so again every frame)
     const px = this.pos.x, pz = this.pos.z;
     const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
-    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, pushed: input.vector.mag > 0.3, v: real });
+    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, box: true, pushed: input.vector.mag > 0.3, v: real });
     this.yaw = body.yaw;
     this.speed = drv.dSpeed;
     if (this.opts.keepsLane) this.keepLane(dt);
