@@ -44,7 +44,7 @@ hand, onto the board beside the pier, into the bucket; on the way back he emptie
   `specials.js` one condition. `engine.js` `setCameraTilt`, `world.js` `ctx.cam.low`, `platform.js` a vibration for the bite, `ui/nudge.js`, `ui.calm`, `models/play/fishing.js` two (red rod, the line's lowest point).
 - No car and no truck fits onto the pier (1.24 m).
 - **The player's car is thrown** (existing, not from this work; for whoever owns `player.js`, `collision.js`, `cars.js`): `catBusy` with SEED=7 at 191.7 s. A finished car rolls up in the exit lane (`toPickup`, 8.0, 3.0) into the player's car that stands at the edge of the drive area (7.47, 3.65).
-  `resolveCircle` pushes it out of the other car, the edge clamps it back in, until it slips off the end in two frames: 0.46 m, then 0.95 m. A limit on how far one frame may push, or the rolling car waiting for the player's, would end it. Seen once in ten garages of seven minutes.
+  `resolveCircle` pushes it out of the other car, the edge clamps it back in, until it slips off the end in two frames: 0.46 m, then 0.95 m. A limit on how far one frame may push, or the rolling car waiting for the player's, would end it. The cat's check met it once in ten runs; how often it happens away from the cat was not counted.
 
 ## Checks
 - New: `fishGood`, `fishClumsy`, `fishAll`, `fishLeave`, `fishBucket`, `fishReload`, `fishWorth`; `catComes` and `catWorth` adapted (the camera goes along; the player is off the lot).
