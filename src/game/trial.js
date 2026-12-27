@@ -23,8 +23,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 registerSystem('trial', (ctx) => createTrial(ctx));
 
 function createTrial(ctx) {
-  const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [];
-  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '', arrows = null, squash = 0, puff = 0, dusty = 1, due = null;
+  const pl = ctx.player, rec = () => state.trial, _v = new THREE.Vector3(), gates = [], past = [], aside = new Set();
+  let P = null, phase = 'idle', t = 0, V = null, key = null, lap = null, ghost = null, lamps = 0, still = 0, pushed = -1, away = 0, armed = true, shown = '', tag = null, tagT = 0, side = 0, leadX = 0, leadZ = 0, before = 1, boxK = 0, calm = false, pushT = 0, lane, why = '', arrows = null, squash = 0, puff = 0, dusty = 1, due = null, slow = 1;
 
   // ---- what stands there
   function make() {
@@ -99,13 +99,34 @@ function createTrial(ctx) {
   function quiet(on) { if (on === calm) return; calm = on; ui.calm(on); }
   /** Over, without a word. */
   function stop() {
-    if (V) { V.slowK = phase === 'ready' ? before : 1; V.opts.keepsLane = lane; V.group.scale.set(1, 1, 1); } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
+    if (V) { V.slowK = phase === 'ready' ? before : 1; V.opts.keepsLane = lane; V.group.scale.set(1, 1, 1); } phase = 'idle'; t = 0; armed = false; for (const q of gates.slice()) clear(q.g, 'miss'); if (ghost) ghost.gone = true; for (const o of [...aside]) letGo(o); ctx.streets?.calm('trial', null); quiet(false); kerbs(false); ui.nudge(null); ctx.cam.reset?.(); P.arch.setLights(0); lap = null; events.emit('trial:over', {});
   }
 
   /** People at the kerb let him by: nobody steps onto a crossing he reaches within T.kerb seconds. (pedestrians.js asks its own clear(); while a lap runs it asks here first.) */
   function kerbs(on) {
     const W = ctx.walkers; if (!W || on === !!W.clear0) return; if (!on) { W.clear = W.clear0; W.clear0 = null; return; } W.clear0 = W.clear;
     const at = W.CROSS.map((c) => locate((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2).s); W.clear = (i, who) => { const d = (at[i] - (lap?.s ?? 0) + LENGTH) % LENGTH; return d > 3 + T.kerb * Math.max(6, V?.speed || 0) && d < LENGTH - 3 && W.clear0(i, who); };
+  }
+
+  /**
+   * Whoever stands or walks on the pavement he comes onto steps back from the kerb and waits there until he is past; who is on a crossing stops short of him. (The crowd's own way of making room, crowd.js: `back` for somebody
+   * under way, `away` for who stands.) Where the wall behind them is too near the way keeps him off instead: he is pushed back towards the street, softly.
+   */
+  const no = () => false, letGo = (o) => { if (aside.delete(o)) delete o.giveWay; };
+  function pavement(dt) {
+    const K = T.aside, v = V.speed, L = V.length / 2, h = place(lap.s, 0).yaw, w = V.width / 2 + L * 0.8 * Math.abs(Math.sin(V.yaw - h)), drift = v * Math.sin(V.yaw - h); let off = 0; slow = 1;      // (not from vx, vz: our own push would be in it)
+    for (const o of ctx.crowd?.list || []) {
+      if (o.sitting || Math.abs(o.pos.x - V.pos.x) > 15 || Math.abs(o.pos.z - V.pos.z) > 15) continue; const q = locate(o.pos.x, o.pos.z, lap.s, 14); if (!q) continue;
+      const ds = ((q.s - lap.s + LENGTH * 1.5) % LENGTH) - LENGTH / 2, tt = Math.max(0, ds - L) / Math.max(2, v), side = Math.sign(q.lat) || 1, out = side * q.lat; if (ds < -L - 0.5 || tt > K.see || out > 5) { letGo(o); continue; }
+      const now = side * lap.lat + w, u = Math.min(tt, 0.6), f = locate(V.pos.x + Math.sin(V.yaw) * v * u, V.pos.z + Math.cos(V.yaw) * v * u, lap.s, 14), reach = Math.max(now, f ? side * f.lat + w : now), room = out - reach, mine = aside.has(o);      // (straight on from here: out of a bend that is onto the pavement)
+      const need = now + K.air - out, keep = (most, t1) => { if (need > 0 && need < most && tt < t1 && need > Math.abs(off)) off = -side * need; };
+      if (out < K.kerb) { if (tt < 0.35 && room > 0 && room < 1.1) o.back = { t: 0.3, way: [] }; keep(0.8, 0.25); continue; }
+      if (room > K.room && !mine) continue; aside.add(o); o.giveWay = no; o.waving = 0; let to = null;
+      if (room < K.step - 0.1) search: for (const on of [0, 0.7, 1.4]) for (const more of [K.step, 0.7, 0.5, 0.35]) { const p = place(q.s + on, side * Math.min(out + 1.4, reach + more)); if (reach + more > out + 0.08 && !ctx.crowd.hits(p.x, p.z, 0.16, o)) { to = p; break search; } }      // (a bench behind them: a step farther along)
+      if (to) o.cur = Math.max(o.cur, K.speed); if (o.path.length) o.back = { t: 0.4, way: to ? [to] : [] }; else if (to) o.away = { x: to.x, z: to.z, x0: o.away?.x0 ?? o.pos.x, z0: o.away?.z0 ?? o.pos.z, t: 0.5 }; else if (o.away) o.away.t = 0.5;
+      keep(2.6, 0.7); if (need > K.air && need < 2.6 && ds > 0) slow = Math.min(slow, clamp((ds - L - 0.6) / 3.2, 0, 1));      // (no room to either side: a bus there, the wall here. It brakes for them)
+    }
+    if (off) { const most = (K.push + Math.max(0, -Math.sign(off) * drift)) * dt, m = clamp(off * Math.min(1, 18 * dt), -most, most); V.pos.x += Math.cos(h) * m; V.pos.z -= Math.sin(h) * m; }
   }
 
   // ---- every frame
@@ -127,10 +148,10 @@ function createTrial(ctx) {
     if (pl.vehicle !== V || V.mode !== 'driven' || keyOf(V) !== key) { stop(); return; }
     if (t > 1.2) { ui.nudge(null); if (t < 1.2 + dt) P.arch.setLights(0); } if (t < 0.25 && lap.pace === 0 && pushed < 0 && input.vector.mag > 0.3) { pushed = 0; lap.pace = 1; kick(3); }      // off with the green light: a quick start
     const r = lap.step(dt, V.pos.x, V.pos.z, pushT); if (r === 'line') { line(); setGates(); } else if (r === 'off') { why = lap.over; stop(); return; }
-    if (Math.abs(V.pos.z - T.ring.south) < 2.5) { others(ctx.allCars); others(ctx.traffic.cars); }
+    if (Math.abs(V.pos.z - T.ring.south) < 2.5) { others(ctx.allCars); others(ctx.traffic.cars); } pavement(dt);
     // what the pace looks like: the car sits back at every shove; at full pace its wheels leave a little dust behind
     squash = Math.max(0, squash - dt / 0.42); const u = Math.sin(squash * Math.PI) * (squash > 0 ? 1 : 0); V.group.scale.set(1 - 0.03 * u, 1 - 0.05 * u, 1 + 0.07 * u); if (lap.pace >= T.pace.most && V.speed > 5 && (puff -= dt) <= 0) { puff = 0.3; dusty = -dusty; const q = Math.sin(V.yaw), c = Math.cos(V.yaw); ctx.fx.dust?.(_v.set(V.pos.x - q * V.length * 0.4 + c * dusty * 0.7, 0.12, V.pos.z - c * V.length * 0.4 - q * dusty * 0.7)); }
-    V.slowK = lap.boost; look(dt, V.speed); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
+    V.slowK = lap.boost * slow; look(dt, V.speed); if (lap.t !== null && r !== 'line') P.board.setNow(Math.floor(lap.t * 10) / 10);
   }
   /** Whoever drives or stands on the street near him: overtaken without a touch lets the car run faster, like a gate. */
   function others(list) { for (const c of list) { if (c.gone || c.mode === 'gone' || Math.abs(c.pos.x - V.pos.x) > 9 || Math.abs(c.pos.z - V.pos.z) > 3.5) continue; const q = locate(c.pos.x, c.pos.z, lap.s, 12); if (q) lap.pass(c, q.s, q.lat, c.speed || 0, V.speed); } }

@@ -73,6 +73,21 @@ export async function trialLap(t) {
   t.ok('two gates stand on the road, no more', most <= 2, `${most}`); t.ok('the best lap is kept with its ghost', G.state.trial.best.tow?.t === Math.min(...a.laps.map((l) => l.time)) && !!R.ghostOf(G.state.trial.best.tow.g), JSON.stringify(G.state.trial.best).slice(0, 80)); t.ok('the prize comes once a day', G.state.trial.paid >= 1 && G.state.trial.day !== '');
   // ---- over: everything as before
   push(G, 0); G.step(3, F, () => tr.phase === 'idle'); rest(G); G.step(2, F); t.ok('off the street it is over, everything is as before', tr.phase === 'idle' && V.slowK === 1 && !tr.gates.length && !tr.ghost, JSON.stringify(tr.state())); void bumps;
+  // ---- half on the pavement, on either side, all of it: people step back, nobody is in the car's side, nobody is shoved along
+  const k = []; for (const [lat, swing] of [[-1.9, 0], [-1.4, 1], [1.9, 0], [-2.4, 0]]) k.push(await kerbRide(G, lat, swing)); t.ok('on the pavement: people step back, nobody walks into the car', k.every((r) => r.laps === 1 && r.near > 0.08) && k.reduce((x, r) => x + r.met, 0) > 8, k.map((r) => r.say).join(' | ')); t.ok('they step, they do not slide, and go on as before', k.every((r) => r.slid <= 6 && !r.left), k.map((r) => `${r.slid} ${r.left}`).join(' | '));
+}
+
+/** A truck half on the pavement (lat, swerving by `swing`), people ahead of it on that pavement who walk its way, against it or stand: how near does anybody come to its side? */
+async function kerbRide(G, lat0, swing) {
+  const R = await src('game/trial-lap.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, w = G.ctx.walkers, out = Math.sign(lat0) * 2.35, met = new Set(), last = new Map(); let t = 0, more = 0, near = 9, who = '', slid = 0, laps = 0;
+  const off = G.events.on('trial:lap', () => laps++), free = () => ![...G.ctx.traffic.cars, ...G.ctx.allCars].some((c) => !c.gone && Math.hypot(c.pos.x - tr.BOX.x, c.pos.z - tr.BOX.z) < 6); V.pos.x = 30; V.pos.z = -21; rest(G); G.step(1, F); G.step(20, F, free); tr.set(); G.step(1, F, () => tr.phase === 'ready'); push(G, -Math.PI / 2); G.step(6, F, () => tr.phase === 'run');
+  G.step(60, F, (dt) => {
+    if (tr.phase !== 'run' || laps) return true; t += dt; G.engine.camTarget.set(V.pos.x, 0, V.pos.z); const s = tr.lap.s;
+    if ((more += dt) > 1.6) { more = 0; const q = R.place(s + 17 + Math.random() * 6, out), e = R.place(s + (Math.random() < 0.5 ? 34 : 6), out), line = (a, b) => Math.abs(a.x - b.x) < 0.1 || Math.abs(a.z - b.z) < 0.1; if (Math.abs(q.x) < 52 && G.ctx.crowd.free(q.x, q.z)) { const p = w.person(q); if (p && line(q, e)) p.follow([{ x: e.x, z: e.z }], (o) => o.free()); } }
+    const q = R.place(s + 3.2, lat0 + swing * Math.sin(t * 2.4)); push(G, Math.atan2(q.x - V.pos.x, q.z - V.pos.z));
+    const S = Math.sin(V.yaw), C = Math.cos(V.yaw); for (const o of w.list) { const dx = o.pos.x - V.pos.x, dz = o.pos.z - V.pos.z, d = Math.max(Math.abs(dx * C - dz * S) - V.width / 2, Math.abs(dx * S + dz * C) - V.length / 2), l = last.get(o), m = l ? Math.hypot(o.pos.x - l.x, o.pos.z - l.z) : 0; if (d < 1.2) met.add(o); if (d < 4 && m > 4.2 * dt && m < 1) slid++; last.set(o, { x: o.pos.x, z: o.pos.z }); if (d < near) { near = d; who = `${o.state} ${o.pos.x.toFixed(1)},${o.pos.z.toFixed(1)}`; } }
+  });
+  off(); rest(G); push(G, 0); G.step(9, F, () => tr.phase === 'idle'); rest(G); G.step(1, F); return { laps, met: met.size, near, who, slid, left: G.ctx.crowd.list.filter((o) => Object.hasOwn(o, 'giveWay')).length, say: `${lat0}: ${met.size} met, nearest ${near.toFixed(2)} m (${who}), ${slid} frames pushed` };
 }
 
 /** Every way out, somebody who only drives through, a car on the hook, a classic, a quick start, a second prize. */
