@@ -14,10 +14,9 @@ import { rock, pine, bush, tuft } from './plants.js';
 import { FONT } from './signs.js';
 
 const HALF = Math.PI / 2, X0 = -63.4, X1 = TOWN.water[0].maxX, TOP = Y.walk, DECK = 0.09, ROPE = 0xc9ab74, IRON = 0x35424e, WOOD = 0xb98457, FP = TOWN.ferryPlaza;
-/** Stretches of the quay (x from, to, what) that belong to somebody: rescued cars with triangle and truck, wrenches, the bus stop, crossings. */
+/** Stretches of the quay (x from, to, what) that belong to somebody: rescued cars with triangle and truck, the bus stop, crossings. */
 export const QUAY_KEEP = [];
 for (const s of RESCUE.spots) if (s.z > 15) { const q = rescueKeepRect(s); QUAY_KEEP.push([q.minX, q.maxX, 'spot'], [s.x - 2.0, s.x + 2.0, 'car']); }
-for (const w of TOWN.wrenches) if (w.z > 15) QUAY_KEEP.push([w.x - 1.25, w.x + 1.25, 'wrench']);
 for (const b of TOWN.busStops) if (b.z > 15) QUAY_KEEP.push([b.x - 4.6, b.x + 4.6, 'bus']);
 QUAY_KEEP.push([-32.0, -28.4, 'zebra'], [1.7, 5.3, 'zebra'], [33.5, 37.1, 'zebra']);
 
@@ -40,7 +39,7 @@ function lifeRing(S, N, x, z, y = TOP) {
   S.box(0.5, 0.5, 0.03, 0x7a7368, x, y + 0.67, z + 0.02, { r: 0 });
 }
 function ladder(N, x) { const z = QUAY_Z + 0.12, c = 0xd9a23a; for (const s of [-1, 1]) N.tube([[x + s * 0.2, WATER_Y - 0.4, z], [x + s * 0.2, 0.62, z, 0.14], [x + s * 0.2, 0.62, z - 0.42, 0.14], [x + s * 0.2, TOP, z - 0.42]], 0.024, c, 0, 0, 0, { sides: 5, caps: false }); for (let y = -0.62; y < 0.05; y += 0.22) N.drum(0.018, 0.38, c, x, y, z, { axis: 'x', seg: 5, r: 0 }); }
-/** Rail along the quay, open where cars, wrenches, piers and ladders are: slim navy posts, a pale round hand rail, one bar below. */
+/** Rail along the quay, open where cars, piers and ladders are: slim navy posts, a pale round hand rail, one bar below. */
 function rail(S, N, gaps) {
   const z = QUAY_Z - 0.16, runs = []; let s = X0;
   for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) { if (a > s) runs.push([s, a]); s = Math.max(s, b); } if (s < X1) runs.push([s, X1]);
@@ -131,8 +130,7 @@ export function buildHarbour({ S, N }, root) {
   for (const x of posts) bollard(S, N, x, 16.62);
   rail(S, N, gaps);
   // ---- the ferry square: mooring posts along the water, two drains
-  const near = (x, z) => TOWN.wrenches.some((w) => Math.hypot(w.x - x, w.z - z) < 1.6);
-  for (let z = FP.minZ + 2.4; z < FP.maxZ - 0.5; z += 2.5) if (!near(FP.minX + 0.35, z)) bollard(S, N, FP.minX + 0.35, z, Y.lot); for (let x = FP.minX + 1.6; x < FP.maxX - 0.3; x += 2.5) if (!near(x, FP.maxZ - 0.35)) bollard(S, N, x, FP.maxZ - 0.35, Y.lot);
+  for (let z = FP.minZ + 2.4; z < FP.maxZ - 0.5; z += 2.5) bollard(S, N, FP.minX + 0.35, z, Y.lot); for (let x = FP.minX + 1.6; x < FP.maxX - 0.3; x += 2.5) bollard(S, N, x, FP.maxZ - 0.35, Y.lot);
   for (const [x, z] of [[FP.minX + 1.4, 20.4], [58.0, FP.maxZ - 1.2]]) drain(N, x, z, Y.lot, 0, 0xcfc4ae);
   // ---- two islands before the open sea
   island(S, N, shores, -53.4, 25.4, 2.7, 1.7, 1); lighthouse(S, N, -53.7, 25.2, 0.12); bush(N, -52.0, 25.7, { s: 0.8, y: 0.0, flower: 0xfff6e6 }); tuft(N, -52.5, 24.6, { y: 0.1 });

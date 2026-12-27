@@ -33,7 +33,7 @@ function render(name, x = {}, take = 0) {
   }
   return out.subarray(0, Math.min(end, out.length));
 }
-const has = (f) => process.argv.includes(f), BIG = new Set(['unlock', 'fame', 'perfect', 'special-won', 'classic-done', 'honour', 'homecoming', 'done', 'upgrade', 'classic-sold', 'classic-bang', 'call', 'drive-perfect', 'star-done', 'club-goodbye', 'terrace-clap', 'pit-done', 'pit-record', 'trial-medal', 'trial-record', 'catch-gold']), SHOW = { voice: { mood: 'yay', who: 1 }, step: { ground: 'concrete' }, done: { streak: 5 }, 'perfect-turn': { row: 8 }, 'gate-pass': { gate: 6, of: 7 }, 'step-done': { step: 3 }, 'star-fill': { n: 3 }, 'plate-take': { row: 4 }, 'plate-down': { row: 4 }, 'pump-perfect': { row: 8 }, 'pump-glug': { fill: 0.6 }, 'pit-done': { band: 3 }, 'trial-medal': { band: 3 } };
+const has = (f) => process.argv.includes(f), BIG = new Set(['unlock', 'wrench-all', 'fame', 'perfect', 'special-won', 'classic-done', 'honour', 'homecoming', 'done', 'upgrade', 'classic-sold', 'classic-bang', 'call', 'drive-perfect', 'star-done', 'club-goodbye', 'terrace-clap', 'pit-done', 'pit-record', 'trial-medal', 'trial-record', 'catch-gold']), SHOW = { voice: { mood: 'yay', who: 1 }, step: { ground: 'concrete' }, done: { streak: 5 }, 'perfect-turn': { row: 8 }, 'gate-pass': { gate: 6, of: 7 }, 'step-done': { step: 3 }, 'star-fill': { n: 3 }, 'plate-take': { row: 4 }, 'plate-down': { row: 4 }, 'pump-perfect': { row: 8 }, 'pump-glug': { fill: 0.6 }, 'pit-done': { band: 3 }, 'trial-medal': { band: 3 } };
 const rows = []; let mute = [];
 for (const name in MADE) {
   const x = render(name, SHOW[name]); if (!x) { mute.push(name); continue; }

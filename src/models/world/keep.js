@@ -15,12 +15,11 @@ export function makeKeep() {
   const put = (x, z, hw, hd, fn) => { if (!ok(x, z, hw, hd)) return false; fn(); box(x, z, hw, hd); return true; };
   return { list, rect, box, ok, put };
 }
-/** What every part of the town keeps free: rescue kerbs, bays, wrenches, plots, pads, houses, bus stops. plots = false leaves the plots open. */
+/** What every part of the town keeps free: rescue kerbs, bays, plots, pads, houses, bus stops. plots = false leaves the plots open. */
 export function baseKeep({ plots = true } = {}) {
   const k = makeKeep();
   for (const s of RESCUE.spots) { const q = rescueKeepRect(s); k.rect(q.minX, q.maxX, q.minZ, q.maxZ); }
   for (const p of TOWN.parking) { const al = Math.abs(Math.sin(p.yaw)) > 0.5; k.box(p.x, p.z, al ? 1.95 : 1.15, al ? 1.15 : 1.95); }
-  for (const w of TOWN.wrenches) k.box(w.x, w.z, 1.2, 1.2);
   for (const p of [...Object.values(PROPERTIES), ...Object.values(SERVICES)]) { if (plots) k.rect(p.plot.minX, p.plot.maxX, p.plot.minZ, p.plot.maxZ); for (const pad of [p.pad, p.upgradePad, p.managerPad]) if (pad) k.box(pad.x, pad.z, 1.3, 1.3); }
   for (const f of TOWN.fillers) k.rect(f.minX, f.maxX, f.minZ, f.maxZ);
   k.box(DISTRICTS.main.pad.x, DISTRICTS.main.pad.z, 1.6, 1.6);

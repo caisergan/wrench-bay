@@ -324,7 +324,7 @@ async function gameView() {
   mainAll();
   bizAll();
   // wrenches + town kit along the edges
-  for (const w of TOWN.wrenches) add(T.createGoldenWrench(), w.x, w.z);
+  for (const w of TOWN.wrenches) scene.add(T.createGoldenWrench().rest(w).group);
   if (q.has('sale')) for (const [id, p] of Object.entries(PROPERTIES)) { const s = T.createForSaleSign(); s.setState(id === 'vip' ? 'locked' : 'sale', 8); add(s, p.pad.x + 1.6, p.pad.z - 0.8); }
   if (q.has('gate')) {
     const H0 = DISTRICTS.main.hoarding;
