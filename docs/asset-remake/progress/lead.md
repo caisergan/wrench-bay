@@ -5,7 +5,8 @@ Ferry part 1 is merged (92e9c4f). It moved the random numbers: `passDriver`, `of
 Running (three, as there are 13 GB of free disk and the third needs no browser):
 - `gameplay-sail` (port 5217, brief `gameplay-4d-2.md`): setting sail.
 - `gameplay-street` (worktree `cars2`, brief `gameplay-4f.md`): the four red jobs, then ten sets of random numbers for every street and garage job.
-- `gameplay-shop` (port 5214, brief `gameplay-4e.md`): cat on the bonnet, shoppers and the driver with the bag, truck drawn in cars.
+- `gameplay-truck` (port 5214, `gameplay-4e.md` part 3): the truck and the player's cars drawn in others. Parts 1 and 2 (cat on the bonnet, drivers and shoppers at Pump & Go) are merged (210185d, 289 checks of the jobs that belong to them green). For `balance` later: staff alone now fill 40 to 46 cars in 8 minutes at level 5 (34 to 35 before).
+- Conflicts in `checks/index.mjs`: `python3 docs/asset-remake/tools/merge-jobs.py` keeps both sides.
 Next: the whole suite again on the merged state (`--part 1/3`, `2/3`, `3/3` side by side with `WORKERS=2`, 15 minutes; `guideTown` alone), **ask for the OK to push** (the version on GitHub, 7126740, has the standstill fault), then `finish`: iPhone (heat, frame rate, start time, sound mix), old preview pages.
 - Merging: only the list in `checks/index.mjs` conflicts (keep both sides' names).
 - At the end: stop the servers 5209, 5210 and every agent's, close game tabs, `xcrun simctl shutdown` of what we started (the user, 2026-12-27: leave nothing of the tests open).
