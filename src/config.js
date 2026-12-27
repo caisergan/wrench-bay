@@ -424,7 +424,7 @@ export const TRIAL = {
   kerb: 4.5, traffic: 2,                                // most cars on the street while somebody is near; none while a lap runs. kerb: nobody steps onto a crossing he reaches within so many seconds
   lamp: 0.62, hold: 0.5, quick: 0.5,         // seconds from lamp to lamp, from the third to green; the stick pushed no longer than this before green (or just after) = a quick start
   leave: 0.35, hints: 3,                     // the stick leads somewhere else for so long: he drives on; so many starts with the white stick
-  look: { time: 0.85, x: 6.6, north: 4, south: 7, zoom: 1.34 },      // the camera looks to where the car will be in so many seconds, at most so far
+  look: { time: 1.35, half: 6.78, room: 2.9, north: 4, south: 8, lag: 0.2, zoom: [1.4, 0.03, 9], most: 1.62 },      // the camera looks to where the car will be in so many seconds; half = metres from the middle to the picture's edge on a phone, room = left behind the car, lag = seconds the camera trails; zoom: at 9 m/s, more for every m/s above it, at most
   prize: { minutes: [0.5, 1, 2], least: 20, gems: 1 },      // once a day for the best medal of the day: minutes of what the town brings (bronze, silver, gold); gems for gold
 };
 

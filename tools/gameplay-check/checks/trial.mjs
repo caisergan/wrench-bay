@@ -125,3 +125,21 @@ export async function trialReload(t) {
   t.ok(`${k} saves, each comes back sound`, !bad.length, bad.slice(0, 3).join(' | ')); t.ok('no null and no negative number in it', !/null|:-/.test(JSON.stringify(G.state.trial)), JSON.stringify(G.state.trial).slice(0, 200));
   await load(await stageSave('garage')); G.step(1, F); t.ok('before Main Street is open there is no arch', G.S.districtOpen('main') || !tr().props, `main ${G.S.districtOpen('main')}`);
 }
+/** What a phone shows of it (430 x 932, the engine's own camera sums): the car is in the picture, a gate is seen in good time, the arch does not cover the car. */
+export async function trialSeen(t) {
+  const G = await town({ speedLevel: 2 }), THREE = await import('three'), E = await src('core/engine.js'), tr = G.ctx.trial, V = G.ctx.player.vehicle, cam = new THREE.PerspectiveCamera(47, 430 / 932, 0.5, 200), T = G.C.TRIAL, C = G.C.TOWN.camClamp;
+  // engine.js updateCamera(): lead and zoom come at 2.2 a second, the target at 5
+  let lx = 0, lz = 0, gx = 0, gz = 0, zoom = 1, zg = 1, tx = V.pos.x, tz = V.pos.z; G.ctx.cam.lead = (x = 0, z = 0, k = 1) => { gx = x; gz = z; zg = k; }; const p = new THREE.Vector3(), cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  const frame = (dt) => { const k = 1 - Math.exp(-dt * 2.2), q = 1 - Math.exp(-dt * 5); lx += (gx - lx) * k; lz += (gz - lz) * k; zoom += (zg - zoom) * k; tx += (cl(V.pos.x + lx, C.minX, C.maxX) - tx) * q; tz += (cl(V.pos.z + lz, C.minZ, C.maxZ) - tz) * q; cam.position.set(tx, 0, tz).addScaledVector(E.CAMERA_OFFSET, zoom); cam.lookAt(tx, 0, tz - 1.2); cam.updateMatrixWorld(true); };
+  const at = (x, y, z) => { p.set(x, y, z).project(cam); return { x: p.x, y: p.y }; }, inn = (q, m = 0) => Math.abs(q.x) < 1 - m && q.y < 0.74 && q.y > -0.8;      // (the HUD above, the thumb below)
+  const corner = (a, b, y = 0.8) => { const s = Math.sin(V.yaw), c = Math.cos(V.yaw); return at(V.pos.x + c * a + s * b, y, V.pos.z - s * a + c * b); };
+  const first = new Map(), ahead = [], out = []; let frames = 0, shot = null, edge = 0; const R = await src('game/trial-lap.js');
+  const r = await race(G, 3, {}, (dt) => {
+    frame(dt); if (tr.phase === 'ready' && tr.state().lamps === 3 && !shot) shot = { lamps: [-0.62, 0, 0.62].map((q) => at(tr.props.arch.group.position.x, 3.55, tr.props.arch.group.position.z + q)), roof: [-0.56, 0.56].map((q) => at(tr.props.arch.group.position.x - q, 3.4, tr.props.arch.group.position.z)), nose: corner(0, V.length / 2), board: at(T.board.x, T.board.y + 0.7, T.board.z), box: corner(0, 0) };
+    if (tr.phase !== 'run' || tr.lap.t === null) return; frames++; const q = [[-0.85, 1.8], [0.85, 1.8], [-0.85, -1.8], [0.85, -1.8]].map(([a, b]) => corner(a, b)); edge = Math.max(edge, ...q.map((o) => Math.abs(o.x))); if (!q.every((o) => inn(o, 0.01))) out.push(`${tr.lap.s.toFixed(0)}`);
+    for (const g of R.GATES) { const c = Math.cos(g.yaw), s = Math.sin(g.yaw), w = T.gate / 2, seen = [-1, 1].every((e) => inn(at(g.x + c * e * w, 0.3, g.z - s * e * w), 0.02)); const d = ((g.s - tr.lap.run + R.LENGTH * 1.5) % R.LENGTH) - R.LENGTH / 2; if (seen && d > 0 && d < 60 && !first.has(g.i)) first.set(g.i, G.time); if (d <= 0 && first.has(g.i)) { if (d > -3) ahead.push([g.i, G.time - first.get(g.i)]); first.delete(g.i); } }
+  });
+  const by = {}; for (const [i, s] of ahead) (by[i] ||= []).push(s); const list = Object.entries(by).map(([i, l]) => [i, Math.min(...l)]), worst = Math.min(...list.map((q) => q[1])), say = list.map(([i, s]) => `${i}: ${s.toFixed(1)}`).join(', ');
+  t.ok('the whole car is always in the picture', out.length < frames * 0.01, `${out.length} of ${frames} frames, at ${[...new Set(out)].slice(0, 12).join(' ')}; nearest the edge ${edge.toFixed(2)}`); t.ok('every gate is in the picture a good second before one is there', worst > 1.05, `${say} (${r.laps.map((l) => l.time).join(' ')})`);
+  t.ok('at the start the three lamps, the car and the board are in the picture', shot && shot.lamps.every((q) => inn(q)) && inn(shot.nose) && inn(shot.board), JSON.stringify(shot, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v))); t.ok('... and the arch does not cover the car', shot && Math.max(...shot.roof.map((q) => q.x)) < shot.nose.x - 0.02, '');
+}

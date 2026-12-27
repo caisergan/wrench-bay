@@ -103,6 +103,13 @@ button:disabled { cursor: default; }
 .pt { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; will-change: transform; --c1: var(--k-shell); }
 .pt.on { visibility: visible; opacity: 1; transition-delay: 0s; }
 .calm .pt.on { opacity: 0; visibility: hidden; }
+/* the time of a lap over the roof (trial.js), in the colour of its medal */
+.wl.lap-time b { font-size: 30px; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; padding: 4px 14px 5px; animation: lap-in .35s cubic-bezier(.3,1.7,.5,1); }
+.wl.lap-time[data-medal='gold'] b { background: #ffc93c; color: #4a3200; }
+.wl.lap-time[data-medal='silver'] b { background: #e3ebf2; color: #2b3b48; }
+.wl.lap-time[data-medal='bronze'] b { background: #d98d52; color: #fff; }
+.wl.lap-time.best b { box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(20,40,60,.35); }
+@keyframes lap-in { 0% { transform: scale(.4); } 100% { transform: none; } }
 /* the stick that shows the thumb what to do (nudge.js) */
 .nudge { position: absolute; left: 50%; top: 77%; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); background: rgba(255,255,255,.12); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .nudge.on { opacity: 1; }

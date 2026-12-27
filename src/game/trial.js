@@ -126,7 +126,8 @@ function createTrial(ctx) {
   function others(list) { for (const c of list) { if (c.gone || c.mode === 'gone' || Math.abs(c.pos.x - V.pos.x) > 9 || Math.abs(c.pos.z - V.pos.z) > 3.5) continue; const q = locate(c.pos.x, c.pos.z, lap.s, 12); if (q) lap.pass(c, q.s, q.lat, c.speed || 0, V.speed); } }
   /** The camera looks along the way, farther the faster: into a bend before it comes. */
   function look(dt, v) {
-    const s = (lap.s ?? 0) + v * T.look.time, q = place(s, 0), k = damp(5, dt), x = clamp(q.x - V.pos.x, -T.look.x, T.look.x), z = clamp(q.z - V.pos.z, -T.look.north, T.look.south); leadX += (x - leadX) * k; leadZ += (z - leadZ) * k; ctx.cam.lead(leadX, leadZ, T.look.zoom);
+    const K = T.look, zoom = clamp(K.zoom[0] + (v - K.zoom[2]) * K.zoom[1], 1.2, K.most), side = K.half * zoom - K.room, q = place((lap.s ?? 0) + v * K.time, 0), k = damp(9, dt), x = clamp((q.x - V.pos.x) * 1.15, -side, side) + V.vx * K.lag, z = clamp(q.z - V.pos.z, -K.north, K.south) + V.vz * K.lag;
+    leadX += (x - leadX) * k; leadZ += (z - leadZ) * k; ctx.cam.lead(leadX, leadZ, zoom);
   }
   function ghosts(dt) {
     if (!ghost) return; const on = phase === 'run' && lap?.t !== null && lap?.t !== undefined && !ghost.gone && lap.t < ghost.time; ghost.fade = clamp(ghost.fade + (on ? dt * 4 : -dt * 3), 0, 1); ghost.setFade(ghost.fade); if (ghost.gone && ghost.fade <= 0) { ghost.dispose(); ghost = null; return; } if (!lap || lap.t === null) return;
