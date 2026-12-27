@@ -62,7 +62,7 @@ class Stroller extends Passer {
     const seen = this.ctx.near(this.pos, 2); this.waveT -= dt; this.mover.hidden = !(this.state === 'cross' || this.inDrive());
     if (this.waving > 0) { this.waving -= dt; this.targetYaw = Math.atan2(this.at.x - this.pos.x, this.at.z - this.pos.z); this.yaw = lerpAngle(this.yaw, this.targetYaw, damp(9, dt)); this.group.rotation.y = this.yaw; this.ch.update(dt, 0); return; }
     // cars that come out of a drive or right at us
-    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.giveWay(dt, this.sys.cars) ? this.stand(dt) : seen ? this.step(dt) : this.slide(dt);
+    const go = this.path.length && this.state !== 'cross' && this.sys.cars.length && this.aside(dt) ? this.stand(dt) : seen ? this.step(dt) : this.slide(dt);
     switch (this.state) {
       case 'walk': if (go && !this.path.length) this.arrive(); break;
       case 'kerb': this.waitT += dt; this.offRoad(); if (this.waitT > 0.5 && this.sys.clear(this.cross, this)) { this.state = 'cross'; this.hurry = 1.25; this.setPath([this.over]); } else if (this.waitT > 13 && !this.sys.onIt(this.cross, this)) { this.legs = []; this.cross = -1; this.wander(); } break;
@@ -71,6 +71,8 @@ class Stroller extends Passer {
       case 'script': if (go && !this.path.length && this.then) { const f = this.then; this.then = null; f(this); } break;
     }
   }
+  /** A car comes: they wait, or step aside, but not into a wall. */
+  aside(dt) { const p = this.pos, x = p.x, z = p.z, C = this.crowd, was = C.hits(x, z, 0.13, this), gives = this.giveWay(dt, this.sys.cars); if (!was && (p.x !== x || p.z !== z) && C.hits(p.x, p.z, 0.13, this)) { p.x = x; p.z = z; } return gives; }
   /** Several wait at the same kerb: whoever is pushed aside goes along it, never down into the road. */
   offRoad() { const a = this.from, b = this.over, x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1, on = ((this.pos.x - a.x) * x + (this.pos.z - a.z) * z) / l - 0.08; if (on > 0) { this.pos.x -= (x / l) * on; this.pos.z -= (z / l) * on; } }
   /** Waits for a car, and keeps apart from whoever waits there as well. */
