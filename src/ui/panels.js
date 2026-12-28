@@ -1,110 +1,86 @@
-// Modal panels: missions, shop, upgrades sheet, pause menu, garage complete, welcome back.
+// Modal panels: missions, shop, upgrade board (board.js), pause menu, garage complete, welcome back.
 import {
-  state, save, resetSave, addCash, addGems, buyUpgrade, upgradeCost, shopMult, progress, pendingOffline, claimOffline,
+  state, save, resetSave, addCash, addGems, shopMult, progress, pendingOffline, claimOffline,
 } from '../core/state.js';
 import { events } from '../core/events.js';
-import { UPGRADES, BOOSTS, SHOP_NAMES, ECONOMY, PLAYER } from '../config.js';
+import { missions as dailyMissions, claimMission } from '../core/missions.js';
+import { BOOSTS, SHOP_NAMES, ECONOMY } from '../config.js';
 import { ICON } from './icons.js';
 import { fmt, html } from './format.js';
 import { sfx, isMuted, setMuted, unlockAudio } from './audio.js';
 import { toast } from './toast.js';
 import { flags, pauseGame, refreshInput } from './uistate.js';
-
-const modals = [];
-function makeModal({ title, icon, cls = '', sticky = false }) {
-  const el = html(`
-    <div class="backdrop ${cls}" data-ui>
-      <div class="panel" data-ui>
-        <div class="panel-head">
-          <span class="ph-icon">${icon || ''}</span><h2>${title}</h2>
-          <button class="x-btn pressable" data-ui aria-label="Close">${ICON.x}</button>
-        </div>
-        <div class="panel-body"></div>
-      </div>
-    </div>`);
-  const m = {
-    el, body: el.querySelector('.panel-body'),
-    onOpen: null, onClose: null,
-    get isOpen() { return el.classList.contains('open'); },
-    open() {
-      modals.forEach((o) => { if (o !== m && o.isOpen && !o.keep) o.close(); });
-      el.classList.add('open'); m.onOpen && m.onOpen();
-    },
-    close() { if (!m.isOpen) return; el.classList.remove('open'); m.onClose && m.onClose(); },
-  };
-  el.querySelector('.x-btn').addEventListener('click', () => m.close());
-  if (!sticky) el.addEventListener('click', (e) => { if (e.target === el) m.close(); });
-  modals.push(m);
-  document.getElementById('ui').appendChild(el);
-  return m;
-}
+import { makeModal } from './modal.js';
+import { barHtml, bindHold, burst, cancelHold, confettiHtml, holdHtml, makeKey, nudge, paintHold, setBar } from './kit.js';
+import { pic } from './pics/index.js';
+import { buildTownPanels } from './panels-town.js';
+import { buildBoard } from './board.js';
+import { buildViewPick } from './title.js';
+import { canChooseView } from '../core/view.js';
+import { canVibrate, vibrationOn, setVibration } from '../core/platform.js';
 
 export function buildPanels(root, hud) {
   // ================= MISSIONS =================
-  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard });
-  const MDEFS = [
-    { id: 'repair', stat: 'repaired', icon: ICON.car, target: () => 15, text: () => 'Repair 15 cars' },
-    { id: 'earn', stat: 'cashEarned', icon: ICON.cash, target: () => 500 * shopMult(), text: () => `Earn $${fmt(500 * shopMult())}` },
-    { id: 'unlock', stat: 'unlocks', icon: ICON.arrowUp, target: () => 2, text: () => 'Unlock 2 things' },
-    { id: 'vip', stat: 'vips', icon: ICON.crown, target: () => 2, text: () => 'Repair 2 VIP cars' },
-    { id: 'streak', stat: 'dayStreak', icon: ICON.flame, target: () => 5, text: () => 'Reach a streak of 5' },
-  ];
-  const MISSION_GEMS = 10;
-
-  const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-  function ensureDay() {
-    const m = state.missions;
-    if (m.day !== dayKey() || !m.base || m.base.vips === undefined) {
-      const fresh = m.day !== dayKey();
-      m.day = dayKey(); if (fresh || !m.claimed) m.claimed = [];
-      if (fresh) m.dayStreak = 0;
-      m.base = { repaired: state.stats.repaired, cashEarned: state.stats.cashEarned, unlocks: state.stats.unlocks, vips: state.stats.vips };
-      save();
-    }
-    return m;
-  }
-  const prog = (d) => {
-    const m = ensureDay();
-    const v = d.stat === 'dayStreak' ? (m.dayStreak || 0) : (state.stats[d.stat] || 0) - (m.base[d.stat] || 0);
-    return Math.max(0, Math.min(d.target(), v));
+  const missions = makeModal({ title: 'Daily Missions', icon: ICON.clipboard, cls: 'missions', tone: 'gold', sub: 'New every day. Rewards: gems.' });
+  // Which missions, how far, claiming: core/missions.js. Here: their words and pictures.
+  const MISSION = {
+    repair: [pic('sedan') || ICON.car, (n) => `Repair ${n} cars`],
+    earn: [ICON.cash, (n) => `Earn $${fmt(n)}`],
+    unlock: [pic('lift') || ICON.lock, (n) => `Buy ${n} new things`],
+    vip: [pic('vip') || ICON.crown, (n) => `Repair ${n} VIP cars`],
+    streak: [ICON.flame, (n) => `Reach a streak of ${n}`],
+    jobs: [ICON.wrench, (n) => `Finish ${n} repair jobs`],
+    't-rescue': [ICON.tow, (n) => `Rescue ${n} stranded cars`],
+    't-respray': [ICON.paintShop, (n) => `Respray ${n} cars`],
+    't-wash': [ICON.wash, (n) => `Wash ${n} cars`],
+    't-perfect': [ICON.starGold, (n) => `Give ${n} VIPs a perfect service`],
+    't-tills': [ICON.coins, (n) => `Collect $${fmt(n)} from your tills`],
+    't-classic': [ICON.junk, () => 'Restore a classic car'],
   };
-  events.on('streak:changed', (e) => {
-    const m = ensureDay();
-    if (e.streak > (m.dayStreak || 0)) { m.dayStreak = e.streak; kickMissions(); }
-  });
 
+  // Rows are built once and then only updated: the numbers move while the panel is open, and a row that is replaced under
+  // the finger would swallow the tap on its Claim key.
+  const rows = new Map();   // mission id -> { el, bar, num, state }
+  function missionRow(d) {
+    const el = html(`
+      <div class="mi"><span class="mi-pic">${MISSION[d.id][0]}</span>
+        <div class="mi-mid"><div class="mi-t"></div><div class="mi-p">${barHtml(0)}<span class="mi-n"></span></div></div>
+        <div class="mi-r"></div></div>`);
+    const q = (s) => el.querySelector(s);
+    return { el, bar: q('.kit-bar'), num: q('.mi-n'), text: q('.mi-t'), right: q('.mi-r'), state: '' };
+  }
+  function claim(id) {
+    const g = claimMission(id);
+    if (!g) return;
+    sfx('unlock');
+    toast(`+${g} gems!`);
+    renderMissions(); updateBadge();
+    rows.get(id)?.el.classList.add('stamped');
+  }
   function renderMissions() {
-    const m = ensureDay();
-    const frag = document.createDocumentFragment();
-    let claimable = false;
-    for (const d of MDEFS) {
-      const p = prog(d), t = d.target();
-      const done = p >= t, claimed = m.claimed.includes(d.id);
-      if (done && !claimed) claimable = true;
-      const row = html(`
-        <div class="mrow ${claimed ? 'claimed' : done ? 'done' : ''}">
-          <span class="m-ico">${d.icon}</span>
-          <div class="m-mid"><div class="m-text">${d.text()}</div>
-            <div class="m-bar"><i style="transform:scaleX(${t ? p / t : 0})"></i><span>${fmt(p)}/${fmt(t)}</span></div></div>
-          <button class="btn claim pressable" data-ui ${done && !claimed ? '' : 'disabled'}>
-            ${claimed ? ICON.check : `${ICON.gem}<b>${MISSION_GEMS}</b>`}</button>
-        </div>`);
-      row.querySelector('.claim').addEventListener('click', () => {
-        const mm = ensureDay();
-        if (mm.claimed.includes(d.id) || prog(d) < d.target()) return;
-        mm.claimed.push(d.id);
-        addGems(MISSION_GEMS); save(); sfx('unlock');
-        toast(`+${MISSION_GEMS} gems!`);
-        renderMissions(); updateBadge();
-      });
-      frag.appendChild(row);
+    const defs = dailyMissions();
+    if (defs.length !== rows.size || defs.some((d) => !rows.has(d.id))) {
+      rows.clear();
+      for (const d of defs) rows.set(d.id, missionRow(d));
+      missions.body.replaceChildren(...[...rows.values()].map((r) => r.el));
     }
-    missions.body.replaceChildren(frag, html('<p class="hint">Resets every day. Rewards: gems.</p>'));
-    return claimable;
+    for (const d of defs) {
+      const r = rows.get(d.id), p = d.progress, t = d.target, gems = d.gems, st = d.state;
+      const num = `${fmt(p)}/${fmt(t)}`, text = MISSION[d.id][1](t);
+      if (r.text.textContent !== text) r.text.textContent = text;
+      if (r.num.textContent !== num) { r.num.textContent = num; setBar(r.bar, t ? p / t : 0); }
+      if (r.state === st) continue;
+      r.state = r.el.dataset.s = st;
+      r.el.classList.remove('stamped');
+      if (st === 'done') {
+        const key = makeKey(`${ICON.gem}<b>${gems}</b>`, { tone: 'go', cls: 'claim', attr: `aria-label="Claim ${gems} gems"` });
+        key.addEventListener('click', () => claim(d.id));
+        r.right.replaceChildren(key);
+      } else r.right.innerHTML = st === 'claimed' ? '<span class="mi-s">DONE</span>' : `<span class="mi-g">${ICON.gem}<b>${gems}</b></span>`;
+    }
   }
   function updateBadge() {
-    const m = ensureDay();
-    hud.setBadge(MDEFS.some((d) => !m.claimed.includes(d.id) && prog(d) >= d.target()));
+    hud.setBadge(dailyMissions().some((d) => d.state === 'done'));
   }
   missions.onOpen = renderMissions;
   let mTimer = 0;
@@ -112,11 +88,13 @@ export function buildPanels(root, hud) {
     if (mTimer) return;
     mTimer = setTimeout(() => { mTimer = 0; updateBadge(); if (missions.isOpen) renderMissions(); }, 250);
   };
-  ['car:repaired', 'cash:changed', 'unlock', 'progress:changed', 'shop:changed'].forEach((e) => events.on(e, kickMissions));
+  ['car:repaired', 'cash:changed', 'unlock', 'progress:changed', 'shop:changed', 'rescue:delivered', 'respray:done', 'vip:done', 'property:changed', 'town:opened', 'project:changed', 'streak:changed',
+    'till:changed', 'upgrades:changed', 'townunlock', 'manager:hired', 'wash:done', 'missions:changed'].forEach((e) => events.on(e, kickMissions));
   updateBadge();
 
-  // ================= SHOP =================
-  const shop = makeModal({ title: 'Shop', icon: ICON.bag });
+  // ================= SHOP: four packs on a rack, paid with gems =================
+  const shop = makeModal({ title: 'Shop', icon: ICON.bag, cls: 'shop', extra: `<span class="sh-gems">${ICON.gem}<b></b></span>` });
+  const shopGems = shop.el.querySelector('.sh-gems b');
   function giveBoost(kind) {
     const b = state.boosts, cfg = BOOSTS[kind], now = Date.now();
     const until = Math.max(now, b[kind + 'Until']) + cfg.duration * 1000;
@@ -128,145 +106,97 @@ export function buildPanels(root, hud) {
   const SHOP = () => {
     const mult = shopMult();
     return [
-      { icon: ICON.cash, name: `$${fmt(200 * mult)}`, sub: 'Pocket cash', cost: 10, give: () => addCash(200 * mult), msg: `+$${fmt(200 * mult)}` },
-      { icon: ICON.cash, name: `$${fmt(800 * mult)}`, sub: 'Cash bundle', cost: 30, give: () => addCash(800 * mult), msg: `+$${fmt(800 * mult)}` },
+      { icon: ICON.cash, name: `$${fmt(200 * mult)}`, sub: 'Pocket cash', cost: 10, give: () => addCash(200 * mult, undefined, { gift: true }), msg: `+$${fmt(200 * mult)}` },
+      { icon: ICON.cash, name: `$${fmt(800 * mult)}`, sub: 'Cash bundle', cost: 30, give: () => addCash(800 * mult, undefined, { gift: true }), msg: `+$${fmt(800 * mult)}` },
       { icon: ICON.x2, name: '2x Income', sub: `Instant, ${Math.round(BOOSTS.income.duration / 60)} min`, cost: 15, give: () => giveBoost('income'), msg: '2x Income active!' },
       { icon: ICON.bolt, name: 'Speed boost', sub: `Instant, ${BOOSTS.speed.duration}s`, cost: 10, give: () => giveBoost('speed'), msg: 'Speed boost active!' },
     ];
   };
+  const paintShop = () => {
+    shopGems.textContent = fmt(state.gems);
+    for (const c of shop.body.querySelectorAll('.sh-pack')) {
+      paintHold(c.querySelector('.kit-hold'), +c.dataset.cost, state.gems, { sign: ICON.gem });
+      c.toggleAttribute('data-can', state.gems >= +c.dataset.cost);
+    }
+  };
+  // Built when it opens, after that only painted: a pack that is replaced under the finger would break the hold.
   function renderShop() {
-    const frag = document.createDocumentFragment();
-    frag.appendChild(html(`<div class="shop-gems">${ICON.gem}<b>${fmt(state.gems)}</b><span>gems</span></div>`));
-    for (const it of SHOP()) {
-      const can = state.gems >= it.cost;
-      const row = html(`
-        <div class="srow"><span class="m-ico">${it.icon}</span>
-          <div class="m-mid"><div class="m-text">${it.name}</div><div class="m-sub">${it.sub}</div></div>
-          <button class="btn buy pressable" data-ui ${can ? '' : 'disabled'}>${ICON.gem}<b>${it.cost}</b></button></div>`);
-      row.querySelector('.buy').addEventListener('click', () => {
-        if (state.gems < it.cost) { sfx('error'); return; }
+    shop.body.replaceChildren(...SHOP().map((it) => {
+      const c = html(`<div class="sh-pack kit-card" data-cost="${it.cost}"><span class="kit-blister">${it.icon}</span><b class="sh-name">${it.name}</b><span class="sh-sub">${it.sub}</span>${holdHtml()}</div>`);
+      bindHold(c.querySelector('.kit-hold'), (key) => {
+        if (state.gems < it.cost) { sfx('error'); nudge(key); return; }
         addGems(-it.cost); it.give(); sfx('cash'); toast(it.msg); save();
-        renderShop();
+        burst(shop.fx, key, 18);
+        c.classList.remove('bought'); void c.offsetWidth; c.classList.add('bought');
+        key.style.setProperty('--h2', 0); delete key.dataset.sig;
+        paintShop();
       });
-      frag.appendChild(row);
-    }
-    shop.body.replaceChildren(frag);
+      return c;
+    }));
+    paintShop();
   }
+  shop.fx = html('<div class="kit-fx"></div>');
+  shop.el.querySelector('.kit-panel').append(shop.fx);
   shop.onOpen = renderShop;
-  events.on('gems:changed', () => { if (shop.isOpen) renderShop(); });
+  shop.onClose = cancelHold;
+  events.on('gems:changed', () => { if (shop.isOpen) paintShop(); });
 
-  // ================= UPGRADES SHEET =================
-  const sheet = html(`
-    <div class="sheet" data-ui>
-      <div class="sheet-grab"></div>
-      <div class="sheet-head"><span class="ph-icon">${ICON.arrowUp}</span><h2>Upgrades</h2>
-        <button class="x-btn pressable" data-ui aria-label="Close">${ICON.x}</button></div>
-      <div class="sheet-body"></div>
-    </div>`);
-  root.appendChild(sheet);
-  const sheetBody = sheet.querySelector('.sheet-body');
-  const UP_ICON = { speed: ICON.speed, capacity: ICON.capacity, repair: ICON.wrench, supply: ICON.crate, price: ICON.price };
-  // mirrors upgradeValue() semantics in core/state.js, but for any level
-  const effect = (key, l) => {
-    const u = UPGRADES[key];
-    if (key === 'capacity') return `${PLAYER.carryBase + l * u.per} parts`;
-    if (key === 'supply') return `-${Math.round((1 - Math.pow(1 - u.per, l)) * 100)}% wait`;
-    return `+${Math.round(l * u.per * 100)}%`;
-  };
-  const UP_SUB = { speed: 'walk and drive', capacity: 'carry more parts', repair: 'you and mechanics', supply: 'restocks faster', price: 'pays more per car' };
-  const rows = {};
-  for (const key of Object.keys(UPGRADES)) {
-    const u = UPGRADES[key];
-    const row = html(`
-      <div class="urow"><span class="m-ico">${UP_ICON[key] || ICON.star}</span>
-        <div class="m-mid"><div class="m-text">${u.label}</div>
-          <div class="pips">${'<i></i>'.repeat(u.max)}</div>
-          <div class="m-sub"><span class="u-fx"></span> <em>${UP_SUB[key] || ''}</em></div></div>
-        <button class="btn buy pressable" data-ui></button></div>`);
-    row.querySelector('.buy').addEventListener('click', () => {
-      if (buyUpgrade(key)) {
-        sfx('upgrade');
-        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
-      } else sfx('error');
-    });
-    rows[key] = row;
-    sheetBody.appendChild(row);
-  }
-  function renderSheet() {
-    for (const key of Object.keys(UPGRADES)) {
-      const u = UPGRADES[key], l = state.upgrades[key], row = rows[key];
-      const maxed = l >= u.max, cost = upgradeCost(key);
-      row.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < l));
-      row.querySelector('.u-fx').textContent = maxed ? `${effect(key, l)} (max)` : `${effect(key, l)} \u2192 ${effect(key, l + 1)}`;
-      const btn = row.querySelector('.buy');
-      const html2 = maxed ? '<b>MAX</b>' : `<span class="b-lbl">BUY</span>${ICON.cash}<b>${fmt(cost)}</b>`;
-      if (btn.dataset.h !== html2) { btn.dataset.h = html2; btn.innerHTML = html2; }
-      btn.disabled = maxed || state.cash < cost;
-    }
-  }
-  const sheetCtl = {
-    open() { renderSheet(); sheet.classList.add('open'); },
-    close() { sheet.classList.remove('open'); },
-    get isOpen() { return sheet.classList.contains('open'); },
-  };
-  sheet.querySelector('.x-btn').addEventListener('click', () => sheetCtl.close());
-  events.on('cash:changed', () => { if (sheetCtl.isOpen) renderSheet(); });
-  events.on('upgrades:changed', () => { if (sheetCtl.isOpen) renderSheet(); });
-  events.on('shop:changed', () => { if (sheetCtl.isOpen) renderSheet(); });
-  events.on('upgradepad:enter', () => sheetCtl.open());
-  events.on('upgradepad:exit', () => sheetCtl.close());
+  // ================= UPGRADE BOARD (Wrench Bay's teal pad, the Spray Bay office: game/board.js) =================
+  const board = buildBoard(root);
 
   // ================= PAUSE =================
-  const pause = makeModal({ title: 'Paused', icon: ICON.pause, cls: 'pause' });
+  const pause = makeModal({ title: 'Paused', icon: ICON.pause, cls: 'pause', tone: 'shell' });
   pause.keep = true;
   let confirming = false;
+  let viewPick = null;
+  const big = (inner, tone, onClick, size = 'l') => { const k = makeKey(inner, { tone, size }); k.addEventListener('click', onClick); return k; };
+  /** A setting: a key with a switch on it. */
+  const toggle = (icon, name, on, onClick) => {
+    const k = makeKey(`${icon}<b>${name}</b><i class="sw${on ? ' on' : ''}"></i>`, { tone: 'paper', cls: 'pz-set', attr: `role="switch" aria-checked="${on}" aria-label="${name}: ${on ? 'On' : 'Off'}"` });
+    k.addEventListener('click', onClick);
+    return k;
+  };
   function renderPause() {
-    const frag = document.createDocumentFragment();
-    if (!confirming) {
-      const resume = html(`<button class="btn big teal pressable" data-ui>${ICON.play}<span>Resume</span></button>`);
-      resume.addEventListener('click', () => pause.close());
-      const snd = html(`<button class="btn big cream pressable" data-ui>${isMuted() ? ICON.mute : ICON.sound}<span>Sound: ${isMuted() ? 'Off' : 'On'}</span></button>`);
-      snd.addEventListener('click', () => { setMuted(!isMuted()); unlockAudio(); sfx('click'); renderPause(); });
-      const reset = html(`<button class="btn big coral pressable" data-ui>${ICON.x}<span>Reset progress</span></button>`);
-      reset.addEventListener('click', () => { confirming = true; renderPause(); });
-      frag.append(resume, snd, reset);
-    } else {
-      const q = html('<p class="confirm-q">Erase all progress and start over?</p>');
-      const yes = html('<button class="btn big coral pressable" data-ui><span>Yes, reset</span></button>');
-      yes.addEventListener('click', () => { resetSave(); save(); location.reload(); });
-      const no = html('<button class="btn big cream pressable" data-ui><span>Keep playing</span></button>');
-      no.addEventListener('click', () => { confirming = false; renderPause(); });
-      frag.append(q, yes, no);
+    viewPick?.dispose(); viewPick = null;
+    if (confirming) {
+      pause.body.replaceChildren(html('<p class="confirm-q">Erase all progress and start over?</p>'),
+        big('Yes, reset', 'hot', () => { resetSave(); save(); location.reload(); }),
+        big('Keep playing', 'go', () => { confirming = false; renderPause(); }));
+      return;
     }
-    pause.body.replaceChildren(frag);
+    const out = [big(`${ICON.play}Resume`, 'go', () => pause.close())];
+    out.push(toggle(isMuted() ? ICON.mute : ICON.sound, 'Sound', !isMuted(), () => { setMuted(!isMuted()); unlockAudio(); sfx('click'); renderPause(); }));
+    if (canVibrate) {                       // vibration only exists in the iOS app
+      const on = vibrationOn();
+      out.push(toggle(on ? ICON.vibrate : ICON.vibrateOff, 'Vibration', on, () => { setVibration(!vibrationOn()); sfx('click'); renderPause(); }));
+    }
+    // Mobile / Browser view (browser only; the iOS app is always the phone view)
+    if (canChooseView) { viewPick = buildViewPick({ compact: true }); out.push(viewPick.el); }
+    out.push(big('Reset progress', 'paper', () => { confirming = true; renderPause(); }, ''));
+    out.at(-1).classList.add('pz-reset');
+    pause.body.replaceChildren(...out);
   }
   pause.onOpen = () => { confirming = false; renderPause(); pauseGame(true); };
   pause.onClose = () => pauseGame(false);
 
   // ================= GARAGE COMPLETE =================
-  const done = makeModal({ title: 'Garage complete!', icon: ICON.star, cls: 'complete', sticky: true });
+  const done = makeModal({ title: 'Garage complete!', icon: ICON.trophy, cls: 'complete', tone: 'gold', sticky: true });
   done.keep = true;
-  done.el.querySelector('.x-btn').remove();
   let onNextCb = null;
   function showComplete(onNext) {
     onNextCb = onNext;
     const p = progress();
     const nextName = SHOP_NAMES[(p.level + 1) % SHOP_NAMES.length];
     const ratio = ECONOMY.shopMultiplier;
-    const confetti = Array.from({ length: 26 }, (_, i) => {
-      const c = ['#f26b5b', '#f6c453', '#2a9d8f', '#fff6e6'][i % 4];
-      return `<s style="left:${Math.random() * 100}%;background:${c};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2 + Math.random() * 1.5).toFixed(2)}s"></s>`;
-    }).join('');
     const body = html(`
-      <div class="celebrate"><div class="confetti">${confetti}</div>
-        <div class="big-star">${ICON.star}</div>
+      <div class="celebrate">${confettiHtml()}
+        <div class="big-star">${ICON.starGold}</div>
         <p class="c-name">${p.name}</p>
         <p class="c-sub">Everything is unlocked. Next up:</p>
         <p class="c-next">${nextName}</p>
         <p class="c-mult">Prices and income x${ratio}</p>
       </div>`);
-    const go = html('<button class="btn big teal pressable pulse" data-ui><span>Open next garage</span></button>');
-    go.addEventListener('click', () => {
+    const go = big('Open next garage', 'go', () => {
       done.close();
       const cb = onNextCb; onNextCb = null;
       sfx('unlock');
@@ -279,9 +209,8 @@ export function buildPanels(root, hud) {
   done.onOpen = () => { flags.complete = true; refreshInput(); };
   done.onClose = () => { flags.complete = false; refreshInput(); };
   // ================= WELCOME BACK (offline earnings) =================
-  const welcome = makeModal({ title: 'Welcome back!', icon: ICON.wrench, cls: 'welcome', sticky: true });
+  const welcome = makeModal({ title: 'Welcome back!', icon: pic('valet') || ICON.wrench, cls: 'welcome', sticky: true });
   welcome.keep = true;
-  welcome.el.querySelector('.x-btn').remove();
   const DOUBLE_GEMS = 10;
   const away = (sec) => {
     const h = Math.floor(sec / 3600), m = Math.max(1, Math.round((sec % 3600) / 60));
@@ -298,16 +227,19 @@ export function buildPanels(root, hud) {
         <div class="wb-amt">${ICON.cash}<b>$${fmt(info.amount)}</b></div>
         <p class="wb-away">Away for ${away(info.seconds)}</p>
       </div>`);
-    const take = html(`<button class="btn big teal pressable pulse" data-ui>${ICON.cash}<span>Collect</span></button>`);
-    const dbl = html(`<button class="btn big coral pressable" data-ui><span>Double for</span>${ICON.gem}<b>${DOUBLE_GEMS}</b></button>`);
-    dbl.disabled = state.gems < DOUBLE_GEMS;
     const pay = (mult) => {
       const amt = preview ? (addCash(Math.round(info.amount * mult)), Math.round(info.amount * mult)) : claimOffline(mult);
       welcome.close();
       sfx('cash'); toast(`+$${fmt(amt)}`);
     };
-    take.addEventListener('click', () => pay(1));
-    dbl.addEventListener('click', () => {
+    const take = big(`${ICON.cash}Collect`, 'go', () => pay(1));
+    const dbl = html(holdHtml('wb-dbl'));
+    const paintDbl = () => {
+      paintHold(dbl, DOUBLE_GEMS, state.gems, { sign: ICON.gem });
+      dbl.querySelector('.p').innerHTML = `Double for ${ICON.gem}${DOUBLE_GEMS}`;
+    };
+    paintDbl();
+    bindHold(dbl, () => {
       if (state.gems < DOUBLE_GEMS) { sfx('error'); return; }
       addGems(-DOUBLE_GEMS); pay(2);
     });
@@ -328,13 +260,17 @@ export function buildPanels(root, hud) {
   // back from the background with offline earnings (main.js). Before the first ui:play the handler above shows it.
   events.on('app:resume', () => { if (welcomeShown) setTimeout(() => showWelcome(), 350); });
 
+  const town = buildTownPanels(hud);
+  // Escape hatch for the pause menu: close town panels when the game is paused
   return {
+    ...town,
     showWelcome,
     openMissions() { sfx('click'); missions.open(); },
     openShop() { sfx('click'); shop.open(); },
     openPause() { pause.open(); },
-    openUpgrades: () => sheetCtl.open(),
-    closeUpgrades: () => sheetCtl.close(),
+    /** The board opens itself while you stand on a board pad; there is nothing to open from elsewhere. */
+    openUpgrades: () => {},
+    closeUpgrades: () => board.close(),
     showComplete,
     isPauseOpen: () => pause.isOpen,
     closePause: () => pause.close(),

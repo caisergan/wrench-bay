@@ -6,11 +6,11 @@ import {
   createScrapBin, createToolbox, createCoffeeCart, createBillboard, createValetStand, poof,
 } from '../models/index.js';
 import { LAYOUT as L, PLAYER } from '../config.js';
-import { ui } from '../ui/index.js';
 import { hop, popIn, tween } from './tween.js';
 import { detach } from './util.js';
 
 const _v = new THREE.Vector3();
+const DUMP_STILL = 0.15;
 
 export function createExtras(ctx) {
   const items = {};
@@ -47,19 +47,21 @@ export function createExtras(ctx) {
       items.valetStand = place(createValetStand(), s.x, s.z, 0, animate, [0.35, 0.3]);
     },
 
-    /** Fly every part of `stack` into the bin (top first). */
-    dumpFrom(stack, from) {
+    /** Fly every part of `stack` into a bin (top first). bin = { x, z } (default: the garage's scrap bin). */
+    dumpFrom(stack, from, b = bin) {
       const n = stack.items.length;
       if (!n) return 0;
+      const top = b === bin ? binTop : new THREE.Vector3(b.x, 1.0, b.z);
       for (let i = 0; i < n; i++) {
         const part = stack.takeTop();
-        hop(part, part.position, binTop, {
+        hop(part, part.position, top, {
           duration: 0.3, delay: i * 0.05, height: 1.0, scaleFrom: part.scale.x, scaleTo: 0.4,
           onComplete: () => detach(part),
         });
       }
-      tween({ duration: 0.01, delay: 0.3 + n * 0.05, onComplete: () => poof(scene, _v.set(bin.x, 0.6, bin.z), 0x8f9aa3) });
-      ui.sfx('trash');
+      tween({ duration: 0.01, delay: 0.3 + n * 0.05, onComplete: () => poof(scene, _v.set(b.x, 0.6, b.z), 0x8f9aa3) });
+      if (stack === ctx.player.stack) ctx.player.ch.play('throwBin');
+      ctx.sfxAt('trash', b, stack === ctx.player.stack);
       return n;
     },
 
@@ -67,8 +69,15 @@ export function createExtras(ctx) {
       dumpT -= dt;
       const pl = ctx.player;
       if (!pl.onFoot || dumpT > 0 || !pl.stack.items.length) return;
-      const r = L.scrapBinRadius + PLAYER.radius + 0.15;
-      if (Math.hypot(pl.pos.x - bin.x, pl.pos.z - bin.z) < r) { sys.dumpFrom(pl.stack); dumpT = 0.6; }
+      // only for somebody who stops at it: the garage's bin reaches over the work mat of lift 4 and must not eat a delivery
+      if (pl.workLift || pl.stillT < DUMP_STILL) return;
+      // every facility's scrap bin (garage: L.scrapBin; others: fac.scrap = { x, z, radius })
+      for (const fac of ctx.facilityList) {
+        const b = fac.scrap;
+        if (!b) continue;
+        const r = b.radius + PLAYER.radius + 0.15;
+        if (Math.hypot(pl.pos.x - b.x, pl.pos.z - b.z) < r) { sys.dumpFrom(pl.stack, null, fac.id === 'garage' ? bin : b); dumpT = 0.6; return; }
+      }
     },
     dispose() {},
   };

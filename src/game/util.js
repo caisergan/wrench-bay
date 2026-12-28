@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a);
@@ -15,8 +16,28 @@ export function lerpAngle(a, b, k) { return a + angleDiff(a, b) * k; }
 /** 950, 1.2K, 34K, 3.4M ... */
 export function fmt(n) { return ui.fmt ? ui.fmt(n) : String(Math.round(n)); }
 
-export function disposeTree(obj) {
-  obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+let dying = new Set(), fresh = false;
+/** Everything of these objects that lies on the graphics card: shapes, pictures, bones, rows of copies. Shaders stay, the next town needs the same. */
+function onCard(root, each) {
+  root.traverse((o) => {
+    if (o.geometry) each(o.geometry); if (o.isSkinnedMesh) each(o.skeleton); if (o.isInstancedMesh) each(o);
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { for (const k in m) if (m[k]?.isTexture) each(m[k]); for (const k in m.uniforms) if (m.uniforms[k]?.value?.isTexture) each(m.uniforms[k].value); }
+  });
+}
+/**
+ * Clears a whole world away, a few things every frame (all at once: 16 ms): disposeSome() does the work. What the world that comes after it shows as well stays; whatever
+ * the models keep and need again later is sent to the card again by itself.
+ */
+export function disposeLater(obj) { onCard(obj, (q) => dying.add(q)); fresh = true; }
+export function disposeSome(scene, n = 12) {
+  if (!dying.size) return;
+  if (fresh) { fresh = false; onCard(scene, (q) => dying.delete(q)); return; }
+  for (const q of dying) { if (n-- <= 0) return; dying.delete(q); q.dispose(); }
+}
+
+/** Is p (x, z) on a floor mat of size { w, d } centred at c? The player's centre may overhang by PLAYER.matReach. */
+export function onMat(p, c, size, reach = PLAYER.matReach) {
+  return Math.abs(p.x - c.x) < size.w / 2 + reach && Math.abs(p.z - c.z) < size.d / 2 + reach;
 }
 
 /** Remove an Object3D from whatever it is parented to. */
@@ -41,6 +62,11 @@ export class Tag {
   setPatience(p) { this.label.setPatience?.(p); return this; }
   setVip(v) { this.label.setVip?.(v); return this; }
   setIcon(i) { this.label.setIcon?.(i); return this; }
+  setBonus(t) { this.label.setBonus?.(t); return this; }
+  /** Solid: the bubble stays opaque even while it covers the player (see labels.js seeThrough). */
+  setSolid(v) { this.label.setSolid?.(v); return this; }
+  /** Any other label method, called only if the label kind has it: tag.call('setStars', [true, null, null]). */
+  call(name, ...args) { this.label[name]?.(...args); return this; }
   remove() { this.label.remove(); }
 }
 
@@ -61,28 +87,4 @@ export class Emote {
     this.tag.place(p.x, p.y, p.z);
   }
   remove() { if (this.tag) { this.tag.remove(); this.tag = null; } }
-}
-
-// Chunky down-pointing arrow (billboard it with obj.quaternion.copy(camera.quaternion)). Geometry is shared.
-const arrowGeo = new THREE.BoxGeometry(1, 1, 1);
-const arrowMats = new Map();
-function arrowMat(c) {
-  let m = arrowMats.get(c);
-  if (!m) { m = new THREE.MeshBasicMaterial({ color: c, depthTest: false }); arrowMats.set(c, m); }
-  return m;
-}
-export function makeArrow(color = 0xf6c453, outlineColor = 0x2f4858, size = 1.25) {
-  const arrow = new THREE.Group();
-  const fill = arrowMat(color), line = arrowMat(outlineColor);
-  const part = (w, h, x, y, rz) => {
-    const o = new THREE.Mesh(arrowGeo, line); o.scale.set(w + 0.14, h + 0.14, 0.05); o.position.set(x, y, -0.03); o.rotation.z = rz; o.renderOrder = 9; arrow.add(o);
-    const f = new THREE.Mesh(arrowGeo, fill); f.scale.set(w, h, 0.06); f.position.set(x, y, 0); f.rotation.z = rz; f.renderOrder = 10; arrow.add(f);
-  };
-  part(0.34, 0.7, 0, 0.75, 0);
-  part(0.8, 0.3, -0.24, 0.32, -Math.PI / 4);
-  part(0.8, 0.3, 0.24, 0.32, Math.PI / 4);
-  arrow.scale.setScalar(size);
-  const g = new THREE.Group();
-  g.add(arrow);
-  return g;
 }

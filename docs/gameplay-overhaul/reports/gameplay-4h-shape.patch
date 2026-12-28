@@ -1,0 +1,55 @@
+--- a/src/game/player.js	2026-12-27 11:58:23
++++ b/src/game/player.js	2026-12-27 12:24:59
+@@ -11,14 +11,14 @@
+ import { ui } from '../ui/index.js';
+ import { PartStack } from './stack.js';
+ import { resolveCircle } from './collision.js';
+-import { MakeRoom, stepBody, WayOut } from './room.js';
++import { MakeRoom, shapeOf, stepBody, stepDrawn, WayOut } from './room.js';
+ import { getIn, getOut, postOf, nearDoor, beside, shirtOf, DOOR } from './getin.js';
+ import { load } from './moods.js';
+ import { Tag, damp, lerpAngle, angleDiff, clamp } from './util.js';
+ 
+ /** Out of a car on a bay (its nose points at the work mat): `to` = first steps, clear of the lift's post, way = the corners of the run to the
+  *  mat; [metres to the car's left, metres ahead]. A little faster than usual for a moment, so the mat is reached as soon as ever. */
+-const REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
++const TIGHT = 6, REST = 10;      // s: nobody at the stick (as AWAY in cars.js)
+ export const EASE = 1.6, INCH = 1.7;      // m/s: out of somebody who came too close; between the others when shut in
+ const OUT = { lift: { to: [1.74, -0.3], way: [[1.74, 0.75]] }, booth: { to: null, way: [[1.17, 1.35]] }, burst: 1.4, burstTime: 1.3 };
+ 
+@@ -357,6 +357,15 @@
+     ch.update(dt, Math.min(1.2, speed / PLAYER.speed));
+   }
+ 
++  /** The customer's car at the wheel: walls meet a circle, other cars what is drawn, a little rounder so that it slides along them on the narrow lot. */
++  const atWheel = { offs: null, r: CAR.radius, skip: null, shapes: null, soft: false }, wheelBody = { pos: null, yaw: 0, turn: null }, _was = { x: 0, z: 0 }, tight = { x: 1e9, z: 0, t: 0 };      // tight.t: pushes, and in so many seconds has not got three metres away: then a circle for others as well
++  function asBody(car, dt) {
++    if (atWheel.skip !== car) { const d = car.model.dims; atWheel.skip = car; atWheel.shapes = [shapeOf(car.group, 1.3, d.length)]; const q = atWheel.shapes[0]; q.hw = Math.min(0.72, q.hw); q.round = 0.36; q.front -= 0.04; q.back -= 0.04; }
++    if (Math.hypot(car.pos.x - tight.x, car.pos.z - tight.z) > 3) { tight.x = car.pos.x; tight.z = car.pos.z; tight.t = 0; } else if (input.vector.mag > 0.3) tight.t += dt;
++    atWheel.soft = way.soft; const b = wheelBody; b.pos = car.pos; b.yaw = car.yaw; player.wheelShape = tight.t > TIGHT ? null : atWheel.shapes[0];
++    b.turn = tight.t > TIGHT ? null : (yaw) => { _was.x = car.pos.x; _was.z = car.pos.z; car.yaw = b.yaw = stepDrawn(solidCar, car.pos, _was, atWheel, car.yaw, yaw, dt, 0); }; return b;
++  }
++
+   function updateDriving(dt) {
+     const car = player.car;
+     const area = car.ownWay?.area?.() || car.fac.L.driveArea;
+@@ -373,7 +382,7 @@
+     let push = 0;
+     solidCar.boxes = ctx.carObstacles; solidCar.bounds = area; solidCar.capsules = ctx.capsules;
+     if (drv.inch = way.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
+-    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, car, (p, from) => { push = stepBody(solidCar, p, from, null, CAR.radius, car, player.restT > REST ? 0 : EASE * dt, way.soft) / dt; });      // (left standing: the brake is on)
++    const x0 = car.pos.x, z0 = car.pos.z, real = joystickDrive(dt, drv, way.soft ? INCH : maxS, asBody(car, dt), (p, from) => { const out = player.restT > REST ? 0 : EASE; if (tight.t > TIGHT) push = stepBody(solidCar, p, from, null, CAR.radius, car, out * dt, way.soft) / dt; else { stepDrawn(solidCar, p, from, atWheel, car.yaw, car.yaw, dt, out); push = stepDrawn.pushed / dt; } }); car.yaw = wheelBody.yaw;      // (left standing: the brake is on)
+     way.look(dt, { w: solidCar, pos: car.pos, r: CAR.radius, skip: car, pushed: input.vector.mag > 0.3, v: real, where: freeLift });
+     car.wheelSpeed = drv.dSpeed;
+     car.speed = car.ownWay ? drv.dSpeed : Math.min(drv.dSpeed, real);      // (against a wall it stands, whatever the stick says: people and cars look at this)
+--- a/src/game/room.js	2026-12-27 12:07:36
++++ b/src/game/room.js	2026-12-27 12:24:59
+@@ -154,7 +154,7 @@
+ /** What the player steers right now, as other cars meet it: the boxes the truck or a classic is drawn as and the car on its hook, or the circle of a customer's car. -> how many of `out` */
+ function playersBodies(ctx, out = _me) {
+   const pl = ctx.player, V = pl.vehicle; if (V) { if (V.mode !== 'driven' || pl.mode !== 'vehicle') return 0; const T = V.hung || V.towed, l = T ? T.truckShapes() : V.alone; let n = 0; for (const h of l) coreOf(h, V.pos.x, V.pos.z, V.yaw, out[n++]); if (T) coreOf(T.shape, T.pos.x, T.pos.z, T.h, out[n++]); return n; }
+-  const c = pl.mode === 'driving' ? pl.car : null; if (!c || c.mode !== 'driven' || c.ownWay?.rides || c.pushStep) return 0; const o = out[0]; o.x = c.pos.x; o.z = c.pos.z; o.s = 0; o.c = 1; o.w = o.l = 0; o.r = LOT_CAR; return 1;
++  const c = pl.mode === 'driving' ? pl.car : null; if (!c || c.mode !== 'driven' || c.ownWay?.rides || c.pushStep) return 0; if (pl.wheelShape) { coreOf(pl.wheelShape, c.pos.x, c.pos.z, c.yaw, out[0]); return 1; } const o = out[0]; o.x = c.pos.x; o.z = c.pos.z; o.s = 0; o.c = 1; o.w = o.l = 0; o.r = LOT_CAR; return 1;
+ }
+ /**
+  * For everybody else's cars (cars.js, traffic.js): does a step of car o, from (x0, z0, yaw0) to where it stands now, lead deeper into what the player drives or into the car on its hook?

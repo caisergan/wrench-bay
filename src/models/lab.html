@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wrench Bay asset lab</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#26343f;color:#fff6e6;overflow:hidden;font:12px/1.35 system-ui,sans-serif}
+#stage{position:fixed;inset:0 0 0 264px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.bare #stage{left:0}body.bare #panel{display:none}
+#stage iframe{flex:1;height:100%;border:0;min-width:0}#stage iframe+iframe{border-left:3px solid #26343f}
+#stage canvas{display:block}
+#panel{position:fixed;inset:0 auto 0 0;width:264px;overflow-y:auto;padding:8px 10px 30px;background:#2f4858}
+#panel h3{margin:12px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#b9cdd6;font-weight:600}
+#panel .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}
+#panel button,#panel select,#panel input[type=color]{font:inherit;color:#fff6e6;background:#3d5a6c;border:0;border-radius:6px;padding:3px 7px;cursor:pointer}
+#panel button.on{background:#f26b5b}#panel button:hover{filter:brightness(1.15)}#panel button:focus-visible,#panel select:focus-visible{outline:2px solid #f6c453}
+#panel input[type=color]{padding:1px;width:34px;height:23px}
+#panel label{display:flex;gap:6px;align-items:center;width:100%}#panel input[type=range]{flex:1;min-width:0}
+#panel output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.info{position:absolute;left:8px;bottom:8px;background:rgba(38,52,63,.88);padding:4px 8px;border-radius:7px;font-variant-numeric:tabular-nums;white-space:pre-line;pointer-events:none;z-index:3}
+.info b{color:#ff9d8f}.info i{font-style:normal;color:#b9cdd6}
+.tag{position:absolute;left:8px;top:8px;background:#f26b5b;padding:3px 9px;border-radius:7px;font-weight:600;z-index:3}
+.lb{position:absolute;transform:translate(-50%,0);background:rgba(38,52,63,.8);padding:0 4px;border-radius:4px;font-size:10px;white-space:nowrap;pointer-events:none;z-index:2}
+#err{position:fixed;right:8px;top:8px;max-width:60vw;background:#b3261e;padding:6px 10px;border-radius:7px;white-space:pre-wrap;z-index:9}#err:empty{display:none}
+</style></head>
+<body><div id="stage"></div><div id="panel"></div><div id="err"></div><div id="game-root" hidden></div>
+<script type="module" src="./lab.js"></script></body></html>

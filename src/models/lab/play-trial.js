@@ -1,0 +1,14 @@
+// Lab scene 'trial': the start on a two-lane street. Three lamps, green, off they go: the player's car a little behind its ghost; the flag, the medal held up, the new time.
+export function trialScene(M, S) {
+  const P = M.PL, T = M.THREE, root = S.group, flat = (x, z, w, d, y, c) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; root.add(m); }, put = (o, x, y, z, ry = 0) => { const g = o.group ?? o; g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return o; };
+  flat(0, 0, 60, 3.8, 0.02, 0x5b6470); for (let i = -9; i < 10; i++) flat(i * 1.6, 0, 0.8, 0.12, 0.03, 0xf1ead6); flat(0, 2.5, 60, 1.2, 0.05, 0xd8cdb6); flat(0, -2.5, 60, 1.2, 0.05, 0xd8cdb6);
+  // one drives along +x here, in the lane at z = 0.8; the post stands on the pavement at the camera's side
+  const arch = put(P.createTrialArch(-1), 0.6, 0, 0.8, Math.PI / 2), line = put(P.createStartLine(1.7), 0.6, 0, 0.8, Math.PI / 2); void line; const mine = M.C.createCar({ type: 'sports', color: 0xf26b5b, vip: false }), car = put(mine, 0, 0, 0.8, Math.PI / 2), ghost = put(P.createGhostCar(M.C.createCar({ type: 'sports', color: 0xf26b5b, vip: false })), 0, 0, 0.8, Math.PI / 2); void car;
+  const lorry = put(M.V.createTrafficVehicle('icecream'), -6, 0, -0.8, Math.PI / 2), board = put(P.createTrialBoard(), -2.6, 0.75, -3.0), man = put(M.H.createCharacter(M.H.attendantLook()), 2.1, 0.05, 2.45, -2.6), boss = put(M.H.createCharacter(M.H.playerLook()), -0.9, 0.05, 2.45, 0.2), medal = P.createMedal('gold'); board.group.rotation.x = -0.25; board.setTargets({ bronze: 48, silver: 42, gold: 37.5 }); boss.setActivity('holdUp', { prop: false }); boss.sockets.handR.add(medal); boss.setMood('happy');
+  mine.group.position.x = ghost.group.position.x = -1.45; ghost.giveWay(mine.group); let t = 0, step = -1; const once = (n, f) => { if (step !== n) { step = n; f(); } };
+  S.every((dt) => {
+    t += dt; if (t > 8) t = 0; if (t < 2.4) { once(0, () => { arch.setLights(0); board.setBest(41.2); board.setMedal('silver'); ghost.setFade(1); }); arch.setLights(Math.min(3, Math.floor(t / 0.6)), 'red'); board.setNow(null); } else { once(1, () => { arch.setLights(3, 'green'); man.cheer(); }); board.setNow(t < 6.4 ? (t - 2.4) * 9.1 : 36.4); } if (t > 6.4) once(2, () => { board.setBest(36.4); board.setMedal('gold'); board.flash(); });
+    const go = Math.max(0, t - 2.4), a = 0.5 * 1.8 * go * go, b = 0.5 * 4.4 * go * go, v = t > 2.4 ? 1.8 * go : 0; mine.group.position.x = -1.45 + a; ghost.group.position.x = -1.45 + b; ghost.setFade(t < 2.4 ? 1 : 1 - Math.max(0, (b - 18) / 6)); ghost.giveWay(mine.group); mine.update(dt, v); lorry.group.position.x = -9 + ((t * 2.2) % 18); lorry.update(dt, 2.2);
+    man.update(dt, 0); boss.update(dt, 0); board.update(dt);
+  });
+}

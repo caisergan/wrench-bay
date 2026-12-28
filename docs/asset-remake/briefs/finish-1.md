@@ -1,0 +1,20 @@
+# Role `finish`, first part: speed, the iPhone simulator, cleaning up
+
+A fresh session (`finish-1`), port 5217, receiver 5317, worktree `mc-agent-gameplay-1564524633482209`. Everything of the game is built (ferry and the voyage last); two agents still repair faults in `src/game` (`gameplay-street`: cars, traffic, crossing, room, dispatcher, specials; `gameplay-truck`: towing, vehicles, project-car, player). **You do not touch those files.** Read `common.md`, the first page of `docs/performance.md` (what keeps it cheap, the tools in `tools/perf/`), `../reports/perf.md`, `docs/gameplay-overhaul/reports/gameplay-4d-2.md` ("Not checked, open").
+
+## 1. Speed since `perf` (2026-12-25 the game was cheaper than the old one in every view)
+Since then: traffic, people, club, fishing, time trial, wrenches, gulls, ferry, shoppers. Measure again with `tools/perf/views.mjs` and `ab.mjs` (old game on 5209, also running), same save, a phone's window; new views: ferry square with the ship at the quay, the pier with fishing, Pump & Go with shoppers, the time trial's lap.
+- Aim: no view dearer than the old game's dearest; the ferry square under 200 draw calls. Bring down what stands out, without a visible loss.
+- **The voyage**: 523 draw calls at most (wide 798), the frame in which the town changes 44 to 51 ms, single frames of 50 to 69 ms, up to 110 ms while he waits for the ferry. Aim: under 350 draw calls, nothing over 33 ms on this Mac, the town's change spread over frames behind the mist. It must look the same (compare pictures at six moments).
+- The start: `tools/perf/load.mjs`, against the numbers in `reports/perf.md`.
+- **Long play**: memory, textures and geometries after three towns in a row (voyage three times), after 60 minutes of late game, after 30 laps, 50 fish, 20 openings of every panel: nothing grows for good.
+## 2. The iPhone simulator (the game runs in WKWebView there, not in this browser)
+The user's rules: never create, clone, erase, delete or rename a simulator. Only `iPhone 17` (073CABFE-F860-474D-AFE1-C73949DFA555), only if `pgrep -fl xcodebuild` shows nobody else on it; if it is busy, do another part first. **Shut it down when you are done**, and close what you opened in Xcode's MCP.
+- Build the web part, `npx cap sync ios` in your worktree (never commit changes in `ios/App/CapApp-SPM/Package.swift` that only hold paths of this Mac), build and run (sound of the simulator off: `wrench-bay-sound` = `off`, or the Mac's output is not touched otherwise).
+- Look at: start time, title, notch and home bar in portrait, the first five minutes by touch, menu, map, a rescue call, the club, fishing, a lap, the ferry and the voyage (the dev tool can give money and places; the way to the dev tool: `src/dev`). Console errors. Haptics calls do not throw. Coming back from the background: clock, sound and patience as before.
+- Numbers of the simulator are no measure of a real phone: say what has to be measured on the user's phone, as a list of ten minutes with exact steps (dev tool, Perf tab).
+## 3. Cleaning up
+`tools/perf/unused.mjs`: files, names, textures nobody uses, `legacy.js`, `soon-sign.js` (`docs/asset-remake/README.md`, "Notes for wiring and finish"), preview pages of the old models. Take out what is really dead, keep the lab and the listening page. `CONTRACTS.md`, `README.md`, `TOWN.md`: true again where they name something that is gone. The app's size before and after.
+Icon and splash screen: do they still show the old car or garage? If so make one proposal each from the new models (picture in the report, **not** put in).
+## Checks and end
+`compare-old`, `asset-check`, `selftest`, the gameplay jobs that belong to what you touched; the whole suite runs at the lead's. Two processes at most, `nice -n 10`; one silent tab at a time, closed after each look; wait under 3 GB of free disk, stop under 1.5 GB. Commit after each part, `STATUS: MERGE POINT` after part 1, then 2 and 3 on my word. Report `../reports/finish-1.md`, progress `../progress/finish.md`. Hand off at 55 %. Never push.

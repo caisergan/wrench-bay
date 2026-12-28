@@ -60,10 +60,13 @@ export function hop(obj, from, to, { duration = 0.35, delay = 0, height = 0.8, s
   });
 }
 
-/** Scale 0 -> target with overshoot. */
-export function popIn(obj, target = 1, duration = 0.4, delay = 0) {
-  obj.scale.setScalar(0.0001);
-  return tween({ duration, delay, ease: (t) => ease.outBack(t, 2.2), onUpdate: (e) => obj.scale.setScalar(Math.max(0.0001, target * e)) });
+/** Scale 0 -> target with overshoot. about = { x, z }: grow out of this place on the ground (a building modelled in map coordinates has
+ *  its origin in the middle of the map: without this it slides in from there). */
+export function popIn(obj, target = 1, duration = 0.4, delay = 0, about = null) {
+  const x0 = obj.position.x, z0 = obj.position.z;
+  const set = (s) => { obj.scale.setScalar(s); if (about) { const k = 1 - s / target; obj.position.x = x0 + (about.x - x0) * k; obj.position.z = z0 + (about.z - z0) * k; } };
+  set(0.0001);
+  return tween({ duration, delay, ease: (t) => ease.outBack(t, 2.2), onUpdate: (e) => set(Math.max(0.0001, target * e)) });
 }
 
 /** Scale current -> 0 then callback. */

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Icon family</title>
+<style>
+  body { margin: 0; padding: 14px; font: 500 11px Fredoka, system-ui; color: #2f4858; background: #fff6e6; }
+  .g { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 12px; }
+  .c { display: flex; flex-direction: column; align-items: center; padding: 6px 2px 4px; border-radius: 12px; background: #fff; }
+  .navy .c { background: #2f4858; color: #fff6e6; }
+  .small { grid-template-columns: repeat(19, 1fr); gap: 2px; } .small .c { padding: 3px 0; border-radius: 6px; }
+  svg { display: block; }
+</style>
+<div class="g" id="big"></div><div class="g navy" id="navy"></div><div class="g small" id="s1"></div><div class="g small navy" id="s2"></div>
+<script type="module">
+  import '/node_modules/@fontsource/fredoka/latin-500.css'; import '/node_modules/@fontsource/fredoka/latin-700.css';
+  import { TOY as T } from '/src/ui/icons-toy.js'; import { THINGS } from '/src/ui/icons-things.js';
+  import { JOB_ICONS, SIGNS } from '/src/ui/icons-job.js';
+  const TOY = location.hash === '#things' ? THINGS : { ...T, ...THINGS, ...JOB_ICONS, ...SIGNS };
+  const put = (id, px, name) => { document.getElementById(id).innerHTML = Object.entries(TOY).map(([k, v]) => `<div class="c">${v.replace('<svg', `<svg width="${px}" height="${px}" style="${id === 'navy' || id === 's2' ? '--ico:#fff6e6' : /check|arrowUp/.test(k) ? '--ico:#2a9d8f' : ''}"`)}${name ? k : ''}</div>`).join(''); };
+  put('big', 60, true); put('navy', 60, false); put('s1', 22, false); put('s2', 22, false);
+</script>
