@@ -1,5 +1,38 @@
 # Performance and flicker: what was done, what is left
 
+## The asset remake (2026-12-25): every view draws less than the old game
+
+Measured with `node tools/perf/views.mjs` (old game on 5209, new on your port, the same save, a phone's window). Table, pictures and what is left: `docs/asset-remake/reports/perf.md`.
+
+What keeps it cheap, and what to know when you build something new:
+
+| Where | What it does | What you do |
+|---|---|---|
+| `src/core/shadow-reach.js` | The shadow pass leaves out whatever throws no shadow into the picture (the sun's box is 40 x 40 m, the phone shows a third of it) | nothing |
+| `src/core/cull.js` | Meshes over 2 m are asked by their box, not only by the ball around them | nothing; keep one mesh to one place, not half the town |
+| `src/models/crowd.js` | Equal meshes (same geometry, same opaque material) become one draw call, gathered anew every frame | wrap a mesh that will stand around several times in `crowd(mesh)`; `solid()` and `piece()` do it for you. The game may move, scale, hide and remove it as always |
+| `rowSeen(mesh)` there | An InstancedMesh whose pieces move about (drops, smoke) is drawn only while a piece is in the picture | use it instead of `frustumCulled = false` |
+| `src/models/sleep.js` | While the picture is drawn, people and cars out of sight are skipped with everything that hangs on them | `figure(group, r)` for a new kind of figure; r = how far its parts can reach |
+| `shadowMap()` in `shadow-reach.js` | 12 MB of shadow map a frame instead of 32 | nothing |
+| `setFarView()` in `src/core/engine.js` | For the ferry's voyage, which shows the whole town: things under 7 pixels in radius are left out, the shadow map stands still once the sun is low | nothing; call it without arguments when a scene of your own ends |
+| `warmShaders()`, `warmTexture()`, `dryLook()` there | Shaders and pictures of a view that comes soon go to the graphics card one by one | use them before a cut to a place nobody has seen yet |
+| `src/models/cars/stepwise.js`, `src/game/warmup.js` | A car type's shape (20 to 40 ms, 50 to 90 in WebKit) is worked out in steps of a few ms while he plays. In the app a returning player sees no title screen, so the warm-up behind it never ran there | a new type of car or truck: nothing. A new kit of your own: `stepwise(function* ...)` |
+| `disposeLater()` in `src/game/util.js` | An old town leaves the graphics card a few things a frame: shapes, pictures, bones, rows | whatever hangs in `ctx.root` goes by itself. Something of your own outside it: hand it over |
+
+Traps:
+- **One material, one kind of mesh.** three works the shader out again each time a material goes from a plain mesh to a skinned or instanced one, up to 100 times a frame. Clone it.
+- **See-through and double-sided** is drawn twice unless the material says `forceSinglePass: true`. For flat glass and marks always say it.
+- **An array of materials** on a box is six draw calls, twelve with its shadow.
+- Hidden "caster" shapes are drawn in the picture as well, and some can be seen through gaps (the dark slit in the lift's columns). Do not hide them without comparing pictures.
+- `perf.savings` (dev tool, Perf tab, or `__game.engine.perf.savings = false`) draws the old way, for comparing on one device in one session.
+
+Tools in `tools/perf/` (all with a short manual in their first lines): `views.mjs` (table, pixel comparison against earlier pictures, overdraw, who draws), `ab.mjs` (A against B in one page), `profile.mjs`
+(JavaScript of a frame), `load.mjs` (the start, blocks over 50 ms, opening a building), `shapes.mjs` (fingerprint of all geometry: may only change when you change a model), `unused.mjs` (files and names nobody uses), `voyage.mjs` (the ferry's voyage frame by frame, run `--part wait` and `--part sail` side by side),
+`scenes.mjs quay|pier|lap|pump` (the lively moments, played by a thumb of the script), `long.mjs towns|late|laps|fish|panels` (does anything grow for good? `--who` names the maker). In a script take modules of the game with `__perf.mod(path)`: after an edit vite loads them with `?t=`, a plain import gives a second copy.
+A run repeats itself to the pixel: seeded random, a clock that moves only with the frames the script pumps. So any changed pixel is yours.
+
+## Before the remake
+
 Started on 2026-11-13 after the report "it flickers when I move around". All numbers below come from the Search browser
 (WebKit) on an Apple M5, with a late-game save (13 garage unlocks, wash, lounge, tow and paint shop in town).
 
@@ -84,24 +117,8 @@ triangles; instancing (below) would remove most of its draw calls. Both wait for
 
 ## Left, not implemented
 
-### Draw calls (the main remaining cost)
-Each frame makes about 450 to 1,050 draw calls, depending on what is on screen. Roughly 40% of them are in the
-shadow pass. Lowering the pixel ratio from 1.64 to 1 did not change the frame rate, so the GPU's pixel work is not
-the limit. The remaining cost is the CPU work of submitting each draw call, which is high in WebKit. In view from
-the garage (Browser view):
-
-| What | Meshes | Idea | Expected saving |
-|---|---|---|---|
-| Cash piles at the lifts (`CashPile` in `src/game/cash.js`, `createCashStack`) | about 100 bundles, up to 24 per lift; one geometry, one material, all casting shadows | Draw every bundle in one `InstancedMesh` that copies the bundles' world matrices each frame. The bundles stay as `Object3D`s, so the code that flies and collects them doesn't change. | about 200 draw calls (main + shadow pass) |
-| Coin pile at the car wash (same `CashPile`, `createCoinStack`) | up to 30 coin stacks | Same `InstancedMesh` as the cash piles | about 60 |
-| Parts on the station shelves (`PartStack` in `src/game/stack.js`, `createPart`) | about 30, one geometry per part type, one shared material | Same idea, one `InstancedMesh` per part type | about 60 |
-| Main Street hoarding fence (`createHoardingPanel`, `refreshGate` in `src/game/town.js`) | 30 panels: 30 frames (120 triangles each, casting shadows) + 30 posters over 3 textures | While the gate is locked, show one merged frame mesh and one poster mesh per texture. Swap back to separate panels only for the gate-opening animation. | about 85 draw calls while the district is locked |
-| Car wheels | about 62 wheel meshes (9 geometries, 1 material) | Same instancing idea; wheels spin and steer, so update their matrices each frame. | about 120 |
-| Characters | about 5 meshes each | Merge per character, or skin them. A bigger change. | depends on the crowd |
-
-The cash and coin piles are the best first target. They save the most draw calls, the change stays within
-`CashPile`, and the piles fill up whenever cash isn't collected straight away. One shared helper ("draw these look-alike meshes as one instanced mesh") would then also cover the shelf
-parts and the wheels.
+### Draw calls
+Done with the remake: cash, coins, parts and wheels share draw calls (see the top). The fence of the locked district and the characters are still as they were.
 
 ### Not checked
 - **iPhone:** not profiled on a device yet. The Perf tab's heat log is the first step; Safari Web Inspector's timeline

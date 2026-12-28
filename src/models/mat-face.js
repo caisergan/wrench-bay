@@ -3,9 +3,9 @@
 import { ICON } from '../ui/icons.js';
 
 export const COL = {
-  body: '#33505f', rib: 'rgba(255,255,255,.06)',
+  bodyHi: '#3b5a6a', bodyLo: '#2d4654', panel: 'rgba(255,255,255,.045)', stud: 'rgba(255,255,255,.055)',
   idle: '#6f8c9b', want: '#f6c453', on: '#5fd38d', empty: '#4f6573',
-  chip: '#fff6e6', navy: '#2f4858', tick: '#3fb36b',
+  chipLo: '#f3e6cd', navy: '#2f4858', tick: '#3fb36b',
 };
 
 const imgs = {};
@@ -38,14 +38,17 @@ export function paintMatFace(c, W, H, { kind = 'station', icon, tint, state = 'i
   c.clearRect(0, 0, W, H);
   c.save();
   if (round) { rrect(c, 0, 0, W, H, 32); c.clip(); }
-  // body + faint ribs (an anti-fatigue rubber mat)
-  c.fillStyle = COL.body; c.fillRect(0, 0, W, H);
-  c.strokeStyle = COL.rib; c.lineWidth = 3;
-  for (let x = 18; x < W; x += 18) { c.beginPath(); c.moveTo(x, 10); c.lineTo(x, H - 10); c.stroke(); }
-  // rim in the state colour
+  // body: rubber lit from above, a panel let into it, broad soft studs (never finer than 3 cm: that would shimmer)
+  const grad = (y0, y1, a, b) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+  c.fillStyle = grad(0, H, COL.bodyHi, COL.bodyLo); c.fillRect(0, 0, W, H);
+  c.fillStyle = COL.panel; rrect(c, 20, 20, W - 40, H - 40, 14); c.fill();
+  c.fillStyle = COL.stud;
+  for (let y = 36; y < H - 26; y += 20) for (let x = 36 + ((y - 36) % 40 ? 10 : 0); x < W - 26; x += 20) { c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill(); }
+  // rim in the state colour, with a dark seat under it
   const rim = COL[state] || COL.idle;
-  c.lineWidth = 11; c.strokeStyle = rim;
-  rrect(c, 9, 9, W - 18, H - 18, 22); c.stroke();
+  c.lineWidth = 13; c.strokeStyle = 'rgba(16,30,40,.35)'; rrect(c, 10, 12, W - 20, H - 21, 21); c.stroke();
+  c.lineWidth = 11; c.strokeStyle = rim; rrect(c, 9, 9, W - 18, H - 18, 22); c.stroke();
+  c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.28)'; rrect(c, 7, 7, W - 14, H - 14, 23); c.stroke();
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.31;
   // lift mat: chevrons pointing at the car (up the screen)
   if (kind === 'lift') {
@@ -57,7 +60,8 @@ export function paintMatFace(c, W, H, { kind = 'station', icon, tint, state = 'i
   }
   // icon chip
   c.globalAlpha = state === 'empty' ? 0.5 : 1;
-  c.fillStyle = COL.chip; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(16,30,40,.32)'; c.beginPath(); c.arc(cx, cy + 5, R + 3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = grad(cy - R, cy + R, '#fffdf6', COL.chipLo); c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
   c.lineWidth = 5; c.strokeStyle = COL.navy; c.stroke();
   if (img.complete && img.naturalWidth) c.drawImage(img, cx - R * 0.72, cy - R * 0.72, R * 1.44, R * 1.44);
   c.globalAlpha = 1;

@@ -1,4 +1,5 @@
 // Cash piles: bundles on the floor next to a lift, collected when the player walks close (on foot).
+import { hands } from './moods.js';
 import * as THREE from 'three';
 import { createCashStack, CASH_H } from '../models/index.js';
 import { addCash } from '../core/state.js';
@@ -10,9 +11,10 @@ const _p = new THREE.Vector3();
 
 export class CashPile {
   /** (x,y,z) world position of the pile centre. */
-  /** make: optional factory for one bundle (default createCashStack; the wash uses coin stacks). */
-  constructor(ctx, x, y, z, { scale = 1, cap = 24, radius = 1.2, make = null } = {}) {
-    this.ctx = ctx; this.scale = scale; this.cap = cap; this.radius = radius;
+  /** make: optional factory for one bundle (default createCashStack; the wash uses coin stacks).
+   *  cells: where the bundles of one layer lie ([{ x, z }], default two columns of three), e.g. to fit a small tray. */
+  constructor(ctx, x, y, z, { scale = 1, cap = 24, radius = 1.2, make = null, cells = null } = {}) {
+    this.ctx = ctx; this.scale = scale; this.cap = cap; this.radius = radius; this.cells = cells;
     this.make = make || createCashStack;
     this.group = new THREE.Group();
     this.group.position.set(x, y, z);
@@ -26,6 +28,7 @@ export class CashPile {
   }
 
   slot(i, out) {
+    if (this.cells) { const n = this.cells.length, c = this.cells[i % n]; return out.set(c.x, Math.floor(i / n) * CASH_H * this.scale, c.z); }
     const layer = Math.floor(i / 6), r = i % 6, col = r % 2, row = Math.floor(r / 2);
     return out.set((col - 0.5) * 0.46 * this.scale, layer * CASH_H * this.scale, (row - 1) * 0.3 * this.scale);
   }
@@ -48,6 +51,14 @@ export class CashPile {
     if (delay > 0) setTimeoutTween(b, delay);
   }
 
+  /** A bundle flies from `from` to place i and lies there; its value is counted elsewhere (the tills, business.js). */
+  fly(b, from, i, done) {
+    this.flying++;
+    hop(b, from, (out) => this.slotWorld(Math.min(i, this.cap - 1), out), {
+      duration: 0.42, height: 1.1, onComplete: () => { this.flying--; const v = this.amount; this._land(0, b); this.amount = v; done?.(); },
+    });
+  }
+
   _land(value, b) {
     this.amount += value;
     if (this.bundles.length >= this.cap) { detach(b); return; }
@@ -61,13 +72,23 @@ export class CashPile {
     this.bundles.push(b);
   }
 
+  /** Somebody else picks the landed cash up (manager.js): { value, bundles } with the bundles in the world root, or null. */
+  take() {
+    if (this.amount <= 0 || this.flying) return null;
+    const got = { value: Math.round(this.amount), bundles: this.bundles };
+    this.amount = 0; this.bundles = [];
+    for (const b of got.bundles) { b.position.add(this.group.position); this.ctx.root.add(b); }
+    return got;
+  }
+
   /** Fly every bundle to `target` (Object3D), then pay out. */
   collect(target) {
     const total = Math.round(this.amount);
     if (total <= 0) return;
     this.amount = 0;
     const list = this.bundles; this.bundles = [];
-    const root = this.ctx.root;
+    const root = this.ctx.root, pl = this.ctx.player;
+    if (pl && target === pl.group && !pl.stack.count && !pl.working) hands(pl.ch, 'grabCash', 0.35);
     const payout = () => {
       _p.copy(target.position); _p.y += 1.8;
       addCash(total, _p.clone());

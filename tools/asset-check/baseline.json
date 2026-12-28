@@ -1,0 +1,3343 @@
+{
+ "from": "git 407b559 (before the asset remake)",
+ "kinds": {
+  "car": {
+   "api": {
+    "group": "object",
+    "look": "object",
+    "setProblems": "function",
+    "setTyreStory": "function",
+    "setShine": "function",
+    "update": "function",
+    "setColor": "function",
+    "setStripe": "function",
+    "setMasked": "function",
+    "setDirt": "function",
+    "setFoam": "function",
+    "setWet": "function",
+    "setGloss": "function",
+    "setHazard": "function",
+    "setTowed": "function",
+    "setRestore": "function",
+    "dims": "object"
+   }
+  },
+  "person": {
+   "api": {
+    "group": "object",
+    "carryAnchor": "object",
+    "update": "function",
+    "setCarrying": "function",
+    "setSitting": "function",
+    "setWorking": "function",
+    "cheer": "function",
+    "setSpraying": "function",
+    "setPolishing": "function",
+    "setWaving": "function",
+    "setEating": "function",
+    "setSprayColor": "function",
+    "setSuit": "function",
+    "sprayTip": "object",
+    "polishTip": "object",
+    "look": "object",
+    "spraying": "boolean",
+    "polishing": "boolean",
+    "suited": "boolean"
+   },
+   "anchor": [0, 0.95, 0.4]
+  }
+ },
+ "assets": {
+  "compact": {
+   "stats": {
+    "tris": 2432,
+    "calls": 6,
+    "shadow": 2432,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.19],
+    "max": [0.775, 1.326, 1.15]
+   },
+   "dims": {
+    "ax": 0.74,
+    "axR": -0.74,
+    "length": 2.3,
+    "width": 1.28,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.74],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.74],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.74],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.74],
+     "r": 0.2851
+    }
+   ],
+   "exports": {
+    "C": {
+     "CAR_COLORS": "array",
+     "CAR_TYPE_IDS": "array",
+     "TOW_LIFT": "number",
+     "VIP_COLORS": "array",
+     "createCar": "function",
+     "lookOf": "function",
+     "randomCarLook": "function"
+    }
+   }
+  },
+  "sedan": {
+   "stats": {
+    "tris": 2308,
+    "calls": 6,
+    "shadow": 2308,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.39],
+    "max": [0.775, 1.2136, 1.35]
+   },
+   "dims": {
+    "ax": 0.86,
+    "axR": -0.86,
+    "length": 2.7,
+    "width": 1.28,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.86],
+     "r": 0.2851
+    }
+   ]
+  },
+  "pickup": {
+   "stats": {
+    "tris": 2896,
+    "calls": 6,
+    "shadow": 2896,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0122, -1.42],
+    "max": [0.775, 1.5426, 1.39]
+   },
+   "dims": {
+    "ax": 0.9,
+    "axR": -0.86,
+    "length": 2.76,
+    "width": 1.32,
+    "wheelR": 0.33,
+    "wheelRF": 0.33,
+    "tyreW": 0.28,
+    "tyreWF": 0.28,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.61, 0.33, 0.9],
+     "r": 0.3451
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.61, 0.33, 0.9],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.61, 0.33, -0.86],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.61, 0.33, -0.86],
+     "r": 0.3451
+    }
+   ]
+  },
+  "van": {
+   "stats": {
+    "tris": 2544,
+    "calls": 6,
+    "shadow": 2544,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.78, -0.0139, -1.41],
+    "max": [0.78, 1.576, 1.37]
+   },
+   "dims": {
+    "ax": 0.92,
+    "axR": -0.88,
+    "length": 2.74,
+    "width": 1.34,
+    "wheelR": 0.28,
+    "wheelRF": 0.28,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.28, 0.92],
+     "r": 0.2956
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.28, 0.92],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.28, -0.88],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.28, -0.88],
+     "r": 0.2956
+    }
+   ]
+  },
+  "sports": {
+   "stats": {
+    "tris": 2664,
+    "calls": 6,
+    "shadow": 2664,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0139, -1.4],
+    "max": [0.775, 1.0431, 1.36]
+   },
+   "dims": {
+    "ax": 0.88,
+    "axR": -0.86,
+    "length": 2.72,
+    "width": 1.36,
+    "wheelR": 0.28,
+    "wheelRF": 0.28,
+    "tyreW": 0.27,
+    "tyreWF": 0.27,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.615, 0.28, 0.88],
+     "r": 0.2956
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.615, 0.28, 0.88],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.615, 0.28, -0.86],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.615, 0.28, -0.86],
+     "r": 0.2956
+    }
+   ]
+  },
+  "hatch": {
+   "stats": {
+    "tris": 2728,
+    "calls": 6,
+    "shadow": 2728,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.27],
+    "max": [0.775, 1.3095, 1.23]
+   },
+   "dims": {
+    "ax": 0.8,
+    "axR": -0.8,
+    "length": 2.46,
+    "width": 1.32,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.8],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.8],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.8],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.8],
+     "r": 0.2851
+    }
+   ]
+  },
+  "suv": {
+   "stats": {
+    "tris": 3196,
+    "calls": 6,
+    "shadow": 3196,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.78, -0.0122, -1.48],
+    "max": [0.78, 1.7224, 1.37]
+   },
+   "dims": {
+    "ax": 0.9,
+    "axR": -0.9,
+    "length": 2.74,
+    "width": 1.4,
+    "wheelR": 0.33,
+    "wheelRF": 0.33,
+    "tyreW": 0.28,
+    "tyreWF": 0.28,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.61, 0.33, 0.9],
+     "r": 0.3451
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.61, 0.33, 0.9],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.61, 0.33, -0.9],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.61, 0.33, -0.9],
+     "r": 0.3451
+    }
+   ]
+  },
+  "muscle": {
+   "stats": {
+    "tris": 2824,
+    "calls": 6,
+    "shadow": 2824,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.785, -0.0139, -1.44],
+    "max": [0.785, 1.126, 1.4]
+   },
+   "dims": {
+    "ax": 0.94,
+    "axR": -0.9,
+    "length": 2.8,
+    "width": 1.42,
+    "wheelR": 0.3,
+    "wheelRF": 0.28,
+    "tyreW": 0.28,
+    "tyreWF": 0.26,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.62, 0.28, 0.94],
+     "r": 0.2956
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.62, 0.28, 0.94],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.61, 0.3, -0.9],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.61, 0.3, -0.9],
+     "r": 0.316
+    }
+   ]
+  },
+  "camper": {
+   "stats": {
+    "tris": 2720,
+    "calls": 6,
+    "shadow": 2720,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.79, -0.0143, -1.43],
+    "max": [0.79, 1.9232, 1.39]
+   },
+   "dims": {
+    "ax": 0.96,
+    "axR": -0.82,
+    "length": 2.78,
+    "width": 1.42,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.96],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.96],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.82],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.82],
+     "r": 0.2851
+    }
+   ]
+  },
+  "roadster": {
+   "stats": {
+    "tris": 2744,
+    "calls": 6,
+    "shadow": 2744,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.35],
+    "max": [0.775, 1.0848, 1.31]
+   },
+   "dims": {
+    "ax": 0.86,
+    "axR": -0.86,
+    "length": 2.62,
+    "width": 1.34,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.86],
+     "r": 0.2851
+    }
+   ]
+  },
+  "rally": {
+   "stats": {
+    "tris": 2920,
+    "calls": 6,
+    "shadow": 2920,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0136, -1.3],
+    "max": [0.775, 1.7082, 1.27]
+   },
+   "dims": {
+    "ax": 0.82,
+    "axR": -0.82,
+    "length": 2.52,
+    "width": 1.38,
+    "wheelR": 0.29,
+    "wheelRF": 0.29,
+    "tyreW": 0.27,
+    "tyreWF": 0.27,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.615, 0.29, 0.82],
+     "r": 0.306
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.615, 0.29, 0.82],
+     "r": 0.306
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.615, 0.29, -0.82],
+     "r": 0.306
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.615, 0.29, -0.82],
+     "r": 0.306
+    }
+   ]
+  },
+  "supercar": {
+   "stats": {
+    "tris": 2816,
+    "calls": 6,
+    "shadow": 2816,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0136, -1.44],
+    "max": [0.775, 1.0135, 1.42]
+   },
+   "dims": {
+    "ax": 0.92,
+    "axR": -0.9,
+    "length": 2.8,
+    "width": 1.46,
+    "wheelR": 0.29,
+    "wheelRF": 0.29,
+    "tyreW": 0.3,
+    "tyreWF": 0.3,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.6, 0.29, 0.92],
+     "r": 0.306
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.6, 0.29, 0.92],
+     "r": 0.306
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.6, 0.29, -0.9],
+     "r": 0.306
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.6, 0.29, -0.9],
+     "r": 0.306
+    }
+   ]
+  },
+  "limo": {
+   "stats": {
+    "tris": 2692,
+    "calls": 6,
+    "shadow": 2692,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.46],
+    "max": [0.775, 1.2079, 1.4]
+   },
+   "dims": {
+    "ax": 0.98,
+    "axR": -0.96,
+    "length": 2.8,
+    "width": 1.36,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.98],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.98],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.96],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.96],
+     "r": 0.2851
+    }
+   ]
+  },
+  "classic": {
+   "stats": {
+    "tris": 3388,
+    "calls": 6,
+    "shadow": 3388,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.79, -0.0132, -1.5052],
+    "max": [0.79, 1.2022, 1.6025]
+   },
+   "dims": {
+    "ax": 0.98,
+    "axR": -0.86,
+    "length": 2.8,
+    "width": 1.28,
+    "wheelR": 0.3,
+    "wheelRF": 0.3,
+    "tyreW": 0.2,
+    "tyreWF": 0.2,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.64, 0.3, 0.98],
+     "r": 0.316
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.64, 0.3, 0.98],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.6, 0.3, -0.86],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.6, 0.3, -0.86],
+     "r": 0.316
+    }
+   ]
+  },
+  "gsuv": {
+   "stats": {
+    "tris": 3260,
+    "calls": 6,
+    "shadow": 3260,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.83, -0.0119, -1.43],
+    "max": [0.83, 1.8035, 1.39]
+   },
+   "dims": {
+    "ax": 0.9,
+    "axR": -0.92,
+    "length": 2.78,
+    "width": 1.44,
+    "wheelR": 0.34,
+    "wheelRF": 0.34,
+    "tyreW": 0.3,
+    "tyreWF": 0.3,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.6, 0.34, 0.9],
+     "r": 0.3544
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.6, 0.34, 0.9],
+     "r": 0.3544
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.6, 0.34, -0.92],
+     "r": 0.3544
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.6, 0.34, -0.92],
+     "r": 0.3544
+    }
+   ]
+  },
+  "sports-gold": {
+   "stats": {
+    "tris": 2868,
+    "calls": 6,
+    "shadow": 2868,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0139, -1.4],
+    "max": [0.775, 1.3297, 1.36]
+   },
+   "dims": {
+    "ax": 0.88,
+    "axR": -0.86,
+    "length": 2.72,
+    "width": 1.36,
+    "wheelR": 0.28,
+    "wheelRF": 0.28,
+    "tyreW": 0.27,
+    "tyreWF": 0.27,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.615, 0.28, 0.88],
+     "r": 0.2956
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.615, 0.28, 0.88],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.615, 0.28, -0.86],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.615, 0.28, -0.86],
+     "r": 0.2956
+    }
+   ]
+  },
+  "bubble": {
+   "stats": {
+    "tris": 2580,
+    "calls": 6,
+    "shadow": 2580,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.755, -0.0159, -1.3],
+    "max": [0.755, 1.4707, 1.12]
+   },
+   "dims": {
+    "ax": 0.68,
+    "axR": -0.7,
+    "length": 2.24,
+    "width": 1.28,
+    "wheelR": 0.22,
+    "wheelRF": 0.22,
+    "tyreW": 0.18,
+    "tyreWF": 0.18,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.64, 0.22, 0.68],
+     "r": 0.2366
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.64, 0.22, 0.68],
+     "r": 0.2366
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.64, 0.22, -0.7],
+     "r": 0.2366
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.64, 0.22, -0.7],
+     "r": 0.2366
+    }
+   ]
+  },
+  "woody": {
+   "stats": {
+    "tris": 3148,
+    "calls": 6,
+    "shadow": 3148,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0139, -1.43],
+    "max": [0.775, 1.6781, 1.39]
+   },
+   "dims": {
+    "ax": 0.9,
+    "axR": -0.88,
+    "length": 2.78,
+    "width": 1.36,
+    "wheelR": 0.28,
+    "wheelRF": 0.28,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.28, 0.9],
+     "r": 0.2956
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.28, 0.9],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.28, -0.88],
+     "r": 0.2956
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.28, -0.88],
+     "r": 0.2956
+    }
+   ]
+  },
+  "surfvan": {
+   "stats": {
+    "tris": 2796,
+    "calls": 6,
+    "shadow": 2796,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.79, -0.0143, -1.37],
+    "max": [0.79, 1.7408, 1.33]
+   },
+   "dims": {
+    "ax": 0.86,
+    "axR": -0.88,
+    "length": 2.66,
+    "width": 1.38,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.24,
+    "tyreWF": 0.24,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.63, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.63, 0.27, 0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.63, 0.27, -0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.63, 0.27, -0.88],
+     "r": 0.2851
+    }
+   ]
+  },
+  "hotrod": {
+   "stats": {
+    "tris": 2696,
+    "calls": 6,
+    "shadow": 2696,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.4846],
+    "max": [0.775, 1.21, 1.345]
+   },
+   "dims": {
+    "ax": 0.98,
+    "axR": -0.84,
+    "length": 2.7,
+    "width": 0.9,
+    "wheelR": 0.36,
+    "wheelRF": 0.27,
+    "tyreW": 0.26,
+    "tyreWF": 0.2,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.6, 0.27, 0.98],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.6, 0.27, 0.98],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.62, 0.36, -0.84],
+     "r": 0.3727
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.62, 0.36, -0.84],
+     "r": 0.3727
+    }
+   ]
+  },
+  "finback": {
+   "stats": {
+    "tris": 2884,
+    "calls": 6,
+    "shadow": 2884,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.44],
+    "max": [0.775, 1.1707, 1.4]
+   },
+   "dims": {
+    "ax": 0.92,
+    "axR": -0.9,
+    "length": 2.8,
+    "width": 1.42,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.92],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.92],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.9],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.9],
+     "r": 0.2851
+    }
+   ]
+  },
+  "gt": {
+   "stats": {
+    "tris": 3048,
+    "calls": 6,
+    "shadow": 3048,
+    "shadowCalls": 6,
+    "meshes": 6
+   },
+   "box": {
+    "min": [-0.79, -0.0143, -1.41],
+    "max": [0.79, 1.0703, 1.37]
+   },
+   "dims": {
+    "ax": 0.88,
+    "axR": -0.86,
+    "length": 2.74,
+    "width": 1.36,
+    "wheelR": 0.27,
+    "wheelRF": 0.27,
+    "tyreW": 0.25,
+    "tyreWF": 0.25,
+    "towLift": 0.42
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.625, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.625, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.625, 0.27, -0.86],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.625, 0.27, -0.86],
+     "r": 0.2851
+    }
+   ]
+  },
+  "player": {
+   "stats": {
+    "tris": 516,
+    "calls": 5,
+    "shadow": 516,
+    "shadowCalls": 5,
+    "meshes": 5
+   },
+   "exports": {
+    "H": {
+     "baristaLook": "function",
+     "buyerLook": "function",
+     "createCharacter": "function",
+     "detailerLook": "function",
+     "hostLook": "function",
+     "managerLook": "function",
+     "masterTechLook": "function",
+     "mechanicLook": "function",
+     "paintSuitLook": "function",
+     "painterLook": "function",
+     "pedestrianLook": "function",
+     "playerLook": "function",
+     "prepTechLook": "function",
+     "randomCustomerLook": "function",
+     "towDriverLook": "function",
+     "valetLook": "function",
+     "vipCustomerLook": "function"
+    }
+   }
+  },
+  "player-gold": {
+   "stats": {
+    "tris": 552,
+    "calls": 5,
+    "shadow": 552,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "player-suit": {
+   "stats": {
+    "tris": 592,
+    "calls": 5,
+    "shadow": 592,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "mechanic-0": {
+   "stats": {
+    "tris": 516,
+    "calls": 5,
+    "shadow": 516,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "mechanic-1": {
+   "stats": {
+    "tris": 492,
+    "calls": 5,
+    "shadow": 492,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "mechanic-2": {
+   "stats": {
+    "tris": 516,
+    "calls": 5,
+    "shadow": 516,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "valet": {
+   "stats": {
+    "tris": 420,
+    "calls": 5,
+    "shadow": 420,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "painter-0": {
+   "stats": {
+    "tris": 748,
+    "calls": 5,
+    "shadow": 748,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "painter-1": {
+   "stats": {
+    "tris": 748,
+    "calls": 5,
+    "shadow": 748,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "painter-2": {
+   "stats": {
+    "tris": 760,
+    "calls": 5,
+    "shadow": 760,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "painter-3": {
+   "stats": {
+    "tris": 748,
+    "calls": 5,
+    "shadow": 748,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "preptech": {
+   "stats": {
+    "tris": 432,
+    "calls": 5,
+    "shadow": 432,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "host": {
+   "stats": {
+    "tris": 492,
+    "calls": 5,
+    "shadow": 492,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "mastertech": {
+   "stats": {
+    "tris": 528,
+    "calls": 5,
+    "shadow": 528,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "detailer": {
+   "stats": {
+    "tris": 468,
+    "calls": 5,
+    "shadow": 468,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "manager-garage": {
+   "stats": {
+    "tris": 540,
+    "calls": 5,
+    "shadow": 540,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "manager-paint": {
+   "stats": {
+    "tris": 588,
+    "calls": 5,
+    "shadow": 588,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "manager-vip": {
+   "stats": {
+    "tris": 588,
+    "calls": 5,
+    "shadow": 588,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "barista": {
+   "stats": {
+    "tris": 468,
+    "calls": 5,
+    "shadow": 468,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "buyer": {
+   "stats": {
+    "tris": 540,
+    "calls": 5,
+    "shadow": 540,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "towdriver": {
+   "stats": {
+    "tris": 468,
+    "calls": 5,
+    "shadow": 468,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-0": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-1": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-2": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-3": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-4": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-5": {
+   "stats": {
+    "tris": 180,
+    "calls": 5,
+    "shadow": 180,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-6": {
+   "stats": {
+    "tris": 192,
+    "calls": 5,
+    "shadow": 192,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-7": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-8": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-9": {
+   "stats": {
+    "tris": 192,
+    "calls": 5,
+    "shadow": 192,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-10": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-11": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-12": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-13": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-14": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-15": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-16": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-17": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-18": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-19": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-20": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-21": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-22": {
+   "stats": {
+    "tris": 264,
+    "calls": 5,
+    "shadow": 264,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-23": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-24": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-25": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-26": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-27": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-28": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-29": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-30": {
+   "stats": {
+    "tris": 264,
+    "calls": 5,
+    "shadow": 264,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-31": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-32": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-33": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-34": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-35": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-36": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-37": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-38": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-39": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-40": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-41": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-42": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-43": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-44": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-45": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-46": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-47": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-48": {
+   "stats": {
+    "tris": 192,
+    "calls": 5,
+    "shadow": 192,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-49": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-50": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-51": {
+   "stats": {
+    "tris": 288,
+    "calls": 5,
+    "shadow": 288,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-52": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-53": {
+   "stats": {
+    "tris": 264,
+    "calls": 5,
+    "shadow": 264,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-54": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "customer-55": {
+   "stats": {
+    "tris": 180,
+    "calls": 5,
+    "shadow": 180,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-0": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-1": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-2": {
+   "stats": {
+    "tris": 384,
+    "calls": 5,
+    "shadow": 384,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-3": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-4": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-5": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-6": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-7": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-8": {
+   "stats": {
+    "tris": 516,
+    "calls": 5,
+    "shadow": 516,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-9": {
+   "stats": {
+    "tris": 432,
+    "calls": 5,
+    "shadow": 432,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-10": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-11": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-12": {
+   "stats": {
+    "tris": 420,
+    "calls": 5,
+    "shadow": 420,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "vip-13": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-0": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-1": {
+   "stats": {
+    "tris": 456,
+    "calls": 5,
+    "shadow": 456,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-2": {
+   "stats": {
+    "tris": 516,
+    "calls": 5,
+    "shadow": 516,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-3": {
+   "stats": {
+    "tris": 492,
+    "calls": 5,
+    "shadow": 492,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-4": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-5": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-6": {
+   "stats": {
+    "tris": 504,
+    "calls": 5,
+    "shadow": 504,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-7": {
+   "stats": {
+    "tris": 504,
+    "calls": 5,
+    "shadow": 504,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-8": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-9": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-10": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-11": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-12": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-13": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-14": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-15": {
+   "stats": {
+    "tris": 492,
+    "calls": 5,
+    "shadow": 492,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-16": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-17": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-18": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-19": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-20": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-21": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-22": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-23": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-24": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-25": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-26": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-27": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-28": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-29": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-30": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-31": {
+   "stats": {
+    "tris": 228,
+    "calls": 5,
+    "shadow": 228,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-32": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-33": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-34": {
+   "stats": {
+    "tris": 324,
+    "calls": 5,
+    "shadow": 324,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-35": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-36": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-37": {
+   "stats": {
+    "tris": 264,
+    "calls": 5,
+    "shadow": 264,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-38": {
+   "stats": {
+    "tris": 384,
+    "calls": 5,
+    "shadow": 384,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-39": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-40": {
+   "stats": {
+    "tris": 384,
+    "calls": 5,
+    "shadow": 384,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-41": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-42": {
+   "stats": {
+    "tris": 528,
+    "calls": 5,
+    "shadow": 528,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-43": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-44": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-45": {
+   "stats": {
+    "tris": 480,
+    "calls": 5,
+    "shadow": 480,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-46": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-47": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-48": {
+   "stats": {
+    "tris": 324,
+    "calls": 5,
+    "shadow": 324,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-49": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-50": {
+   "stats": {
+    "tris": 420,
+    "calls": 5,
+    "shadow": 420,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-51": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-52": {
+   "stats": {
+    "tris": 252,
+    "calls": 5,
+    "shadow": 252,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-53": {
+   "stats": {
+    "tris": 420,
+    "calls": 5,
+    "shadow": 420,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-54": {
+   "stats": {
+    "tris": 444,
+    "calls": 5,
+    "shadow": 444,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-55": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-56": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-57": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-58": {
+   "stats": {
+    "tris": 432,
+    "calls": 5,
+    "shadow": 432,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-59": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-60": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-61": {
+   "stats": {
+    "tris": 468,
+    "calls": 5,
+    "shadow": 468,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-62": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-63": {
+   "stats": {
+    "tris": 324,
+    "calls": 5,
+    "shadow": 324,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-64": {
+   "stats": {
+    "tris": 324,
+    "calls": 5,
+    "shadow": 324,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-65": {
+   "stats": {
+    "tris": 468,
+    "calls": 5,
+    "shadow": 468,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-66": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-67": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-68": {
+   "stats": {
+    "tris": 540,
+    "calls": 5,
+    "shadow": 540,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-69": {
+   "stats": {
+    "tris": 432,
+    "calls": 5,
+    "shadow": 432,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-70": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-71": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-72": {
+   "stats": {
+    "tris": 456,
+    "calls": 5,
+    "shadow": 456,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-73": {
+   "stats": {
+    "tris": 372,
+    "calls": 5,
+    "shadow": 372,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-74": {
+   "stats": {
+    "tris": 312,
+    "calls": 5,
+    "shadow": 312,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-75": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-76": {
+   "stats": {
+    "tris": 420,
+    "calls": 5,
+    "shadow": 420,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-77": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-78": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-79": {
+   "stats": {
+    "tris": 276,
+    "calls": 5,
+    "shadow": 276,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-80": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-81": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-82": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-83": {
+   "stats": {
+    "tris": 504,
+    "calls": 5,
+    "shadow": 504,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-84": {
+   "stats": {
+    "tris": 396,
+    "calls": 5,
+    "shadow": 396,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-85": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-86": {
+   "stats": {
+    "tris": 444,
+    "calls": 5,
+    "shadow": 444,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-87": {
+   "stats": {
+    "tris": 240,
+    "calls": 5,
+    "shadow": 240,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-88": {
+   "stats": {
+    "tris": 300,
+    "calls": 5,
+    "shadow": 300,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-89": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-90": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-91": {
+   "stats": {
+    "tris": 504,
+    "calls": 5,
+    "shadow": 504,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-92": {
+   "stats": {
+    "tris": 336,
+    "calls": 5,
+    "shadow": 336,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-93": {
+   "stats": {
+    "tris": 360,
+    "calls": 5,
+    "shadow": 360,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-94": {
+   "stats": {
+    "tris": 408,
+    "calls": 5,
+    "shadow": 408,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "ped-95": {
+   "stats": {
+    "tris": 348,
+    "calls": 5,
+    "shadow": 348,
+    "shadowCalls": 5,
+    "meshes": 5
+   }
+  },
+  "tow-1": {
+   "stats": {
+    "tris": 2848,
+    "calls": 11,
+    "shadow": 2784,
+    "shadowCalls": 10,
+    "meshes": 11
+   },
+   "box": {
+    "min": [-0.985, -0.0122, -2.0296],
+    "max": [0.985, 1.86, 1.83]
+   },
+   "api": {
+    "group": "object",
+    "hitch": "object",
+    "setBoom": "function",
+    "setBeacon": "function",
+    "update": "function",
+    "level": "number"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.72, 0.33, 1.15],
+     "r": 0.3451
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.72, 0.33, 1.15],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.72, 0.33, -0.95],
+     "r": 0.3451
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.72, 0.33, -0.95],
+     "r": 0.3451
+    }
+   ],
+   "hitch": {
+    "0": [0, 0.615, -1.8561],
+    "1": [0, 0.065, -2.8716],
+    "0.25": [0, 0.4524, -2.4104],
+    "0.5": [0, 0.5075, -2.7866],
+    "0.5988700564971752": [0, 0.42, -2.8233],
+    "0.75": [0, 0.2862, -2.8592]
+   },
+   "exports": {
+    "V": {
+     "FERRY_DOCK": "object",
+     "TOW_BOOM": "number",
+     "TOW_LIFT": "number",
+     "createFerry": "function",
+     "createTowTruck": "function",
+     "createTrafficVehicle": "function"
+    }
+   }
+  },
+  "tow-2": {
+   "stats": {
+    "tris": 3620,
+    "calls": 13,
+    "shadow": 3556,
+    "shadowCalls": 12,
+    "meshes": 13
+   },
+   "box": {
+    "min": [-1.015, -0.0106, -2.2191],
+    "max": [1.015, 2.32, 1.89]
+   },
+   "api": {
+    "group": "object",
+    "hitch": "object",
+    "setBoom": "function",
+    "setBeacon": "function",
+    "update": "function",
+    "level": "number"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.73, 0.38, 1.1],
+     "r": 0.3905
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.73, 0.38, 1.1],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.73, 0.38, -0.9],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.5, 0.38, -0.9],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.5, 0.38, -0.9],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.73, 0.38, -0.9],
+     "r": 0.3905
+    }
+   ],
+   "hitch": {
+    "0": [0, 0.65, -2.0362],
+    "1": [0, 0.065, -2.9846],
+    "0.25": [0, 0.4524, -2.5301],
+    "0.5": [0, 0.5075, -2.89],
+    "0.5988700564971752": [0, 0.42, -2.9255],
+    "0.75": [0, 0.2862, -2.9627]
+   }
+  },
+  "taxi": {
+   "stats": {
+    "tris": 2124,
+    "calls": 7,
+    "shadow": 2100,
+    "shadowCalls": 5,
+    "meshes": 7
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.427],
+    "max": [0.775, 1.43, 1.5]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.64, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.64, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.64, 0.27, -0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.64, 0.27, -0.88],
+     "r": 0.2851
+    }
+   ]
+  },
+  "delivery": {
+   "stats": {
+    "tris": 1648,
+    "calls": 5,
+    "shadow": 1648,
+    "shadowCalls": 5,
+    "meshes": 5
+   },
+   "box": {
+    "min": [-0.94, -0.0132, -1.76],
+    "max": [0.94, 2.07, 1.75]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.68, 0.3, 1.15],
+     "r": 0.316
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.68, 0.3, 1.15],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.68, 0.3, -1.05],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.68, 0.3, -1.05],
+     "r": 0.316
+    }
+   ]
+  },
+  "bus": {
+   "stats": {
+    "tris": 1836,
+    "calls": 9,
+    "shadow": 1692,
+    "shadowCalls": 7,
+    "meshes": 9
+   },
+   "box": {
+    "min": [-1.09, -0.0112, -2.66],
+    "max": [1.05, 2.3, 2.66]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.76, 0.36, 1.75],
+     "r": 0.3727
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.76, 0.36, 1.75],
+     "r": 0.3727
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.76, 0.36, -1.5],
+     "r": 0.3727
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.76, 0.36, -1.5],
+     "r": 0.3727
+    }
+   ]
+  },
+  "police": {
+   "stats": {
+    "tris": 1548,
+    "calls": 7,
+    "shadow": 1524,
+    "shadowCalls": 5,
+    "meshes": 7
+   },
+   "box": {
+    "min": [-0.775, -0.0143, -1.427],
+    "max": [0.775, 1.404, 1.427]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "function"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.64, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.64, 0.27, 0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.64, 0.27, -0.88],
+     "r": 0.2851
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.64, 0.27, -0.88],
+     "r": 0.2851
+    }
+   ]
+  },
+  "icecream": {
+   "stats": {
+    "tris": 1924,
+    "calls": 5,
+    "shadow": 1924,
+    "shadowCalls": 5,
+    "meshes": 5
+   },
+   "box": {
+    "min": [-1.2417, -0.0132, -1.627],
+    "max": [0.825, 2.83, 1.65]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.68, 0.3, 1],
+     "r": 0.316
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.68, 0.3, 1],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.68, 0.3, -1],
+     "r": 0.316
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.68, 0.3, -1],
+     "r": 0.316
+    }
+   ]
+  },
+  "garbage": {
+   "stats": {
+    "tris": 2332,
+    "calls": 8,
+    "shadow": 2320,
+    "shadowCalls": 7,
+    "meshes": 8
+   },
+   "box": {
+    "min": [-1.05, -0.0106, -3.24],
+    "max": [1.05, 2.17, 2.17]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "R",
+     "centre": [-0.76, 0.38, 1.5],
+     "r": 0.3905
+    },
+    {
+     "front": true,
+     "side": "L",
+     "centre": [0.76, 0.38, 1.5],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.76, 0.38, -0.75],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "R",
+     "centre": [-0.76, 0.38, -1.5],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.76, 0.38, -0.75],
+     "r": 0.3905
+    },
+    {
+     "front": false,
+     "side": "L",
+     "centre": [0.76, 0.38, -1.5],
+     "r": 0.3905
+    }
+   ]
+  },
+  "scooter": {
+   "stats": {
+    "tris": 960,
+    "calls": 3,
+    "shadow": 960,
+    "shadowCalls": 3,
+    "meshes": 3
+   },
+   "box": {
+    "min": [-0.295, -0.0156, -0.7956],
+    "max": [0.295, 1.48, 0.8656]
+   },
+   "api": {
+    "group": "object",
+    "update": "function",
+    "setDoors": "function",
+    "kind": "string",
+    "setSiren": "undefined"
+   },
+   "wheels": [
+    {
+     "front": true,
+     "side": "C",
+     "centre": [0, 0.23, 0.62],
+     "r": 0.246
+    },
+    {
+     "front": false,
+     "side": "C",
+     "centre": [0, 0.23, -0.55],
+     "r": 0.246
+    }
+   ]
+  },
+  "ferry": {
+   "stats": {
+    "tris": 3160,
+    "calls": 7,
+    "shadow": 3108,
+    "shadowCalls": 2,
+    "meshes": 7
+   },
+   "box": {
+    "min": [-2.7618, -0.974, -6.0247],
+    "max": [2.7615, 3.9374, 5.5279]
+   },
+   "api": {
+    "group": "object",
+    "setRamp": "function",
+    "update": "function",
+    "ramp": "object",
+    "dock": "object",
+    "deckY": "number"
+   },
+   "ramp": [0, 0, -6.8675, 3.5, 43.9325, 20.3, -1.5708, 0.3]
+  }
+ }
+}

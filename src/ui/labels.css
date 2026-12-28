@@ -1,0 +1,166 @@
+/* Labels in the world (labels.js), except the job bubble (job.css). Two families:
+   - with a cream die-cut rim: something for you to do there (pad tag, till, price, rescue call);
+   - without: only information (stock, notes, timer, stars, faces).
+   Up to 30 on screen, moving every frame: no filters, no blur, and nothing in here changes the layout while it runs. */
+.wl { position: absolute; left: 0; top: 0; visibility: hidden; opacity: 0; transition: opacity .15s; will-change: transform; pointer-events: none; white-space: nowrap; color: var(--k-ink); }
+.wl.on { visibility: visible; opacity: 1; }
+/* a bubble covering the player's character goes see-through (labels.js seeThrough) */
+.wl.on.see { opacity: .28; transition-duration: .2s; }
+.wl.on.back { opacity: 0; transition-duration: .2s; }
+.wl b { font-weight: 700; }
+.wl.on .bubble { animation: bubblePop .38s var(--k-pop); }
+.wl.on .bubble.urgent { animation: urgent .6s ease-in-out infinite; }
+@keyframes bubblePop { from { transform: scale(.5); } }
+@keyframes facePulse { 50% { transform: scale(1.22); } }
+@keyframes urgent { 0%,100% { transform: none; } 25% { transform: translateX(-1.5px) rotate(-1.5deg); } 75% { transform: translateX(1.5px) rotate(1.5deg); } }
+
+/* ---------- pad tag: a price tag that lies ON the pay pad (above it, on screen, is the building). A cell with the picture,
+   then the price; close by also name and level. Gold rim and cell = you can pay it. */
+.wl-tag .gt {
+  position: relative; display: flex; align-items: center; height: 32px; border: 2.5px solid var(--k-paper); border-radius: 11px; background: var(--k-shell); color: var(--k-shell-ink);
+  font-size: 15.5px; font-weight: 700; line-height: 1; box-shadow: var(--k-low);
+}
+.wl.on.wl-tag .gt { animation: bubblePop .38s var(--k-pop); }
+.gt-i { position: relative; flex: none; display: grid; place-items: center; width: 31px; height: 29px; margin: -1px 0 -1px -1px; border-radius: 9.5px 0 0 9.5px; background: var(--k-paper); --ico: var(--k-ink); }
+.gt-ic { display: grid; place-items: center; }
+#ui .gt-ic svg.ico { width: 22px; height: 22px; }
+.gt-badge { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--k-paper); display: none; place-items: center; }
+#ui .gt-badge svg.ico { width: 11px; height: 11px; }
+.wl-tag[data-k='up'] .gt-badge { display: grid; background: var(--k-go); --ico: #fffaf0; }
+.wl-tag[data-k='lock'] .gt-badge { display: grid; background: #dfe5e8; }
+.gt-p { padding: 0 9px 0 8px; }
+.gt-p em { font-style: normal; font-variant-numeric: tabular-nums; }
+.gt-name { display: flex; align-items: center; max-width: 0; overflow: hidden; opacity: 0; font-size: 14.5px; font-weight: 600; transition: max-width .35s var(--k-pop), opacity .2s ease; }
+.gt-name b { padding-left: 8px; font-weight: 600; }
+.gt-lv { flex: none; margin-left: 6px; height: 17px; padding: 0 6px; border-radius: 5px; background: var(--k-go); font-size: 11.5px; font-weight: 700; line-height: 17px; }
+.gt-lv[hidden] { display: none; }
+.gt-sep { flex: none; width: 0; height: 15px; border-radius: 1px; background: rgba(255,246,230,.3); }
+.wl-tag.near .gt-name { max-width: 190px; opacity: 1; }
+.wl-tag.near .gt-sep { width: 1.5px; margin-left: 8px; }
+.gt-fame { position: relative; flex: none; display: none; place-items: center; width: 27px; height: 27px; margin: 0 5px 0 4px; }
+#ui .gt-fame svg.ico { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-fame em { position: relative; margin-top: 2px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: -.3px; color: var(--k-ink); }
+.wl-tag[data-r='fame'] .gt-fame { display: grid; }
+.wl-tag[data-r='fame'] .gt-p { display: none; }
+/* paid a part of it: a gold line along the foot */
+.wl-tag .bar { display: none; position: absolute; left: 36px; right: 7px; bottom: 2px; height: 3.5px; border-radius: 2px; background: rgba(12,24,32,.5); overflow: hidden; }
+.wl-tag .bar i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--k-gold); }
+.wl-tag.part .bar { display: block; }
+.wl-tag.part .gt-p, .wl-tag.part .gt-name { padding-bottom: 5px; }
+.wl-tag[data-k='up'] .gt-i { background: #bfe3da; }
+.wl-tag.can .gt { border-color: var(--k-gold); }
+.wl-tag.can .gt-i { background: var(--k-gold); }
+.wl.on.wl-tag.can .gt { animation: bubblePop .38s var(--k-pop), gtHop 2.4s ease-in-out .4s infinite; }
+.wl-tag.cant .gt-p { opacity: .55; }
+@keyframes gtHop { 0%, 72%, 100% { transform: none; } 80% { transform: translateY(-5px); } 88% { transform: none; } 93% { transform: translateY(-1.5px); } }
+.wl-tag[data-k='lock'] .gt { background: #6f818a; }
+.wl-tag[data-k='lock'] .gt-i { background: #dfe5e8; }
+#ui .wl-tag[data-k='lock'] .gt-ic svg.ico { opacity: .55; filter: grayscale(1); }
+
+/* the Upgrades board's tag: arrow + how many things you can afford there; no price */
+.wl-tag[data-m='board'] .gt-p, .wl-tag[data-m='board'] .gt-sep, .wl-tag[data-m='board'] .gt-fame, .wl-tag[data-m='board'] .gt-badge { display: none; }
+.wl-tag[data-m='board'] .gt-i { background: var(--k-go); --ico: #fffaf0; }
+.wl-tag[data-m='board'] .gt-i:has(~ .gt-n:empty) { margin-right: -1px; border-radius: 9.5px; }
+.wl-tag[data-m='board'].near .gt-i { border-radius: 9.5px 0 0 9.5px; }
+.wl-tag[data-m='board'].near .gt-name { padding-right: 9px; }
+.gt-n { display: none; }
+.wl-tag[data-m='board'] .gt-n:not(:empty) { display: grid; place-items: center; min-width: 21px; height: 21px; margin: 0 4px 0 5px; padding: 0 5px; border-radius: 7px; background: var(--k-hot); color: #fffaf0; font-size: 13.5px; font-weight: 700; }
+.wl-tag[data-m='board'].near .gt-n:not(:empty) { margin-left: -3px; }
+
+/* ---------- money that lies there: price and till. Full till = gold, take it. */
+.wl-cash {
+  position: relative; min-width: 62px; height: 34px; padding: 0 10px 6px 5px; border: 2.5px solid var(--k-paper); border-radius: 11px; background: var(--k-shell); color: var(--k-shell-ink); box-shadow: var(--k-low);
+  display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 17px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+#ui .wl-cash svg.ico { width: 22px; height: 22px; }
+.wl-cash s { display: contents; }
+.wl-cash .bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 4px; border-radius: 2px; background: rgba(12,24,32,.5); overflow: hidden; }
+.wl-cash .bar i { display: block; height: 100%; width: 100%; border-radius: 2px; transform: scaleX(0); transform-origin: left; background: var(--k-gold); }
+.wl-till { padding-bottom: 3px; }
+.wl-till .bar i { background: #62d17c; }
+.wl-till.full .wl-cash { background: var(--k-gold); color: var(--k-ink); animation: tillFull 1s ease-in-out infinite; }
+.wl-till.full .bar { background: rgba(122,80,10,.3); }
+.wl-till.full .bar i { background: var(--k-hot); }
+@keyframes tillFull { 50% { transform: scale(1.08); } }
+
+/* ---------- quiet information: stock on a shelf, a note, what your hands are full of */
+.wl-station .pill, .wl-info b { display: flex; align-items: center; border-radius: 8px; background: rgba(47,72,88,.93); color: var(--k-shell-ink); box-shadow: 0 2px 4px rgba(31,51,64,.3); }
+.wl-station .pill { gap: 3px; min-width: 46px; height: 24px; padding: 0 7px 0 4px; font-size: 15px; line-height: 1; }
+.wl-station .st-i { display: contents; }
+#ui .wl-station .pill svg { width: 19px; height: 19px; }
+.wl-station .pill b { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.wl-station .pill { transition: transform .3s var(--k-ease), opacity .3s; }
+.wl-station.none .pill { background: var(--k-hot); color: #fffaf0; }
+.wl-station.low .pill b { color: var(--k-gold); }
+.wl-station.full .pill { opacity: .62; transform: scale(.8); font-weight: 600; box-shadow: none; }
+.wl-info b { height: 26px; padding: 0 11px 1px; font-size: 14px; font-weight: 600; }
+.wl-fill b { font-size: 23px; font-weight: 700; color: #fffaf0; -webkit-text-stroke: 5px var(--k-shell-d); paint-order: stroke fill; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wl-max { padding-bottom: 3px; }
+.wl-max b { display: block; height: 27px; padding: 0 9px; border: 2.5px solid var(--k-paper); border-radius: 9px; background: var(--k-hot); color: #fffaf0; font-size: 16px; line-height: 21.5px; letter-spacing: .06em; box-shadow: var(--k-low); transform: rotate(-4deg); }
+
+/* ---------- paper with a tip: faces, a VIP's stars, a rescue call (same card as the job bubble) */
+.wl-emote, .wl-stars, .wl-call { padding-bottom: 11px; }
+.wl-emote .bubble, .wl-stars .bubble, .wl-call .bubble { position: relative; border-radius: 12px; background: var(--k-paper-hi); --edge: var(--k-paper-edge); box-shadow: 0 3px 0 var(--edge), 0 4px 0 1px rgba(31,51,64,.3), 0 7px 12px rgba(31,51,64,.26); }
+.wl-emote .bubble::after, .wl-stars .bubble::after, .wl-call .bubble::after { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -9px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 3px 0 4px; transform: rotate(45deg); background: var(--edge); box-shadow: 2px 2px 0 rgba(31,51,64,.22); }
+.wl-emote .bubble::after { bottom: -7px; width: 13px; height: 13px; margin-left: -6.5px; }
+.wl-emote .bubble { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+#ui .wl-emote svg.ico { width: 27px; height: 27px; }
+.wl.on .wl-emote .bubble[data-e='angry'], .wl-emote .bubble[data-e='angry'] { animation: urgent .35s ease-in-out infinite; }
+.wl-stars .bubble { display: flex; gap: 1px; padding: 4px 7px 3px; }
+.wl-stars i { display: block; width: 28px; height: 28px; }
+#ui .wl-stars i svg.ico { width: 28px; height: 28px; }
+.wl-stars i:nth-child(2) { margin-top: -5px; }
+.wl-stars i.pop { animation: starPop .6s var(--k-pop); }
+.wl-stars i.lose { animation: starLose .45s ease-out; }
+@keyframes starPop { 0% { transform: scale(.3) rotate(-40deg); } 60% { transform: scale(1.4) rotate(12deg); } 100% { transform: none; } }
+@keyframes starLose { 0%,100% { transform: none; } 25% { transform: translateX(-3px) rotate(-8deg); } 55% { transform: translateX(3px) rotate(8deg); } }
+.wl-stars.perfect .bubble { background: #fbd878; --edge: var(--k-gold-d); }
+.wl-call .bubble { display: flex; align-items: stretch; }
+.wl-call .cc { display: grid; place-items: center; width: 36px; border-radius: 12px 0 0 12px; background: var(--k-hot); }
+.wl-call .ci { display: contents; }
+#ui .wl-call .ci svg.ico { width: 26px; height: 26px; animation: ring 1.1s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes ring { 0%,60%,100% { transform: none; } 10% { transform: rotate(-14deg); } 20% { transform: rotate(14deg); } 30% { transform: rotate(-10deg); } 40% { transform: rotate(10deg); } }
+.wl-call .cm { padding: 6px 10px 7px 9px; }
+.wl-call .cm b { display: block; font-size: 14px; line-height: 1.1; }
+.wl-call .bar { margin-top: 4px; width: 88px; height: 8px; border-radius: 4px; background: var(--k-paper-well); overflow: hidden; }
+.wl-call .bar i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 4px; background: #3fae62; transition: background-color .3s; }
+.wl-call[data-b='mid'] .bar i { background: var(--k-gold); }
+.wl-call[data-b='low'] .bar i { background: var(--k-hot); }
+.wl.on.wl-call[data-b='low'] .bubble { animation: urgent .6s ease-in-out infinite; }
+
+/* ---------- timer: a stopwatch */
+.wl-timer .ring { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--k-paper-hi); box-shadow: 0 0 0 3px var(--k-shell), 0 3px 0 3px var(--k-shell-d), 0 7px 12px 2px rgba(31,51,64,.26); }
+.wl-timer .ring::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -9px; width: 13px; height: 9px; margin-left: -6.5px; border-radius: 3px 3px 0 0; background: var(--k-shell); box-shadow: inset 0 2px 0 var(--k-shell-hi); }
+.wl-timer svg:not(.ico) { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.wl-timer svg:not(.ico) circle { fill: none; stroke-width: 5; }   /* the ring only, not the circles inside the icons */
+.tr-bg { stroke: var(--k-paper-well); }
+.tr-fg { stroke: #3fae62; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .25s linear, stroke .3s; }
+.wl-timer[data-b='mid'] .tr-fg { stroke: var(--k-gold); }
+.wl-timer[data-b='low'] .tr-fg { stroke: var(--k-hot); }
+.wl-timer[data-b='low'] .ring { animation: urgent .6s ease-in-out infinite; }
+.wl-timer b { position: relative; font-size: 16px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.wl-timer .tr-i { display: none; position: relative; }
+.wl-timer.has-i .tr-i { display: grid; }
+.wl-timer.has-i b { display: none; }
+#ui .wl-timer .tr-i svg.ico { width: 23px; height: 23px; }
+/* booth status: the ring tinted (spray progress in the paint colour, the cure in amber) + the owner's mood on its corner */
+.wl-timer.tinted .tr-fg { stroke: var(--c); }
+.wl-timer.tinted .ring { animation: none; }
+.wl-timer.tinted[data-m='low'] .tr-m, .wl-timer.tinted[data-m='zero'] .tr-m { animation: facePulse .6s ease-in-out infinite; }
+.wl-timer .tr-m { position: absolute; right: -9px; bottom: -7px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: var(--k-paper-hi); box-shadow: 0 0 0 2px var(--k-shell), var(--k-low); }
+.wl-timer .tr-m[hidden] { display: none; }
+#ui .wl-timer .tr-m svg.ico { width: 20px; height: 20px; }
+
+/* ---------- words that rise and are gone */
+.ft { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.ft span { display: block; font-weight: 700; font-size: 25px; white-space: nowrap; -webkit-text-stroke: 5.5px var(--k-shell-d); paint-order: stroke fill; opacity: 0; }
+.ft-cash { color: #a5f0ac; }
+.ft-gem { color: #8ff0e2; }
+.ft-neg { color: #ff9a8b; }
+.ft-good { color: #ffe08a; }
+.ft.go span { animation: rise 1.05s ease-out forwards; }
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(8px) scale(.5); } 15% { opacity: 1; transform: translateY(-6px) scale(1.18); } 30% { transform: translateY(-14px) scale(1); }
+  70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-56px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .wl.on.wl-tag.can .gt, #ui .wl-call .ci svg.ico, .wl-till.full .wl-cash { animation: none; } }

@@ -6,6 +6,7 @@ import { perf, perfStats } from '../core/perf.js';
 import { renderer, sun } from '../core/engine.js';
 import * as P from './perf.js';
 import * as V from './view.js';
+import * as MS from './measure.js';
 import { heat, heatLog, fmtTime, sessionTime, resetHeatLog } from './thermal.js';
 import { card, row, withIcon, btn, chips, seg, toggle, text, note, track } from './kit.js';
 
@@ -56,6 +57,18 @@ export function tabPerf(body, { prefs, savePrefs, flash }) {
   // keep the buttons' text in step
   track(() => pr.body.querySelectorAll('.dv-btn').forEach((b, i) => { b.textContent = P.presetId() === P.PRESETS[i].id ? 'On' : 'Use'; }));
 
+  // ---- what this view costs, as a line
+  const ms = card('This view', 'gauge', 'Go to a place, tap, close this panel and play on; the line is here afterwards');
+  const out = html('<div class="dv-heatlog"></div>'); let told = null;
+  track(() => { const t = MS.measuring() + '|' + MS.copyText(); if (t === told) return; told = t; out.textContent = ''; for (const l of [...(MS.measuring() ? [{ text: MS.measuring() }] : []), ...MS.lines]) { const r = html('<div class="dv-hl"><span class="dv-hx"></span></div>'); r.querySelector('.dv-hx').textContent = l.text; out.append(r); } });
+  ms.body.append(
+    chips([{ label: 'Measure 8 s', icon: 'clock', onClick: () => { MS.measure(8); flash('Measuring: play on'); } }, { label: 'Savings off / on', icon: 'speed', onClick: () => { MS.compare(6); flash('Comparing: stand still'); } },
+      { label: 'Copy', icon: 'star', onClick: async () => { try { await navigator.clipboard.writeText(MS.copyText()); flash('Copied'); } catch { flash('Copying is not allowed here'); } } }]),
+    out,
+    row('Savings', 'Rows, boxes, sleeping figures, shadows that fall outside the picture. Off = drawn as before', tog('savings', 'Savings')),
+    note('calls and tris: picture + shadow pass. js: game and drawing together, middle frame.'),
+  );
+
   // ---- frame rate
   const fr = card('Frame rate', 'speed');
   fr.body.append(
@@ -82,7 +95,7 @@ export function tabPerf(body, { prefs, savePrefs, flash }) {
     row('Map size', () => `Now ${sun.shadow.mapSize.x} texels square`, opt('shadowSize', [{ value: 0, label: 'Auto' }, { value: 2048, label: '2048' }, { value: 1024, label: '1024' }, { value: 512, label: '512' }])),
     row('Redraw', 'Every Nth frame: moving things\' shadows lag in between', opt('shadowEvery', [{ value: 1, label: 'Every' }, { value: 2, label: '2nd' }, { value: 4, label: '4th' }])),
   );
-  body.append(h.el, pr.el, fr.el, rs.el, sh.el, note('Saved on this device. Without the dev tool (?dev=0) the game uses its defaults.'));
+  body.append(h.el, ms.el, pr.el, fr.el, rs.el, sh.el, note('Saved on this device. Without the dev tool (?dev=0) the game uses its defaults.'));
 }
 
 // drawn frames a second, measured over the panel's 0.5 s refresh

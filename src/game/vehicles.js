@@ -14,16 +14,23 @@ import * as M from '../models/index.js';
 import { TOWN, RESCUE, PLAYER, PROPERTIES } from '../config.js';
 import { state, save, propLevel, proValue, districtOpen } from '../core/state.js';
 import { ui } from '../ui/index.js';
+import { input } from '../core/input.js';
 import { registerPropertySystem } from './registry.js';
-import { joystickDrive } from './player.js';
-import { resolveCircle, circleHitsBoxes } from './collision.js';
+import { joystickDrive, EASE, INCH } from './player.js';
+import { circleHitsBoxes } from './collision.js';
+import { stepDrawn, shapeOf, slim } from './room.js';
 import { tween, ease } from './tween.js';
 import { damp, lerpAngle, angleDiff, clamp, detach } from './util.js';
+import { Walker } from './walker.js';
+import { getIn, getOut, shirtOf, DOOR } from './getin.js';
 import { manoeuvre, trackStep } from './roads.js';
+import { laneFree, roadAt } from './passing.js';
 
 const PARK_HOLD = 0.6;          // seconds stopped inside a bay before the player gets out
+const HELD = 3.3, LAST = 6.5, ALONE = 4.8;      // s without getting on although the stick is pushed: slim, and through them (sooner when none of them can make room)
 const PARK_ALONG = 1.25, PARK_LAT = 0.75, PARK_ANGLE = 0.6;   // how well you must be inside a bay (m, m, rad)
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3();
+const _w = new THREE.Vector3(), _f = new THREE.Vector3();
+const _side = new THREE.Vector3(), _t = new THREE.Vector3();
 
 /** District a parking bay belongs to (north of the hoarding = Main Street). */
 const bayDistrict = (b) => (b.z < DISTRICT_MAIN_Z ? 'main' : 'harbor');
@@ -56,7 +63,7 @@ export class PlayerVehicle {
     this.model = null; this.group = null;
     this.pos = new THREE.Vector3(opts.at?.x ?? 0, 0, opts.at?.z ?? 0);
     this.yaw = opts.at?.yaw ?? 0;
-    this.speed = 0; this.vx = 0; this.vz = 0; this.wheelSpeed = 0;
+    this.speed = 0; this.wedged = 0; this.vx = 0; this.vz = 0; this.wheelSpeed = 0;
     this.mode = 'parked';
     this.bay = opts.bay ?? null;
     this.driver = null;           // 'player' | any object driving it (dispatcher ...)
@@ -80,6 +87,8 @@ export class PlayerVehicle {
   /** Forward unit vector (nose direction). */
   forward(out = new THREE.Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   get playerIn() { return this.driver === 'player'; }
+  /** Somebody of the crew drives it and stands in the player's way: do they make room? (room.js, MakeRoom) */
+  giveGround() { return (this.mode === 'auto' && this.driver?.td?.giveGround?.()) || false; }
   get parked() { return this.mode === 'parked'; }
 
   /** Swap the model (e.g. tow truck level 2); keeps the transform. */
@@ -89,6 +98,7 @@ export class PlayerVehicle {
     this.group = this.model.group;
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.yaw;
+    this.shape = shapeOf(this.group, this.width, this.length); this.alone = [this.shape]; this.slim = null;
     this.pos = this.group.position;   // the model's position IS the vehicle position from now on
     this.mover.pos = this.pos;
     this.ctx.root.add(this.group);
@@ -104,54 +114,78 @@ export class PlayerVehicle {
   }
 
   syncTransform() {
-    this.group.position.y = 0;
+    this.group.position.y = this.baseY || 0;      // (a turntable is a step higher)
     this.group.rotation.y = this.yaw;
     const sx = Math.sin(this.yaw) * this.halfSeg, sz = Math.cos(this.yaw) * this.halfSeg;
     const c = this.capsule;
     c.ax = this.pos.x - sx; c.az = this.pos.z - sz; c.bx = this.pos.x + sx; c.bz = this.pos.z + sz;
+    const more = this.shape ? Math.max(0, this.shape.back - this.length / 2) : 0; if (more) { c.ax -= Math.sin(this.yaw) * more; c.az -= Math.cos(this.yaw) * more; }      // (the truck's arm: others keep off what they see)
     this.mover.hidden = !(this.mode === 'driven' || this.mode === 'auto');
   }
 
-  /** Two circles (front, back) against static boxes, customer cars and the bounds. */
-  collide(p) {
-    const ctx = this.ctx;
-    const fx = Math.sin(this.yaw) * this.halfSeg, fz = Math.cos(this.yaw) * this.halfSeg;
-    for (let pass = 0; pass < 2; pass++) {
-      _a.set(p.x + fx, 0, p.z + fz); _b.set(p.x - fx, 0, p.z - fz);
-      const ax = _a.x, az = _a.z, bx = _b.x, bz = _b.z;
-      resolveCircle(_a, this.r, ctx.obstacles, ctx.bounds, ctx.capsules, this);
-      resolveCircle(_b, this.r, ctx.obstacles, ctx.bounds, ctx.capsules, this);
-      const dax = _a.x - ax, daz = _a.z - az, dbx = _b.x - bx, dbz = _b.z - bz;
-      const dx = Math.abs(dax) > Math.abs(dbx) ? dax : dbx, dz = Math.abs(daz) > Math.abs(dbz) ? daz : dbz;
-      if (!dx && !dz) break;
-      p.x += dx; p.z += dz;
-    }
+  /**
+   * One step to p: walls and the bounds meet two circles (front, back), cars the box it is drawn as. yaw = it also turns to that. With a car on the hook (towing.js)
+   * the step ends where that car would be pushed into somebody and cannot swing out of the way.
+   */
+  collide(p, from, dt, yaw = this.yaw) {
+    const o = this.ends ||= [{ x: 0, z: 0 }, { x: 0, z: 0 }], w = this.world ||= {}, tow = this.hung, b = this.step ||= { offs: o, r: this.r, skip: this, shapes: null, soft: false, ends: (h) => { const x = Math.sin(h) * this.halfSeg, z = Math.cos(h) * this.halfSeg; o[0].x = x; o[0].z = z; o[1].x = -x; o[1].z = -z; }, fits: (x, z, h) => !this.hung || this.hung.fits(x, z, h, this.dt || 1 / 60, this.wedged > HELD) };
+    w.boxes = this.ctx.obstacles; w.bounds = this.ctx.bounds; w.capsules = this.ctx.capsules; b.shapes = tow ? tow.truckShapes() : this.alone; b.soft = this.playerIn && this.ctx.player.wayOut.soft;
+    if (this.wedged > HELD) b.shapes = this.slim ||= [slim(this.shape)];
+    b.shoved = this.driver !== 'player' || input.vector.mag > 0.1;      // (standing: the brake is on)
+    const h = stepDrawn(w, p, from, b, this.yaw, yaw, dt, EASE); if (yaw === this.yaw) this.held = stepDrawn.held; return h;
   }
+  /** wedged: seconds in which the stick was pushed, a car was in the way and it got nowhere (half a metre). Then, for the next metre and a half, it is slim and round for others and pulls the car on its hook along whoever it scrapes. */
+  feelHeld(dt) {
+    const a = this.heldAt ||= { x: 1e9, z: 0 }, d = Math.hypot(this.pos.x - a.x, this.pos.z - a.z);
+    if (d > (this.wedged > HELD ? 1.5 : 0.5)) { a.x = this.pos.x; a.z = this.pos.z; this.wedged = 0; } else if (input.vector.mag > 0.3 && (this.held || this.wedged > HELD)) this.wedged += dt; else this.wedged = Math.max(0, this.wedged - dt);
+  }
+  /** Turns to yaw, or as far as there is room. */
+  turnTo(yaw, dt) { _t.copy(this.pos); this.yaw = this.collide(this.pos, _t, dt, yaw); }
 
   // ------------------------------------------------------------ player driving
   onPlayerIn() {
     this.mode = 'driven'; this.driver = 'player'; this.bay = null;
     this.parkT = 0; this.script = null;
     if (this.ring) this.ring.visible = false;
-    ui.hint?.('Park in a P bay to get out');
+    if (this.opts.hint !== null) ui.hint?.(this.opts.hint || 'Park in a P bay to get out');
     this.pointer?.setVisible(false);
     this.emit('enter', { who: 'player' });
   }
 
   drivePlayer(dt, drv) {
     if (this.mode !== 'driven') return;
-    const max = this.maxSpeed();
-    const body = { pos: this.pos, yaw: this.yaw };
+    const out = this.ctx.player.wayOut; if (drv.inch = out.soft) drv.dSpeed = Math.min(drv.dSpeed, INCH);
+    const max = out.soft ? INCH : this.maxSpeed() * (this.slowK ?? 1);          // slowK: somebody asks for care (project.js, over the lay-by)
+    const body = this.body ||= { pos: null, yaw: 0, turn: (yaw) => { this.turnTo(yaw, this.dt); body.yaw = this.yaw; } }; body.pos = this.pos; body.yaw = this.yaw; this.dt = dt; this.hung = this.towed; this.towed = null;      // (towing.js says so again every frame)
     const px = this.pos.x, pz = this.pos.z;
-    joystickDrive(dt, drv, max, body, (p) => this.collide(p));
-    this.yaw = body.yaw;
+    const real = joystickDrive(dt, drv, max, body, (p, from) => this.collide(p, from, dt));
+    out.look(dt, { w: this.world, pos: this.pos, r: this.r, skip: this, offs: this.ends, free: Infinity, pushed: input.vector.mag > 0.3, v: real });
+    this.yaw = body.yaw; this.feelHeld(dt); if (this.wedged > (this.ctx.player.makeRoom.no ? ALONE : LAST) && !out.soft) { out.soft = true; out.idle = 0; out.counts.freed++; }
     this.speed = drv.dSpeed;
+    if (this.opts.keepsLane) this.keepLane(dt);
     this.vx = (this.pos.x - px) / dt; this.vz = (this.pos.z - pz) / dt;
     this.wheelSpeed = this.speed;
     // camera leads ahead of the velocity (east-west driving on a portrait screen needs it)
     this.ctx.cam?.lead(this.vx * 0.5, this.vz * 0.5, 1.15);
     this.checkStopped(dt);
     this.checkParking(dt);
+  }
+
+  /**
+   * On a street, driven straight along it, the truck drifts to the middle of the nearer lane by itself, at most half a metre a second, so the other lane stays open for
+   * those who want to pass. Off as soon as the stick asks for anything else, near a corner, where a call waits, and when somebody is there.
+   */
+  keepLane(dt) {
+    const p = this.pos, r = this.speed > 2 ? roadAt(p.x, p.z) : null, x = r?.axis === 'x', inp = input.vector, n = Math.hypot(inp.x, inp.z) || 1;
+    let on = !!r && inp.mag > 0.1 && Math.abs(x ? Math.sin(this.yaw) : Math.cos(this.yaw)) > 0.94 && Math.abs(x ? inp.x : inp.z) / n > 0.94, to = 0;
+    if (on) {
+      const u = x ? p.x : p.z, v = x ? p.z : p.x, [a, b] = r.lanes; to = Math.abs(v - a) < Math.abs(v - b) + (this.laneTo === a ? 0.25 : -0.25) ? a : b; this.laneTo = to; const d = to - v;
+      if (x ? Math.abs(Math.abs(u) - 48) < 10 : u > 3.5 || u < -12) on = false;
+      else if (Math.abs(d) < 0.04 || this.ctx.rescue?.calls?.some((c) => c.state === 'waiting' && Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < 12)) on = false;
+      else if (Math.abs(d) > 0.25 && !laneFree(this.ctx, r, this, u * r.dir, to, this.length / 2, this.width / 2, u * r.dir + this.length / 2 + 2, this.speed, (o) => o === this)) on = false;
+      if (on) { this.laneK = Math.min(1, (this.laneK || 0) + dt * 1.2); const step = clamp(d * 1.2, -0.5, 0.5) * this.laneK * dt; _w.copy(p); if (x) p.z += step; else p.x += step; this.collide(p, _w, dt); return; }
+    }
+    this.laneK = 0;
   }
 
   checkStopped(dt) {
@@ -161,15 +195,18 @@ export class PlayerVehicle {
     if (this.wasMoving && this.stillT > 0.15) { this.wasMoving = false; this.emit('stopped', { pos: this.pos, speed: this.speed }); }
   }
 
+  /** Where this vehicle can be left: the P bays of the town plus its own places (opts.bays). */
+  bays() { const own = this.opts.bays?.(); return own?.length ? [...own, ...this.sys.bays()] : this.sys.bays(); }
   /** Parking bay the vehicle stands in (aligned either way), or null. */
   bayAt() {
-    for (const b of this.sys.bays()) {
+    for (const b of this.bays()) {
       const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
       const dx = this.pos.x - b.x, dz = this.pos.z - b.z;
       const along = dx * fx + dz * fz, lat = dx * fz - dz * fx;
-      if (Math.abs(along) > PARK_ALONG || Math.abs(lat) > PARK_LAT) continue;
+      if (Math.abs(along) > (b.along ?? PARK_ALONG) || Math.abs(lat) > (b.lat ?? PARK_LAT)) continue;
       const d = Math.abs(angleDiff(this.yaw, b.yaw));
-      if (d < PARK_ANGLE || Math.PI - d < PARK_ANGLE) return b;
+      const A = b.angle ?? PARK_ANGLE;
+      if (d < A || Math.PI - d < A) return b;
     }
     return null;
   }
@@ -184,7 +221,7 @@ export class PlayerVehicle {
   /** Straighten into bay b, let the player out; at the home bay the vehicle then backs into its shed. */
   park(b) {
     this.parkT = 0;
-    this.mode = 'parking';
+    this.mode = 'parking'; this.gotOut = true;
     this.speed = 0; this.vx = this.vz = 0; this.wheelSpeed = 0;
     this.ctx.cam?.lead(0, 0, 1);
     const sx = this.pos.x, sz = this.pos.z, sy = this.yaw;
@@ -199,23 +236,28 @@ export class PlayerVehicle {
         this.bay = b.id;
         this.driver = null;
         ui.hint?.(null);
-        this.ctx.player.exitVehicle(this.doorSpot(new THREE.Vector3()));
+        this.ctx.player.exitVehicle(() => { if (homeBay) this.handTakesOver(); });      // nobody moves it while the player is in the door
         this.emit('exit', { bay: b.id });
-        if (homeBay) this.backIntoShed();
+        if (homeBay) this.speed = 0;
         else { this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: b.id }); }
       },
     });
   }
 
-  /** Where the player stands to get in / pops out: the driver door, or in front of the nose when that is blocked. */
+  /** A place beside a front door (1 = left, the driver's; -1 = right); true when nobody can stand there. */
+  besideDoor(side, out) {
+    const f = this.forward(_f), d = (this.width / 2 + 0.75) * side, bd = this.ctx.bounds;
+    out.set(this.pos.x + f.z * d + f.x * 0.35, 0, this.pos.z - f.x * d + f.z * 0.35);
+    return circleHitsBoxes(out.x, out.z, 0.4, this.ctx.obstacles) || out.x < bd.minX + 0.4 || out.x > bd.maxX - 0.4 || out.z < bd.minZ + 0.4 || out.z > bd.maxZ - 0.4;
+  }
+  /** The door to use: the driver's (doorSide -1: the other one, something waits close to it), else the one that is free. */
+  doorAt() {
+    const s = this.doorSide || 1;
+    return this.besideDoor(s, _side) && !this.besideDoor(-s, _side) ? (s > 0 ? 'R' : 'L') : s > 0 ? 'L' : 'R';
+  }
+  /** Where the player stands to get in: beside that door, or in front of the nose when both are blocked. */
   doorSpot(out) {
-    const f = this.forward(_f);
-    const lx = f.z, lz = -f.x;     // left of the nose (yaw 0: +x)
-    const side = this.width / 2 + 0.75;
-    out.set(this.pos.x + lx * side + f.x * 0.35, 0, this.pos.z + lz * side + f.z * 0.35);
-    const bd = this.ctx.bounds;
-    const blocked = circleHitsBoxes(out.x, out.z, 0.4, this.ctx.obstacles) || out.x < bd.minX + 0.4 || out.x > bd.maxX - 0.4 || out.z < bd.minZ + 0.4 || out.z > bd.maxZ - 0.4;
-    if (blocked) out.set(this.pos.x + f.x * (this.length / 2 + 0.95), 0, this.pos.z + f.z * (this.length / 2 + 0.95));
+    if (this.besideDoor(this.doorAt() === 'L' ? 1 : -1, out)) { const f = this.forward(_f); out.set(this.pos.x + f.x * (this.length / 2 + 0.95), 0, this.pos.z + f.z * (this.length / 2 + 0.95)); }
     return out;
   }
 
@@ -239,7 +281,7 @@ export class PlayerVehicle {
    */
   backIntoShed() {
     const legs = shedManoeuvre(this.pos.x, this.pos.z, this.yaw);
-    const done = () => { this.bay = 'shed'; this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: 'shed' }); };
+    const done = () => { this.bay = 'shed'; this.mode = 'parked'; this.saveSpot(); this.emit('parked', { bay: 'shed' }); this.handLeaves(); };
     const blocked = (x, z) => {
       const pl = this.ctx.player;
       if (pl.onFoot && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.0) return true;
@@ -256,8 +298,28 @@ export class PlayerVehicle {
     this.script = steps;
   }
 
+  /** A yard hand comes out of the shed, gets in where the player got out, backs the truck in and walks off along the pavement. */
+  handTakesOver() {
+    const w = this.hand = new Walker(M.createCharacter(M.valetLook()), 3.6), H = this.home, front = PROPERTIES.tow.plot.maxZ, door = this.doorSpot(new THREE.Vector3());
+    w.pos.set(H.x, 0, H.z + this.length / 2 - 0.6); this.ctx.root.add(w.group);       // from between the shelves: the roof hides it
+    w.path = [{ x: H.x, z: front + 0.9 }, { x: door.x, z: front + 0.9 }, { x: door.x, z: door.z }];
+    const drive = () => { this.hand = null; w.group.visible = false; this.model.setDriver?.(shirtOf(w.ch.look)); this.backIntoShed(); this.handInside = w; };
+    w.t = 0; w.go = (dt) => {
+      if (w.gets) { w.ch.update(dt, 0); return; }
+      if (w.step(dt) || (w.t += dt) > 6) { w.gets = true; getIn(w, this.model, { side: this.doorAt(), time: DOOR.truckCrew, onDone: drive }); }
+    };
+  }
+  /** In the shed: out by the door and off. */
+  handLeaves() {
+    const w = this.handInside; if (!w) return;
+    this.handInside = null; this.hand = w; w.group.visible = true; w.gets = true;
+    const front = PROPERTIES.tow.plot.maxZ, H = this.home;
+    getOut(w, this.model, { side: 'L', time: DOOR.truckCrew, onDone: () => { w.path = [{ x: w.pos.x, z: front + 0.9 }, { x: H.x - 1.7, z: front + 1.6 }, { x: H.x - 1.7, z: 11.4 }, { x: H.x - 13, z: 11.4 }]; w.gets = false; } });
+    w.go = (dt) => { if (w.gets) w.ch.update(dt, 0); else if (w.step(dt)) { detach(w.group); if (this.hand === w) this.hand = null; } };
+  }
+
   runScript(dt) {
-    const s = this.script?.[0];
+    const script = this.script, s = script?.[0];
     if (!s) { if (this.mode === 'auto') this.mode = 'parked'; return; }
     let done = false;
     if (s.kind === 'arc') {
@@ -306,7 +368,7 @@ export class PlayerVehicle {
         this.emit('arrived', {});
       }
     }
-    if (done) {
+    if (done && this.script === script) {        // (the end of a step may have started something else)
       this.script.shift();
       if (!this.script.length) { this.script = null; this.wheelSpeed = 0; if (this.mode === 'auto') this.mode = 'parked'; }
     }
@@ -321,6 +383,7 @@ export class PlayerVehicle {
 
   // ------------------------------------------------------------ per frame
   update(dt) {
+    this.hand?.go(dt);
     if (this.mode === 'auto') this.runScript(dt);
     else if (this.mode === 'parked') { this.wheelSpeed = 0; this.speed = 0; }
     this.syncTransform();
@@ -331,15 +394,17 @@ export class PlayerVehicle {
   updateRing(dt) {
     if (!this.ring) return;
     const pl = this.ctx.player;
-    const show = this.mode === 'parked' && !this.driver && pl.onFoot;
+    const show = this.mode === 'parked' && !this.driver && pl.onFoot && !this.noRing;
     this.ring.visible = show;
     if (!show) { this.enterT = 0; return; }
     const d = this.doorSpot(_w);
     this.ring.position.set(d.x, 0.02, d.z);
-    const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75;
-    if (inside) {
+    const inside = Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 0.75 && !(this.enterStill && pl.speed > 0.6);
+    // just got out and still beside it: not straight back in, unless the stick says so
+    if (!inside || (input.vector.mag > 0.3 && pl.enterDelay(this.pos) < PLAYER.enterCarDelay)) this.gotOut = false;
+    if (inside && !this.gotOut) {
       this.enterT += dt;
-      if (this.enterT >= PLAYER.enterCarDelay) { this.enterT = 0; pl.enterVehicle(this); }
+      if (this.enterT >= pl.enterDelay(this.pos)) { this.enterT = 0; pl.enterVehicle(this); }
     } else this.enterT = Math.max(0, this.enterT - dt * 2);
     const s = 1 + 0.3 * Math.min(1, this.enterT / PLAYER.enterCarDelay);
     this.ring.scale.set(s, s, s);
@@ -458,7 +523,7 @@ export function createVehicles(ctx) {
       if (ptrT <= 0) {
         ptrT = 0.3;
         const v = ctx.player.vehicle;
-        const b = v && ctx.player.mode === 'vehicle' && v.canLeave() ? sys.nearestBay(v.pos) : null;   // towing: no P pointer
+        const b = v && ctx.player.mode === 'vehicle' && v.canLeave() && !v.opts.ownPointer ? sys.nearestBay(v.pos) : null;   // towing: no P pointer
         if (b) {
           parkPtr ||= ctx.pointers?.add({ kind: 'goal', icon: 'mapPin', text: 'P', worldPos: _w.set(b.x, 0, b.z) });
           parkPtr?.setPos(_w.set(b.x, 0, b.z)).setVisible(true);
@@ -490,7 +555,7 @@ registerPropertySystem('tow', (ctx, prop) => {
     if (b && districtOpen(bayDistrict(b))) { at = { x: b.x, z: b.z, yaw: saved.yaw ?? b.yaw }; bay = b.id; }
   }
   const truck = ctx.vehicles.add({
-    id: 'tow', model: make(Math.max(1, prop.level)), width: RESCUE.truck.width, length: RESCUE.truck.length,
+    id: 'tow', keepsLane: true, model: make(Math.max(1, prop.level)), width: RESCUE.truck.width, length: RESCUE.truck.length,
     speed: () => RESCUE.truck.speed[Math.max(0, Math.min(propLevel('tow'), RESCUE.truck.speed.length) - 1)] * (1 + proValue('truck')),
     at, bay, home: { x: H.x, z: H.z, yaw: H.yaw, bay: 'home' },
   });

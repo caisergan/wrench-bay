@@ -8,7 +8,6 @@ import { events } from '../core/events.js';
 const { state } = S;
 let mock = null;
 export function setMock(m) { mock = m; }
-export const isMock = () => !!mock;
 
 const town = () => state.town || {};
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -93,7 +92,7 @@ export const T = {
     if (T.fameLevel() < m.fame) return false;
     const price = Math.round(m.price * shopMult());
     if (mock) { if (!S.trySpend(price)) return false; mock.managers.push(id); return true; }
-    const fn = S.buyManager || S.hireManager;
+    const fn = S.buyManager;
     if (fn) return !!fn(id);
     if (!state.town || !S.trySpend(price)) return false;
     (state.town.managers ||= []).push(id);

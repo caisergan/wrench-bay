@@ -1,0 +1,54 @@
+/* The Fame panel (panels-town.js): the level in the print, a road of levels, the wall with the six classics. */
+.fame .kit-body { display: block; padding: 14px 16px 20px; }
+.fm-star { position: relative; display: grid; place-items: center; width: 42px; height: 42px; }
+#ui .fm-star svg.ico { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fm-star b { position: relative; margin-top: 3px; color: var(--k-ink); font-size: 16px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.kit-head .fm-star { width: 78px; height: 78px; margin-bottom: 4px; }
+/* gold star on gold print: a darker disc behind it, like the HUD badge */
+.kit-head .fm-star::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; background: var(--k-shell); box-shadow: 0 0 0 3px var(--k-paper), 0 4px 8px 2px rgba(31,51,64,.28); }
+#ui .kit-head .fm-star svg.ico { inset: 5px; width: 68px; height: 68px; }
+.kit-head .fm-star b { margin-top: 6px; font-size: 25px; }
+.fame .kit-head { padding-left: 104px; }
+.fm-xp { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; align-items: baseline; font-size: 14px; font-weight: 600; line-height: 1; color: var(--k-ink-2); }
+.fm-xp b { color: var(--k-ink); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fm-xp .kit-bar { grid-column: 1 / -1; height: 16px; --bar: var(--k-gold); }
+.fm-perk { display: flex; align-items: center; gap: 9px; min-height: 40px; margin-top: 14px; padding: 6px 12px; border-radius: 12px; background: var(--k-go-pale); font-size: 14px; font-weight: 500; line-height: 1.2; }
+.fm-perk b { font-weight: 700; color: var(--k-go-d); }
+#ui .fm-perk svg.ico { width: 25px; height: 25px; }
+.fm-sec { margin-top: 18px; }
+.fm-sec h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 7px; font-size: 17px; font-weight: 700; line-height: 1.1; }
+.fm-sec h3 em { font-style: normal; font-size: 15px; color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
+.fm-hint { margin: 10px 0 0; color: var(--k-ink-2); font-size: 13px; font-weight: 500; line-height: 1.3; }
+
+/* ---------- the road: a star per level, joined by a line; what it brings hangs on it */
+.fm-road { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.fm-road::before { content: ''; position: absolute; left: 18px; top: 20px; bottom: 20px; width: 6px; border-radius: 3px; background: var(--k-paper-well); }
+.fm-next { position: relative; display: flex; align-items: center; gap: 12px; }
+.fm-next .fm-star { flex: none; }
+.fm-items { flex: 1; min-width: 0; border-radius: var(--k-r2); background: var(--k-paper-hi); box-shadow: 0 3px 0 var(--k-paper-edge); }
+.fm-items > div { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px 4px 13px; font-size: 15.5px; font-weight: 600; line-height: 1.2; }
+.fm-items > div + div { border-top: 2px dashed var(--k-paper-edge); }
+.fm-items span { flex: 1; min-width: 0; }
+.fm-items i { flex: none; display: grid; place-items: center; width: 66px; }
+.fm-items .pic { width: 66px; height: auto; margin: -3px 0; }
+#ui .fm-items i svg.ico { width: 36px; height: 36px; }
+
+/* ---------- the collection wall: six blisters on a pegboard */
+.fm-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 8px; padding: 11px 10px 10px; border-radius: var(--k-r3); background: radial-gradient(circle, rgba(12,24,32,.35) 1.6px, transparent 2px) 0 0 / 15px 15px var(--k-shell); box-shadow: 0 4px 0 var(--k-shell-d); }
+.fm-car { min-width: 0; text-align: center; }
+.fm-car .kit-blister { height: 66px; --print: rgba(255,246,230,.16); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); }
+.fm-car .kit-blister::after { opacity: .35; }
+.fm-car .pic { width: 92%; }
+.fm-car:not(.got) .pic { filter: brightness(0); opacity: .58; }
+#ui .fm-car svg.ico { width: 46px; height: 46px; }
+#ui .fm-car:not(.got) svg.ico { filter: brightness(0); opacity: .42; }
+.fm-car.got .kit-blister { --print: var(--k-gold-pale); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2.5px var(--k-gold); }
+.fm-car.got .kit-blister::after { opacity: 1; }
+.fm-car b { display: block; margin-top: 5px; overflow: hidden; color: var(--k-shell-ink-2); font-size: 12px; font-weight: 700; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.fm-car.got b { color: var(--k-shell-ink); }
+
+.fm-wr { display: flex; flex-wrap: wrap; gap: 5px; }
+.fm-wr i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--k-paper-well); }
+#ui .fm-wr i svg.ico { width: 21px; height: 21px; filter: brightness(0); opacity: .22; }
+.fm-wr i.on { background: var(--k-gold); }
+#ui .fm-wr i.on svg.ico { filter: none; opacity: 1; }

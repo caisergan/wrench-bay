@@ -1,27 +1,12 @@
 // Floor mats: the spots the player stands on (in front of a parts shelf / paint tank, at a car's nose on a lift).
-// A 4 cm rubber slab with a printed face (mat-face.js) on a canvas texture. Redrawn only when its state changes.
+// A 4 cm rubber slab with a soft edge (world/pads.js) and a printed face (mat-face.js) on a canvas texture, one draw call.
+// Redrawn only when its state changes.
 import * as THREE from 'three';
-import { memo, roundedRect } from './voxel.js';
+import { matSlab } from './world/pads.js';
 import { iconImage, paintMatFace } from './mat-face.js';
 
 const PX = 200;                        // texture pixels per metre
 const THICK = 0.04;
-const geos = new Map();
-const sideMat = new THREE.MeshLambertMaterial({ color: 0x1f3340 });
-
-/** Slab geometry: group 0 = caps (top UVs span the whole face 0..1), group 1 = the sides. */
-function matGeo(w, d) {
-  return memo(geos, w.toFixed(2) + 'x' + d.toFixed(2), () => {
-    const uv = {
-      generateTopUV(g, v, a, b, c) { return [a, b, c].map((i) => new THREE.Vector2((v[i * 3] + w / 2) / w, (v[i * 3 + 1] + d / 2) / d)); },
-      generateSideWallUV() { return [0, 0, 0, 0].map(() => new THREE.Vector2(0, 0)); },
-    };
-    return new THREE.ExtrudeGeometry(roundedRect(w, d, Math.min(w, d) * 0.17), {
-      depth: THICK, bevelEnabled: false, curveSegments: 6, UVGenerator: uv,
-    });
-  });
-}
-
 /**
  * A floor mat w x d metres (x across, z along), centred on its group's origin.
  * opts: { icon (ICON name), tint (CSS colour for var(--c) icons), kind: 'station' | 'lift' }.
@@ -37,8 +22,7 @@ export function createFloorMat(w, d, { icon, tint, kind = 'station' } = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const top = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0x000000 });
-  const slab = new THREE.Mesh(matGeo(w, d), [top, sideMat]);
-  slab.rotation.x = -Math.PI / 2;       // the extrusion (local +z) becomes world +y, the shape's +y the far side
+  const slab = new THREE.Mesh(matSlab(w, d, THICK), top);
   slab.receiveShadow = true;
   const group = new THREE.Group();
   group.add(slab);

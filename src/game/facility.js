@@ -12,7 +12,7 @@ import {
 } from '../config.js';
 import {
   state, unlockedPartTypes, isUnlocked, markUnlocked, unlockPrice, liftCount, upgradeValue, repairPayout, setStreak,
-  addGems, addFame, carTier, carTypesAvailable, townOpen, townUnlocked, markTownUnlocked, shopMult,
+  addGems, addFame, proValue, crewMult, carTier, carTypesAvailable, townOpen, townUnlocked, markTownUnlocked, shopMult,
 } from '../core/state.js';
 import { events } from '../core/events.js';
 import { Car, createCars } from './cars.js';
@@ -51,8 +51,8 @@ export const DEFAULT_HOOKS = {
   /** Look of a new customer car: { type, color, vip }. opts = spawn options ({ vip, type, problems }). */
   rollLook(fac, opts) {
     const vipChance = ECONOMY.vipChance * (isUnlocked('billboard') ? ECONOMY.billboardVipMult : 1);
-    // VIPs are events: never two on the lot at once
-    const vip = opts.vip ?? (!fac.cars.list.some((c) => c.vip) && Math.random() < vipChance);
+    // VIPs are events: never two on the lot at once. With the Platinum Club built they have their own entrance (whoever is on the lot then finishes here)
+    const vip = opts.vip ?? (!fac.ctx.facilities.vip && !fac.cars.list.some((c) => c.vip) && Math.random() < vipChance);
     const look = randomCarLook({ vip });
     if (!look.vip) {
       const types = carTypesAvailable();
@@ -114,9 +114,11 @@ export const DEFAULT_HOOKS = {
   workTime(fac, job) { return PROBLEMS[job.type]?.work ?? 2; },
   /** Work rate of the player standing in the work zone / of one mechanic. */
   playerRate(fac) { return upgradeValue('repair'); },
-  staffRate(fac) { return ECONOMY.mechanicRate * upgradeValue('repair'); },
+  staffRate(fac, who) { return ECONOMY.mechanicRate * upgradeValue('repair') * crewMult() * (who?.pace || 1); },      // (pace: after lunch, lunch.js)
   /** Cash for a finished car: { total, speedy, ... } (garage: repairPayout). */
   payout(fac, car) {
+    // a special job done well pays the sum its bubble has shown all along (specials.js)
+    if (car.reward) return { total: car.reward, base: car.reward, speedy: true, streakMult: 1, bonusText: car.bonusText || null };
     const speedy = car.patience > 0;
     // car.bonusText (e.g. "Rescue x2.5") is floated next to the payout
     return { ...repairPayout(car.types, { tier: car.tier, vip: car.vip, speedy, mult: car.payMult || 1 }), bonusText: car.bonusText || null };
@@ -137,7 +139,7 @@ export const DEFAULT_HOOKS = {
   partType(fac, key) { return key; },
   stationIcon(fac, key) { return key; },
   restockTime(fac, key) { return (PROBLEMS[key]?.restock ?? 3) * upgradeValue('supply'); },
-  stationMax(fac, key) { return ECONOMY.stationMax; },
+  stationMax(fac, key) { return ECONOMY.stationMax + proValue('stock'); },
 
   // ---------------------------------------------------------------- staff
   mechanicLook(fac, i) { return mechanicLook(i); },
@@ -292,6 +294,7 @@ export function createFacility(ctx, def) {
   fac.staff = createStaff(ctx, fac);
 
   fac.applyUnlock = (u, from) => fac.h('applyUnlock', u, from);
+  def.prepare?.(fac);                       // what the bays and the saved pieces need to be there first
   const init = def.initial || {};
   for (const k of init.stations || []) fac.stations.add(k, false);
   for (const i of init.bays || []) fac.bays.add(i, false);
@@ -311,9 +314,4 @@ export function createFacility(ctx, def) {
   return fac;
 }
 
-/** Which unlock-chain entries are still to buy (in order) for a facility. */
-export function pendingUnlocks(fac) {
-  const c = fac.def.unlocks;
-  return c ? c.list.filter((u) => !c.isUnlocked(u.id)) : [];
-}
 export { VISIBLE_PADS };

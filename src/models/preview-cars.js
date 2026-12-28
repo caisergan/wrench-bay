@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { LAYOUT as L, CAR_TYPES, TOWN_CAR_TYPES, VIP_CAR_TYPES, CLASSICS, PAINT_COLORS } from '../config.js';
 import * as C from './cars.js';
-import * as OLD from './preview-cars-before.js';
+const OLD = C;     // (the box cars are gone: `old` views show the new ones twice; the old game runs at port 5209)
 import { updateLeaks } from './leak.js';
 
 const q = new URLSearchParams(location.search);
@@ -315,7 +315,7 @@ if (view === 'row') {
     if (q.has('live')) frame(22, -8, 26, 26, 0.95);
     info('tow: cradle top at TOW_LIFT*k under the front axle; &live frames the truck run');
   }
-} else {
+} else if (view === 'game') {
   // ---------------------------------------------------------------- the real game camera
   const g = q.get('grid') || 'lane';
   const old = q.has('old');
@@ -380,6 +380,56 @@ if (view === 'row') {
   info(`game camera: ${g}${old ? ' (legacy = pre-task)' : ''}`);
 }
 
+// ---------------------------------------------------------------- ?view=sheet&type=sedan[&color=5aa9e6][&vip][&side=old]
+// One car seen by six cameras at once: front and rear three-quarter, side, front, top and three times the real game
+// camera (lane, lift and driving away). &state=js runs `js` with `car` first; &live animates it.
+let sheet = null;
+async function makeSheet() {
+  const type = q.get('type') || 'sedan', color = q.get('color') ? parseInt(q.get('color'), 16) : C.CAR_COLORS[1];
+  const src = C;
+  const look = q.has('vip') ? C.randomCarLook({ vip: true }) : { type, color, vip: false };
+  const car = src.createCar(look);
+  scene.add(car.group);
+  plane(-40, 40, -40, 40, 0xd9e0e3, 0);
+  if (q.get('state')) new Function('car', 'THREE', q.get('state'))(car, THREE);
+  updaters.push((dt) => { if (q.has('live')) car.update(dt, +(q.get('speed') || 0)); });
+  sun.position.set(-8, 18, 10); sun.target.position.set(0, 0, 0);
+  const cam = (fov, p, t) => { const c = new THREE.PerspectiveCamera(fov, 1, 0.1, 100); c.position.set(...p); c.userData.t = new THREE.Vector3(...t); return c; };
+  const L = [0, 0.55, 0];
+  sheet = [
+    { r: [0, 0.5, 0.5, 0.5], c: cam(26, [4.4, 3.6, 5.6], L) }, { r: [0.5, 0.5, 0.5, 0.5], c: cam(26, [-4.4, 3.6, -5.6], L) },
+    { r: [0, 0.2, 0.34, 0.3], c: cam(22, [9, 1.1, 0], L) }, { r: [0.34, 0.2, 0.2, 0.3], c: cam(22, [0, 1.2, 9], L) },
+    { r: [0.54, 0.2, 0.2, 0.3], c: cam(22, [0, 1.6, -9], L) }, { r: [0.74, 0.2, 0.26, 0.3], c: cam(22, [0, 9.5, 0.01], [0, 0, 0]) },
+    ...[Math.PI / 2, Math.PI, 0.7].map((yaw, i) => ({ r: [i / 3, 0, 1 / 3, 0.2], c: cam(44, [0, 29, 17.3], [0, 0, -1.2]), yaw, game: true })),
+  ];
+  // &big=0,1: only these cameras, large (0 front 3/4, 1 rear 3/4, 2 side, 3 front, 4 rear, 5 top, 6-8 game); &k=1.3 closer
+  if (q.get('big')) {
+    const pick = q.get('big').split(',').map((i) => sheet[+i]), n = pick.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), k = +(q.get('k') || 1);
+    pick.forEach((v, i) => { v.r = [(i % cols) / cols, 1 - (Math.floor(i / cols) + 1) / rows, 1 / cols, 1 / rows]; v.c.fov /= 1.3 * k; v.k = k; });
+    sheet = pick;
+  }
+  window.__car = car;
+  window.__shot = (q2 = 0.86) => { drawSheet(); return canvas.toDataURL('image/jpeg', q2); };   // a picture of the sheet, for docs
+  for (const id of ['nav', 'info']) document.getElementById(id).style.display = 'none';
+}
+function drawSheet() {
+  const W = innerWidth, H = innerHeight;
+  renderer.setScissorTest(true);
+  for (const v of sheet) {
+    const [x, y, w, h] = [v.r[0] * W, v.r[1] * H, v.r[2] * W, v.r[3] * H];
+    renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    const c = v.c;
+    c.aspect = w / h;
+    if (v.game) c.fov = 2 * Math.atan(Math.tan(23.5 * Math.PI / 180) * h / 932 / (v.k ?? 1)) * 180 / Math.PI;   // as many px per metre as the phone
+    c.updateProjectionMatrix(); c.lookAt(c.userData.t);
+    const g = window.__car.group; g.rotation.y = v.yaw ?? 0;
+    if (v.game) { c.setViewOffset(w, h, 0, -h * 0.05, w, h); }
+    renderer.render(scene, c);
+  }
+  renderer.setScissorTest(false);
+}
+if (view === 'sheet') await makeSheet();
+
 const clock = new THREE.Clock();
 function loop() {
   requestAnimationFrame(loop);
@@ -387,6 +437,7 @@ function loop() {
   T += dt;
   for (const u of updaters) u(dt);
   updateLeaks(dt);
+  if (sheet) { drawSheet(); return; }
   renderer.render(scene, camera);
   placeLabels();
 }

@@ -64,6 +64,9 @@ town (the old 3x reset, now earned).
 ## 2. Progression
 Fame levels (section 4.2) and cash gate things together. Prices are base prices (x `shopMult()` like the rest).
 
+**No place opens soon any more (2026-12-25)**: diner, Pump & Go and Quick-Fit are for sale. The flag stays for places to come. As it was: `diner`, `gas` and `quickfit` carried `soon: true` in `PROPERTIES`: they are not sold until
+their gameplay exists (4.3). Their rows below are the plan. Until then the way to the ferry is tow truck, wash, lounge, Spray Bay, Platinum Club, salvage yard, Bay Classics, garage complete, fame 20.
+
 | When | New goal | What changes for the player |
 |---|---|---|
 | Garage unlock 7 (valet) + a mechanic | **Town opens** (free) | Barriers lift, camera follows you out, map button, fame badge. Arrow points at the tow shed. |
@@ -71,19 +74,20 @@ Fame levels (section 4.2) and cash gate things together. Prices are base prices 
 | $3.5K | Car wash | Every leaving car pays a wash fee. Dirty cars leave clean. |
 | $6K, fame 2 | Harbor Lounge | Customers sit indoors, wait longer, tip. A reason to walk through it. |
 | garage unlocks 8-13 run in parallel ($1.2K .. $5.5K) | | "Garage complete" is now a celebration, not a reset. |
-| $12K, fame 3 | Spray Bay paint shop | Second customer stream, colour matching, 11-step unlock chain ($1.5K .. $65K). |
+| $18K, fame 3 | Spray Bay paint shop | Second customer stream, colour matching, 11-step unlock chain ($2.5K .. $65K). |
 | (with the town) | Main Street | Opens together with Harbor St since 2026-11-13 (no gate): ring traffic, depot (Pro Gear), academy (managers), diner, salvage yard plots, Main Street rescue spots. |
 | $18K, fame 6 | Salvage yard | Project cars: buy a wreck, restore it across your facilities, sell it. |
 | $25K, fame 7 | Grand Lounge | Espresso bar, aquarium, bigger tips. |
-| $30K, fame 7 | The Greasy Spoon | First side business; lunch run for a crew buff. |
-| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $120K). |
-| $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.6x; collection wall. |
-| $150K, fame 12 / $400K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each. |
-| $2M, fame 20, everything owned | Ferry | Next town: `nextShop()` (3x), town resets, collection and gems stay. |
+| $20K, fame 7 | The Greasy Spoon | First side business; lunch run for a crew buff. |
+| $60K, fame 8 | Platinum Club | VIPs get their own entrance; careful driving + polish lap; 6-step chain ($20K .. $70K). |
+| $80K, fame 10 | Bay Classics showroom | Restored cars sell for 1.3x; collection wall. |
+| $60K, fame 12 / $100K, fame 15 | Pump & Go / Quick-Fit Express | Side businesses with 5 levels each ($70K .. $270K). |
+| $4M, fame 21, everything owned | Ferry | He sails to the next town (4.15): `nextShop()` (3x), town resets, collection, gems, cat and showroom stay; the truck waits under its tarpaulin, so its place is called "Tow Shed" there. |
 
-Balance targets (the balance pass verifies and tunes the config): town opens ~15-20 min into a new save; paint
-shop ~25-35 min after that; Platinum Club at ~1.5-2 h; ferry at ~5-6 h of play. Income by source late game should
-be roughly: garage 25%, paint 20%, VIP 20%, side businesses 20%, wash/tips/rescues/projects 15%.
+Balance (measured 2026-12-27 with `tools/balance`, reports `docs/gameplay-overhaul/reports/balance.md`, `docs/asset-remake/reports/finish-3.md`): town opens after ~19 min, garage complete
+~31 min, Platinum Club ~1 h 15, all places ~2 h 15, ferry ~3 h 10 for a normal player (busy ~2 h 50, idle ~4 h 10). The money for the ferry is
+there 5 to 25 minutes before the fame. `node tools/balance/curve.mjs` shows the whole curve in two to three minutes: run it after every change of a price or an income.
+No toy may beat the garage: `node tools/balance/toys.mjs`.
 
 ## 3. The map
 See the ASCII map at the top of `src/config.town.js`. Facts every area must respect:
@@ -106,7 +110,7 @@ See the ASCII map at the top of `src/config.town.js`. Facts every area must resp
 - `harbor` opens when `valet` and `mechanic0` are unlocked (checked on unlock and on load), and with it every
   `withTown` district (Main Street): the whole map is open from that moment. One-time moment:
   chain barriers at the lot edges drop, `gate` sfx, toast "The town is open!", fame badge + map button appear,
-  the guide arrow points to the tow shed pad.
+  the guide leads to the tow shed pad.
 - Until then nothing changes: legacy bounds, legacy camera clamp, legacy spawn points.
 - After: the player is clamped to `TOWN.bounds`; static obstacles are the hall walls and pillars (they used to be
   the bounds), every built building's walls, `TOWN.fillers`, `TOWN.water`, locked district `noGo` boxes, plus
@@ -140,11 +144,22 @@ arrival is one) and open for-sale plots. Fame counts from the first repair of a 
 - The HUD top card: garage progress until 13/13, then town progress (`townProgress()`: owned levels / all levels,
   plus the cheapest next goal).
 
+- **Opening soon** (`PROPERTIES[id].soon: true`, `isSoon(id)`): a place without gameplay is not sold. Its plot has no pad and no tag, only an "OPENING SOON"
+  sign (`createForSaleSign().setState('soon')`); map and list say "Soon" without a price; it is no goal, not counted, not needed for the ferry, not announced by fame levels, its
+  manager, missions and Fame-panel rows stay away. A save that owns one keeps it ("Yours, opening soon"). **To open a place**: register its system or
+  facility and delete the flag; everything comes back by itself. Dev builds warn in the console when flag and code disagree (`registry.js auditPlaces`),
+  `tools/gameplay-check` fails. Ask `placeWorks(id)`, never `owns(id)`, before you offer something that needs a place (missions, managers, town events).
+
 ### 4.4 Player vehicles and parking
 - A vehicle the player owns (tow truck; later a project car that runs) has an enter ring at its door when parked.
   Standing in it `PLAYER.enterCarDelay` s hops the player in (same hop as customer cars).
 - Driving: same joystick handling as customer cars, own top speed / radius. Collides with buildings, cars, the
   bounds. AI traffic brakes for it and honks; pedestrians step aside (nobody is ever run over).
+- Nobody is drawn inside anybody (`room.js`, G4g): walls and the bounds meet two circles, other cars the **box as it is drawn** (round corners, measured once from
+  the model: `shapeOf`; the truck with its arm, while it tows also the bar of the wheel-lift). `stepDrawn` makes a step or a turn as far as there is room: the
+  vehicle slides along, round somebody it runs straight into (1.6 m/s), or stops; whoever drives into it takes it along. Nets: jammed in with no way out, after
+  1.7 s it inches through (`WayOut`); pushed for 3.3 s against somebody without getting on, it is slim and round for the next metre and a half (at most a quarter of a metre inside) and the car on its hook comes along; after 6.5 s it inches through. A customer's car at the player's wheel
+  stays a circle for others: as the drawn box it stood nose to nose with somebody in the alley on the lot for minutes (measured, G4g).
 - Getting out: only in a parking bay (`TOWN.parking`, blue "P"). Stop inside one for 0.6 s: the vehicle straightens
   into the bay, the player hops out. At `home` the tow truck then **reverses into its shed by itself**.
 - While driving the HUD shows a hint pill ("Park in a P bay to get out") and a pointer to the nearest bay when
@@ -195,7 +210,8 @@ reversing or pivoting on the spot. Push the rear axle's circle out of static obs
 along it instead of through it. Car group: yaw = heading, position = `F - forward * dims.ax` (TOW_LIFT pose from
 `setTowed(1)`). No jitter at rest (no change when F did not move). Rear wheels spin with the car's own travel,
 front wheels hang still (model). The towed car: a capsule in `ctx.capsules` (owner = the truck, so the truck ignores
-it), a mover in `ctx.movers` (AI cars brake for it). Hazards stay on while towed (as in real life).
+it), a mover in `ctx.movers` (AI cars brake for it). It swings out of other cars (as the box it is drawn as); where it cannot, the truck does
+not go on (`Tow.fits`, G4g). Hazards stay on while towed (as in real life).
 
 **4. Drop.** (moved by the user 2026-11-13: a drop ZONE in front of the tow shed, no longer a ring in the driveway)
 The drop zone (`RESCUE.drop`: a rectangle on the paved patch between the shed / garage west end and the drop-off
@@ -287,6 +303,8 @@ at the tow shed so your dispatcher can use it").
 - Effects (`LOUNGE.tiers`): patience multiplier (stacks with the coffee cart), a **tip** (share of the bill) that
   lands on the tip tray at reception when the customer leaves happy, and vending coins after `vendingAfter` s of
   sitting. Both are piles the player collects by walking past.
+  Built: patience and tips. A customer whose car was done in time leaves the tip on the tray (`LOUNGE.tipTray`) as they walk out past it; somebody who never
+  got into the room before the car was done leaves none. Not built: vending coins, the barista, the arcade, the +1 fame of tier 2 (`FAME.xp.loungeT3`).
 - Tier 2 "Grand Lounge": espresso bar with a barista, aquarium, arcade cabinet (a waiting owner sometimes plays),
   rug, bigger TV. Higher patience, tips, vending, +1 fame per happy customer.
 
@@ -334,61 +352,164 @@ drop-off lane on its own forecourt, its own customers, waiting awning, exit.
   booths), infra-red lamps (cure time halves), stripe kit (some customers want a second colour as racing
   stripes: one extra canister, `setStripe`, x`stripeMult`).
 
-### 4.9 VIP area "Platinum Club"
-Once built, gold VIPs stop coming to the normal lane; the club gets its own arrivals (`VIP_CAR_TYPES`, own
-spawner) at a red-carpet drop-off. A VIP job is judged with **three stars**, shown over the car:
-1. **Careful.** Hop in and drive the car onto a gold lift. Any impact faster than `bumpSpeed` (walls, posts,
-   other cars) while you drive it loses the star (thud sfx, the owner winces).
-2. **Fast.** Repair it: `jobs` problems, all served from the premium cabinet (one gold "premium kit" fits any
-   VIP job; restocks like a station). Star kept if patience is left when the repair ends.
-3. **Spotless.** The car backs out onto the **turntable** by itself. Walk a full lap around it inside
-   `polishRing`: each of the 4 sides goes from dull to mirror gloss after `polishTime` s near it (cloth in hand,
-   squeak sfx, sparkles). All four sides = star.
-Then the owner walks the red carpet from the VIP lounge to the car, the turntable turns it to face the exit, it
-leaves. Payout `vipPayout` (x`mult`, +`starBonus` per star), gems, fame; three stars = "Perfect!" moment.
-No fail: a slow or scratched job simply pays less.
-- VIP owners wait seated in the lounge corner inside the club (velvet rope, sofas).
-- Chain (`VIP_UNLOCKS`): sparkling bar (patience), master tech (repairs), host (drives cars to the lift, always
-  careful), second gold lift, detailer (walks the polish lap), paparazzi wall (more VIPs).
+### 4.9 VIP area "Platinum Club" (as built 2026-12-25, G3)
+The garage is about flow, the club about care: few cars, each one an event, and skill pays. Files: `game/club.js` (car with its stars, gold lift, owners,
+facility), `club-table.js` (turntable, cloth, goodbye, money), `club-staff.js` (doorman, host, master tech, detailer, barista), `club-guide.js` (first visit),
+`polish.js` (the cloth, shared with project cars), `models/special/club.js` (tray, arcs, light sweep). Numbers in `VIP` and `VIP_UNLOCKS`.
+Once the club stands no gold VIP comes to the garage lane (one that is on the lot finishes there). One car's way:
+1. *Arrival.* A limo, supercar, classic or gold SUV rolls to the red carpet, its owner gets out by the door, walks the carpet and sits down on a sofa. At most
+   two cars wait, only the first can be taken. Waiting costs nothing: nobody gets angry, no sand runs.
+2. **Careful** (star 1). Drive it to a gold lift. An impact faster than `bumpSpeed` cracks the star: a thud, the car shakes, the owner winces. The edge of the
+   club's ground is not a wall and never cracks it; a car that backs off a lift waits while the player drives.
+3. **Fast** (star 2). `jobs` faults, a gold case each from the cabinet, whatever is broken; the movement, the sound and the picture in the bubble are the fault's
+   own (`job.kind`, `job.type` is always `premium`). The sand (`patience`, 30 s) starts when somebody takes the car. Two or three faults are safe in one go,
+   four need the bar, good upgrades or help.
+4. **Spotless** (star 3). The doorman (there from the first day, free) backs the car onto the turntable. Walk round it with the cloth: the side one stands at goes
+   from dull to mirror, by the metre while walking, by the clock while standing. All four in one flowing round: a light sweeps over the car.
+5. *Goodbye.* The turntable turns the car to the exit (all the way round with three stars), the owner looks: delight, a bow and photo flashes, or a friendly nod.
+   The money goes from their hand into the player's, or onto the tray at the carpet when the player is not near. Never on the floor.
+- **The stars over the car are the only sign.** Open = outline, the sand star empties, the third has a ring of four quarters (one a side), earned = big and
+  solid, cracked = grey. No fail, no red, no countdown: a star just stays empty.
+- **Pay**: `vipPayout(kinds, { tier, stars, speedy, sides })` = faults x tier x `mult` (2.2) x `1 + starBonus[n]` (0, 35, 60, 220 %); without the third star every
+  polished side adds `shineBonus` (10 %). Gems 1, with three stars 2; fame `vip` / `vipPerfect`. A slow club car does not end the garage's streak.
+- **Staff bring two stars, the third is the player's**: the detailer polishes three sides and leaves the last one to the boss when the car has its other two
+  stars (`finishWait` seconds, short when the next car needs the turntable). Without one of those two she does all four, so it is two again. Spotless is
+  the player's star because it is the one that is fun by itself and takes five seconds: a reason to walk over, not a duty. Away from the club a quiet chip
+  says that the last side waits (4.16).
+- **Chain** (`VIP_UNLOCKS`): bar with barista (sand x1.5, guests drink), master tech (repairs, calm pace), host with desk (parks, never bumps, takes a car after
+  `hostDelay` so the boss can be faster), paparazzi wall (guests twice as often, flashes), second gold lift, detailer with trolley. Manager: tray -> safe.
+- Before host and tech are hired cars simply wait for the player. The garage's manager and dispatcher do not work here.
+- Money (town stage, `club-income.mjs`): staff alone about $7.5K a minute with every piece, with the player there $10.4K; the difference is what special jobs
+  bring in the garage. Table in `docs/gameplay-overhaul/reports/gameplay-3.md`.
 
 ### 4.10 Town life
-- **Traffic**: `TRAFFIC_TYPES` on the roads, at most `TRAFFIC.max` near the player (`maxBeforeMain` while Main
-  Street is closed: through traffic on Harbor St only). They keep distance, brake for the player, for towed cars,
-  for people on crossings, and for customer cars turning into driveways. The bus stops at bus stops.
-- **Pedestrians**: stroll the sidewalks between doors, sit on benches, look at shop windows; step aside for
-  vehicles. Some of them are the visible customers of your side businesses.
-- **Gulls** on the quay rail and roofs; they take off when you come close and land again later.
-- **Golden wrenches** (`TOWN.wrenches`): a slowly turning golden wrench in a hidden corner. Walk into it:
-  gems + fame, counter toast "Golden wrench 3/16". All 16: bonus gems and the player wears a golden cap.
+- **Lanes and passing (as built, G4b, the user's request of 2026-12-25)**: lane centre lines are 0.98 m to each side of the middle of a street (`LANES` in `config.town.js`; everybody takes them from there or from `TOWN.roads`), kerbs
+  as before. Beside the tow truck (1.7 m) in the middle of its lane whoever passes along the kerb (`passLine`, 1.05 m from the middle) has 0.43 m of air. `game/passing.js` are the shared eyes of customers' cars and traffic: everything is
+  measured on real shapes (`ctx.capsules`), truck and car on the hook are one long thing, seen from 17 m, passed 10 m before it at the latest, indicator first. Nobody passes when the other lane is not free, people are on a crossing, they
+  turn right after, or the truck rolls towards a corner. They pass a truck that does up to 4.4 m/s (faster, and the street is too short for it: then they follow), 3 m/s faster than it
+  while it drives straight; whoever is beside it when it turns off drops back, its tail comes their way. Who stepped aside for a truck at the kerb decides again when it pulls out before them. Then they follow: 2.5 m behind it, 4.6 m when it stands; no honking before 5 s, nobody drives through it. A small step (up to 0.42 m) in one's own lane is enough for a car at the kerb.
+  At the drives: who turns across the other lane or comes out of a drive waits for the cars on the street; trucks with their nose out are let out. The player's truck drifts to the middle of the nearer lane, at most 0.5 m/s, only while
+  it is driven straight along a street (`keepLane`, vehicles.js). The hired driver backs up to a wreck on a stretch that is kept free for him (`ctx.keepOff`: only cars see it), and is let in at corners.
+- **Traffic (as built, G4b)**: `game/streets.js` says who drives where and when (lines from tunnel to tunnel, `TRAFFIC`, `TRAFFIC_TYPES`), `game/traffic.js` how they drive. Only what is in the picture or within
+  `activeRadius` exists; they come from where nobody looks. Lanes and arrows as painted: only the inner lane turns into an avenue, both avenues give way. Nobody stops on a crossing, in front of a drive
+  (`TRAFFIC.clear`) or in a junction: a car waits before it until there is room behind it. For people on a crossing they stop at the line. People step out only before a car that can still stop at the line; after them it is the cars' turn, and it lasts until whoever has waited long
+  at that corner has got a gap. At corners everybody on the street, visitors too, lets in who has waited; nobody starts over a crossing while somebody rolls out of a drive just upstream. They go round what stands in their lane when the other one is free
+  (the player's truck, a bus, the hired driver hooking up), let the player's truck out of a drive, and back off a little when nose to nose. The boss who dreams in the road is honked at once and walks to the kerb.
+  Customers' cars come first everywhere. `limit()`: no traffic while a test drive's car is there, 2 cars during a star's tour, 4 while the player tows; `ctx.streets.calm(id, n)` for anything else (time trial).
+  Models are used again and again (`fleet` in traffic.js); one of each kind is built behind the title screen (`warmup.js`).
+- **At the kerb** (`game/street-stops.js`, `STOPS`): the bus at its shelter (two out, one in; it drives by when a club customer is behind it), the ice-cream van in the lay-by at the park for a minute (up to three
+  queue; it leaves as soon as the player is at a wheel), the rubbish truck at the green skip on Main Street, the taxi with a customer's friend for the lounge.
+- **People** (`game/pedestrians.js`, `PEDESTRIANS`): twelve at most, five in the picture; pavements and crossings are a small net, they walk to spots (sea, benches, shop windows, bus stop). They are `Passer`s
+  (crowd.js), wait at the kerb until the street is free, and after somebody has crossed it is the cars' turn. `ctx.walkers.person()` lends one to somebody else's play. Two or three wave after a rescue, a finished
+  classic or when a classic drives by.
+- **Gulls (as built, G4c)**: `game/gulls.js`, numbers and the 33 places to sit in `GULLS` (config.town.js), model `createSeagull` = a puppet (`sit`, `fly`). At most eight, only while the quay is in the picture; out of it they cost nothing. They sit on rail, piles, posts and a few
+  roofs, never on boats (those bob in the shader). Somebody within 1.9 m (running 2.6), a car over 8 m/s or a horn within 7 m sends them up, the nearest first, against the wind of the day; they circle over the water 7 to 10 m up, glide more than they flap and come down on a free, quiet place. `GULLS.tall` lists what
+  they fly round: add whatever new thing stands higher than 2 m at the quay. While fish are in the bucket at the rod one sits on the pile beside it; nobody flies over the water he fishes in. `ctx.gulls.follow(object3d, { back, up })` -> `{ gull, stop() }`: one sails along behind it (the ferry); `ctx.gulls.scare(pos, radius)`.
+- **Golden wrenches (as built, G4c)**: `game/wrenches.js`, places `TOWN.wrenches`, numbers `TOWN.wrench`. Sixteen lie where somebody left them, on or against something that stands there in every state of the town (oil drums, a bench, a box of
+  fish, a coil of rope): they do not hover or turn. Nothing announces them: a glint every few seconds, two soft notes within 5 m, and the cat looks towards the nearest one. Within 1.25 m he picks it up, holds it up for 1.5 s and puts it away; a push of
+  the stick ends that at once, with full hands it goes into the pocket. Saved the moment he takes it: 3 gems, fame, toast "Golden wrench 3/16". The sixteenth: 30 gems and, once in a save, his cap goes up and comes down golden (`state.goldCap`, comes along on the
+  ferry, glints now and then, goes with the fisher's little fish). The next town hides sixteen again. The row in the Fame panel comes with the first one. A new place: run `findsPlaces findsPlaces2` and the six `findsHour` jobs.
+
+### 4.10b Nobody is held for good (`src/game/crossing.js`, `room.js`, `cars.js`)
+A late garage stood still for good: the valet drove off into the exit lane although it was full, a car backing off its lift stood behind him, both waited for each other, and the player was wedged between them. Cars stood inside each other for a third of the time, because after a few seconds everybody was allowed to squeeze past. **One rule instead:**
+- **The exit lane is a crossing** (`crossing.js`, `sys.cross`). Whoever drives over it (valet, player) or backs into it (a car off its lift) asks for all the ground he needs to get right through, and goes when all of it is free (`ask`). The cars in the exit lane stop before ground somebody has asked for (`rest`); whoever is on it
+  already drives on, off it. So one only ever waits for cars further down the lane, and those drive off at its end: no ring is possible. Until then the valet sits in the car in its lane slot, the car off the lift stands under the roof. Between the two lanes nobody ever stops, so the player always gets out there.
+- **The player at a wheel asks too**, without knowing it: within 2.3 m of a free lift's column the exit lane leaves a gap for them, as long as they get on (`player.standT` < 3 s: seconds without moving half a metre, *whatever the stick says*).
+- **Nobody squeezes past anybody on the lot** (z < 10.5) any more. In the street the rules of 4.10 (passing) hold. The club has no exit lane and keeps its own order. A special customer's car waits at the edge of the lot until it gets over the exit lane to the boss spot in one go.
+- **Left standing** (`standT` > 10 s, stick at rest or pushed against something): the player's car does not hold the crossing any more; cars drive round it where there is room (`goRound`), else past it at walking pace. Something else that stands there (a truck): after 8 s.
+- **The lane lets the player out** (`letOut`): with the player's car in front of the lane's first car or behind the lane, everybody in it backs up 2.5 m, the same polite gap a pushed wreck gets.
+- The valet's way: between the two lanes to the lift, then straight over the exit lane; to the last lift behind whoever stands at the pick-up stop. That lift's cars back out 2.9 m before the stop (`depart`).
+- **The player's body** (on foot, a customer's car, truck, classic, a wreck that is pushed) moves with `stepBody()`: it never gets deeper into a car than it is, every step that leads out is free, and it is eased out at 1.6 m/s where there is room. Walls are hard. `car.speed` of the car the player drives is how fast it really moves.
+  `WayOut` (`player.wayOut`) is the net below: shut in on all sides and pushing for more than a second, the body inches out between the others (1.7 m/s). `counts.shut / squeezed / freed`: the checks want `squeezed` next to never.
+- **Customers' cars see the player's car by its real shape** (`solid()` in passing.js, like the truck): they brake, wait, honk once after 2 s.
+- **People at a kerb** wait 2.5 s at most for a car that stands or creeps, then they go (`walker.js`).
+- **Manners of everybody who drives by himself (as built, G4f)**, the same in the street and on the lots, instead of squeezing past after a few seconds:
+  - *Eyes along one's own way*: round the bends too, by real shapes (`onWay` in cars.js), and braking in time everywhere. Who stands is decided by the metres really made (`pace` in passing.js), never by what the stick asks for.
+  - *The line is in the order in which they stand* (`sys.order`): a car set down by the truck or just filled at Pump & Go comes before one that is still on its way.
+  - *Two in each other's way*: past each other where there is real room (one of the two, not both at once), else one backs up two steps: the later one of the line, whoever backs off a lift (forward again), a town car before a customer; whoever stands behind makes room first (`roomAgain`, `askBack`). Rings of three or more are recognised
+    (`waitsFor`) and end the same way; the hired truck with nothing on its hook backs up as well (dispatcher.js).
+  - *At a drive*: whoever turns in goes before whoever comes out, also when both wait for the same gap; decided by the seconds they need (`turnsAcross`).
+  - *The end of the way in is kept free* while a truck comes in with a car on its hook and until that car has rolled into the line (`sys.setDown`; they wait at z 10.3).
+  - *A way round somebody left standing* claims its ground like everybody who crosses the exit lane (`cross.round`) and is given up when somebody has come to stand in it.
+  - ***Whoever stands in the player's way backs up*** (G4h; `MakeRoom` in room.js, `giveGround` in cars.js, traffic.js, dispatcher.js): the stick has been pushed for 1.6 s and the truck, the wreck on its hook, the classic or the customer's car has not got half a metre on (or it wriggles within two metres for 3.5 s): everybody it pushes against is asked. Who has room behind backs up two steps, white lamps on, and waits a moment so the player goes first; else whoever stands behind him does it first (`counts.asked`, `.none`).
+  - *Nobody drives into what the player steers*: a step that leads deeper into it is not made (`intoPlayer`, `keepOut`). Whoever cannot make room (a car backing off its lift, out over the exit lane) nudges the player's car aside at half a metre a second, bumper to bumper, as long as that has room to go.
+  - *A car the crew brings home* (`fetch.js`) comes onto the lot from the west along the free strip and asks for the exit lane like a special customer; one that was left in the exit lane itself goes out with the others and round, never against them.
+  - *Whoever stands in the street does not set off beside somebody who is just driving round him* (`passed()` in traffic.js).
+  - *Driving through somebody is no rule any more.* It is left as the very last way out: after 12 s where nobody looks, after a minute in the picture, and counted (`ctx.forced`; the watchdog lists it).
+- **The wide net**: `nice -n 10 node tools/gameplay-check/watchdog.mjs` runs sixteen long jobs with ten sets of random numbers each and writes one table of who stood for good and who was in whom (`lib/watch.mjs` looks at every step). Run it after every change that puts something new into the town: it moves the random numbers of all jobs.
+- Checks: `wayOutLane`, `wayOutLift`, `wayOutTruck`, `wayOutFoot` (320 random places), `shutIn`, `backOff`, `leftAtTheWheel`, `makesRoom` (nose to nose, on the lot and in the street), `fetchedHome`, `notThrown`, `flowLate1..4`; the watchdog for every long run is `lib/flow.mjs`.
 
 ### 4.11 Main Street, salvage yard, project cars, showroom
 - Gate: hoarding fence along the back lane and boom gates on both avenues. Pay pad in the west alley. Bought:
   panels fall away one after another, booms lift, ring traffic starts.
-- **Salvage yard**: three stands, each with a wreck (`CLASSICS`, price tag, pay pad). Buying one makes it yours.
-- **Project car** (one at a time, no timers, saved in the state):
-  0. Wreck at the yard. Hook it with the tow truck, tow it home, drop it in the drop zone: instead of joining
-     the customer lane it takes the first free garage lift (or waits on the apron for one).
-  1. Mechanical: `PROJECT.mechJobs` on a garage lift, like a customer car but without patience. Mechanics help.
-     Done: it runs. From now on it is a **player vehicle** (4.4).
-  2. Paint (if Spray Bay is owned): drive it into a free booth. The first colour you deliver decides its
-     colour; needs `paintCans` canisters of that colour. Cure, done.
-  3. Polish (if Platinum Club is owned): park it on the free turntable, walk the lap.
-  4. Sell: drive it to the yard office (base value), or onto a free showroom turntable (x`showroomMult`,
-     a buyer NPC walks in after `sellTime` and drives it away; cash on the showroom desk).
-  Each stage visibly changes the car (`setRestore`): rust and missing trim -> sound but dull -> painted ->
-  gleaming. Stages for facilities you do not own are skipped.
-- **Collection**: the first time each classic is restored it goes on the collection wall (showroom, and the
-  Fame panel): +`collectionBonus` on every payout forever, also after the ferry.
+- **Project cars (as built 2026-12-24, G2)**. Files: `game/project.js` (record, steps, what comes next), `project-car.js` (pushing, the car on a lift / in a
+  booth, cars that move by themselves), `project-steps.js` (colour, polish, sale), `yard.js`, `showroom.js`, props in `models/special/` (`yard.js`, `tarp.js` = a real cloth, `smoke.js`), numbers in
+  `CLASSICS` and `PROJECT`. One at a time, no clock, saved in `state.town.project` (fields at the top of `project.js`); a reload finds it at the last place.
+  A chip and the guide show the next step (`ctx.project.next()`).
+  1. *Find.* Three stands, a tarp draped over the real model (outline), price, a star if it is missing in the collection. One of three is always missing, one is
+     affordable (`chooseOffers`). The yard man comes to the stand you
+     look at; paid, he pulls the tarp off with both hands and the board shows the name. Stands change every `refresh` s and after a sale, only off the screen.
+  2. *Home.* The yard man rolls it backwards out of the gate onto the kerb (`PROJECT.kerb`). Hook, towing and drop are the rescue's own code (`ctx.rescue.addHaul`);
+     it is put down on the marked place `PROJECT.lot`, a lay-by between two flower beds, from either end; over it the truck goes slower (`lot.care`), so a late thumb stops in time. No truck, or the hired driver is out with it: the yard's truck brings it.
+  3. *Make it run.* Walk against it and you push: the stick says where to, the player walks round to the end that has to be pushed. Customers waiting in the
+     drop-off lane back up and let it through (`cars.makeWay`). The valet keeps a lift free while you
+     stand at it. Mechanics help when no customer needs them; untouched for `crewAfter` s while cars wait, it comes first. Idle mechanics come over for the last part (`watchSpot`). Two tries, a bang, a black cloud, the car
+     jumps, then it runs: cheers, 3.4 s. Until it has a colour it smokes a little on the road. Stand at it and you are in, else the crew parks it on the marked place after `hopIn` s.
+  4. *Drive it.* A player vehicle (4.4) that also parks on the marked place and on a free turntable.
+  5. *Colour.* Into a free booth (the prep tech keeps one free); any first can decides the colour, then painters help. Nobody brings one while customers wait: it is parked
+     outside. Without the Spray Bay the patched look stays, `noPaint` x the price.
+  6. *Polish by hand.* On a free turntable, else on the marked place: 3.4 s a side standing, 2 s walking along it, bars on the floor fill up. With the stick at rest the player steps up
+     to the panel; a glint runs along a finished side. Then its moment, camera closer: it turns once
+     (on the lot it winks with its lights), glints, the collection, the bonus.
+  7. *Sell or keep.* Stop at the yard's kerb for 1.5 s: base price at once (never less than `minSale` x the wreck), the yard man gets in and drives it away. Turntable: its sign says MY CAR; stand still at it for a second and
+     it turns to FOR SALE ($ x `showroomMult`); a buyer comes after `sellTime` of play, looks it over from all sides, nods, gets in and drives it away, the cash lies on the desk (saved).
+     You can take the car back until the buyer sits in it. Kept cars keep their turntable while you drive them; each different one: garage customers come 2 % more often.
+- **Who waits**: a truck has one thing on the hook; while a wreck hangs on it no new call comes in. The hired driver leaves the truck alone for the first minute a wreck waits. Special
+  jobs only come while the player is on foot on the lot, so never while they tow, push or drive.
+- **Ferry**: the project and the showroom's cars come along and wait until the next town has a yard / a showroom.
 
 ### 4.12 Side businesses and the lunch run
-- Diner, gas station, Quick-Fit (`BUSINESS`): once bought they earn `income` per minute into a till (a growing
-  cash pile at `till`, label with amount and a bar towards the cap). Walk past to collect. Five levels each,
-  every level visibly changes the building (bigger sign, terrace, more pumps, second bay).
-- They must look busy: pedestrians eat at the diner, traffic cars pull in at the pumps and at Quick-Fit
-  (`VISITS`), where a lift goes up and sparks fly.
-- Gas station also raises the garage's customer rate (`spawnBonusPerLevel`).
-- **Lunch run** (diner): lunch boxes restock at the diner window (`LUNCH`). Carry them to the crew table in the
-  garage: the crew eats (sitting, short animation) and works x`buff` for `duration` s. HUD buff chip.
+Each place has three layers: it **earns alone**, it **looks busy because it is busy**, and it has **one toy for the player**. All three are built
+(G4). Nothing at them can fail: a toy done badly pays as if the staff had done it.
+- **Till** (`game/business.js`, `createTill(ctx, id)`): `BUSINESS[id].income` a minute x shopMult x fame (`tillRate`), at most `capMinutes` of it, saved in
+  `state.town.tills`. The rate never depends on who is watching: while guests are simulated it is held back and hops onto the heap when one pays (`till.pay(from)`), else it
+  simply grows. The heap is a cash pile (walking past takes it) as high as the till is full; amount and bar show within 6 m, never as an alarm. Closed or in the background: `fillTills` in
+  `state.js`, no screen of its own.
+- **The Greasy Spoon** (`game/diner.js`, `diner-people.js`, `diner-guide.js`, numbers in `DINER`): guests exist only within `live` m of the hatch. They come in pairs from outside the
+  picture, wait on the pavement until their table has been cleared, sit, think of a burger, a pie or a shake (one big picture), eat, one of them pays, both leave their plates. The
+  cook puts orders on the hatch. Waitresses take one plate after the other and clear the tables on their way; while the player is there they leave a plate alone for `leave` s.
+  Nobody gets angry, nobody leaves hungry; plates always equal wishes.
+  Tables: two on the pavement (level 1), then the terrace; `DINER.tables` a level; the roof terrace of level 5 is only to look at. The terrace is walked on, its way in is beside the door.
+- **Carry plates**: on the mat in front of the hatch plates hop onto a tray (`stack.layout` and `stack.grip`: any other thing in the hands rides on it too), up to the normal carry limit, at
+  most 8. Walking past a guest (`reach`) gives them the plate with their picture, never a wrong one; the bubbles of those who can be served have a gold rim. A tip each (`tip` average
+  cars), as one number for those that come together. `run` in one go without stopping at a table one has nothing for: everybody claps, `runTip` more. Whoever walks off gives the plates back.
+- **Lunch run** (`game/lunch.js`, `LUNCH`): three boxes on the hatch, one more every 30 s. They ride like parts, in the truck too. On the crew table in the garage (there once
+  the diner is owned) they wait until somebody is hungry: mechanics **and valet** come one after the other when they have finished, nobody leaves a customer's car alone for it before `wait` s.
+  Fed for 180 s they work and walk x 1.4 under a steaming cup; one chip in the HUD. The valet has to be among them: with four lifts the others wait for him, faster mechanics alone bring no car more.
+- **Other people's cars** (`game/traffic.js`, `ctx.traffic`): both axles run on a line, only the speed is decided. They keep their distance to everything on their line, wait at the kerb before they
+  join a street, signal, stop for people, and come and go where nobody looks. `visit(id)` = to a place's post and away again (`VISITS`, `away` = legs of the way out, `back` = reversing);
+  `drive({ legs })` = any other way (ordinary traffic, 4.10, comes on the same rails). Somebody is always at the wheel. Customers' cars see them as people (`ped`): they wait, they do not honk.
+- **Solids** of all three places come from the model's file and change with the level; whoever stands where something new is put up is moved aside in a small step first (`addSolidsFor` in `town.js`).
+- **Nobody walks through anybody** (`game/crowd.js`): guests, staff and shoppers of these places are `Passer`s (a `Walker` with `enter()` / `exit()`). They bend round each other, rather on their right, never
+  closer than 0.42 m; whoever stands idle in the way steps aside and comes back; face to face in a narrow aisle one goes back and lets the other through; the player is never held up, only shoved past gently. Couples who wait for a table
+  stand at the kerb (`LINE`), further east while a stranded car stands there. What the player carries rides on the truck's deck (`stack.rideOn(model.deck)`) while they drive it.
+- **Pump & Go** (`game/gas.js`, `GAS`): cars from West Avenue stop under the canopy, one place at level 1, two from level 2, an attendant each: nozzle from the pump, a real hose to the flap, back again, then the car goes. Every fourth
+  filled car (`toGarage`) becomes the garage's next customer on Harbor Street, instead of one the spawner would send (`cars.arrive`, a lane slot is held for it). `spawnBonusPerLevel` = 4 % more customers a level.
+  **The exact fill**: standing still between pump and car takes the nozzle; counter and ring over the car and the dial on the giant pump climb, quick at first, slower towards the end. Walking off in the green part = "clack", a round
+  number ($20 .. $50), a tip. Too early: the attendant tops it up. Too late: it clicks off by itself. Three in a row light the globe on the roof for a minute and pay more. Rules of the ring: `game/exact.js`, shared with the perfect turn.
+  The attendants leave the nozzle to a player who is filling (`leave` s), not to one who only watches. No visitors while a stranded car stands at the way in (rescue spots h6, h7, h4).
+- **The market at Pump & Go** (`game/gas-shop.js`, `GAS.shop`, places from the model: `M.gasShop(level)`): only to look at. The money is the till's; a buyer pays in what it has earned since the last one, never more.
+  A *driver* (half of them, at every level) gets out while an attendant fills the car, walks round its tail to the hatch, buys, comes back with a bag, throws it in, gets in; only then the car goes. Not when the boss fills by
+  hand or stands within 3 m of the car, not when somebody is in line, not when the car is nearly full. Once it is full they walk faster. If the lane stays shut (the boss stands in it) they go round the pumps' far side.
+  A *shopper* (level 5, two at most) is one of the town's strollers: looks at one or two crates, takes a fruit, puts it on the hatch, pays, strolls home with the bag until nobody sees them.
+  Who has no place yet waits a step behind the last car, so that people fit between the two bumpers, or on the avenue if its tail would stand across the pavement (`holds`). A car that a long one in front keeps
+  0.8 m or less short of its mark counts as there (`near` in gas.js): before that the second place stood unserved until the first car had gone. A filled car that drives on to the garage keeps its driver (`ownerLook`).
+- **Quick-Fit Express** (`game/quickfit.js`, `QUICKFIT`): one bay, two from level 2, two mechanics each. They take the wheels off one after the other, carry them to the tyres, bring new ones, tighten the nuts: about 25 s a car. A car backs
+  off the lift and leaves forwards; only one car moves on the forecourt at a time.
+  **The pit stop**: a car has come up in bay 0 and the player is there: the chequered mat lights up for `offer` s. Step on it: the crew does the front (faster than usual), the player the back: walk up to the wheel, to the tyres, back,
+  other side. Within `reach` the hands do the rest (`player.hold`), no grip takes longer than 0.55 s. The board on the wall counts up, bands and own record (`state.town.pit.best`) on it. Gold: caps fly, the car leaves with spinning
+  wheels. Walking off, or 12 s of nothing: the crew finishes. Both places: `game/place-guide.js` shows each step once.
+- **Money** (`tools/gameplay-check/place-income.mjs`): the first level adds 15 to 25 % when it can be bought, pay-back 11 to 33 minutes, all three at level 5 bring what garage, Spray Bay and club bring by staff in the late game.
 
 ### 4.13 Depot and academy
 - **Harbor Parts Co.**: teal pad in front opens the **Pro Gear** sheet (`PRO_UPGRADES`), same sheet UI as the
@@ -396,40 +517,170 @@ No fail: a slow or scratched job simply pays less.
 - **Wrench Academy**: pads hire **floor managers** (`MANAGERS`): a manager walks their facility, carries every
   cash pile to one safe (one collection point for the player) and makes that facility count for offline income.
 
+  Built (`game/manager.js`): the manager carries the cash of every **bay** to the safe; tips and wash coins stay the player's to collect. What the safe
+  holds is saved (`state.town.safes`). Offline: the Spray Bay counts half without its manager; the garage counts in full with or without one (as before).
+- Pro Gear as built: Deep shelves = +1 on every shelf and paint tank (`stationMax` hooks; more than 5 parts stand in two columns), Crew training = +10% work and
+  walking for mechanics, painters, valet, prep tech, tow driver and managers (`crewMult()`), Service charm = +3% on every payout, Truck tuning = +6% speed when
+  the player drives, Word of mouth = +15% fame.
+
 ### 4.14 Town events
+(Not built.) An event with `needs` must ask `placeWorks(needs)`.
 Once Main Street is open, every `TOWN_EVENTS.every` s one event the player qualifies for starts: banner, sfx,
 timer chip. Rush hour (garage arrivals x2), VIP convoy, storm (three rescue calls in a row, rain), depot sale.
 
 ### 4.15 Ferry
-Terminal on the east quay with a docked ferry. Needs every property owned, the garage complete, fame 20 and the
-price. Paying: confirm modal (what you keep: gems, collection bonus; what resets), then the player drives or
-walks aboard, the ferry sails, fade, `nextShop()`: new town name, everything x3, town state reset.
+The goal of the game. Needs every property owned, the garage complete, fame 21 and the price.
+- **It comes and goes (as built, G4d part 1)**: `game/ferry.js`, numbers in `FERRY` (config.town.js), models `createFerry`, `createFerryWake`, `createFerryTerminal` (`setOpen`, `setNext`). A turn is about four minutes: in 32 s, about 100 s at the quay,
+  out 21 s, 80 s out of sight. After the town has opened the first one comes after 9 s; a loaded town finds it at the quay. Its way is a table over time (`game/ferry-way.js`): from the south, slower, round to port, stop, backwards on an arc to the berth, at least
+  0.4 m clear of the quay; out on the same arc, then once more past the square. `node`-check: `ferryWay`; whoever moves the berth, a boat or a buoy runs it.
+- **The quay, step by step**: `land`, `down` (ramp), `off` (two cars, then three or four people), `open` (barrier), `on` (cars, people, one who is late and runs), `shut` (barrier, ramp), out with the horn. The ramp moves only when nobody is under it or on it, the barrier
+  comes down only on a free line, whoever is on their way aboard is waited for. If the player stands in the way (on foot, in the truck, in any car), everything waits for him as long as he likes; a short horn after 5 s, then every 11 s (`polite` cars do not honk or push).
+  He cannot get aboard by accident: the ship lies over the water, which is solid for him.
+- **The square** (x 50.5 to 61, z 15.5 to 23.5), from west to east: waiting people beside the ramp under timetable and glass roof, the way out for cars (x 52.9), the parking bay (a truck in it is 0.3 m clear of them), the ticket house with the ticket pad before its window. In front of it the waiting lane (z 21.2, nose to
+  the barrier at x 53.8); cars turn in behind the ticket house (x 61.5). Keep all of that free. Harbour Street is one-way east, so cars off the ferry leave through the tunnel. Lane taken by somebody (a truck left there): nobody turns in.
+- **Who they are**: the town's own cars and people. `TrafficCar.release()` hands a body to the deck, `drive({ own })` gives it back to the street; `ctx.walkers.person({ extra })`, `walker.carry = (dt) => ...` = somebody else moves them. Aboard, both hang in `ship.deck` and rock with it.
+  Suitcases: activity `case`. When nobody looks and the player is farther than `FERRY.reach`, nobody exists and only the clock runs; coming back in the middle of its stay he finds it loaded.
+- **Picture**: whoever stands on the square sees the picture move over to the ship and draw back (`FERRY.look`), never so far that he leaves it himself. Wake and foam are drawn by the graphics card from five numbers a frame. A gull sails along.
+  Cost: ship with all on it 13 draw calls; the wider picture on the square 186 to 200 (the garage: 173).
+- **The ticket**: first the joy (confetti), then the window: next stop, what comes along, what stays behind. "Not yet" keeps it; a teal "Set sail" pad stays before the ticket window (also after a reload) and asks again, for free.
+- **Setting sail (as built, G4d part 2)**, three files. `game/ferry-board.js` (`ctx.ferry.board()`): the ferry comes at once (18 s, or it is there already), empty, for him. His crew (whoever works in the places he owns) lines up along the quay; the dearest classic of his showroom and
+  his tow truck, driven by his people, the cat on it, come through the waiting lane onto the deck. The real truck is away meanwhile (`mode 'away'`). Then the deck is ground for him (`openDeck` cuts it out of the water box), on foot or at the wheel. Once he is on it: barrier, ramp, horn; he may walk about until then.
+  Whoever walks away (36 m) has said nothing: truck back at its place, ticket kept. Everything the voyage needs is made in these seconds, one thing a frame.
+- **The voyage** (`game/ferry-voyage.js`, numbers `T`, `MOOD`): 14 s in one picture without a cut. The camera sinks from the game's place to above the wheelhouse (`engine.setCameraShot`, `gamePose`), looks back over deck, truck, cat and him to the waving crew; the ship turns until its stern looks along the town; the sun sets,
+  the places light up one after the other, each a note higher, always one the camera sees, the garage last; the camera lets the ship go; mist; the next town's name. Sky, lamps, light on floors and water: `models/world/evening.js`, two draw calls; street lamps and windows are read out of the built town.
+  In the thickest mist `nextShop()` runs (saved in the same moment): the voyage hangs in the scene itself and outlives the old world; the new ferry system goes on with it. The interface is out of the picture (`ui.film`, `ui/voyage.js`).
+  Cost (2026-12-27): 338 draw calls at most on a phone; the old town is cleared in one frame and the next one built in the frame after it (`game/index.js`), the rest of the old one goes a few things a frame. No new customers set out during the voyage.
+- **The arrival** (`game/ferry-arrival.js`), 15 s: morning, the bay with one garage and empty plots, "Everything pays x3"; the ramp, he drives off; he backs the truck into the corner beside the garage, gets out, the cat behind him, and pulls the tarpaulin over it: that is the covered truck every new town has beside the garage (`lots.js` `tow`),
+  it waits there until he has a shed. No price changes. A touch after 2 s skips to the mist, then to the quay, then to the garage. New harbour and streets are still closed: nothing in it needs them open.
 
 ### 4.16 Guidance
 - **Pointers** at the screen edge for off-screen targets: active rescue, your parked vehicle when a call waits,
   an affordable for-sale / upgrade pad (one, the cheapest), a full till, a customer at a place you can't hear
   under 25% patience (bell, "Garage!" / "Spray Bay!", away.js), the current guide target. At most 3 at once,
   priority in that order (an away call puts its pointer first for 8 s).
-- **Away calls** (`away.js`, per place you own: garage, Spray Bay, later the VIP club). Once you can't hear a place
+- **Away calls** (`away.js`, per place you own: garage, Spray Bay; the club has its own quiet way, see the end). Once you can't hear a place
   (`ctx.hearing` of its bays is silent), it only speaks up when it needs you: while one of its customers is under 25%
   patience, a chip "Garage: Speedy bonus m:ss" (until that patience runs out) and the bell pointer; and once per
   customer the **call**: `call` sfx (shop-door bell) + one `warning` vibration. A place calls at most every 45 s,
   never within 10 s of you leaving it, never while a panel is open or you tow a rescue (the call waits), and after
   2 calls you didn't come back for only the chip and pointer remain until you are in earshot again. The first pile
   you collect at a place after 30 s away plays `homecoming` (coin cascade + success vibration). Nothing shows what a
-  place earned while you were away.
+  place earned while you were away. A place with `fac.wants()` (the club: a car whose last side is left to you) never rings: a chip and the pointer,
+  at most every 90 s, and not again after 2 you did not come for.
 - **Town map** (HUD button): districts, roads, properties (owned / for sale with price / locked with fame),
   tills, the player, the truck, the active call. Tapping a place sets the guide target there.
-- **Guide arrow** after the town opens: tow shed -> truck -> first call -> drop zone -> "explore" (then only
-  when the player sets a map target).
+- **The guide** (6a.8): one pin, one lit outline, one trail. In the garage it leads through the first steps until the third purchase, and any
+  time to a free lift while a car is driven there. At the club each of its five steps once (car, gold case, work mat, cloth, tray), only while the player is there. After the town opens: tow pad -> truck -> first call -> drop zone, every hook-up and drop
+  while the player drives the truck, the project car's next step, the next gate of a test drive, a place chosen on the map.
 - First-time hint toasts per system (saved in `state.town.hints`).
-- Daily missions get a town pool once the town is open (3 rescues, 5 resprays, 2 perfect VIPs, collect $X from
-  tills, sell a classic).
+- Daily missions (`core/missions.js`, numbers in `MISSIONS`): five garage ones, and up to three town ones once the town is open (rescues, resprays, washes; perfect
+  VIPs, tills and classics once those places work). Only missions that can be finished are given; one that became impossible is swapped, the others keep
+  their progress. "Buy 2 new things" counts every purchase made with cash (`stats.purchases`). "Earn $X" = 7 minutes of the income measured while playing
+  (`state.income`), at least $500 x shopMult, fixed for the day; offline earnings and gem packs do not count (`addCash(..., { gift: true })`).
 
 ### 4.17 Offline income
-`offlineRate()` adds: wash fee per garage car; paint shop if a painter and the prep tech are hired; VIP club if
-tech, host and detailer are hired; a facility only counts in full with its manager, otherwise at 50%. Side
+`offlineRate()` adds: wash fee per garage car; paint shop if a painter and the prep tech are hired; the club if
+host and tech are hired (two stars a car); a facility only counts in full with its manager, otherwise at 50%. Side
 business tills fill up to their cap. Capped as before.
+
+### 4.17b Somebody is at the wheel of every car that moves
+In the lane the owner stays in the car (`Owner` state `inCar`) until it stands at the front, or the player or the valet comes for it (`car.claim`, `car.called`); then out they
+get, quicker when a bay is free. Off the lift a yard hand sits behind the glass (`HAND` in `getin.js`, grey, nobody else wears it) until the owner takes over at the pick-up stop.
+Check: `atTheWheel` (no car moves empty, nobody is behind the glass and on foot at once).
+
+### 4.18 Special jobs: only the player can do them
+Files: `src/game/specials.js` (offer, car, driver, rules), `special-express.js`, `special-mystery.js`, `special-drive.js`, `special-star.js`, `turn.js`, `honours.js`, props in `src/models/special/`,
+numbers in `SPECIALS` and `BY_HAND` (config.js), design in `docs/gameplay-overhaul/ONLY-YOU.md`.
+- **Offer.** From the second mechanic on. The first after 60 s, then 85 to 125 s after the last one ended (about one every 2 to 3 minutes), only after 10 s on
+  the garage lot. Never while the player tows a rescue or a tow is dropped, while a sheet or the upgrade board is open, or away from the lot. One at a time.
+- **Boss spot** `LAYOUT.bossSpot` (4.2, 0.45): the painted star between the ways of lifts 3 and 4 at the hall front. No other car drives over it. The driver waves
+  beside the car for 40 s; standing at the car gets the player in. Nobody comes: a shrug, the car leaves by the exit lane, nothing is lost.
+- **On the lift** crew and valet leave it alone (`car.bossOnly`, `Bay.isWorkable`); an idle mechanic watches with folded arms. 45 s without the player near it, or
+  100 s without anything happening, or time over: it becomes a normal car and the crew finishes it for normal pay. It can never block a lift.
+- **Pay** (`rewardFor`) is `mult` average cars (`averagePayout()`), 4 to 11 for express and 3 to 9 for mystery, growing from the second mechanic to the complete garage, and on top
+  `SPECIALS.minutes` (2.1, the other kinds in proportion to their `mult`) of what the town brings beyond the garage's own 12 cars a minute. So the garage is worth coming home to at every fame, and the first
+  hour is as it was. What the town brings is `townIncome()` (core/missions.js): measured while playing, without the boost and without special jobs and sold classics (`countLump`), so the pay
+  cannot feed itself. The bubble shows the sum, and exactly that is paid (`car.reward`).
+- **Express job**: a service car (`look.service`), 2 or 3 different parts, a ring on the floor that runs out. Time = the shortest way at the player's upgrade level
+  (`needTime`) x 1.7 x 1.35, 18 to 45 s. In time: the sum, a salute, lights and siren on the way out. Late: a normal car.
+- **Mystery fault**: "?" on the bubble, four check spots round the lift. 0.8 s still at one shows what `SPECIALS.mystery.signs` says for the fault; for a wheel the lift
+  lets the car down until it just turns, for the tail onto its wheels. In 60 % of the cars one sign keeps quiet ("fine"), so no single spot always tells. A part is
+  tried by standing still on the work mat with it; a wrong one hops back and the job pays normally. Symptoms of solved cars go up on the board beside the roof sign.
+- **Test drive** (`special-drive.js`, numbers in `DRIVE`; once the town is open): off the boss spot, out of the lot, through the 6 or 7 gates of a course (west, east, main:
+  never the same twice in a row) and back. No clock. A mug of coffee on the roof and five sparks: a bump, a cone, a gate left out or a hard stop (from over 5.4 to under
+  1.3 m/s within 0.5 s, so: letting go of the stick at full speed) costs one, one always stays. Pay = 3.5 to 10 average cars x 1 / 0.85 / 0.7 / 0.55 / 0.45. 45 s without
+  moving: a runner comes, the player gets out, the car is driven home (`fetch.js`, `way.js`) and pays like a normal one. Other cars give way to it (`ctx.movers` ahead of it,
+  `car.holding`); while it crosses the lot no car backs off a lift for 8 s at most (`cars.clearWay`). A gate slides up to 4 m to where there is room; a course whose line is
+  closed by something solid is not offered (`passable`). The car never sees a lift: `car.ownWay` (contract at the top of `specials.js`).
+- **Star customer** (`special-star.js`, numbers in `STAR`, twelve celebrities in `models/special/star.js`; with the Spray Bay or the wash, at most every fourth offer): a club car
+  gets everything, the player drives it from shop to shop: 2 repairs on a lift -> 2 cans of the star's colour in a booth -> through the car wash, sitting in it. The bubble shows
+  the shops as pictures and ticks them off. When a bay is done the player gets in by standing at the car, it backs out by itself (`ownWay.rides`, mode `ride`), then the
+  stick has it. In the booth it is a car of the Spray Bay for that time (`lendToPaint`), the wash takes it with `ctx.wash.take(car, onOut)`. Once it is within 24 m a booth
+  and the wash are kept free (`ctx.specials.holdBay(place)`), 25 s at most. The star is with three fans at the kerb meanwhile, and at the way out of the wash when the car comes
+  out (without a wash: at the boss spot). Pay 2 to 4.5 average cars for each shop, 12 fame each, and a signed photo (`state.specials.photos`): the board right of the lounge's sign
+  shows all twelve, the last one gives 40 gems and a golden star on the garage's sign. No clock: nobody near for 60 s, or left standing on the road for 60 s: the crew
+  finishes it (painters, a yard hand or a runner bring it home) for normal pay.
+- **By your own hand** (`state.byHand`): cars in a row, finished in time, with at least one job mostly done by the player; a special job won counts 3; a late one by hand
+  starts again; the crew's cars and special jobs never break it. 15 golden wrench, 25 sparkling boots, 40 gold frame round the roof sign, 60 and every 20 the crew applauds.
+- **Perfect turn** (`turn.js`, numbers in `TURN`; not a special job, on every repair of the player's): while they work a ring runs round them, 14 % of it golden, somewhere
+  in its second half. Setting off while its end is in the gold finishes the job at once and pays 0.3 average cars; after three in a row the gold is 10 % and pays 0.6. Standing
+  still works as ever, setting off elsewhere pauses the job as ever. A ring is never shorter than 0.8 s: when a job is quicker than that, one ring runs over everything that lies at
+  the car, one hit finishes all of it and pays for up to 2.5 jobs. No ring before the third purchase, on express jobs and project cars.
+- **Another kind**: a file that calls `registerSpecial(id, def)` (contract at the top of `specials.js`), an import in `features.js`, its id in `SPECIALS.order`.
+
+### 4.19 Pastimes: the garage cat
+Files: `src/game/cat.js` (visits, bowl, tag, save), `cat-acts.js` (what it does), `cat-walk.js` (how it gets about), model `src/models/play/cat.js`, numbers in `CAT_LIFE` (config.js). Nothing depends on it, nothing
+announces it, it costs a tin now and then.
+- **It comes** 150 s of quiet play on the lot after the second mechanic: sits outside by a pillar, on the side the player sees, and looks, runs off when somebody is within 2.4 m. It comes while its place is in the picture, and a visit that was not seen for 5 s does not count. 90 s later it sits inside by the wall, 70 s after that by the
+  empty bowl at the west pillar, and stays. Standing at the bowl fills it: a fish from the pier, a lunch box from the hatch, else a tin for 0.1 average cars. It eats, and is the player's. One line of text, once. Coat (three) and first name are chance;
+  a tap on the bowl's tag gives the next of ten names. Save: `state.cat` `{ stage 0..4, t, coat, name, fed, bowl, gift }`, outside `state.town`: it comes along on the ferry.
+- **Acts**, one at a time: rest (sits, washes, sleeps in the sun by the door, stretches), follow, bonnet, bench (south bench of the crew table, when nobody eats), eat, ask (hungry: comes over, leads the way to the bowl, 40 to 70 s apart),
+  gift (once a real day: a gem, or half a minute of the town's income; the coin stays on the floor until somebody steps up to it), tell (sits down and looks towards the nearest golden wrench nobody has found). Standing beside it
+  strokes it, standing still for 4 s with room round the legs gets a rub. A busy player is on foot for a few seconds at a time only: when following is more than 20 s overdue it gets up from its nap for somebody on foot within 9 m (`follow.miss`, `.see`). While it is stroked (`ctx.cat.cosy`) no special job is offered.
+- **Bonnet**: a car that has just pulled up at the front of the lane, no VIP, special or rescued one, none with a dead battery (its bonnet stands open) or a sick engine (it smokes), and only where `createCatSpot` finds a place. The cat
+  claims it (`car.claim = 'cat'`), so valet and player leave it alone, its sand stands still, the owner smiles; the valet takes the next one. 20 to 32 s, or until the player steps up to it: down in about 3 s, then the car is theirs.
+  A car that wants to roll up waits (`maxSpeed` 0). No line in `cars.js` is needed; `ctx.cat.on(car)` tells whether it lies there.
+- **Getting about** (`cat-walk.js`): A* on a 0.3 m grid round everything solid, lifts, standing cars and standing people. Every frame it looks 1.15 s ahead along the ways of cars and people (`path`), and goes where it stays clear; from a car
+  the player drives it keeps further away; the time it needs to turn round counts, and in front of a free lift somebody drives at it does not go (it trots across lift mouths at any time). Caught out all the same it leaps aside. It never blocks anybody; asleep on the floor it is a small capsule nobody steps on.
+- For checks and the dev console: `__game.world.cat.state()`, `.come(stage)`, `.want('rest' | 'follow' | 'bonnet' | ...)`, `.hungry()`. Film: `tools/gameplay-check/browser/page-cat.mjs`. **Another act**: one entry in `ACTS` of `cat-acts.js`, chosen in `next()`.
+
+### 4.20 Pastimes: fishing off the pier
+Files: `src/game/fishing.js` (place, phases, stick, bucket, board, save), `fish-fight.js` (the tussle, no drawing: a check plays hundreds), `fish-sea.js` (shadow, shoal, leaping fish), models `src/models/play/fishing.js`, `catches.js`, numbers in
+`FISHING` (config.js). Nothing announces it, nothing needs it; the garage earns on meanwhile. The place is the end of the pier opposite the garage; fish jump there now and then, which is seen from the quay.
+- **Begins** by itself for somebody who stops at the end of the pier (0.3 s, empty hands), never for somebody who walks. **Ends** in every phase when the stick is held for 0.42 s while nothing is on the line; on the hook a pull is a
+  pull, there it ends by holding the stick towards the water for 0.8 s (or by pulling until the fish is off, and on).
+- **A round** (about 20 s): cast, wait 2 to 6.2 s, a **shadow** comes, looks, nibbles (`shy`), then the float goes under: pull the stick away from the water within about 1 s; every direction counts except towards the water. Its size
+  and shape say what comes; what is not a fish has no shadow. Too early or too late costs this one, the line stays out. A flick while he shows the catch goes on to the next cast.
+- **The tussle**: pull and it comes nearer. When its shadow turns away and the rod jerks it is about to run: let go. Pulling against a run bends the rod and turns the line red; after `hold` seconds the fish is off, nothing else happens. Letting go loses
+  nothing. Pulling again within 0.5 s after a run is a heave: a good bit nearer at once. Some fish leap in their runs.
+- **What keeps it alive**: nine fish that pull differently and five odd things, every one with its length and a record; after 6 to 10 catches a **shoal** comes by and three or four bite at once; from the seventh catch on a pike or an old catfish may
+  **swallow** the small fish on the hook. The very first fish (a perch) waits 4 s and never gets off; during the first three a white stick shows the thumb what to do (`ui.nudge('pull' | 'let' | null)`).
+- **The board** beside the pier keeps the fourteen kinds, the golden one comes after 38 catches at the latest. All fourteen: 25 gems and a little fish on the cap for good.
+- **The bucket** goes along in the left hand. At the diner's fish box at the foot of the pier it is emptied, the cook pays per fish: `catchPay(id)`, half of what special jobs bring in the same time (check `fishWorth`; the money counts as a gift, not as earned
+  by work). With a hungry cat one fish stays in it for the bowl. The empty bucket waits beside the box and comes along on the way out.
+- **Camera**: `ctx.cam.low(zoom, tilt)` and `focus`, `setCameraBounds` is widened while somebody is on the pier. The edge pointers are out of the picture meanwhile (`ui.calm(true)`), chips stay. `ctx.fishing.busy`: no special job is offered.
+- **Water it uses**: x -0.5 to 5, z 24.5 to 31 (jumping fish x 0.4 to 3.2). Nothing else should swim, sail or land there. Save: `state.fish` `{ best: { id: cm }, n, dry, bucket: [ids], cap }`, comes along on the ferry.
+- For checks and the console: `__game.world.fishing.state()`, `.fish('pike')` = the next one that bites. In the page: `tools/gameplay-check/browser/page-fish.mjs` (`hands(20)` plays with a finger on the glass).
+
+### 4.21 Pastimes: the time trial
+Files: `src/game/trial.js` (arch, box, lamps, gates, ghost, board, camera, prize), `trial-lap.js` (the rules without any drawing: way round, gates, pace, medals, ghost; a check drives hundreds of laps with it in a second), models `src/models/play/trial.js` and the
+gates of the test drive (`models/special/drive.js`), numbers in `TRIAL` (config.js). There from the moment Main Street is open. Nothing announces it, nothing needs it.
+- **Begins** when somebody stops one's own vehicle (tow truck with nobody on the hook, a finished classic) in the painted box before the arch on Main Street (x 19.6). While such a vehicle is within 18 m the lamps run along the arch's roof, the box glows and
+  the board shows that vehicle's times. Three red lamps, green, off. The car is held until green; pushing the stick no longer than half a second before (or a quarter after) is a **quick start**. Whoever drives through, however slowly, is never held.
+- **A lap** goes once round the four streets, 258 m: Main Street west, West Avenue, Harbor Street, East Avenue. The clock runs from line to line, and the next lap begins at once. The first three starts show the white stick (`ui.nudge('go')`), otherwise no word is said.
+- **Pace** is what one learns: every gate taken cleanly lets the car run 0.5 m/s faster, up to five steps, with a shove of 1.8 m/s on top that is over after 0.7 s (the notes rise, the car sits back, dust, the picture draws back a little); a cone, a gate left out or a bump costs one step, nothing else. Thirteen gates lie from lane to lane and on the inside of the bends, each where no lamp, tree or street sign stands between the camera and its cones, bar and arrows (measured with rays: `q.hidden(s, lat)` in the page script; ask it again when something is built beside the road); two stand on the
+  road at a time, yellow arrows on the road run into the next one; the outer cone stands at the kerb, not where people walk. **None on Harbor Street**: customers' cars come and go there in both lanes. The gate at its western corner stands on the inner lane only (customers arrive on the outer one), the one after its eastern corner behind the crossing on East Avenue. Overtaking a car there without touching it counts like a gate.
+- **Other cars and the gates**: a gate is not put up while a car stands there or will be there before him (`taken`, `crossed`), and is taken away again if one turns up in time; one that never stood counts for nothing. Whoever drives into a cone all the same knocks it over (`bowled`), nobody passes through one.
+- **Corners he turns onto** (`TRIAL.corners`: West Avenue onto Harbor Street, East Avenue onto Main Street): cars on that street wait before the corner from 2.3 s before he comes out until he is 5 m on, as before people on the road (hidden `movers` with `ped`).
+- **Pushed off the street** by somebody: for a second after a bump the time off the street does not count.
+- **Over**, without a word: off the street (3.4 m from its middle on the inside, 6 m on the outside) for 0.8 s, 7 m back, no way made for 4 s, out of the vehicle.
+- **Medals** go by the vehicle's own top speed (`targets(speed)`: gold = the whole way at that speed + 1.7 m/s, less 3 %), so a better truck has to be driven faster. Best time, medal and **ghost** are kept per vehicle (`tow`, the id of a classic). The ghost is the best lap, two letters every
+  quarter of a second, about 200 letters a lap, at most 3.7 KB for all seven vehicles together. It thins out where it would stand in the player's car. A gold or a new record: paper from both kerbs, three times, each a little ahead, so that he drives through it. The best medal of a real day brings a small prize (0.5, 1 or 2 minutes of the town's income, a gem for gold); a better one later that day the difference.
+- **The street**: no new cars from the moment somebody comes near the arch (`ctx.streets.calm('trial', n)`), people wait at the kerb when he reaches their crossing within 4.5 s (`ctx.walkers.clear` is asked through `trial.js` meanwhile). Customers go on as ever.
+- **The pavement** (`pavement()` in `trial.js`, `TRIAL.aside`), every frame of a lap, for the whole crowd (`ctx.crowd.list`): whoever is on a pavement he comes onto within 1.1 s steps back to the wall or the railing (up to 1.1 m from his side) and waits until he is past; who is on the road stops short of him. Where they cannot go farther he is pushed
+  back towards the street, and where a bus stands there too he brakes. It uses the crowd's own ways of making room (`back`, `away`), and switches the person's `giveWay` off meanwhile (that one shoves people sideways, into the road). Only during a lap: ordinary driving is as before.
+- **Camera**: it looks to where the car will be in 1.35 s, so into a bend before it comes, and draws back with speed (`TRIAL.look`). Check `trialSeen` works out for a phone that the car stays in the picture and how long before one reaches a gate it is seen (1.1 to 3 s).
+- Save: `state.trial` `{ best: { [vehicle]: { t, m, g } }, day, paid, starts, laps, last, speed, now }`. `ctx.trial.busy`: no special job is offered. The console: `__game.trial()`, `__game.world.trial.set()` puts the vehicle into the box. In the page: `tools/gameplay-check/browser/page-trial.mjs`.
 
 ## 5. Core contract (state, events) — owner: `core` agent
 `state.town = { open, districts[], props{id: level}, unlocked[], fameXp, wrenches[], classics[], tills{id: $},
@@ -442,7 +693,7 @@ garage-only.
 `nextPropLevel(id) -> { price, fame, label } | null`, `buyPropLevel(id)`, `townUnlocked(id)`,
 `markTownUnlocked(id)`, `fameLevel()`, `fameProgress() -> { level, xp, need, frac }`, `addFame(kindOrAmount,
 worldPos?)`, `fameMult()`, `collectionMult()`, `payoutMult()` (price upgrade x shopMult x fame x collection x
-income boost), `resprayPayout(cans, { tier, premium, stripe, speedy })`, `vipPayout(types, { tier, stars })`,
+income boost), `resprayPayout(cans, { tier, premium, stripe, speedy })`, `vipPayout(types, { tier, stars, speedy, sides })`,
 `washFee(carTier)`, `proValue(key)`, `proCost(key)`, `buyPro(key)`, `addTill(id, amount)`, `takeTill(id)`,
 `townProgress() -> { done, total, next }`, `carTypesAvailable()`. `repairPayout` gains `{ mult }` (rescue) and
 uses fame + collection. `nextShop()` also resets the town (keeps gems, classics).
@@ -523,10 +774,12 @@ canister parented to `slotAnchor(i)` with an identity transform stands upright i
 `group.userData.obstacles` = local rack box. Gameplay adds it to the booth's group at `PAINT.feed`);
 `createPaintTank(colorId) -> station API` (`{ group, partAnchor, setProgress, update }`, footprint
 `PAINT.stationSize`, colour unmistakable from the camera; a canister fills on its filler while `0 < k < 1`);
-`createVipHall() -> { group, update(dt) }` (shell, marble / dark floor, gold trim, lounge corner with sofas at
-`VIP.loungeSpots`, velvet ropes, sign), `createVipBar()`, `createGoldLift() -> lift API`,
+`createVipHall() -> { group, update(dt) }` (world coordinates, `userData.solids`; hall and forecourt floor in one sheet, sofas at
+`VIP.loungeSpots`, rope, sign, lamps, planting), `createVipBar()`, `createGoldLift() -> lift API` (with `setSill`, `fitTo`; its lamp is a ring of light in the floor),
 `createPremiumCabinet() -> station API`, `createTurntable() -> { group, platform, setAngle(rad), setGlow(bool),
-update(dt) }`, `createRedCarpet()`, `createPaparazziWall()`, `createHostStand()`.
+update(dt) }`, `createRedCarpet()`, `createPaparazziWall() -> { group, setFlash(), update(dt, busy 0..1) }` (soft flash, at most one in 1.6 s; one of
+its own every 8 to 16 s), `createHostStand()`, `createPolishKit()` (trolley with cloths and bottles).
+Where the pieces stand and what they block: `PLACES`, `pieceSolids()` in `src/models/world/vip-places.js`; `BARISTA`, `STOOLS` in `vip-bar.js`.
 **Town kit (`props-town.js`)** — `createForSaleSign() -> { group, setState('sale' | 'locked'), update(dt) }`,
 `createConstructionSite(w, d) -> { group, setProgress(0..1), update(dt) }`, `createHoardingPanel()` (3 m),
 `createBoomGate() -> { group, setOpen(0..1) }`, `createChainBarrier(len)`, `createParkingBay()` (blue painted
@@ -548,20 +801,23 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 `mist(scene, pos, hex)`, `foam(scene, pos)`, `sparkle(scene, pos)`, `dust(scene, pos)`, `splash(scene, pos)`,
 `rain(on)` (storm event; cheap, camera-attached).
 
-## 8. Environment contract — owner: `env` agent (`environment.js`, `env-*.js`)
-- `buildEnvironment(scene)` builds the whole static town once: both streets, both avenues, sidewalks, kerbs,
-  lane markings, zebra crossings (incl. the one at `LOUNGE.crossing`), tunnel mouths at `TOWN.edge.tunnelX`,
-  alleys, back lane, tow apron, garden, quay along the whole of Harbor St, ferry plaza, more harbor (boats,
-  buoys, a lighthouse or cranes in the distance), filler buildings on `TOWN.fillers` and beyond the bounds so no
-  edge of the world is ever visible from inside `TOWN.camClamp`, street furniture, trees.
-- Every `plot` gets a neutral **empty-lot** base (gravel / grass / old paving) that still looks right under the
-  finished building: the dynamic building brings its own floor. The plots themselves stay empty.
-- Painted parking bays at `TOWN.parking` and kerb-side bays at `RESCUE.spots` may be painted flat.
-- Legacy scenery that now sits on a plot, the tow apron, an alley or a new path moves away (west forecourt
-  hedge, cones, tire display, trees east and west of the hall, the planter and bin by the east pillar...).
-- Split into per-area merged meshes (chunks of ~30 units) so the frustum culls what is off screen.
-- `townSolids() -> [{ minX, maxX, minZ, maxZ }]`: boxes for solid scenery inside walkable areas (dumpsters,
-  kiosks, big planters, fountain). Thin things (lamp posts, trees on sidewalks) are not solid.
+## 8. Environment contract — files in `src/models/world/` (put together by `environment.js`)
+- `buildEnvironment(scene)` builds the whole static town once and returns `{ update(dt, t), group }`. Parts: `streets.js` (roads, kerbs, pavements,
+  crossings, markings, the ground of every plot), `terrain.js` (hills, cliffs, tunnel portals at `TOWN.edge.tunnelX`, quay wall), `harbour.js` +
+  `boats.js` + `water.js`, `street-life.js` + `street-props.js` (furniture, lanes, park), `backdrop.js` (garden wall, Rope Walk, back row, cottages),
+  `fillers.js` (`TOWN.fillers`), `garage.js`, `lots.js` (empty plots). No edge of the world may be seen from inside `TOWN.camClamp`.
+- **One material** (`town-kit.js`): everything draws into two layers, S casts shadows (one mesh per 30 m square), N does not (20 m). Textures and
+  drawn signs are layers of one texture array. Boats, buoys, flag and vane (`SwaySculpt`) and the sea move on the graphics card, driven by `townTime`.
+- Heights of flat things: `Y` in `streets.js`; colours that lie on each other at least 4 mm apart. Check: `node tools/asset-check/run.mjs ground`.
+- Every `plot` has a neutral ground that still looks right under the finished building (which brings its own floor). What stands on an empty plot is one
+  group: `setPlotCleared(id, true)` hides it, `plotSolids(id)` = its boxes while vacant. Low things only: the for-sale sign and the pad read first.
+- `townSolids() -> [{ minX, maxX, minZ, maxZ }]`: boxes for solid scenery inside walkable areas (bins, crates, fountain ...), registered with
+  `addSolid` / `solidAt` in `keep.js`. Thin things (lamps, young trees, litter bins, benches) are not solid.
+- **Keep clear**: `baseKeep()` / `streetKeep()` in `keep.js` hold every place somebody walks, drives, stops or buys (rescue kerbs, bays, pads, wrenches,
+  driveways, crossings, bus stops); new things go through `put()`. The quay has its own list, `QUAY_KEEP` in `harbour.js`. Lines of `DRIVE.courses` stay 2.6 m free.
+- Markings mean something: stop line on the side the cars come from, give-way teeth where an avenue meets a street, lane arrows after a junction and
+  the allowed turns before one, a broken box with BUS where the bus stops. Stone setts = vehicles cross the pavement here; knobbly slabs = crossing.
+- The pier at x = 0 has a free end (z 24.5 to 26.4) for somebody who fishes; people may walk on it (`TOWN.pier`, 1.24 m wide: too narrow for every vehicle), the fishing place (4.20) is at its end.
 - Before the town opens the player never sees past the lot, but the town is simply there.
 
 ## 9. UI contract — owner: `ui` agent (`src/ui/*`)
@@ -589,8 +845,12 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   (`ui.openProGear()` / `closeProGear()`), Academy sheet (`ui.openAcademy()` / `closeAcademy()`),
   `ui.showGarageComplete()` (celebration, no reset), `ui.showFerry(onSail)`, level-up moment, "Perfect!" moment.
 - Missions: town pool (4.16). Icons for everything new. `?uitest` shows every new label, pointer, chip, panel.
-- sfx (synthesised): `spray`, `cure`, `wash`, `polish`, `winch`, `radio`, `fame`, `build`, `gate`, `thud`,
+- sfx (`src/audio/`; all names: `node tools/sound/names.mjs`): `spray`, `cure`, `wash`, `polish`, `winch`, `radio`, `fame`, `build`, `gate`, `thud`,
   `horn`, `bell`, `gull`, `coins`, `perfect`, `ferry`.
+  Test drive and star customer: `perfect-turn`, `drive-go`, `gate-pass`, `cone`, `tyre-squeal`, `coffee-spill`, `coffee-drip`, `drive-done`, `drive-perfect`, `star-arrives`, `step-done`, `photo`, `star-done`.
+  Flame Rod: `flame-rev`, `flame-pop` (told by `model.onFlame`). Club: `club-arrive`, `club-flash`, `star-fill`, `star-crack`, `polish-wipe`, `polish-sweep`, `club-goodbye`, the loop `club-room`.
+  Diner: `plate-up`, `plate-take`, `plate-down`, `tip`, `terrace-clap`, `lunch-open`, `lunch-table`, `lunch-done`. Pumps and pit stop, street, fishing, time trial, cat: table with the events in `docs/sound-overhaul/briefs/sound-4.md`.
+  The loops `pump-flow` `{ fill }`, `reel` `{ load }`, `cat-purr` are called every frame while they run and end 0.2 s after the last call; `car-by`, engines of visitors' cars and the terrace's voices run by themselves.
 
 ## 10. Performance and quality bar
 - 60 fps on a phone anywhere in town. Budget on screen: ~14 cars, ~25 characters. Off-screen entities keep their
@@ -602,6 +862,7 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
   its first-time hint; it was watched end to end at 1x speed from the game camera.
 
 ## 11. Waves, owners, files
+How the expansion was built; file names are those of the plan (`vip.js` became `club.js` and `club-*.js`, `services.js` is `business.js`, `townevents.js` is `specials.js` and `special-*.js`).
 | Wave | Agent | Owns | Delivers |
 |---|---|---|---|
 | 0 | `core` | `src/core/*`, `src/config*.js`, all existing `src/game/*`, new `src/game/town.js`, `vehicles.js`, `facility*.js` | 4.1-4.4, section 5, section 6 (facility refactor, properties, districts, player vehicles), section 6a |
@@ -620,8 +881,8 @@ every character: `setSpraying(bool)` (spray gun, sweeping arm), `setPolishing(bo
 | 2 | `endgame` | `src/game/townevents.js`, `ferry.js`, guide / pointers / missions wiring | 4.14-4.17 |
 | 3 | `balance` | config numbers only | section 2 targets, measured |
 | 3 | `qa` | fixes anywhere, by agreement with the lead | full playthrough, performance, iOS build |
-`src/models/index.js`: each models agent appends only its own export lines. `src/models/preview.js` / `.html` are
-frozen; make your own preview page. Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
+`src/models/index.js`: each models agent appends only its own export lines. New models are looked at in the
+lab (`src/models/lab.html`, `tools/asset-check/README.md`). Wave 1+ agents that need a hook in a `core`-owned file ask for it in their
 report or, for a one-line registration (adding their system to the world), make it and say so.
 
 ## 6a. Gameplay API (as built) — written by `core`; read this before writing a feature
@@ -687,7 +948,7 @@ registerFacility(PAINT_DEF);                                                    
 | `ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` | edge pointer, 6a.8 |
 | `ctx.cash` | cash piles: `new CashPile(ctx, x, 0, z, { radius })` from `cash.js` (`pile.add(value, fromV3, delay)`); every pile in `ctx.piles` is collected by walking past |
 | `ctx.extras` | garage props (scrap bin, coffee cart ...); `ctx.extras.dumpFrom(stack, from, bin)` flies parts into a bin |
-| `ctx.guide` / `ctx.town.setGuide({x,z} \| null)` | the bouncing guide arrow (+ an off-screen `goal` pointer) |
+| `ctx.guide` / `ctx.town.setGuide({x,z} \| null)` | the guide, 6a.8 (`setGuide` = a place as if chosen on the map) |
 | `ctx.addFacility(def)` / `ctx.removeFacility(id)` | normally done for you by `registerFacility` + the property |
 | `ctx.checkComplete()`, `ctx.applyUnlock(u, from)` | garage chain (legacy) |
 | `ctx.game.started` | false until PLAY (or `?autoplay` / a returning save) |
@@ -756,7 +1017,11 @@ unlocks?: chain, stayText?, setup?(fac), teardown?(fac) }`.
   `findNeed(type)`, `firstReady()`, `jobDone(job)`, `markJobsDirty()`, `finished`.
 - `Station`, `Owner` (routes: `loungePath(door, spot)`, `curbPath(i)`, `leavePath()`; owners sit when the spot has
   `sit`), `Mechanic` (override `setWorkAnim(on)` for spray / polish poses; `deliverSpot(bay)` / `workSpot(bay)` when parts are
-  handed over somewhere else than where the work is done: paint loads the feed rack, then `goWork()` walks in), `Valet` (override `pathToBay(car, bay, sx)`).
+  handed over somewhere else than where the work is done: paint loads the feed rack, then `goWork()` walks in), `Valet` (override `pathToBay(car, bay, sx)`,
+  `wayTo(door)`, `wayHome(bay)`, `wayFree()` = may a car set off now).
+- Also there since the club: `def.prepare(fac)` runs before the bays and the saved pieces are built; `car.onPush(push)` = the player at the wheel was pushed back
+  with so many m/s; `player.pace` (set every frame) = no faster than this on foot; `job.kind` = the real fault when `job.type` is only the part that is brought;
+  `ctx.sfxAt(name, pos, mine, extra)` passes `extra` on in the event (`{ n: 1..3 }` for `star-fill`); `fac.wants()` / `fac.wantText` for `away.js`.
 
 **`fac.cars`**: `spawn(opts, force)` with `opts = { vip, type, problems: [types], look, payMult, bonusText,
 at: { x, z, yaw }, path: [{x, z}], reserved }` (null = lane full). `at` + `path: []` starts a car anywhere and
@@ -826,7 +1091,7 @@ MAX, which next to the pads read as "maxed out").
 - The ferry: its terminal stands on the plot from the start (scenery); the ticket pad is locked until
   `ownsAllProperties()` + fame. Paid with no system registered for `ferry`: `ui.showFerry(() => nextShop())`. An
   endgame system with `onLevel` takes over instead.
-- Guide: after opening, the arrow points at the tow pad, then at the truck until it was driven once
+- Guide: after opening it leads to the tow pad, then to the truck until it was driven once
   (`state.town.hints.truckUsed`); a map tap (`ui:mapTarget { id }`) points at that place until you reach it.
 - Pointers made here: one `sale` pointer (cheapest affordable unlocked pad). The `alert` pointers ("Garage!",
   "Spray Bay!") belong to away.js.
@@ -865,17 +1130,38 @@ chains), `drive:start / drive:end { facility }`, `vehicle:enter / vehicle:exit {
 `project:changed`, `townevent:*`. For the rescue agent (asked by `ui`): emit `rescue:call { spot, until }` with
 `spot` = a `RESCUE.spots` id; the map shows it.
 
-### 6a.8 Pointers
-`ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` -> `{ setPos(v3), setText(s), setIcon(name),
-setVisible(bool), remove() }`. One path: `ui.pointer` ranks (rescue > vehicle > sale > cash > alert > goal), caps at 3
+### 6a.8 The guide and the pointers
+**The guide** (`guide.js`) shows ONE place at a time: a pin with a picture of what to do there, the thing's own outline lit up, and a trail along the way one
+can really walk or drive. Systems say what they want, the guide chooses:
+`ctx.guide.show(id, { pos, icon, zone?, rank?, kind?, up?, yaw?, to?, tail?, ring?, mode?, key? })` as often as you like, `ctx.guide.hide(id, done?)`, `ctx.guide.target`.
+- `icon`: a name of `ui/icons.js`. `zone`: one of `ZONES` in `guide-steps.js` (exactly the size of the mat, pad or ring that is there: never a second ring) or
+  `{ w, d, r, y?, tone? }`; `ring`: a mesh whose pulse it follows; `entryOf(vehicle)` gives all of it for "get in". `key`: another key = another target.
+- `RANK` (lower first): bay and gate 5, first steps of the place one is in 8 (`place`), rescue 10, special 15, project 20, first steps 30, town 35, map 40. Who is not shown keeps his edge pointer.
+- **Calm**: it stays until the target is done or something is clearly better for half a second (bays: 0.3 s); one second between two changes unless a step is
+  done. A target that jumps by more than 1.5 m is a new one: the old pin sinks, the new one grows. Nothing slides over the floor.
+- `stay(id, on)`: the player is in the middle of a first visit (club, diner): only its own steps are shown, also in the pauses between two; a call that waits keeps its chip and its edge pointer.
+- `guide-steps.js`: the first steps (nearest sensible one) and the free bays. `guide-show.js`: motion. The trail shows at once for the first two times of each
+  `kind` (saved as `state.town.hints.way_<kind>`), later after 1.5 s of standing still or going the wrong way, and fades to a third while one walks the right way (at the
+  wheel: 60 %, streets are dark and turn). Every change of the pin starts from the height and shape it has at that moment and runs on a curve or a spring: no jumps.
+- A target behind the top card, the chips or the keys at the sides counts as out of the picture: the pin sits beside them and points there (`behind()` in
+  `ui/guidance.js`). `zone.pin = { k, up }` makes the pin smaller or moves it by pixels (shelves: so their parts stay in view).
+- `guide-way.js`: A* from the target on a 0.4 m grid, about half a millisecond a frame, 0.1 ms in all for most; round solids, standing cars and bays with a car;
+  cars keep to the streets and to their direction. The grid follows `ctx.obstacles` by itself. A self-opening door narrower than 1 m needs a line in `doors()`.
+- Two draw calls: `models/world/guide-pin.js` (lab board `?set=guide&id=garage` or `large`), `guide-floor.js`. `prefers-reduced-motion`: no hop, no flow.
+
+**Pointers** at the screen edge: `ctx.pointers.add({ kind, icon?, text?, worldPos, priority? })` -> `{ setPos(v3), setText(s), setIcon(name),
+setVisible(bool), remove() }`. One path: `ui.pointer` ranks (guide > rescue > vehicle > sale > cash > alert > goal), caps at 3
 and hides a pointer while its target is on screen; `ctx.pointers` only tracks the handles of the world (removed on
-rebuild). Keep one handle and toggle it; do not create one per frame.
+rebuild). Keep one handle and toggle it; do not create one per frame. When the guide's target leaves the screen its pin takes a seat among them (it counts as
+one of the three), and a pointer within 6 m of that target makes way for it.
 
 ### 6a.9 State helpers (`core/state.js`) as built
 Section 5 names exist with these extras: `ownsAllProperties()`, `fameNeed(L)`, `fameUnlocksAt(level)`,
-`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `classicIds()`, `hasManager(id)`, `buyManager(id)` (fame + cash,
+`carTier(type)`, `tillCap(id)`, `proLevel(key)`, `hasManager(id)`, `buyManager(id)` (fame + cash,
 emits `manager:hired`), `addOfflineSource(fn)` (+ `refreshOffline(true)`) for offline income of a facility.
-`nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`.
+`nextPropLevel(id)` -> `{ level, price, fame, label, locked, reason: 'fame' | 'all' | null }`; null when maxed or opening soon.
+`isSoon(id)`, `placeWorks(id)` (owned and open for business), `ferryPlaces()`, `managerAvailable(id)`, `crewMult()`; `stats.purchases`, `stats.cashWorked`,
+`state.income`, `state.town.safes`. Daily missions: `core/missions.js` (`missions()`, `claimMission(id)`, `purchasesLeft()`, `trackIncome(dt)`).
 `state.town` also has `vehicles {}` and `garageDone`. `repairPayout(types, { tier, vip, speedy, mult })`.
 
 ### 6a.10 Debug helpers (`window.__game`)
@@ -886,12 +1172,11 @@ giveFame(levels = 1, xp = 0)`, `buy(id)` (next level of a property / a district,
 district pad or parking bay; `'garage'`; `{x, z}`), `drive(id = 'tow')` (into a parked vehicle), `places()`.
 Feature agents add theirs (`rescue(spotId)`, `spawnPaintCar(opts)`, `spawnVip(opts)`, `event(id)`) in their own
 module: `Object.assign(window.__game, { ... })` inside their system factory.
+Special jobs: `special('express' | 'mystery', { service, fault, hide })`, `specialState()`, `setByHand(n)`; the dev tool's Play tab has them as buttons.
 `?facilitytest` adds the test facility on the paint plot; `?autoplay&save=<slot>` gives a tab its own save.
 
 ### 6a.11 Differences from the contract, open points
 - Parking bays are painted by the environment; gameplay does not spawn `createParkingBay()`.
 - Building sites have no collision; the wash site is two scaffold towers beside the exit lane, so the lane stays open.
-- Junkyard default solids (fence round the plot) do not match the `bmain` model (fence x -44.5..-29.6); the model
-  should set `group.userData.solids`, or `defaultSolids('junkyard')` in `town.js` needs fixing.
 - Still open in core: old-save and `shop:changed` checks with the town open, walking all of `TOWN.bounds`, all
   properties bought through their pads, the truck on the ring road, and a performance comparison.

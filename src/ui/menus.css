@@ -1,0 +1,104 @@
+/* The smaller menus: shop, pause, welcome back, garage complete, ferry; and the two sheets of Main Street, Pro Gear and the
+   Academy, which share the Upgrades board's parts (board.css: .bd-head, .bst, .bc). */
+.kit-panel .kit-key[data-size='l'] { margin-top: 14px; }
+#ui .kit-panel .kit-key[data-size='l'] svg.ico { width: 30px; height: 30px; }
+
+/* ---------- shop: four packs, a picture and a price each */
+.sh-gems { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px 1px 7px; border-radius: 18px; background: var(--k-go-d); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#ui .sh-gems svg.ico { width: 24px; height: 24px; }
+.shop .kit-body { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 16px 14px 20px; }
+.sh-pack { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 8px 8px 7px; text-align: center; }
+.sh-pack .kit-blister { width: 100%; height: 86px; --print: #bfe3da; }
+.sh-pack:nth-child(3) .kit-blister { --print: #f9cfc6; } .sh-pack:nth-child(4) .kit-blister { --print: #f8dd97; }
+#ui .sh-pack .kit-blister svg.ico { width: 60px; height: 60px; }
+#ui .sh-pack:nth-child(2) .kit-blister svg.ico { width: 78px; height: 78px; }
+.sh-name { margin-top: 8px; font-size: 18px; font-weight: 700; line-height: 1.1; }
+.sh-sub { margin: 2px 0 8px; color: var(--k-ink-2); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.sh-pack[data-can] .sh-sub { color: #4a606c; }
+.sh-pack.bought { animation: bstFlash .7s ease-out; }
+
+/* ---------- pause */
+.pause > .kit-panel { max-width: 330px; }
+.pause .kit-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 20px; }
+.pause .kit-key[data-size='l'] { margin-top: 0; }
+.pause .view-pick { margin: 2px 0 6px; }
+.pause .kit-head .art { bottom: 3px; }
+.pz-set { width: 100%; }
+.pz-set > span { justify-content: flex-start; gap: 11px; min-height: 48px; padding: 0 12px 0 13px; }
+.pz-set b { flex: 1; font-size: 18px; font-weight: 700; text-align: left; }
+#ui .pz-set svg.ico { width: 28px; height: 28px; }
+.sw { position: relative; flex: none; width: 54px; height: 30px; border-radius: 15px; background: #d3c4a2; box-shadow: inset 0 2.5px 0 rgba(31,51,64,.16); transition: background-color .2s; }
+.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--k-paper-hi); box-shadow: 0 2px 0 rgba(31,51,64,.26); transition: transform .24s var(--k-pop); }
+.sw.on { background: var(--k-go); } .sw.on::after { transform: translateX(24px); }
+.pz-reset { align-self: center; margin-top: 2px; }
+.pz-reset > span { color: var(--k-hot-d); font-size: 16px; }
+.confirm-q { margin: 6px 4px 6px; font-size: 19px; font-weight: 600; line-height: 1.25; text-align: center; }
+
+/* ---------- welcome back */
+.welcome { z-index: 7; }
+.welcome > .kit-panel { max-width: 350px; }
+.welcome .kit-body { display: block; padding: 16px 18px 20px; text-align: center; }
+.welcome .kit-head .art { bottom: 5px; width: 74px; height: 76px; place-items: end center; }
+.welcome .kit-head .art .pic { width: 78px; height: auto; }
+.wb-sub { margin: 0 4px; color: var(--k-ink-2); font-size: 15.5px; font-weight: 500; line-height: 1.3; }
+.wb-amt { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 13px 0 6px; font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+#ui .wb-amt svg.ico { width: 56px; height: 56px; }
+.wb-away { margin: 0; color: var(--k-ink-2); font-size: 14px; font-weight: 600; }
+.wb-dbl { margin-top: 12px; }
+.wb-dbl > span { min-height: 54px; }
+#ui .wb-dbl .p svg.ico { width: 25px; height: 25px; }
+
+/* ---------- garage complete */
+.complete .kit-body .confetti { top: -14px; }
+.complete > .kit-panel { max-width: 350px; }
+.complete .kit-body { display: block; padding: 12px 18px 20px; overflow: hidden; }
+.celebrate { position: relative; text-align: center; }
+.celebrate > :not(.confetti) { position: relative; z-index: 1; }
+.big-star { display: grid; place-items: center; animation: starSlam .7s var(--k-pop); }
+#ui .big-star svg.ico { width: 118px; height: 118px; animation: spin 3s ease-in-out infinite; }
+.c-name { margin: 2px 0 0; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.c-sub { margin: 5px 0 0; color: var(--k-ink-2); font-size: 15.5px; font-weight: 500; line-height: 1.3; }
+.c-next { margin: 13px 0 0; padding: 9px 12px 4px; border-radius: 14px 14px 0 0; background: var(--k-gold-pale); font-size: 21px; font-weight: 700; line-height: 1.15; }
+.c-mult { margin: 0; padding: 0 12px 10px; border-radius: 0 0 14px 14px; background: var(--k-gold-pale); color: var(--k-ink); font-size: 15px; font-weight: 600; }
+
+/* ---------- ferry: a ticket with a torn-off end, then what stays and what goes */
+.ferry > .kit-panel { max-width: 350px; }
+.ferry .kit-body { display: block; padding: 14px 16px 20px; }
+.ferry .kit-key[data-tone='paper'] { margin-top: 10px; }
+.fy-ticket { position: relative; padding: 11px 26px 13px; border-radius: 12px; background: radial-gradient(circle at 0 50%, transparent 9px, var(--k-gold) 9.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, var(--k-gold) 9.5px) 100% 0 / 51% 100% no-repeat; text-align: center; }
+.fy-ticket::before, .fy-ticket::after { content: ''; position: absolute; top: 7px; bottom: 7px; left: 17px; border-left: 2.5px dotted rgba(31,51,64,.4); }
+.fy-ticket::after { left: auto; right: 17px; }
+.fy-ticket span { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.1; }
+.fy-ticket b { display: block; margin-top: 2px; font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.fy-col { margin-top: 11px; padding: 10px 13px; border-radius: 14px; font-size: 15px; font-weight: 500; line-height: 1.25; }
+.fy-col h3 { margin: 0 0 5px; font-size: 15px; font-weight: 700; line-height: 1.1; }
+.fy-col div { display: flex; align-items: center; gap: 9px; min-height: 28px; }
+#ui .fy-col svg.ico { width: 23px; height: 23px; }
+.fy-col.keep { background: var(--k-go-pale); } .fy-col.keep h3 { color: var(--k-go-d); }
+.fy-col.lose { background: var(--k-hot-pale); } .fy-col.lose h3 { color: var(--k-hot-d); }
+
+/* ---------- the sheets of Main Street */
+.sheet {
+  --print: var(--k-go); --print-d: var(--k-go-d);
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 78%; color: var(--k-ink); background: var(--k-paper); border-radius: var(--k-r4) var(--k-r4) 0 0; box-shadow: 0 -10px 34px rgba(12,24,32,.34);
+  transform: translateY(105%); visibility: hidden; transition: transform .42s cubic-bezier(.3, 1.25, .5, 1), visibility 0s .42s;
+}
+.sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 99%; height: 40px; background: var(--k-paper); }
+.sheet.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.3, 1.25, .5, 1), visibility 0s; }
+.view-browser .sheet { left: 50%; right: auto; width: min(460px, 100%); transform: translate(-50%, 105%); }
+.view-browser .sheet.open { transform: translate(-50%, 0); }
+.sheet[data-tone='shell'] .bd-head { background: var(--k-shell); } .sheet[data-tone='shell'] .bd-grab { background: var(--k-shell-d); }
+.sheet[data-tone='shell'] .bd-ph { box-shadow: inset 0 2.5px 0 var(--k-gold-hi), 0 3px 0 var(--k-shell-d); }
+.sheet .bd-head { padding-bottom: 12px; }
+.sheet-body { display: flex; flex-direction: column; gap: 12px; padding: 14px calc(var(--safe-r) + 14px) calc(var(--safe-b) + 18px) calc(var(--safe-l) + 14px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.sheet-body::-webkit-scrollbar { display: none; }
+.bst-sub { margin-top: 1px; color: var(--k-ink-2); font-size: 13px; font-weight: 500; line-height: 1.22; }
+.ac-note { margin: 0 2px; color: var(--k-ink-2); font-size: 14px; font-weight: 500; line-height: 1.3; }
+.ac-row.bc { grid-template-columns: 62px 1fr auto; align-items: center; }
+.ac-row .bc-mid { padding-top: 0; }
+.ac-row .bc-name { white-space: normal; }
+.ac-why { color: var(--k-hot-d); font-weight: 700; }
+.ac-row.hired { background: #f4ecd9; }
+@media (max-width: 392px) { .ac-row .bkey { width: 100px; } .ac-row .bkey > span { padding: 0 4px 2px; } .sh-pack .kit-blister { height: 74px; } }
+@media (max-height: 740px) { .shop .kit-body { gap: 11px 11px; padding: 12px 12px 16px; } .sheet { max-height: 84%; } }
+@media (prefers-reduced-motion: reduce) { .big-star, #ui .big-star svg.ico { animation: none; } }

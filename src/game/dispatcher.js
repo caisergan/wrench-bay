@@ -18,22 +18,26 @@
 // .plan(spotId), .watch(on), .auto(on); ?nodispatch = it takes no calls (route tests).
 import * as THREE from 'three';
 import * as M from '../models/index.js';
-import { RESCUE, PROPERTIES } from '../config.js';
-import { state, save } from '../core/state.js';
+import { RESCUE, PROPERTIES, TOWN } from '../config.js';
+import { state, save, crewMult } from '../core/state.js';
 import { follow } from '../core/engine.js';
 import { ui } from '../ui/index.js';
 import { registerPropertySystem } from './registry.js';
 import { shedManoeuvre } from './vehicles.js';
 import { getRoads, PathFollower } from './roads.js';
 import { Walker } from './walker.js';
-import { hop, popIn, tween } from './tween.js';
+import { popIn, tween } from './tween.js';
+import { act } from './moods.js';
+import { getIn, getOut, nearDoor, DOOR } from './getin.js';
 import { angleDiff, clamp } from './util.js';
+import { waitsFor } from './passing.js';
+import { circleHitsBoxes } from './collision.js';
 
 const DSP = RESCUE.dispatcher;
 const AXLE = 0.92;                 // truck centre ahead of its rear axle (the axle is the point that follows the road)
 const TRUCK_HALF = RESCUE.truck.width / 2, TRUCK_LEN = RESCUE.truck.length;
 const CAR_HALF_W = 0.75;           // stranded cars (CAR.width / 2)
-const PASS_GAP = 0.5;              // side gap when passing the stranded car in the lane
+const PASS_GAP = 0.15;             // side gap when passing the stranded car in the lane
 const STOP_GAP = 0.8;              // standstill gap to whatever blocks the corridor
 const SHED_LEAD = 5.2;             // straight out of the shed before steering (the tail clears the door posts)
 const SHED_MERGE_R = 7;            // then a long, gentle S onto the apron lane (the nose stays clear of the alley pallets)
@@ -60,7 +64,7 @@ class TruckDriver {
     this.ignore = null;            // capsule / mover owner the corridor check skips (the call: its stranded car)
     this.ignorePos = null;         // ... and anything centred within 1 m of this point (the stranded car again)
     this.ownTow = null;            // position of the car we tow (its mover is skipped)
-    this.blockT = 0; this.honked = false; this.blocker = null;
+    this.blockT = 0; this.mouthT = 0; this.honked = false; this.blocker = null; this.back = this.rest = 0;      // back: m it still backs up (from a leg in reverse: rolls forward); rest: s it lets the others go after that
     this.step = this.step.bind(this);
   }
   /** Take the truck: mode 'auto' with our script step, reference pose from where it stands. */
@@ -80,7 +84,7 @@ class TruckDriver {
     else this.syncFromTruck();
     this.leg = { path, dir }; this.onLeg = onDone;
     this.follower.start(path, dir);
-    this.blockT = 0; this.honked = false;
+    this.blockT = 0; this.honked = false; this.back = this.rest = 0;
   }
   /** Stand still (keeps the script so the vehicle stays in 'auto'). */
   hold() { this.leg = null; this.onLeg = null; this.ref.v = 0; this.blocker = null; this.blockT = 0; }
@@ -88,13 +92,18 @@ class TruckDriver {
   step(dt) {
     const t = this.truck, r = this.ref;
     if (!this.leg) { r.v = 0; t.speed = 0; t.wheelSpeed = 0; t.vx = t.vz = 0; return false; }
-    const cap = this.corridorCap(dt);
-    const done = this.follower.step(dt, r, cap);
-    const dir = this.leg.dir;
+    let cap = this.corridorCap(dt);
+    // whoever holds it waits for it as well (nose to nose, or a ring): a truck with nothing on its hook backs up, lets them go and comes again
+    const D = -this.leg.dir;
+    if (this.back <= 0 && this.blockT > 3.5 && !this.ownTow && waitsFor(this.blocker, t) && this.room(0.4, D)) this.back = 3;
+    if (this.back > 0) { const s = Math.min(1.3 * dt, this.back); if (this.room(0.4, D)) { r.x += fwdX(r.yaw) * s * D; r.z += fwdZ(r.yaw) * s * D; this.back -= s; } else this.back = 0; r.v = 0; this.blockT = 0; if (this.back <= 0) this.rest = 3; cap = 0; }
+    else if (this.rest > 0) { this.rest -= dt; cap = 0; }
+    const back = this.back > 0, done = this.follower.step(dt, r, cap);
+    const dir = back ? D : this.leg.dir;
     t.yaw = r.yaw;
     const px = t.pos.x, pz = t.pos.z;
     t.pos.x = r.x + fwdX(r.yaw) * AXLE; t.pos.z = r.z + fwdZ(r.yaw) * AXLE;
-    t.speed = r.v; t.wheelSpeed = dir * r.v;
+    t.speed = r.v; t.wheelSpeed = back ? 1.3 * D : dir * r.v;
     t.vx = (t.pos.x - px) / (dt || 1); t.vz = (t.pos.z - pz) / (dt || 1);
     if (done) {
       const cb = this.onLeg;
@@ -105,6 +114,10 @@ class TruckDriver {
     return false;
   }
 
+  /** The player cannot get on because of us (room.js, MakeRoom): 3 m back and a moment's patience, if there is room and nothing hangs on the hook. */
+  giveGround() { if (!this.leg || this.ownTow) return false; if (this.back > 0 || this.rest > 0) return true; if (!this.room(0.4, -this.leg.dir)) return false; this.back = 3; return true; }
+  /** Room for so many metres behind the tail (dir -1) or before the nose (1)? */
+  room(m, dir) { const r = this.ref; for (const d of [m, m + 0.8]) { const e = dir * (TRUCK_LEN / 2 - TRUCK_HALF + d) + AXLE, x = r.x + fwdX(r.yaw) * e, z = r.z + fwdZ(r.yaw) * e; if (this.hitAt(x, z, TRUCK_HALF) || circleHitsBoxes(x, z, TRUCK_HALF - 0.05, this.ctx.obstacles)) return false; } return true; }
   /** Is something solid at (x, z) within rad? Returns it (for the honk / debug) or null. */
   hitAt(x, z, rad) {
     const ctx = this.ctx, t = this.truck, ig = this.ignorePos;
@@ -115,10 +128,10 @@ class TruckDriver {
       if (ig && Math.hypot((c.ax + c.bx) / 2 - ig.x, (c.az + c.bz) / 2 - ig.z) < 1.0) continue;
       if (segDist(x, z, c.ax, c.az, c.bx, c.bz) < rad + c.r) return o || c;
       // a moving car: where it will be in a moment (so we never pull out in front of it)
-      const vx = o?.vx || 0, vz = o?.vz || 0;
+      const v0 = o?.back ? -(o.speed || 0) : o?.speed || 0, vx = o?.vx ?? Math.sin(o?.yaw || 0) * v0, vz = o?.vz ?? Math.cos(o?.yaw || 0) * v0;      // (the town's traffic knows only its speed)
       if (vx * vx + vz * vz > 0.25) {
-        const k = 0.9;
-        if (segDist(x, z, c.ax + vx * k, c.az + vz * k, c.bx + vx * k, c.bz + vz * k) < rad + c.r) return o || c;
+        // (three moments of it: a car beside us is a length further in half a second, and we would turn off across its nose)
+        for (let k = 0.3; k < 1; k += 0.3) if (segDist(x, z, c.ax + vx * k, c.az + vz * k, c.bx + vx * k, c.bz + vz * k) < rad + c.r) return o || c;
       }
     }
     const pl = ctx.player;
@@ -126,7 +139,7 @@ class TruckDriver {
     const mv = ctx.movers;
     for (let i = 0; i < mv.length; i++) {
       const m = mv[i];
-      if (m.hidden || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;
+      if (m.hidden || m.owner?.capsule || m === t.mover || m.owner === t || m.truck === t || m.owner === this.ignore) continue;      // (whoever has a body was measured above)
       if (this.ownTow && Math.hypot(m.pos.x - this.ownTow.x, m.pos.z - this.ownTow.z) < 0.6) continue;
       if (ig && Math.hypot(m.pos.x - ig.x, m.pos.z - ig.z) < 1.0) continue;
       if (Math.hypot(m.pos.x - x, m.pos.z - z) < rad + (m.radius ?? 1) * 0.75) return m;
@@ -148,6 +161,10 @@ class TruckDriver {
       const o = this.hitAt(cx, cz, TRUCK_HALF + 0.05);
       if (o) { who = o; cap = Math.sqrt(2 * 4.0 * Math.max(0, d - STOP_GAP)); break; }
     }
+    // out of the garage's drive: behind the pavement until whoever is about to turn in has done so (they come across our nose)
+    if (dir > 0 && cap > 0 && r.v < 9 && fwdZ(r.yaw) > 0.5 && this.mouthT < 12) {
+      const t = this.truck.pos, left = 8.4 - t.z; if (left > -0.7 && left < 6 && t.x > -17 && t.x < -9 && this.ctx.allCars.some((c) => c.mode === 'arriving' && c.pos.x > -26 && c.pos.x < -10.4 && c.pos.z > 8 && (c.path[0]?.x ?? 99) < -9)) { cap = Math.min(cap, Math.sqrt(2 * 4.0 * Math.max(0, left))); if (left < 1) this.mouthT += dt; }
+    } else if (dir < 0 || fwdZ(r.yaw) < 0.2) this.mouthT = 0;
     this.blocker = who;
     if (who && r.v < 0.3) {
       this.blockT += dt;
@@ -181,12 +198,14 @@ function laneBeside(net, p) {
 }
 const lanePose = (l, t, lat) => ({ x: l.a.x + fwdX(l.h) * t + leftX(l.h) * lat, z: l.a.z + fwdZ(l.h) * t + leftZ(l.h) * lat, h: l.h });
 
+/** A trip is planned one piece a frame (a route, a sweep along it: 5 to 20 ms each): the two planners below pause after each. atOnce: all of it now (debug). */
+const atOnce = (g) => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /**
  * From `start` to the hook pose of a car on the kerb, the way a tow truck does it: along the lane, onto a passing
  * line with room beside the car, past it, stop ahead, then reverse onto the kerb (S-curve) into the hook pose.
  * Returns { approach (forward path), reverse (reverse path) } or null. opts: route opts (lead ...).
  */
-function planHookApproach(net, start, hook, car, opts = {}) {
+function* planHookApproach(net, start, hook, car, opts = {}) {
   const b = laneBeside(net, hook);
   if (!b) return null;
   const { lane, t: tH, lat: latH } = b;
@@ -200,6 +219,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // (a tighter one keeps the nose angled away from the kerb until the last moment, e.g. past h3's bait stall)
   let shape = null, bestMin = -1;
   for (const [r, settle] of REV_SHAPES) {
+    yield;
     const c = net.check(net.sCurve(hook, shift, { pre: settle, r }), { axle: AXLE - 0.15, length: TRUCK_LEN + 0.3 });
     if (c.min > bestMin) { bestMin = c.min; shape = { r, settle }; }
     if (c.min >= 0.12) break;
@@ -211,7 +231,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // 1) on the passing line before the car's tail reaches the truck's nose, past the car, stop ahead of it
   const tQ = tC - 1.5 - (AXLE + TRUCK_LEN / 2) - 0.4;
   if (tQ > 0 && tQ < tP0) {
-    const a = net.route(start, lanePose(lane, tQ, passLat), { ...opts, endV: passV });
+    yield; const a = net.route(start, lanePose(lane, tQ, passLat), { ...opts, endV: passV });
     if (a) {
       const straight = net.sCurve(lanePose(lane, tQ, passLat), 0, { pre: tP0 - tQ, v: passV });
       return { approach: net.join(a, straight), reverse: reverse() };
@@ -220,7 +240,7 @@ function planHookApproach(net, start, hook, car, opts = {}) {
   // 2) the lane can't be reached before the car (a car just past a junction, h5): come in after it, stop further
   //    on and reverse along the passing line first
   for (let tP = tP0; tP < tP0 + 20 && tP < lane.len; tP += 1) {
-    const a = net.route(start, lanePose(lane, tP, passLat), opts);
+    yield; const a = net.route(start, lanePose(lane, tP, passLat), opts);
     if (a) return { approach: a, reverse: reverse(tP - tP0) };
   }
   return null;
@@ -231,14 +251,15 @@ function planHookApproach(net, start, hook, car, opts = {}) {
  * direct turn into a crossing lane, a tight S) take the one whose sweep (truck + towed car, `tow` = rescue's Tow:
  * ax, Lh, L, W, hz) keeps clear of scenery, else the clearest.
  */
-function planTow(net, from, to, tow) {
+function* planTow(net, from, to, tow) {
   const opts = { speed: DSP.speed * 0.85, corner: DSP.cornerSpeed * 0.9 };
   const tries = [opts, { ...opts, mergeR: 7, noTurn: true }, { ...opts, mergeR: 3.2, noTurn: true }, { ...opts, noTurn: true }];
   let best = null, bestMin = -Infinity;
   for (const o of tries) {
-    const path = net.route(from, to, o);
+    yield; const path = net.route(from, to, o);
     if (!path) continue;
     if (!tow) return path;
+    yield;
     // (the hook pose itself may sit close to the quay edge: judge only what the pull-out adds)
     const c = net.check(path, { tow: { ax: tow.ax, lh: tow.Lh, length: tow.L, width: tow.W }, hitch: -(AXLE + tow.hz) });
     const m = Math.min(c.min, c.towMin);
@@ -258,11 +279,12 @@ const SHED = PROPERTIES.tow.plot, HOME = RESCUE.truck.home;
 const SPOT = { x: SHED.minX + 0.45, z: HOME.z - 1.5 };
 const CAB = { x: SHED.minX + 0.45, z: HOME.z + 0.65 };
 
-const RADIO_X = -1.15, RADIO_Z = -0.32;                            // right arm up, hand at the ear (rescue's phone pose)
+
+const WALK_SPEED = 2.7;
 
 class TowDriver extends Walker {
   constructor(ctx, animate) {
-    super(M.createCharacter(M.towDriverLook()), 2.7, 0);
+    super(M.createCharacter(M.towDriverLook()), WALK_SPEED, 0);
     this.ctx = ctx;
     this.pos.set(SPOT.x, 0, SPOT.z);
     this.idleYaw = 0;
@@ -271,14 +293,7 @@ class TowDriver extends Walker {
     this.state = 'idle';           // idle | toTruck | hopping | in | back
     this.lookT = 4 + Math.random() * 3;
     // a handheld radio in the right hand: up to his ear while he takes a call
-    this.arm = this.ch.sprayTip?.parent || null;
-    this.radio = null; this.radioK = 0; this.radioOn = false;
-    if (this.arm && M.createPhone) {
-      this.radio = M.createPhone();
-      this.radio.position.set(0, -0.47, 0.06);
-      this.radio.visible = false;
-      this.arm.add(this.radio);
-    }
+    this.radioOn = false;
   }
   get home() { return SPOT; }
   /** Walk along the truck's west side to the cab. */
@@ -291,38 +306,30 @@ class TowDriver extends Walker {
     this.state = 'back';
     this.path = [{ x: SPOT.x, z: SPOT.z }];
   }
-  /** Hop into the cab (the player's hop): shrinks into the truck, then hidden. */
+  /** Into the cab by the door on this side, then hidden (the driver behind the glass). */
   hopIn(truck, onDone) {
     this.state = 'hopping';
     this.path = [];
-    hop(this.group, this.pos, (out) => out.set(truck.pos.x, 0.6, truck.pos.z), {
-      duration: 0.3, height: 0.9, scaleFrom: 1, scaleTo: 0.3,
-      onComplete: () => {
-        this.group.visible = false; this.group.scale.setScalar(1);
+    getIn(this, truck.model, {
+      side: nearDoor(this.pos, truck.pos, truck.yaw), time: DOOR.truckCrew,
+      onDone: () => {
         this.state = 'in';
         onDone?.();
       },
     });
   }
-  /** Pop out of the cab at `to` (the player's pop-out), then walk home. */
+  /** Out of the cab on the side of `to`, then walk home. */
   hopOut(truck, to, onDone) {
     this.state = 'hopping';
-    const from = new THREE.Vector3(truck.pos.x, 0.6, truck.pos.z);
-    this.pos.copy(from);
-    this.group.scale.setScalar(0.3);
-    this.group.visible = true;
-    this.yaw = Math.atan2(to.x - from.x, to.z - from.z); this.group.rotation.y = this.yaw;
-    hop(this.group, from, to, {
-      duration: 0.36, height: 1.1, scaleFrom: 0.3, scaleTo: 1,
-      onComplete: () => { this.group.scale.setScalar(1); this.pos.y = 0; onDone?.(); },
-    });
+    getOut(this, truck.model, { side: nearDoor(to, truck.pos, truck.yaw), time: DOOR.truckCrew, onDone });
   }
   update(dt, truck) {
+    this.speed = WALK_SPEED * crewMult();
     if (this.state === 'in') { this.pos.set(truck.pos.x, 0, truck.pos.z); return; }
-    if (this.state === 'hopping') return;
+    if (this.state === 'hopping') { this.ch.update(dt, 0); return; }
     const near = this.ctx.near(this.pos, 2);
     if (this.state === 'idle') {
-      if (!near && this.radioK < 0.01) return;
+      if (!near && !this.radioOn && !this.actName) return;
       if (this.radioOn) this.idleYaw = 0;
       // now and then a glance at the garage (or along the alley), then back to the street
       this.lookT -= dt;
@@ -333,13 +340,7 @@ class TowDriver extends Walker {
     }
     const arrived = this.step(dt);
     if (this.state === 'back' && arrived) { this.state = 'idle'; this.idleYaw = 0; this.lookT = 3; }
-    // radio pose on top of the walk / idle animation (the arm comes up in front, the radio at his ear)
-    this.radioK += ((this.radioOn && this.state === 'idle' ? 1 : 0) - this.radioK) * Math.min(1, dt * 7);
-    if (this.radio) this.radio.visible = this.radioK > 0.45;
-    if (this.arm && this.radioK > 0.01) {
-      this.arm.rotation.x += (RADIO_X - this.arm.rotation.x) * this.radioK;
-      this.arm.rotation.z += (RADIO_Z - this.arm.rotation.z) * this.radioK;
-    }
+    act(this, this.radioOn && this.state === 'idle' ? 'radio' : null);
   }
   dispose() { this.group.parent?.remove(this.group); }
 }
@@ -367,7 +368,7 @@ class Dispatcher {
     this.td = this.truck ? new TruckDriver(ctx, this.truck) : null;
     this.driver = null;
     // idle | walk | board | out | kerb | hook | tow | drop | dropping | home | shed | alight
-    this.phase = 'idle';
+    this.phase = 'idle'; this.thought = null;      // thought: the trip he is working out (think)
     this.call = null; this.api = null;
     this.waitT = 0; this.retryT = 0; this.hookTries = 0;
     this.forced = false;           // debug stand-in run below level 3
@@ -387,6 +388,7 @@ class Dispatcher {
     const t = this.truck, pl = this.ctx.player;
     if (pl.vehicle === t || t.playerIn) return true;
     if (t.enterT > 0) return true;
+    if (this.ctx.project?.wantsTruck()) return true;      // a wreck of yours waits for it at the yard: yours first, for a while
     const d = t.doorSpot(_v);
     return pl.onFoot && Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) < 1.3;
   }
@@ -414,6 +416,8 @@ class Dispatcher {
       if (this.log.length > 60) this.log.shift();
     }
     this.driver?.update(dt, this.truck);
+    this.keepOff();
+    if (this.thought) { const T = this.thought, r = T.plan.next(); if (r.done) { this.thought = null; T.then(r.value); } return; }
     switch (this.phase) {
       case 'idle': this.updateIdle(dt); break;
       case 'walk': this.updateWalk(); break;
@@ -425,6 +429,17 @@ class Dispatcher {
         else if ((this.retryT -= dt) <= 0) this.hookUp();
         break;
     }
+  }
+
+  /** On the last metres to a wreck and while he backs up to it: the lane beside it and before it is his, cars stay behind it or pass in the other lane. */
+  keepOff() {
+    const c = this.call?.spot, t = this.truck; let k = null;
+    if (c && t.mode === 'auto' && (this.phase === 'out' || this.phase === 'kerb' || this.phase === 'hookWait') && (this.phase === 'kerb' || Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 17)) {
+      const r = Object.values(TOWN.roads).find((q) => Math.abs(q.axis === 'x' ? c.z - q.z : c.x - q.x) < 3.2), x = r?.axis === 'x';
+      if (r && Math.abs(x ? t.pos.z - r.z : t.pos.x - r.x) < r.halfWidth + 1.2) {      // (at the kerb he is half off the street: it is his until he hooks up)
+        k = this.zone ||= { ax: 0, az: 0, bx: 0, bz: 0, r: 0.8, owner: { driver: 'crew', mode: 'auto', speed: 0, vx: 0, vz: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, capsule: null } }; k.owner.capsule = k; k.truck = t; const l = r.lanes[1], u = (x ? c.x : c.z) - r.dir * 0.3, back = ((x ? t.pos.x - c.x : t.pos.z - c.z) * r.dir) - TRUCK_LEN / 2 - 1.2, e = u + r.dir * (this.phase === 'kerb' && back < 28 ? Math.max(1, back) : 8.6); if (x) { k.ax = u; k.bx = e; k.az = k.bz = l; } else { k.az = u; k.bz = e; k.ax = k.bx = l; } k.owner.pos.x = (k.ax + k.bx) / 2; k.owner.pos.z = (k.az + k.bz) / 2; k.owner.yaw = Math.atan2(x ? r.dir : 0, x ? 0 : r.dir); }
+    }
+    if (k || this.ctx.keepOff === this.zone) this.ctx.keepOff = k;
   }
 
   updateIdle(dt) {
@@ -477,7 +492,12 @@ class Dispatcher {
     if (!this.callValid()) { this.release(); this.alight(); return; }
     const c = this.call;
     const hook = toRef(this.api.hookPose(c));
-    const plan = planHookApproach(net, refOf(t), hook, c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R });
+    this.think(planHookApproach(net, refOf(t), hook, c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R }), (plan) => this.goThere(c, plan));
+  }
+  /** He looks at the map for a moment: a trip is worked out over a few frames, then `then` gets it. */
+  think(plan, then) { this.thought = { plan, then }; }
+  goThere(c, plan) {
+    const t = this.truck; if (this.call !== c || !this.callValid()) { this.release(); this.alight(); return; }
     if (!plan) { console.warn('[wrench-bay] dispatcher: no route to', c.spot?.id); this.release(); this.alight(); return; }
     t.model.setBeacon?.(true);
     this.ctx.sfxAt('engine', t.pos);
@@ -512,9 +532,11 @@ class Dispatcher {
     this.phase = 'tow';
     this.td.ignorePos = null; this.td.ignore = null;
     this.td.ownTow = this.call?.model?.group?.position || null;
-    const path = planTow(net, refOf(t), toRef(this.api.dropPose()), this.call?.tow);
-    if (!path) { console.warn('[wrench-bay] dispatcher: no route to the drop'); this.td.attach(this); this.td.hold(); return; }
-    this.td.drive(path, 1, () => { this.phase = 'drop'; this.retryT = 0; });
+    this.td.attach(this); this.td.hold();
+    this.think(planTow(net, refOf(t), toRef(this.api.dropPose()), this.call?.tow), (path) => {
+      if (!path) { console.warn('[wrench-bay] dispatcher: no route to the drop'); return; }
+      this.td.drive(path, 1, () => { this.phase = 'drop'; this.retryT = 0; });
+    });
   }
 
   updateDrop(dt) {
@@ -553,7 +575,7 @@ class Dispatcher {
 
   /** Something broke the run before the hook-up: give the call back, drive home. */
   goHome() {
-    this.release();
+    this.thought = null; this.release();
     if (this.truck.script?.[0]?.fn !== this.td.step) this.td.attach(this);
     this.driveHome();
   }
@@ -634,8 +656,8 @@ function debugApi(d) {
       const dropC = R ? R.dropPose() : sa.dropPose();
       const home = toRef({ x: RESCUE.truck.home.x, z: RESCUE.truck.home.z, yaw: RESCUE.truck.home.yaw });
       return {
-        plan: planHookApproach(net, home, toRef(hookC), c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R }),
-        toDrop: planTow(net, toRef(finalC), toRef(dropC), { ax: 0.95, Lh: 1.9, L: 2.8, W: 1.5, hz: -2.7 }),
+        plan: atOnce(planHookApproach(net, home, toRef(hookC), c.carPos, { lead: SHED_LEAD, mergeR: SHED_MERGE_R })),
+        toDrop: atOnce(planTow(net, toRef(finalC), toRef(dropC), { ax: 0.95, Lh: 1.9, L: 2.8, W: 1.5, hz: -2.7 })),
         home: shedManoeuvre(dropC.x, dropC.z, dropC.yaw),
         hook: hookC, final: finalC, drop: dropC,
       };

@@ -13,6 +13,11 @@ import { initUI } from './ui/index.js';
 import { devFlag, armDevGesture } from './dev/flag.js';
 
 const params = new URLSearchParams(location.search);
+/** How often in a row this tab had to load the page again because the game's code did not arrive. */
+function tries(n) {
+  const KEY = 'wrench-bay-reloads';
+  try { if (n === undefined) return +sessionStorage.getItem(KEY) || 0; if (n) sessionStorage.setItem(KEY, n); else sessionStorage.removeItem(KEY); } catch { return 9; }
+}
 await initPlatform();   // iOS app: restores saves from native storage. No-op in the browser.
 load();
 // Dev tool (?dev, see src/dev/flag.js): loaded before the game so its balance overrides are in place first.
@@ -27,8 +32,12 @@ if (!params.has('nogame')) {
   try {
     const { initGame } = await import('./game/index.js');
     initGame();   // dynamic world + gameplay systems
+    tries(0);
   } catch (err) {
     console.error('[wrench-bay] initGame failed', err);
+    // The file did not arrive (a hiccup while loading): town and menus would show, but nothing would ever move. Load the page again;
+    // asking for the same file once more does not help, Safari remembers that it failed. Twice at most, then stay as we are.
+    if (err instanceof TypeError && /module/i.test(err.message) && tries() < 2) { tries(tries() + 1); location.reload(); }
   }
 }
 start();

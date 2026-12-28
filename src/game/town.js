@@ -9,7 +9,7 @@
 //   plot(id)                 plot rect of a property / service
 //   padPos(id)               world position of a property's (upgrade) pad
 //   districtOpen(id)
-//   setGuide(target|null)    guide arrow target ({x,z} or null) - also set from the map (ui:mapTarget)
+//   setGuide(target|null)    a place for the guide ({x,z} or null) - also set from the map (ui:mapTarget)
 //   checkOpen()              opens the town when valet + mechanic0 are hired (called on unlocks / load)
 import * as THREE from 'three';
 import * as M from '../models/index.js';
@@ -21,13 +21,15 @@ import {
 } from '../config.js';
 import {
   state, isUnlocked, townOpen, openTown, districtOpen, openDistrict, propLevel, nextPropLevel, buyPropLevel, fameLevel,
-  fameProgress, fameMult, owns, shopMult, save, nextShop,
+  fameProgress, fameMult, owns, shopMult, save, nextShop, isSoon, ferryPlaces,
 } from '../core/state.js';
 import { ui } from '../ui/index.js';
 import { tween, ease, popIn } from './tween.js';
+import { circleHitsBoxes, without } from './collision.js';
 import { PayPad, groundTag as padTag } from './pads.js';   // padTag: the building pads' ground tag
-import { detach } from './util.js';
-import { propertySystems, facilityDefs } from './registry.js';
+import { Tag, detach } from './util.js';
+import { propertySystems, facilityDefs, siteWork } from './registry.js';
+import { ZONES, entryOf } from './guide-steps.js';
 
 const _v = new THREE.Vector3();
 
@@ -92,7 +94,7 @@ function townStaticSolids() {
     box(W.maxX + T / 2 - 0.48, W.maxX + T / 2 + 0.48, W.maxZ - 0.63, W.maxZ + 0.33),
   ];
   for (const f of TOWN.fillers) out.push({ ...f });
-  for (const w of TOWN.water) out.push({ ...w });
+  for (const w of TOWN.water) out.push(...without(w, TOWN.pier));
   return out;
 }
 
@@ -100,7 +102,7 @@ function townStaticSolids() {
  * Solid boxes of a property's building when the model does not report its own (group.userData.solids, world
  * coordinates). Halls: walls with the open front; closed Main Street buildings: the plot minus a front strip.
  */
-function defaultSolids(id) {
+function defaultSolids(id, level = 1) {
   const p = PROPERTIES[id] || SERVICES[id];
   const plot = p?.plot;
   switch (id) {
@@ -116,14 +118,17 @@ function defaultSolids(id) {
       const w = PROJECT.showroom.walls, d = PROJECT.showroom.door, t = 0.3;
       return hallWalls({ ...w, maxZ: w.maxZ }, t, { minX: d.minX, maxX: d.maxX });
     }
-    case 'junkyard': {   // fence round the yard, gate gap on the south side
-      const t = 0.2, g = PROJECT.junkGate;
+    case 'junkyard': {   // fence round the yard (the strip east of it, with the office and the P bay, is open), gate gap on the south side
+      const t = 0.2, g = PROJECT.junkGate, e = PROJECT.yardEast;
       return [
-        box(plot.minX, plot.minX + t, plot.minZ, g.z), box(plot.maxX - t, plot.maxX, plot.minZ, g.z),
-        box(plot.minX, g.minX, g.z - t, g.z), box(g.maxX, plot.maxX, g.z - t, g.z),
+        box(plot.minX, plot.minX + t, plot.minZ, g.z), box(e - t / 2, e + t / 2, plot.minZ, g.z),
+        box(plot.minX, g.minX, g.z - t, g.z), box(g.maxX, e, g.z - t, g.z),
+        box(plot.minX, e, plot.minZ, -35.4), box(-29.5, -26.5, plot.minZ, -35.7),             // the scrap along the back wall, the office
       ];
     }
-    case 'diner': case 'depot': case 'academy':
+    case 'gas': return M.gasSolids?.(level) ?? [];                   // (they grow with the level)
+    case 'quickfit': return M.quickfitSolids?.(level) ?? [];
+    case 'depot': case 'academy':
       return [box(plot.minX + 0.4, plot.maxX - 0.4, plot.minZ, plot.maxZ - 3.0)];
     default: return [];
   }
@@ -154,7 +159,7 @@ function buildingModel(id, level) {
     case 'paint': return makeModel('createPaintHall', [], fb);
     case 'vip': return makeModel('createVipHall', [], fb);
     case 'junkyard': return makeModel('createJunkyard', [], fb);
-    case 'diner': return makeModel('createDiner', [level], fb);
+    case 'diner': return makeModel('createDiner', [level, { bare: true }], fb);     // its tables belong to diner.js
     case 'showroom': return makeModel('createShowroom', [], fb);
     case 'gas': return makeModel('createGasStation', [level], fb);
     case 'quickfit': return makeModel('createQuickFit', [level], fb);
@@ -185,6 +190,11 @@ function splitLabel(label) {
 /** What the next level of a property gives, for the pay dock: { title, what }. */
 function levelText(id, level) {
   const p = PROPERTIES[id], L = p.levels[level - 1];
+  if (id === 'lounge') {
+    const t = LOUNGE.tiers[level], pc = (n) => Math.round(n * 100) + '%';
+    const what = `${level > 1 ? 'customers' : 'Customers'} wait ${pc(t.patience - 1)} longer than outside, happy ones tip ${pc(t.tip)} of the bill`;
+    return { title: level > 1 ? splitLabel(L.label).title : '', what };
+  }
   if (level <= 1) return { title: '', what: p.blurb };
   if (L?.label) return splitLabel(L.label);
   const b = BUSINESS[id];
@@ -195,13 +205,34 @@ function levelText(id, level) {
   return { title: '', what: p.blurb };
 }
 
+/** Does a model show anything? (Models of places that open soon may still be empty stubs.) */
+function hasMesh(group) {
+  let any = false;
+  group.traverse((o) => { if (o.isMesh) any = true; });
+  return any;
+}
+
 /** Fame needed for a locked pad, as the dock's progress bar. */
 function fameLock(need) {
   const f = fameProgress();
   return { lockText: `Fame ${f.level} / ${need}`, lockLeft: `${Math.max(1, need - f.level)} to go`, lockP: Math.min(1, (f.level + f.frac) / need) };
 }
 
+// From the second town on his truck comes along on the ferry and waits under a tarpaulin beside the garage: what is for sale there is its shed and the rescue calls, not the truck.
+const TOW_FIRST = { name: PROPERTIES.tow.name, blurb: PROPERTIES.tow.blurb, label: PROPERTIES.tow.levels[0].label };
+const TOW_LATER = { name: 'Tow Shed', blurb: 'A home for your truck, and rescue calls around town', label: 'Your truck is back at work! Rescue calls incoming' };
+
+/** The chains round the lot until the town opens. */
+const CHAINS = [
+  { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
+  { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
+  { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
+];
+const lengthOf = (s) => (s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0);
+export const chainLengths = () => CHAINS.map(lengthOf);
+
 export function createTown(ctx) {
+  { const T = state.shopLevel > 0 ? TOW_LATER : TOW_FIRST, P = PROPERTIES.tow; P.name = T.name; P.blurb = T.blurb; P.levels[0].label = T.label; }
   const root = new THREE.Group();
   root.name = 'town';
   ctx.root.add(root);
@@ -214,18 +245,18 @@ export function createTown(ctx) {
   let townMode = false;
   let barriers = [];
   let gate = null;          // Main Street gate while locked: { noGo, panels[], booms[], pad, label }
-  let guideTarget = null, guideId = null;
+  let guideTarget = null, guideId = null;          // a place chosen on the map (or by setGuide)
   let salePtr = null, guidePtr = null, ptrT = 0;
   let labelT = 0;
 
   for (const id in PROPERTIES) {
     recs[id] = {
       id, def: PROPERTIES[id], level: 0, building: null, group: null, solids: [], systems: [], facility: null,
-      site: null, siteSolids: [], pad: null, label: null, sign: null, padLevel: 0, state: 'none',
+      site: null, siteSolids: [], bare: false, pad: null, label: null, sign: null, padLevel: 0, state: 'none',
     };
   }
 
-  // Vacant-plot dressing (environment, env-plots.js): shown while a plot is unbuilt; its solids block walking in town
+  // Vacant-plot dressing (models/world/lots.js): shown while a plot is unbuilt; its solids block walking in town
   // mode. The environment outlives this world (shop:changed), so every plot starts vacant here and the refreshes
   // below clear the owned ones.
   const dressSolids = {};
@@ -257,6 +288,11 @@ export function createTown(ctx) {
     buy(id) {
       if (DISTRICTS[id] && id !== 'harbor') return openDistrict(id);
       const rec = recs[id];
+      if (rec && isSoon(id) && propLevel(id) < rec.def.levels.length) {   // not for sale: the debug tool can still give it
+        buyPropLevel(id);
+        refreshProps(true);
+        return true;
+      }
       if (!rec || !nextPropLevel(id)) return false;
       if (!districtOpen(rec.def.district)) openDistrict(rec.def.district);
       if (rec.site) return false;
@@ -265,8 +301,10 @@ export function createTown(ctx) {
       bought(rec);
       return true;
     },
-    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z } : null; guideId = id; },
+    setGuide(target, id = null) { guideTarget = target ? { x: target.x, z: target.z, yaw: target.yaw || 0 } : null; guideId = id; },
     get guideTarget() { return guideTarget; },
+    /** A place the player picked on the map (not the default guide): { x, z, id } or null, so a job can put it back. */
+    get picked() { return guideTarget && guideId ? { x: guideTarget.x, z: guideTarget.z, id: guideId } : null; },
     build, update, dispose,
   };
 
@@ -280,13 +318,8 @@ export function createTown(ctx) {
 
   /** Chain barriers along the lot edges until the town opens (decor; the legacy bounds do the blocking). */
   function placeBarriers() {
-    const segs = [
-      { x: -9.6, z0: 1.75, z1: 6.4 }, { x: -9.6, z0: 8.85, z1: 10.75 },   // west, gap = drop-off lane driveway
-      { x: 10.7, z0: 4.35, z1: 10.2 },                                      // east, south of the exit lane
-      { z: 10.95, x0: -6.4, x1: 9.7 },                                      // south, along the sidewalk
-    ];
-    for (const s of segs) {
-      const len = s.x0 !== undefined ? s.x1 - s.x0 : s.z1 - s.z0;
+    for (const s of CHAINS) {
+      const len = lengthOf(s);
       const m = makeModel('createChainBarrier', [len]);
       if (!m) continue;
       const g = m.group;
@@ -320,12 +353,13 @@ export function createTown(ctx) {
     refreshGate(false);
     refreshProps(false);
     refreshServices(false);
+    refreshBoarding();
     if (animate) {
       ui.sfx('gate');
       ui.toast('The town is open!');
       ctx.fx.confetti(ctx.player.pos);
     }
-    updateGuideDefault();
+    updateGuide();
   }
 
   // ------------------------------------------------------------------ properties
@@ -347,8 +381,8 @@ export function createTown(ctx) {
     };
     if (n.reason === 'fame') Object.assign(info, fameLock(n.fame));
     else if (n.reason === 'all') {
-      // the ferry: every other property bought and the garage finished
-      const ids = Object.keys(PROPERTIES).filter((k) => !PROPERTIES[k].requiresAll);
+      // the ferry: every other property that is for sale bought and the garage finished
+      const ids = ferryPlaces();
       const have = ids.filter(owns).length;
       Object.assign(info, { lockText: `Owned ${have} / ${ids.length}`, lockLeft: 'and finish the garage', lockP: have / ids.length });
     }
@@ -368,12 +402,14 @@ export function createTown(ctx) {
       const rec = recs[id], p = rec.def;
       const visible = townOpen() && districtOpen(p.district);
       const lvl = propLevel(id);
-      setVacant(id, !(lvl > 0 || rec.site || rec.building));
+      setVacant(id, rec.bare || !(lvl > 0 || rec.site || rec.building));
       if (!visible) { clearSale(rec); continue; }
       // the building (loaded saves show it at once); the ferry terminal stands there from the start
-      if ((lvl > 0 || p.kind === 'goal') && !rec.building && !rec.site) spawnBuilding(rec, lvl, animate && lvl > 0);
+      if ((lvl > 0 || p.kind === 'goal') && !rec.building && !rec.site && !rec.bare) spawnBuilding(rec, lvl, animate && lvl > 0);
       else if (rec.building && rec.level !== lvl && lvl > 0) levelBuilding(rec, lvl, animate);
       rec.level = lvl;
+      // opens soon: no pad, only the sign (also in front of one that an older save already owns)
+      if (isSoon(id)) { if (!rec.sign) { const sign = makeModel('createForSaleSign'); sign.setState?.('soon'); placeSign(rec, sign, animate); } continue; }
       // the pad for the next level (not while the site is up)
       const n = nextPropLevel(id);
       const wantPad = !!n && !rec.site;
@@ -399,17 +435,21 @@ export function createTown(ctx) {
       onPaid: () => bought(rec),
     });
     if (n.level === 1 && p.kind !== 'goal') {
-      const s = signPos(id);
       const sign = makeModel('createForSaleSign');
       if (sign) {
-        sign.group.position.set(s.x, 0, s.z);
-        root.add(sign.group);
-        if (animate) popIn(sign.group, 1, 0.45, 0.2);
-        rec.sign = sign;
+        placeSign(rec, sign, animate);
         sign.setState?.(n.locked ? 'locked' : 'sale');
         rec.signLocked = n.locked;
       }
     }
+  }
+
+  function placeSign(rec, sign, animate) {
+    const s = signPos(rec.id);
+    sign.group.position.set(s.x, 0, s.z);
+    root.add(sign.group);
+    if (animate) popIn(sign.group, 1, 0.45, 0.2);
+    rec.sign = sign;
   }
 
   function clearSale(rec) {
@@ -436,10 +476,7 @@ export function createTown(ctx) {
       rec.level = level;
       let handled = false;
       for (const s of rec.systems) if (s.onLevel) { s.onLevel(level, true); handled = true; }
-      if (!handled) {
-        if (ui.showFerry) ui.showFerry(() => nextShop());
-        else nextShop();
-      }
+      if (!handled) { refreshBoarding(); ctx.fx.confetti({ ...at, size: 1.5 }); ctx.fx.confetti({ x: at.x - 1.6, z: at.z + 1, size: 1 }); ctx.player.ch?.cheer?.(); tween({ duration: 0.01, delay: 1.5, onComplete: sail }); }      // (what he has worked for all the time: first the joy, then the window)
       return;
     }
     if (level === 1) startSite(rec);
@@ -448,6 +485,28 @@ export function createTown(ctx) {
       ui.toast(p.levels[level - 1]?.label || `${p.name} upgraded!`);
       refreshProps(true);
     }
+  }
+
+  // ---- the ticket is bought: a teal pad at the pier asks again whenever the player steps on it, so "Not yet" (or a
+  // reload before sailing) never costs the ticket
+  let boarding = null;
+  const away = () => { if (owns('ferry') && !ctx.ferry?.board?.() && !ctx.ferry?.trip) nextShop(); };      // (ferry.js: he goes aboard himself; nextShop() comes in the middle of the voyage; without the ticket, in the town after this one, the window has nothing to say)
+  function sail() { if (ctx.ferry?.trip) return; if (ui.showFerry) ui.showFerry(away); else away(); }
+  function refreshBoarding() {
+    if (boarding || !townOpen() || !owns('ferry') || recs.ferry.systems.some((s) => s.onLevel)) return;
+    const at = PROPERTIES.ferry.pad, model = makeModel('createUpgradePad');
+    if (model) { model.group.position.set(at.x, 0, at.z); root.add(model.group); }
+    const tag = new Tag({ text: 'Set sail', kind: 'station', icon: 'ferry' }, 1.2);
+    tag.place(at.x, 0, at.z);
+    boarding = { at, model, tag, armed: false, dwell: 0 };      // armed once the player has stepped off it
+  }
+  function updateBoarding(dt) {
+    const b = boarding, p = ctx.player.pos;
+    if (ctx.near(b.at, 4)) b.model?.update?.(dt);
+    if (!ctx.player.onFoot || Math.abs(p.x - b.at.x) > 0.7 || Math.abs(p.z - b.at.z) > 0.7) { b.armed = true; b.dwell = 0; return; }
+    if (!b.armed || (b.dwell += dt) < 0.4) return;
+    b.armed = false;
+    sail();
   }
 
   /** Building site on the plot for BUILD_TIME, then the building pops in. */
@@ -465,7 +524,10 @@ export function createTown(ctx) {
       popIn(m.group, 1, 0.4);
       sites.push(m);
     }
-    rec.site = { parts: sites, t: 0, sfxT: 0 };
+    // the building is made while the site stands (60 to 170 ms at an iPhone's pace), so nothing stops when it opens; what else is heavy comes after it
+    const work = [() => { rec.site.ready = buildingModel(id, Math.max(1, propLevel(id))); }];
+    for (const f of siteWork[id] || []) { try { work.push(...f(ctx)); } catch (err) { console.error('[wrench-bay] site work', id, err); } }
+    rec.site = { parts: sites, t: 0, sfxT: 0, work, gap: BUILD_TIME * 0.7 / work.length };
     ctx.fx.dust(centre(plot));
     ui.sfx('build');
   }
@@ -477,13 +539,14 @@ export function createTown(ctx) {
     const near = ctx.near(centre(rec.def.plot), 8);
     for (const m of s.parts) { m.setProgress?.(k); if (near) m.update?.(dt); }
     s.sfxT -= dt;
+    if (s.work.length && s.t > 0.5 + s.gap * (s.done || 0)) { s.done = (s.done || 0) + 1; try { s.work.shift()(); } catch (err) { console.error('[wrench-bay] site work', rec.id, err); } }
     if (s.sfxT <= 0 && k < 0.95) { s.sfxT = 0.9; ctx.sfxAt('build', centre(rec.def.plot)); }
     if (k < 1) return;
     for (const m of s.parts) detach(m.group);
     rec.site = null;
     const level = propLevel(rec.id);
     rec.level = level;
-    spawnBuilding(rec, level, true);
+    spawnBuilding(rec, level, true, s.ready);
     const c = centre(rec.def.plot);
     ctx.fx.poof(c, 0xe6dcc8);
     ctx.fx.confetti(c);
@@ -497,19 +560,38 @@ export function createTown(ctx) {
     if (!g.userData.world) { const c = centre(plot); g.position.set(c.x, 0, c.z); g.rotation.y = 0; }
     root.add(g);
   }
-  function addSolidsFor(id, model) {
-    const list = model.group.userData.solids || defaultSolids(id);
-    return list.map((b) => ctx.solids.add({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
+  /** animate: the building has just been put up or has grown. Whoever stands where it is now solid is moved out of the way first, in a small step. */
+  function addSolidsFor(id, model, level = 1, animate = false) {
+    const list = (model.group.userData.solids || defaultSolids(id, level)).map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
+    const pl = ctx.player, who = pl?.vehicle || pl?.car || pl, r = who === pl ? 0.38 : 1.15, p = who?.pos, to = animate && p && circleHitsBoxes(p.x, p.z, r, list) && freeSpot(p, r, list);
+    if (!to) { for (const b of list) ctx.solids.add(b); return list; }
+    const x = p.x, z = p.z;
+    tween({ duration: 0.35, ease: ease.inOutQuad, onUpdate: (e) => { p.x = x + (to.x - x) * e; p.z = z + (to.z - z) * e; }, onComplete: () => { if (list.gone) return; for (const b of list) ctx.solids.add(b); } });
+    return list;
+  }
+  /** The nearest place round p where a circle of radius r touches neither the new boxes nor anything that stood there before. */
+  function freeSpot(p, r, boxes) {
+    const B = ctx.bounds;
+    for (let d = 0.2; d < 12; d += 0.2) for (let i = 0, n = Math.max(8, Math.ceil(d * 8)); i < n; i++) {
+      const a = (i / n) * Math.PI * 2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+      if (x > B.minX + r && x < B.maxX - r && z > B.minZ + r && z < B.maxZ - r && !circleHitsBoxes(x, z, r + 0.05, boxes) && !circleHitsBoxes(x, z, r, ctx.obstacles)) return { x, z };
+    }
+    return null;
   }
 
   /** The building exists (bought + built, or loaded): model, solids, facility, property systems. */
-  function spawnBuilding(rec, level, animate) {
+  function spawnBuilding(rec, level, animate, ready = null) {
     const id = rec.id;
-    rec.building = buildingModel(id, Math.max(1, level));
+    rec.building = ready || buildingModel(id, Math.max(1, level));
+    if (isSoon(id) && !hasMesh(rec.building.group)) {      // owned, but there is no building yet: the lot stays as it was
+      rec.building = null; rec.bare = true;
+      setVacant(id, true);
+      return;
+    }
     rec.group = rec.building.group;
     placeBuilding(rec.building, rec.def.plot);
-    if (animate) popIn(rec.group, 1, 0.5);
-    rec.solids = addSolidsFor(id, rec.building);
+    if (animate) popIn(rec.group, 1, 0.5, 0, centre(rec.def.plot));
+    rec.solids = addSolidsFor(id, rec.building, level, animate);
     if (level < 1) return;              // ferry terminal before the ticket is bought: scenery only
     rec.level = level;
     for (const did in facilityDefs) {
@@ -528,12 +610,13 @@ export function createTown(ctx) {
     rec.level = level;
     if (LEVELED.has(rec.id) && rec.building) {
       for (const b of rec.solids) ctx.solids.remove(b);
+      rec.solids.gone = true;
       detach(rec.group);
       rec.building = buildingModel(rec.id, level);
       rec.group = rec.building.group;
       placeBuilding(rec.building, rec.def.plot);
-      rec.solids = addSolidsFor(rec.id, rec.building);
-      if (animate) { popIn(rec.group, 1, 0.45); ctx.fx.dust(centre(rec.def.plot)); }
+      rec.solids = addSolidsFor(rec.id, rec.building, level, animate);
+      if (animate) { popIn(rec.group, 1, 0.45, 0, centre(rec.def.plot)); ctx.fx.dust(centre(rec.def.plot)); }
     }
     if (animate) ctx.fx.confetti(centre(rec.def.plot));
     for (const s of rec.systems) { try { s.onLevel?.(level, animate); } catch (err) { console.error('[wrench-bay] onLevel', rec.id, err); } }
@@ -543,7 +626,7 @@ export function createTown(ctx) {
   function gateInfo() {
     const D = DISTRICTS.main;
     const locked = fameLevel() < (D.fame || 0);
-    return { name: D.label, icon: D.icon, blurb: 'Ring road, parts depot, academy, diner, salvage yard', price: Math.round(D.price * shopMult()), fame: D.fame, locked, level: 1, reason: locked ? 'fame' : null };
+    return { name: D.label, icon: D.icon, blurb: 'Ring road, parts depot and academy', price: Math.round(D.price * shopMult()), fame: D.fame, locked, level: 1, reason: locked ? 'fame' : null };
   }
   function gateDock() {
     const g = gateInfo();
@@ -627,7 +710,7 @@ export function createTown(ctx) {
       if (!want || services[id]) continue;
       const building = buildingModel(id, 1);
       placeBuilding(building, S.plot);
-      if (animate) popIn(building.group, 1, 0.5);
+      if (animate) popIn(building.group, 1, 0.5, 0, centre(S.plot));
       const solids = addSolidsFor(id, building);
       // teal pad in front: townpad:enter { kind } opens the Pro Gear / Academy sheet (after a short pause on it)
       const kind = id === 'depot' ? 'pro' : 'academy';
@@ -649,24 +732,30 @@ export function createTown(ctx) {
   }
 
   // ------------------------------------------------------------------ guide target + pointers (TOWN.md 4.16)
-  /** Default guide after the town opens: tow pad until the truck is bought, then the truck until first used. */
-  function updateGuideDefault() {
-    if (guideId && guideId !== '_auto') return;      // a map target wins
-    let t = null;
+  /** The guide after the town opens: the tow pad until the truck is bought, then the truck until it was driven once. The first
+   *  rescue is led by rescue.js; a place chosen on the map comes after all of these (RANK in guide.js) but keeps its own pointer. */
+  function updateGuide() {
+    const g = ctx.guide; if (!g) return;
+    let pad = null, v = null;
     if (townOpen()) {
-      if (propLevel('tow') === 0) t = PROPERTIES.tow.pad;
-      else if (!state.town.hints.truckUsed) {
-        const v = ctx.vehicles?.get?.('tow');
-        if (v && v.mode === 'parked') t = v.pos;
-      }
-      // then the first rescue call's car, then the drop ring (rescue.js), then off
-      if (!t && propLevel('tow') > 0) t = ctx.rescue?.guideTarget?.() || null;
+      if (propLevel('tow') === 0) pad = PROPERTIES.tow.pad;
+      else if (!state.town.hints.truckUsed) { v = ctx.vehicles?.get?.('tow'); if (v?.mode !== 'parked') v = null; }
     }
-    if (t) { guideTarget = { x: t.x, z: t.z }; guideId = '_auto'; } else if (guideId === '_auto') { guideTarget = null; guideId = null; }
+    if (pad) g.show('town', { pos: pad, icon: 'tow', zone: ZONES.pad, kind: 'towpad', key: 'pad' });
+    else if (v) { const e = entryOf(v); g.show('town', { pos: e, icon: 'steer', zone: e.zone, ring: e.ring, kind: 'truck', key: 'truck' }); }
+    else g.hide('town', true);
+    // the next gate of a test drive (special-drive.js) comes before everything else, a place from the map after everything else
+    const drive = guideId === 'drive';
+    if (guideTarget && drive) g.show('gate', { pos: guideTarget, icon: 'flag', zone: ZONES.gate, yaw: guideTarget.yaw, rank: g.RANK.bay }); else g.hide('gate', true);
+    if (guideTarget && !drive) g.show('map', { pos: guideTarget, icon: 'flag', zone: guideZone(guideId), key: guideId }); else g.hide('map', true);
+  }
+  function guideZone(id) {
+    const bay = TOWN.parking.find((p) => p.id === id && !town.padPos(id));
+    return bay ? { w: 2.0, d: 3.6, r: 0.3, yaw: bay.yaw } : recs[id]?.pad ? ZONES.pad : ZONES.spot;
   }
   function mapTarget(e) {
     const id = e && e.id;
-    if (!id) { guideTarget = null; guideId = null; updateGuideDefault(); return; }
+    if (!id) { guideTarget = null; guideId = null; return; }
     const pos = town.padPos(id) || (TOWN.parking.find((p) => p.id === id));
     const plot = town.plot(id);
     const t = pos || (plot && centre(plot));
@@ -693,7 +782,7 @@ export function createTown(ctx) {
     // guide target
     if (guideTarget) {
       _v.set(guideTarget.x, 0, guideTarget.z);
-      if (Math.hypot(pl.pos.x - guideTarget.x, pl.pos.z - guideTarget.z) < 1.4 && guideId && guideId !== '_auto') { guideTarget = null; guideId = null; }
+      if (Math.hypot(pl.pos.x - guideTarget.x, pl.pos.z - guideTarget.z) < 1.4) { guideTarget = null; guideId = null; }
       guidePtr ||= ctx.pointers.add({ kind: 'goal', worldPos: _v });
       guidePtr.setPos(_v).setVisible(!!guideTarget);
     } else guidePtr?.setVisible(false);
@@ -721,12 +810,12 @@ export function createTown(ctx) {
     refreshProps(true);
     refreshServices(true);
   });
-  on('property:changed', () => updateGuideDefault());
+  on('property:changed', () => updateGuide());
   on('vehicle:enter', () => {
     if (!state.town.hints.truckUsed) { state.town.hints.truckUsed = true; save(); }
-    updateGuideDefault();
+    updateGuide();
   });
-  on('vehicle:exit', () => updateGuideDefault());
+  on('vehicle:exit', () => updateGuide());
 
   // ------------------------------------------------------------------ lifecycle
   function build() {
@@ -750,6 +839,7 @@ export function createTown(ctx) {
     if (gate) gate.pad.update(dt);               // paying it opens the district (gate -> null)
     if (gate && ctx.near(gate.pad.pos, 6)) for (const m of gate.panels) m.update?.(dt);
     if (townMode) updateServices(dt);
+    if (boarding) updateBoarding(dt);
     // pad tags / signs follow fame and cash
     labelT -= dt;
     if (labelT <= 0) {
@@ -766,7 +856,7 @@ export function createTown(ctx) {
     }
     for (const id in recs) if (recs[id].sign && ctx.near(recs[id].sign.group.position, 3)) recs[id].sign.update?.(dt);
     ptrT -= dt;
-    if (ptrT <= 0) { ptrT = 0.25; updateGuideDefault(); updatePointers(); }
+    if (ptrT <= 0) { ptrT = 0.25; updateGuide(); updatePointers(); }
   }
 
   function dispose() {
@@ -780,6 +870,7 @@ export function createTown(ctx) {
     }
     for (const id in services) if (services[id].on) events.emit('townpad:exit', { kind: services[id].kind });
     if (gate?.label) gate.label.remove();
+    boarding?.tag.remove();
     ui.payDock.hide();
     salePtr?.remove(); guidePtr?.remove();
     // the world root (and our root inside it) is disposed by world.js; camera back to the legacy clamp

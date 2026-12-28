@@ -1,0 +1,142 @@
+/* The visual system of the interface: "the box the toys come in".
+   The world is a die-cast diorama, so the interface is its packaging: stickers with a die-cut rim over the world, printed
+   cardbacks with a hang tab for panels, clear blisters for pictures of things, moulded plastic keys to press.
+
+   1 tokens   2 sticker   3 key   4 hold key   5 bar   6 chip, badge, counter   7 card, blister   8 panel, head
+   Class prefix kit-; the small helpers that go with it are in kit.js. Pieces (HUD, title, ...) have their own files. */
+
+/* ------------------------------------------------------------------ 1 tokens */
+:root {
+  /* paper: what you read on */
+  --k-paper: #fff6e6; --k-paper-hi: #fffdf8; --k-paper-well: #f1e2c5; --k-paper-edge: #dcc59b;
+  --k-ink: #1f3340; --k-ink-2: #587080;                                  /* text, second text (4.8 : 1 on paper) */
+  /* shell: what lies over the world; dark, so it reads on concrete, paving and road alike */
+  --k-shell: #2f4858; --k-shell-d: #1f3340; --k-shell-hi: #466577; --k-shell-ink: #fff6e6; --k-shell-ink-2: #b9cbd4;
+  /* tones: face, wall (its side), light, and the pale print on paper. One meaning each:
+     go = do it, take it, progress · hot = needs you, spend, close (deeper than the world's coral, so cream text reads on it) · gold = reward, fame, VIP, can afford · off = not now */
+  --k-go: #248c80; --k-go-d: #155c54; --k-go-hi: #4cc0b0; --k-go-pale: #d3f0ea;
+  --k-hot: #de5443; --k-hot-d: #a03324; --k-hot-hi: #ff8d7c; --k-hot-pale: #ffe1da;
+  --k-gold: #f6c453; --k-gold-d: #b97e1b; --k-gold-hi: #ffe29a; --k-gold-pale: #ffedbd;
+  --k-off: #a3b0b6; --k-off-d: #74858e; --k-off-hi: #c3cdd1; --k-off-pale: #e4e6e2;
+  /* type: Fredoka only. 11 is the floor. Numbers that change are tabular. */
+  --k-t1: 11px; --k-t2: 12.5px; --k-t3: 14px; --k-t4: 16px; --k-t5: 19px; --k-t6: 23px; --k-t7: 28px; --k-t8: 40px;
+  /* space: steps of 4 */
+  --k-s1: 4px; --k-s2: 8px; --k-s3: 12px; --k-s4: 16px; --k-s5: 20px; --k-s6: 28px;
+  /* corners: small part, control, card, panel */
+  --k-r1: 8px; --k-r2: 14px; --k-r3: 18px; --k-r4: 26px;
+  /* depth: a hard side wall says how thick a thing is, one soft shadow says how high it lies */
+  --k-wall: 5px;
+  --k-low: 0 1px 0 rgba(31,51,64,.32), 0 3px 7px rgba(31,51,64,.24);
+  --k-mid: 0 2px 0 rgba(31,51,64,.34), 0 6px 14px rgba(31,51,64,.28);
+  --k-high: 0 18px 44px rgba(12,24,32,.42);
+  /* motion: transform and opacity only */
+  --k-pop: cubic-bezier(.34, 1.62, .5, 1); --k-ease: cubic-bezier(.2, .8, .25, 1);
+  --k-fast: .12s; --k-norm: .24s; --k-slow: .42s;
+}
+
+/* ------------------------------------------------------------------ 2 sticker: lies on the world, die-cut cream rim */
+.kit-sticker {
+  position: relative; background: var(--k-shell); color: var(--k-shell-ink); border: 3px solid var(--k-paper); border-radius: var(--k-r2);
+  box-shadow: var(--k-mid); font-weight: 700;
+}
+/* the gloss: one plain lighter field in the upper part */
+.kit-sticker::before { content: ''; position: absolute; inset: 0 0 52% 0; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: rgba(255,255,255,.075); pointer-events: none; }
+button.kit-sticker { transition: transform var(--k-slow) var(--k-pop); cursor: pointer; }
+button.kit-sticker:active { transform: scale(.92); transition-duration: .05s; }
+
+/* ------------------------------------------------------------------ 3 key: moulded plastic, sinks into its wall
+   <button class="kit-key" data-tone="go"><span>…</span></button>: the span is the cap, the button is the wall. */
+.kit-key {
+  --f: var(--k-go); --w: var(--k-go-d); --h: var(--k-go-hi); --i: #fffaf0;
+  position: relative; display: inline-grid; padding: 0 0 var(--k-wall); min-height: 48px; min-width: 48px; border: 0; background: none; color: var(--i);
+  font-family: inherit; font-weight: 700; font-size: var(--k-t4); line-height: 1; cursor: pointer; --ico: var(--i);
+}
+.kit-key::before { content: ''; position: absolute; inset: 10px 0 0; border-radius: var(--k-r2); background: var(--w); box-shadow: 0 5px 10px rgba(31,51,64,.24); }
+.kit-key > span {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 43px; min-width: 0; padding: 0 16px; border-radius: var(--k-r2); white-space: nowrap;
+  background: var(--f); box-shadow: inset 0 2.5px 0 var(--h), inset 0 -1.5px 0 rgba(20,35,44,.12); transition: transform .16s var(--k-pop);
+}
+.kit-key:active:not(:disabled) > span, .kit-key.down > span { transform: translateY(4px); transition: transform .05s; }
+.kit-key[data-tone='hot'] { --f: var(--k-hot); --w: var(--k-hot-d); --h: var(--k-hot-hi); }
+.kit-key[data-tone='gold'] { --f: var(--k-gold); --w: var(--k-gold-d); --h: var(--k-gold-hi); --i: var(--k-ink); }
+.kit-key[data-tone='paper'] { --f: var(--k-paper-hi); --w: var(--k-paper-edge); --h: #fff; --i: var(--k-ink); }
+.kit-key[data-tone='shell'] { --f: var(--k-shell); --w: var(--k-shell-d); --h: var(--k-shell-hi); }
+.kit-key:disabled { --f: var(--k-off); --w: var(--k-off-d); --h: var(--k-off-hi); --i: #33464f; cursor: default; }
+.kit-key:disabled > span { transform: translateY(2px); }
+.kit-key[data-size='l'] { width: 100%; font-size: var(--k-t6); }
+.kit-key[data-size='l'] > span { min-height: 56px; border-radius: var(--k-r3); gap: 10px; }
+.kit-key[data-size='l']::before { border-radius: var(--k-r3); }
+.kit-key[data-size='i'] { width: 48px; font-size: 22px; }
+.kit-key[data-size='i'] > span { padding: 0; }
+
+/* ------------------------------------------------------------------ 4 hold key: press and keep pressed to buy
+   data-s = can | cant | max | done; --h2 = how full (0..1). Same cap and wall, two lines of text. */
+.kit-hold { width: 100%; touch-action: none; }
+.kit-hold > span { flex-direction: column; gap: 2px; min-height: 46px; padding: 0 8px 2px; }
+.kit-hold .fill { position: absolute; inset: 0; transform: translateX(calc((var(--h2, 0) - 1) * 100%)); background: rgba(255,255,255,.34); transition: transform .25s ease-out; }
+.kit-hold.holding .fill { transition: none; }
+.kit-hold .p { position: relative; font-size: var(--k-t5); font-variant-numeric: tabular-nums; }
+.kit-hold .l { position: relative; font-size: 11px; letter-spacing: .05em; }
+.kit-hold .l:empty { display: none; }
+.kit-hold[data-s='cant'] .l { font-size: 12px; letter-spacing: 0; font-weight: 600; }
+#ui .kit-hold .p svg.ico { width: 22px; height: 22px; } #ui .kit-hold .l svg.ico { width: 13px; height: 13px; }
+.kit-hold .p, .kit-hold .l { display: flex; align-items: center; gap: 4px; }
+.kit-hold { --f: var(--k-hot); --w: var(--k-hot-d); --h: var(--k-hot-hi); }
+.kit-hold[data-s='cant'] { --f: #b9c3c7; --w: #8a999f; --h: #d2d9dc; --i: var(--k-ink); }
+.kit-hold[data-s='cant'] .fill { background: var(--k-gold); }
+/* nothing left to buy: no key any more, a printed word */
+.kit-hold[data-s='max'] { --i: var(--k-go-d); cursor: default; }
+.kit-hold[data-s='max']::before { display: none; }
+.kit-hold[data-s='max'] > span { background: none; box-shadow: none; }
+.kit-hold[data-s='max'] .p { letter-spacing: .08em; font-size: var(--k-t4); }
+.kit-hold.nudge { animation: keyNudge .38s ease-in-out; }
+@keyframes keyNudge { 20% { transform: translateX(-5px) rotate(-2deg); } 45% { transform: translateX(4px) rotate(1.5deg); } 70% { transform: translateX(-2px); } }
+.kit-hold[data-s='done'] { animation: keyDone .45s var(--k-pop); }
+#ui .kit-hold[data-s='done'] svg.ico { width: 28px; height: 28px; --ico: #fffaf0; }
+@keyframes keyDone { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } }
+.kit-hold[data-s='done'] { --f: var(--k-go); --w: var(--k-go-d); --h: var(--k-go-hi); }
+
+/* ------------------------------------------------------------------ 5 bar: a groove with a coloured rod in it
+   The rod slides (translateX), so its round end stays round. kit.js setBar(el, 0..1). */
+.kit-bar { position: relative; display: block; height: 12px; border-radius: 99px; overflow: hidden; background: var(--k-paper-well); box-shadow: inset 0 1.5px 0 rgba(31,51,64,.13); }
+.kit-bar > i { position: absolute; inset: 0; border-radius: inherit; background: var(--bar, var(--k-go)); box-shadow: inset 0 2.5px 0 rgba(255,255,255,.32); transform: translateX(-101%); transition: transform .5s var(--k-ease); }
+.on-shell .kit-bar { background: rgba(12,24,32,.42); box-shadow: inset 0 1.5px 0 rgba(12,24,32,.35); --bar: var(--k-go-hi); }
+
+/* ------------------------------------------------------------------ 6 chip, badge, counter */
+.kit-chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 6px; border-width: 2.5px; border-radius: 15px; font-size: var(--k-t3); white-space: nowrap; }
+.kit-badge {
+  position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; border: 2.5px solid var(--k-paper); background: var(--k-hot); color: #fffaf0;
+  font-size: 12px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: var(--k-low); transform: scale(0); transition: transform var(--k-slow) var(--k-pop);
+}
+.kit-badge.on { transform: scale(1); }
+.kit-count { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+/* ------------------------------------------------------------------ 7 card and blister: a thing on offer
+   The card is board: pale, no outline, its thickness shows at the foot. data-can = you can pay it: warm yellow board. */
+.kit-card { position: relative; border-radius: var(--k-r3); background: var(--k-paper-hi); color: var(--k-ink); box-shadow: 0 4px 0 var(--k-paper-edge), 0 8px 16px rgba(31,51,64,.14); }
+.kit-card[data-can] { background: var(--k-gold-pale); box-shadow: 0 4px 0 #e0b14a, 0 8px 16px rgba(31,51,64,.14); }
+/* the clear bubble over a picture; --print = the colour printed on the board behind the toy */
+.kit-blister {
+  position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--k-r2); background: var(--print, #bfe3da);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), inset 0 -5px 0 rgba(31,51,64,.08);
+}
+.kit-blister::after { content: ''; position: absolute; left: 7px; right: 38%; top: 6px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.6); }
+.kit-blister .pic { position: relative; display: block; width: 96%; height: auto; }
+
+/* ------------------------------------------------------------------ 8 panel: a printed cardback with a hang tab
+   .kit-panel > .kit-tab + .kit-head + .kit-body. data-tone picks the print. */
+.kit-panel { --f: var(--k-go); --w: var(--k-go-d); --h: var(--k-go-hi); position: relative; width: 100%; max-width: 372px; color: var(--k-ink); }
+.kit-panel[data-tone='gold'] { --f: #eeb43f; --w: var(--k-gold-d); --h: var(--k-gold-hi); }
+.kit-panel[data-tone='hot'] { --f: var(--k-hot); --w: var(--k-hot-d); --h: var(--k-hot-hi); }
+.kit-panel[data-tone='shell'] { --f: var(--k-shell); --w: var(--k-shell-d); --h: var(--k-shell-hi); }
+.kit-tab { display: block; width: 116px; height: 31px; margin: 0 auto -1px; color: var(--f); }
+.kit-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px 14px 92px; border-radius: var(--k-r4) var(--k-r4) 0 0; background: var(--f); color: #fffaf0; }
+.kit-head { --ico: #fffaf0; }
+.kit-panel[data-tone='gold'] .kit-head { color: var(--k-ink); --ico: var(--k-ink); }
+.kit-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--k-paper); box-shadow: 0 -5px 0 var(--w); }
+.kit-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 25px; font-weight: 700; line-height: 1.02; letter-spacing: -.01em; }
+.kit-head small { display: block; margin-top: 3px; font-size: var(--k-t2); font-weight: 600; line-height: 1.15; letter-spacing: 0; opacity: .86; }
+.kit-head .art { position: absolute; z-index: 1; left: 14px; bottom: -6px; width: 68px; height: 68px; font-size: 54px; display: grid; place-items: center; }
+.kit-body { position: relative; padding: 14px 14px 18px; border-radius: 0 0 var(--k-r4) var(--k-r4); background: var(--k-paper); box-shadow: 0 7px 0 var(--k-paper-edge), 0 7px 0 1px rgba(31,51,64,.12), var(--k-high); }
+
+@media (prefers-reduced-motion: reduce) { .kit-key > span, .kit-sticker, .kit-bar > i, .kit-badge { transition-duration: .01s !important; } }

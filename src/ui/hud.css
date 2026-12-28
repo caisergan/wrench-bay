@@ -1,0 +1,104 @@
+/* HUD: stickers over the world (hud.js). Every piece keeps its old class for the code that measures it (guidance.js,
+   dev/flag.js): .hud-top, .cash-pill, .card, .fame-badge, .map-btn, .stack, .col-left, .col-right. */
+.hud { position: absolute; inset: 0; z-index: 2; --ico: var(--k-paper); transition: opacity .35s, transform .45s var(--k-pop); }
+.hud.away { opacity: 0; transform: translateY(-14px); pointer-events: none; visibility: hidden; transition: none; }
+#ui .hud svg.ico { width: 100%; height: 100%; }
+.hud-ic { flex: none; display: block; }
+
+/* ---------- top row: pause, cash, gems */
+.hud-top { position: absolute; left: calc(var(--safe-l) + 12px); right: calc(var(--safe-r) + 12px); top: calc(var(--safe-t) + 10px); display: flex; align-items: center; gap: 10px; }
+.hud-top .spacer { flex: 1; }
+.hud .sq { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; }
+.hud .sq .hud-ic { width: 24px; height: 24px; }
+.hud .money { display: flex; align-items: center; gap: 7px; height: 46px; min-width: 112px; padding: 0 15px 0 6px; border-radius: 23px; font-size: 21px; line-height: 1; }
+.hud .money .hud-ic { width: 34px; height: 34px; }
+.hud .money b { flex: 1; text-align: left; font-weight: 700; }
+.gem-pill em { display: grid; place-items: center; width: 26px; height: 26px; margin-right: -9px; border-radius: 50%; background: var(--k-gold); box-shadow: 0 2.5px 0 var(--k-gold-d); color: var(--k-ink); }
+.gem-pill em::before { content: ''; grid-area: 1 / 1; width: 12px; height: 3.5px; border-radius: 2px; background: currentColor; }
+.gem-pill em::after { content: ''; grid-area: 1 / 1; width: 3.5px; height: 12px; border-radius: 2px; background: currentColor; }
+
+/* ---------- the goal: what you work towards, how far you are; in town with the fame star before it and the map behind it */
+.goal { position: absolute; left: 50%; top: calc(var(--safe-t) + 66px); width: min(404px, calc(100% - var(--safe-l) - var(--safe-r) - 24px)); transform: translateX(-50%); display: flex; align-items: center; pointer-events: none; }
+.goal > * { pointer-events: auto; }
+.hud:not(.town-open) .goal { width: min(292px, calc(100% - 100px)); }
+.hud .card { flex: 1; min-width: 0; height: 48px; padding: 5px 13px 0; }
+.card-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; height: 19px; font-size: 14.5px; line-height: 19px; }
+.card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-count { flex: none; color: var(--k-gold); font-variant-numeric: tabular-nums; }
+.hud .card .kit-bar { margin-top: 3px; height: 12px; }
+.town-open .card { margin-left: -17px; padding-left: 26px; }
+.fame-badge[hidden], .map-btn[hidden] { display: none; }
+.hud .fame-badge { z-index: 1; flex: none; width: 62px; height: 62px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.fame-badge > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.fame-badge circle { fill: none; stroke-width: 5; stroke: rgba(255,255,255,.17); }
+.fame-badge .fb-fg { stroke: var(--k-gold); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .6s var(--k-ease); }
+.hud .fame-badge .fb-star { position: absolute; inset: 7px 7px 8px; }
+#ui .hud .fame-badge .fb-star svg.ico { width: 100%; height: 100%; }
+.fame-badge b { position: relative; margin-top: 2px; font-size: 15.5px; line-height: 1; letter-spacing: -.02em; color: var(--k-ink); }
+
+/* ---------- side stickers: picture on a sticker, its name on a paper tab below it */
+.col { position: absolute; top: calc(var(--safe-t) + 138px); display: flex; flex-direction: column; gap: 11px; }
+.col-left { left: calc(var(--safe-l) + 9px); }
+.col-right { right: calc(var(--safe-r) + 9px); }
+.tabbed { position: relative; display: flex; flex-direction: column; align-items: center; width: 66px; cursor: pointer; transition: transform var(--k-slow) var(--k-pop); }
+.tabbed:active { transform: scale(.92); transition-duration: .05s; }
+.tabbed > .kit-sticker { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 20px; }
+.tabbed .hud-ic { position: relative; width: 38px; height: 38px; margin-top: -5px; }
+.tabbed > span:not(.kit-sticker) { position: relative; margin-top: -11px; padding: 3px 8px 2px; border-radius: 9px; background: var(--k-paper); box-shadow: var(--k-low); color: var(--k-ink); font-size: 11.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.map-btn { flex: none; width: 50px; margin: 0 0 -6px 8px; }
+.map-btn > .kit-sticker { width: 48px; height: 48px; border-radius: var(--k-r2); }
+.map-btn .hud-ic { width: 32px; height: 32px; margin-top: -4px; }
+.map-btn > span:not(.kit-sticker) { margin-top: -9px; }
+
+/* boosts: the sticker is filled with gold while one runs and drains; afterwards it fills up again in grey (--p, set twice a second) */
+.boost .lvl { position: absolute; inset: 0; border-radius: 17px; overflow: hidden; }
+.boost .lvl i { position: absolute; inset: 0; background: var(--k-gold); transform: translateY(100%); }
+.boost em { display: none; }
+.boost > span b { font-weight: 700; } .boost > span em { font-style: normal; font-variant-numeric: tabular-nums; }
+.boost[data-state='active'] > span b, .boost[data-state='cooldown'] > span b { display: none; }
+.boost[data-state='active'] > span em, .boost[data-state='cooldown'] > span em { display: inline; }
+.boost[data-state='active'] > span:not(.kit-sticker) { background: var(--k-ink); color: var(--k-gold); font-size: 13px; }
+.boost[data-state='active'] .hud-ic { animation: boostOn 1s ease-in-out infinite; }
+.boost[data-state='cooldown'] > .kit-sticker { background: #6d818c; }
+.boost[data-state='cooldown'] .lvl i { background: var(--k-shell); }
+.boost[data-state='cooldown'] .hud-ic { opacity: .5; }
+.boost[data-state='cooldown'] > span:not(.kit-sticker) { color: var(--k-ink-2); }
+@keyframes boostOn { 50% { transform: scale(1.09) rotate(-3deg); } }
+
+/* ---------- below the goal: streak, status chips, one line of guidance */
+.stack { position: absolute; left: calc(var(--safe-l) + 80px); right: calc(var(--safe-r) + 80px); top: calc(var(--safe-t) + 124px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.town-open .stack { top: calc(var(--safe-t) + 134px); }
+/* it hangs from the corner of the card, small: the row below belongs to the world (shelf labels) and to the hint */
+.streak { position: absolute; right: -14px; top: -20px; z-index: 1; flex: none; display: none; align-items: center; gap: 5px; height: 29px; padding: 0 10px 0 24px; border-width: 2.5px; border-radius: 15px; background: var(--k-hot); font-size: 15.5px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.streak.on { display: inline-flex; }
+.streak .hud-ic { position: absolute; left: -8px; bottom: -1px; width: 31px; height: 31px; }
+.streak small { font-size: 12px; font-weight: 600; }
+.streak.calm small { display: none; }
+.streak small:empty { display: none; }
+.streak.hot { background: #d8432f; }
+.streak.hot .hud-ic { animation: flicker .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes flicker { from { transform: scale(1, .96) rotate(-3deg); } to { transform: scale(1.06, 1.1) rotate(3deg); } }
+.streak.breaking { background: #7b8d97; }
+.streak.breaking b { text-decoration: line-through; text-decoration-thickness: 3px; }
+.streak.breaking .hud-ic { opacity: .45; }
+.hint-pill { display: none; align-items: center; gap: 8px; max-width: 100%; padding: 6px 15px 7px 8px; border-radius: 20px; background: var(--k-gold); --ico: var(--k-ink); color: var(--k-ink); font-size: 15.5px; line-height: 1.12; text-align: left; }
+.hint-pill.on { display: inline-flex; animation: hintIn .4s var(--k-pop), hintBob 1.3s ease-in-out infinite .45s; }
+.hint-pill .hud-ic { width: 22px; height: 22px; }
+@keyframes hintIn { from { opacity: 0; transform: translateY(-8px) scale(.85); } }
+@keyframes hintBob { 50% { transform: translateY(-3px); } }
+/* status chips (rescue countdown, Speedy bonus), made by guidance.js chip() */
+.chip-s { max-width: 100%; animation: hintIn .38s var(--k-pop); }
+.chip-s s { flex: none; width: 22px; height: 22px; margin: -1px 0; }
+.chip-s b, .chip-s em { margin-top: -1px; }
+.chip-s b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.chip-s em { min-width: 2.2em; font-style: normal; font-variant-numeric: tabular-nums; text-align: right; color: var(--k-gold); }
+.chip-s.urgent { background: var(--k-hot-d); }
+.chip-s.urgent em { color: #fff; animation: urgent .6s ease-in-out infinite; }
+.chip-s.out { animation: chipOut .26s ease-in forwards; }
+@keyframes chipOut { to { opacity: 0; transform: translateY(-8px) scale(.7); } }
+
+/* ---------- toast: one big sticker, slapped on a little crooked (toast.js) */
+.toast-wrap { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 190px); z-index: 6; display: flex; justify-content: center; pointer-events: none; }
+.toast { position: absolute; max-width: 80%; padding: 11px 24px 12px; border-width: 4px; border-radius: 24px; background: var(--k-gold); color: var(--k-ink); font-size: 24px; line-height: 1.12; text-align: center; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) { .boost .hud-ic, .streak.hot .hud-ic, .hint-pill.on { animation: none; } }

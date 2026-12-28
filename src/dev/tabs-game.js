@@ -195,7 +195,7 @@ export function tabTown(body, { flash }) {
     const p = PROPERTIES[id];
     props.body.append(row(withIcon(p.icon, p.name), () => {
       const L = propLevel(id), nx = p.levels[L];
-      return `${p.district === 'main' ? 'Main St' : 'Harbor'} · ${L ? `lv ${L}/${p.levels.length}` : 'not owned'}${nx ? ` · next ${money(nx.price)}, fame ${nx.fame || 0}` : ' · maxed'}`;
+      return `${p.district === 'main' ? 'Main St' : 'Harbor'} · ${L ? `lv ${L}/${p.levels.length}` : 'not owned'}${p.soon ? ' · opens soon, not for sale' : nx ? ` · next ${money(nx.price)}, fame ${nx.fame || 0}` : ' · maxed'}`;
     }, stepper(() => propLevel(id), (v) => A.setPropLevel(id, v), { min: 0, max: p.levels.length })));
   }
   // ---- pro gear
@@ -261,6 +261,25 @@ export function tabPlay(body, { flash }) {
   // ---- cheats
   const ch = card('Cheats', 'bolt', 'Tuning presets: see and reset them in Tune');
   for (const c of CHEATS) ch.body.append(row(withIcon(c.icon, c.label), c.sub, toggle(() => cheatOn(c.id), (on) => setCheat(c.id, on), c.label)));
+  // ---- special jobs and the honours by hand
+  const sp = card('Special jobs', 'star', 'Only the player can do them; they start with the second mechanic');
+  sp.body.append(
+    row('Now', () => { const s = G()?.specialState?.(); return !s ? '–' : s.kind ? `${s.kind}: ${s.phase}` : s.open ? `next in ${Math.round(s.wait)} s on the lot` : 'needs the second mechanic'; }),
+    chips([
+      ...['ambulance', 'chief', 'police', 'race'].map((v) => ({ label: v, onClick: () => G()?.special?.('express', { service: v }) })),
+      ...['tire', 'oil', 'battery', 'engine'].map((f) => ({ label: `mystery: ${f}`, onClick: () => G()?.special?.('mystery', { fault: f }) })),
+    ]),
+    row('Cars by hand', () => `in a row · best ${state.byHand.best}`, stepper(() => state.byHand.count, (v) => G()?.setByHand?.(v), { min: 0, max: 200 })),
+    chips([0, 14, 24, 39, 59].map((n) => ({ label: String(n), onClick: () => G()?.setByHand?.(n) }))),
+  );
+  // ---- the project car
+  const pj = card('Project car', 'junk', 'A classic at any step of its way; the salvage yard comes with it'), onFoot = () => { if (G()?.player?.mode === 'foot') return true; flash('Get out of the car first'); return false; };
+  pj.body.append(
+    row('Now', () => { const r = state.town.project; return r ? `${CLASSICS.find((c) => c.id === r.id)?.name}: ${A.PROJECT_STEPS.find(([k]) => k === A.projectStep())[1].toLowerCase()} · ${G()?.project?.()?.next || '–'}` : 'none'; },
+      btn('Next step', () => { if (onFoot()) A.nextProjectStep(); }), btn('None', () => { if (onFoot()) A.setProject(null); }, 'cream')),
+    chips(CLASSICS.map((c) => ({ label: c.name, onClick: () => { if (onFoot()) A.setProject(c.id, A.projectStep() || 'kerb'); } }))),
+    chips(A.PROJECT_STEPS.map(([k, label]) => ({ label, onClick: () => { if (onFoot()) A.setProject(state.town.project?.id || CLASSICS[0].id, k); } }))),
+  );
   // ---- player
   const pl = card('Player', 'pin');
   pl.body.append(row('Where', () => {
@@ -285,6 +304,6 @@ export function tabPlay(body, { flash }) {
     row(withIcon('tow', 'Drive the tow truck'), () => (propLevel('tow') ? 'Hop in wherever it is parked' : 'Buy the tow truck first (Town tab)'),
       btn('Drive', () => { if (!G()?.drive('tow')) flash('Not possible right now'); })),
   );
-  body.append(sim.el, ch.el, pl.el);
+  body.append(sim.el, ch.el, sp.el, pj.el, pl.el);
   void icon;
 }

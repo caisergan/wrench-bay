@@ -86,12 +86,26 @@ registerPropertySystem('wash', (ctx, prop) => {
   function leaveWash(car) {
     car.wash.phase = 'out';
     car.holding = false;
+    if (car.wash.onOut) { car.wash.onOut(); return; }
     car.mode = 'exiting';
     const pts = WASH.exit.map((p) => ({ x: p.x, z: p.z }));
     const last = pts[pts.length - 1];
     pts.push({ x: TOWN.edge.eastX, z: last.z });
     car.setPath(pts);
   }
+
+  const ready = () => !inPhase('approach') && !inPhase('pay') && !tunnelBusy(1.2);
+  /** For a car somebody brings by hand (star customer): take(car, onOut) drives it from where it is through the wash; onOut: it is through and
+   *  belongs to them again. false = somebody is at the kiosk, try again. */
+  ctx.wash = {
+    take(car, onOut) {
+      if (!ready()) return false;
+      car.wash = { phase: 'approach', t: 0, foam: false, scrub: false, rinse: false, dry: false, onOut };
+      car.mode = 'washDrive'; car.holding = true; list.push(car);
+      car.setPath([{ x: K.x, z: K.z }], { restYaw: Math.PI / 2, maxSpeed: 2.6 });
+      return true;
+    },
+  };
 
   /** Car effects by where its body is (front / centre / rear against each station). */
   function effects(car) {
@@ -125,7 +139,7 @@ registerPropertySystem('wash', (ctx, prop) => {
     const lvl = tier();
     car.model.setShine?.(true);
     if (lvl >= 2) car.model.setGloss?.([0.95, 0.95, 0.95, 0.95]);
-    const total = washFee(car.tier || 1);
+    const total = car.wash.onOut ? 0 : washFee(car.tier || 1);          // (a star pays for everything at the end)
     if (total > 0) {
       _v.set(car.pos.x, 1.0, car.pos.z + 0.4);
       const n = Math.max(1, Math.min(4, Math.round(total / 15)));
@@ -160,7 +174,7 @@ registerPropertySystem('wash', (ctx, prop) => {
       if (c.mode === 'gone' || !c.wash || c.wash.phase === 'out') list.splice(i, 1);
     }
     // the kiosk is free when nobody approaches / pays and the last car into the tunnel has started rolling
-    if (!inPhase('approach') && !inPhase('pay') && !tunnelBusy(1.2)) {
+    if (ready() && !ctx.specials?.holdBay?.('wash')) {
       const next = list.find((c) => c.wash.phase === 'wait');
       if (next) startApproach(next);
     }
@@ -191,7 +205,7 @@ registerPropertySystem('wash', (ctx, prop) => {
     const b = prop.building;
     if (b) {
       xs.length = 0;
-      for (let i = 0; i < list.length; i++) if (list[i].wash.phase === 'tunnel' || list[i].wash.phase === 'pay') xs.push(list[i].pos.x);
+      for (let i = 0; i < list.length; i++) if (list[i].wash.phase === 'tunnel' || list[i].wash.phase === 'pay') xs.push(list[i]);
       b.setCars?.(xs);
       b.setSignal?.(!held);
     }
@@ -223,8 +237,8 @@ registerPropertySystem('wash', (ctx, prop) => {
     onLevel() { /* the model is rebuilt by town.js; the next car picks up the new tier */ },
     dispose() {
       if (garage.hooks.leave === leave) garage.hooks.leave = prevLeave;
-      for (const c of list) c.holding = false;
-      list.length = 0;
+      for (const c of list.slice()) { c.holding = false; c.wash.onOut?.(); }
+      list.length = 0; ctx.wash = null;
       if (typeof window !== 'undefined' && window.__game?.wash === api) delete window.__game.wash;
     },
   };

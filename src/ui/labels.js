@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { onUpdate, worldToScreen } from '../core/engine.js';
 import { ICON } from './icons.js';
 import { fmt, html } from './format.js';
+import { MOODS, addJobApi, jobHtml } from './label-job.js';
 
 let layer = null, floatLayer = null;
 const active = new Set();
@@ -35,22 +36,14 @@ const BAR_KINDS = new Set(['price', 'till', 'tag', 'call']);
 // Bubbles that float over cars and stations go see-through while they cover the player's character on screen (see
 // seeThrough). Not the player's own tags (max, info) and not the pad / till labels the player stands on to pay.
 const SEE_KINDS = new Set(['job', 'stars', 'call', 'emote', 'station', 'timer']);
-const MAX_JOBS = 4;
-const JOB_STATES = ['need', 'ready', 'done'];
 const EMOTES = { happy: ICON.happy, angry: ICON.angry, wait: ICON.wait, star: ICON.star };
-const MOODS = { hi: ICON.moodHi, mid: ICON.moodMid, low: ICON.moodLow, zero: ICON.moodZero };
 
 function build(kind) {
   switch (kind) {
     case 'price':
-      return html(`<div class="wl wl-price"><div class="pill">${ICON.cash}<b></b></div><div class="bar"><i></i></div></div>`);
-    case 'job': {
-      // tile = work-fill (rises while the job is worked on) + part icon + done check
-      const chips = Array.from({ length: MAX_JOBS }, () =>
-        `<span class="jb" data-s="need"><span class="jb-w"><i></i></span><span class="jb-i"></span><u>${ICON.check}</u></span>`).join('');
-      return html(`<div class="wl wl-job"><div class="bubble"><s class="vstar">${ICON.star}</s><s class="ribbon" hidden></s><div class="jobs">${chips}</div>` +
-        `<div class="mood"><span class="face"></span><div class="pat"><i></i></div></div></div></div>`);
-    }
+      return html(`<div class="wl wl-price"><div class="wl-cash">${ICON.cash}<b></b><div class="bar"><i></i></div></div></div>`);
+    case 'job':
+      return html(jobHtml());
     case 'max':
       return html('<div class="wl wl-max"><b>MAX</b></div>');
     case 'station':
@@ -64,14 +57,16 @@ function build(kind) {
         '<span class="gt-name"><b></b><span class="gt-lv"></span></span><span class="gt-sep"></span><span class="gt-p"><em></em></span><span class="gt-n"></span>' +
         `<span class="gt-fame">${ICON.star}<em></em></span><span class="bar"><i></i></span></div></div>`);
     case 'till':
-      return html(`<div class="wl wl-till"><div class="pill"><s class="tl-i">${ICON.coins}</s><b></b></div><div class="bar"><i></i></div></div>`);
+      return html(`<div class="wl wl-till"><div class="wl-cash"><s class="tl-i">${ICON.coins}</s><b></b><div class="bar"><i></i></div></div></div>`);
     case 'timer':
       return html('<div class="wl wl-timer"><div class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="tr-bg" cx="20" cy="20" r="16"/>' +
         '<circle class="tr-fg" cx="20" cy="20" r="16" pathLength="100"/></svg><s class="tr-i"></s><b></b><s class="tr-m" hidden></s></div></div>');
+    case 'fill':                                       // the counter of the pump, the time of a pit stop: a bare number
+      return html('<div class="wl wl-fill"><b></b></div>');
     case 'stars':
       return html('<div class="wl wl-stars"><div class="bubble"><i></i><i></i><i></i></div></div>');
     case 'call':
-      return html(`<div class="wl wl-call"><div class="bubble"><s class="ci">${ICON.phone}</s><div class="cm"><b>Rescue call</b><div class="bar"><i></i></div></div></div></div>`);
+      return html(`<div class="wl wl-call"><div class="bubble"><span class="cc"><s class="ci">${ICON.phone}</s></span><div class="cm"><b>Rescue call</b><div class="bar"><i></i></div></div></div></div>`);
     default:
       return html('<div class="wl wl-info"><b></b></div>');
   }
@@ -94,8 +89,13 @@ function makeLabel(kind) {
       if (kind === 'max' || kind === 'job' || kind === 'stars' || kind === 'tag') return L;
       if (kind === 'call') { txt.textContent = s || 'Rescue call'; return L; }
       if (kind === 'emote') { bubbleEl.innerHTML = EMOTES[s] || EMOTES.happy; bubbleEl.dataset.e = EMOTES[s] ? s : 'happy'; return L; }
+      if (kind === 'station') {      // a full shelf is good news: the quietest state; an empty one says so
+        const full = s.toUpperCase() === 'FULL', n = full ? 9 : parseInt(s, 10);
+        txt.textContent = full ? 'Full' : s;
+        el.classList.toggle('full', full); el.classList.toggle('none', n === 0); el.classList.toggle('low', n === 1);
+        return L;
+      }
       txt.textContent = s;
-      if (kind === 'station') el.classList.toggle('full', s.toUpperCase() === 'FULL');
       return L;
     },
     setIcon(name) {
@@ -134,7 +134,7 @@ function makeLabel(kind) {
       if (bar) bar.style.transform = 'scaleX(0)';
       if (kind === 'job') L.resetJob();
       if (L.resetKind) L.resetKind();
-      if (kind === 'station') { el.classList.remove('full'); stIcon.innerHTML = ''; }
+      if (kind === 'station') { el.classList.remove('full', 'none', 'low'); stIcon.innerHTML = ''; }
       if (kind === 'timer' || kind === 'till' || kind === 'call') {
         el.querySelector(kind === 'timer' ? '.tr-i' : kind === 'till' ? '.tl-i' : '.ci').innerHTML = kind === 'till' ? ICON.coins : kind === 'call' ? ICON.phone : '';
         el.classList.remove('has-i', 'full'); delete el.dataset.b;
@@ -150,17 +150,18 @@ function makeLabel(kind) {
   else if (kind === 'tag') addTagApi(L, el);
   else if (kind === 'stars') addStarsApi(L, el);
   // every label answers every setter, so a caller never has to know which kind it holds (unknown kinds must not throw)
-  for (const m of ['setJobs', 'setPatience', 'setVip', 'setBonus', 'setStars', 'setInfo', 'setWork', 'setNear', 'setSolid', 'setCan', 'setTint', 'setMood']) if (!L[m]) L[m] = () => L;
+  for (const m of ['setJobs', 'setPatience', 'setVip', 'setBonus', 'setStars', 'setInfo', 'setWork', 'setNear', 'setSolid', 'setCan', 'setTint', 'setMood', 'setExpress', 'setMystery']) if (!L[m]) L[m] = () => L;
   layer.appendChild(el);
+  // box size (see-through test, labelBoxes): measured by a ResizeObserver, so nothing here ever forces a layout
+  L.w = 0; L.h = 0;
+  L.ay = L.anchor.includes('-100%') ? 1 : 0.5;   // how much of the box sits above the anchor point
+  byEl.set(el, L);
+  sizes.observe(el);
   if (SEE_KINDS.has(kind)) {
-    // box size for the see-through test: measured by a ResizeObserver, so the per-frame test never forces a layout
-    L.w = 0; L.h = 0; L.see = false;
+    L.see = false;
     // solid: stays opaque even over the player (a job bubble while that car is being repaired: watch the progress)
     L.solid = false;
     L.setSolid = (v) => { L.solid = !!v; return L; };
-    L.ay = L.anchor.includes('-100%') ? 1 : 0.5;   // how much of the box sits above the anchor point
-    byEl.set(el, L);
-    sizes.observe(el);
   }
   return L;
 }
@@ -234,119 +235,15 @@ function coversPlayer(L, x, y) {
   return x0 - g < seeBox.x1 && x0 + L.w + g > seeBox.x0 && y0 - g < seeBox.y1 && y0 + L.h + g > seeBox.y0;
 }
 
-// ---- job bubble: up to 4 part tiles + owner mood row + VIP. Every setter early-outs when unchanged. ----
-// need = cream slot; ready = part delivered (mustard ring); the FIRST ready tile is the one being worked on: it fills
-// up green from the bottom (setProgress) and its icon wiggles; done = green tile + check. The mood row is the owner's
-// face + patience bar, both green -> amber -> coral, angry red face and a grey empty bar once patience runs out.
-function addJobApi(L, el) {
-  const bubble = el.querySelector('.bubble');
-  const chips = [...el.querySelectorAll('.jb')];
-  const icons = chips.map((c) => c.querySelector('.jb-i'));
-  const fills = chips.map((c) => c.querySelector('.jb-w i'));
-  const mood = el.querySelector('.mood'), face = mood.querySelector('.face');
-  const patI = mood.querySelector('.pat i');
-  const cur = chips.map(() => ({ key: null, state: null }));
-  const ribbon = bubble.querySelector('.ribbon');
-  let count = 0, patV = -2, patBand = '', vip = false, act = -1, work = 0, bonus = null;
-
-  const setFill = (i, p) => {
-    fills[i].style.transform = `scaleY(${p})`;
-    chips[i].classList.toggle('working', p > 0);
-  };
-  // a tile is a part type, a paint canister in a given colour ({ type: 'spray', color }) or a gold premium kit ({ gold: true })
-  const tileIcon = (j) => {
-    if (!j) return '';
-    if (j.type === 'spray') return ICON.spray;
-    if (j.gold && !j.type) return ICON.premium;
-    return ICON[j.type] || '';
-  };
-  L.setJobs = (jobs) => {
-    jobs = jobs || [];
-    const n = Math.min(jobs.length, MAX_JOBS);
-    if (n !== count) { count = n; el.dataset.n = n; }
-    let first = -1;
-    for (let i = 0; i < MAX_JOBS; i++) {
-      const c = cur[i], j = i < n ? jobs[i] : null;
-      const has = !!(j && (j.type || j.gold));
-      const key = has ? `${j.type || ''}|${j.color || ''}|${j.gold ? 1 : 0}` : null;
-      let st = has ? (j.state || 'need') : null;
-      if (st && !JOB_STATES.includes(st)) st = 'need';
-      if (key !== c.key) {
-        c.key = key;
-        icons[i].innerHTML = has ? tileIcon(j) : '';
-        chips[i].hidden = !has;
-        chips[i].classList.toggle('gold', !!(has && j.gold));
-        chips[i].dataset.k = has ? (j.type || 'kit') : '';
-        if (has && j.color) chips[i].style.setProperty('--c', j.color); else chips[i].style.removeProperty('--c');
-      }
-      if (st !== c.state) { c.state = st; if (st) chips[i].dataset.s = st; }
-      if (st === 'ready' && first < 0) first = i;
-    }
-    if (first !== act) {   // the worked-on tile moved: the new one starts empty, the next setProgress fills it
-      if (act >= 0) setFill(act, 0);
-      act = first; work = 0;
-    }
-    return L;
-  };
-  // small ribbon on top of the bubble ("Rescue x2.5"); null hides it
-  L.setBonus = (text) => {
-    text = text ? String(text) : null;
-    if (text === bonus) return L;
-    bonus = text;
-    ribbon.hidden = !text;
-    ribbon.textContent = text || '';
-    if (text) { ribbon.style.animation = 'none'; void ribbon.offsetWidth; ribbon.style.animation = ''; }
-    return L;
-  };
-  L.setWork = (p) => {
-    p = Math.max(0, Math.min(1, p || 0));
-    if (Math.abs(p - work) < 0.002 && !(p === 0 && work !== 0)) return L;
-    work = p;
-    if (act >= 0) setFill(act, p);
-    return L;
-  };
-  L.setPatience = (p) => {
-    if (p == null) p = -1;
-    p = p < 0 ? -1 : Math.max(0, Math.min(1, p));
-    if (Math.abs(p - patV) < 0.004 && (p > 0) === (patV > 0)) return L;
-    if (mood.hidden !== (p === -1)) mood.hidden = p === -1;
-    patV = p;
-    if (p >= 0) patI.style.transform = `scaleX(${p})`;
-    const band = p < 0 ? '' : p <= 0 ? 'zero' : p < 0.25 ? 'low' : p < 0.55 ? 'mid' : 'hi';
-    if (band !== patBand) {
-      patBand = band;
-      if (band) { mood.dataset.b = band; face.innerHTML = MOODS[band]; } else { delete mood.dataset.b; face.innerHTML = ''; }
-      bubble.classList.toggle('urgent', band === 'low');
-    }
-    return L;
-  };
-  L.setVip = (b) => {
-    b = !!b;
-    if (b === vip) return L;
-    vip = b;
-    bubble.classList.toggle('vip', b);
-    return L;
-  };
-  L.resetJob = () => {
-    L.setJobs([]); L.setVip(false); L.setBonus(null);
-    for (let i = 0; i < MAX_JOBS; i++) setFill(i, 0);
-    act = -1; work = 0;
-    patV = -2; patBand = ''; mood.hidden = true; delete mood.dataset.b; face.innerHTML = ''; bubble.classList.remove('urgent');
-    patI.style.transform = 'scaleX(1)';
-  };
-  chips.forEach((c) => { c.hidden = true; });
-  mood.hidden = true;
-}
-
 // ---- pad tag: icon + price on the pad; close by (setNear) also the name and the level ----
 // info = { name, icon (ICON key), price, fame, locked, level, reason, up?, pic?, color? }. level > 1 = an upgrade
-// (teal, arrow badge, "Lv n"); up = an upgrade without levels (unlock-chain pads). pic: the icon is a picture of what
-// you buy (unlock-chain pads), drawn on cream with a mustard / teal ring; color = var(--c) for icons that use it (the
-// paint canister). locked: grey with a padlock badge; for reason 'fame' it shows the fame level it needs in a gold star
-// (like the HUD badge) instead of the price. The bar under the price shows a part payment (setProgress), kept while you
-// are away. setCan(true | false | null): the icon hops now and then (you can pay the rest now) / the price is dimmed
-// (you can't yet) / neither. board: an upgrade board's tag (game/board.js): no price; a coral bubble with `count` (how
-// many things you can afford there) when > 0; the name only close by, as on every tag.
+// (arrow badge, "Lv n"); up = an upgrade without levels (unlock-chain pads). pic: the icon is a picture of what you buy;
+// color = var(--c) for icons that use it (the paint canister). locked: grey with a padlock badge; for reason 'fame' it
+// shows the fame level it needs in a gold star (like the HUD badge) instead of the price. The gold line at the foot shows a
+// part payment (setProgress), kept while you are away. setCan(true | false | null): gold rim and cell, and it hops now and
+// then (you can pay the rest now) / the price is dimmed (you can't yet) / neither. board: an upgrade board's tag
+// (game/board.js): no price; a coral count (how many things you can afford there) when > 0; the name only close by, as on
+// every tag. Look: labels.css.
 function addTagApi(L, el) {
   const ic = el.querySelector('.gt-ic'), badge = el.querySelector('.gt-badge'), name = el.querySelector('.gt-name b');
   const lv = el.querySelector('.gt-lv'), price = el.querySelector('.gt-p em'), fame = el.querySelector('.gt-fame em');
@@ -379,8 +276,8 @@ function addTagApi(L, el) {
     return L;
   };
   L.resetKind = () => {
-    last = ''; near = false; can = null;
-    el.classList.remove('near', 'part', 'pic', 'can', 'cant'); el.dataset.k = 'buy'; el.dataset.r = ''; el.dataset.m = ''; badge.innerHTML = ''; name.textContent = '';
+    last = ''; near = false; can = null; L.ax = L.dy = 0; L.off = L.back = false;
+    el.classList.remove('back', 'near', 'part', 'pic', 'can', 'cant'); el.dataset.k = 'buy'; el.dataset.r = ''; el.dataset.m = ''; badge.innerHTML = ''; name.textContent = '';
     cnt.textContent = '';
     ic.style.removeProperty('--c');
   };
@@ -424,13 +321,39 @@ export function label(opts = {}) {
   return L;
 }
 
+// ---- a job bubble always wins: the tag of a pay pad beside it (icon and price, near: the name) moves out from under it, up to ASIDE px to the
+// side or down; where that is not enough it steps back until the car has gone ----
+const ASIDE = 46, CLEAR = 4;
+const jobs = [];
+function aside(L, x, y, now) {
+  const w = L.w / 2 + CLEAR, h = L.h / 2 + CLEAR, k = Math.min(1, (now - (L.asideT || now)) / 90); L.asideT = now;
+  let dx = 0, dy = 0, back = false;
+  for (const J of jobs) {
+    const x0 = J.lx - J.w / 2, x1 = x0 + J.w, y0 = J.ly - J.h, y1 = J.ly, g = L.off ? 0 : 1;      // (one pixel more to begin than to stay)
+    if (x + dx + w - g <= x0 || x + dx - w + g >= x1 || y + dy + h - g <= y0 || y + dy - h + g >= y1) continue;
+    const right = x1 - (x + dx - w), left = x + dx + w - x0, down = y1 - (y + dy - h);
+    const side = Math.min(right, left), d = Math.min(side, down);
+    if (d > ASIDE) { back = true; break; }
+    if (d === down) dy += down; else dx += right < left ? right : -left;
+    if (Math.abs(dx) > ASIDE || Math.abs(dy) > ASIDE) { back = true; break; }
+  }
+  L.off = back || dx !== 0 || dy !== 0;
+  if (back) dx = dy = 0;
+  L.ax = (L.ax || 0) + (dx - (L.ax || 0)) * k; L.dy = (L.dy || 0) + (dy - (L.dy || 0)) * k;
+  if (Math.abs(L.ax - dx) < 0.3) L.ax = dx; if (Math.abs(L.dy - dy) < 0.3) L.dy = dy;
+  if (back !== !!L.back) { L.back = back; L.el.classList.toggle('back', back); }
+}
+
 function update() {
   updateSeeBox();
+  const now = performance.now(); jobs.length = 0;
+  for (const L of active) if (L.kind === 'job' && L.shown && L.w) jobs.push(L);
   for (const L of active) {
     if (!L.wantVisible || !L.has) continue;
     const s = worldToScreen(L.pos);
     if (!s.visible) { L.hide(); continue; }
-    const x = Math.round(s.x * 10) / 10, y = Math.round(s.y * 10) / 10;
+    let x = Math.round(s.x * 10) / 10, y = Math.round(s.y * 10) / 10;
+    if (L.kind === 'tag' && L.w) { aside(L, x, y, now); x = Math.round((x + L.ax) * 10) / 10; y = Math.round((y + L.dy) * 10) / 10; }
     if (x !== L.lx || y !== L.ly) {
       L.lx = x; L.ly = y;
       L.el.style.transform = `translate3d(${x}px,${y}px,0) ${L.anchor}`;
@@ -443,8 +366,24 @@ function update() {
   }
 }
 
+/**
+ * The labels on screen near (x, y), in pixels: the guide's pin leans out of their way (game/guide-show.js). Writes x0, y0, x1, y1 of
+ * each into `out` and returns how many.
+ */
+export function labelBoxes(x, y, reach, out) {
+  let n = 0;
+  for (const L of active) {
+    if (!L.shown || !L.w || (n + 2) * 4 > out.length || (L.kind === 'station' && L.el.classList.contains('full'))) continue;
+    const x0 = L.lx - L.w / 2, y0 = L.ly - L.h * L.ay;
+    if (x0 > x + reach || x0 + L.w < x - reach || y0 > y + reach || y0 + L.h < y - reach) continue;
+    out[n * 4] = x0; out[n * 4 + 1] = y0; out[n * 4 + 2] = x0 + L.w; out[n * 4 + 3] = y0 + L.h; n++;
+  }
+  return n;
+}
+
 // ---- floating texts ----
-const floatPool = [];
+const floatPool = [], floats = [];      // floats: what has just come up { x, y, w, t }
+const FT = { h: 34, stay: 750 };        // px a line needs; ms after which it has risen out of the way
 export function floatText(worldPos, text, kind = 'cash') {
   ensureLayers();
   if (!worldPos) return;
@@ -458,7 +397,12 @@ export function floatText(worldPos, text, kind = 'cash') {
   const span = el.firstChild;
   span.className = 'ft-' + kind;
   span.textContent = text;
-  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) translate(-50%,-50%)`;
+  // several in one moment (a tip, "All served!", the till): one below the other, never on top of each other
+  const now = performance.now(), w = text.length * 14 + 12; let y = s.y;
+  for (let i = floats.length - 1; i >= 0; i--) if (now - floats[i].t > FT.stay || floats.length > 12) floats.splice(i, 1);
+  floats.sort((a, b) => a.y - b.y); for (const f of floats) if (Math.abs(f.x - s.x) < (f.w + w) / 2 && Math.abs(f.y - y) < FT.h) y = f.y + FT.h;      // (from top to bottom, once)
+  floats.push({ x: s.x, y, w, t: now });
+  el.style.transform = `translate3d(${s.x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
   floatLayer.appendChild(el);
   el.classList.remove('go');
   void el.offsetWidth;   // restart animation (rare, once per spawn)

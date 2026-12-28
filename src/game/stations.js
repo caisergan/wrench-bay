@@ -7,13 +7,21 @@
 //     pickupExtraInterval. So walking across a mat never takes parts nobody needs.
 // The mat glows while a bay needs its part and the player has a free hand. One system per facility; a station is
 // keyed by its layout key (garage: part type; paint: colour id) and hands out fac.h('partType', key).
+import { hands } from './moods.js';
 import * as THREE from 'three';
-import { createFloorMat } from '../models/index.js';
+import { createFloorMat, PART_H } from '../models/index.js';
 import { ECONOMY, PLAYER } from '../config.js';
 import { ui } from '../ui/index.js';
 import { PartStack, makePart } from './stack.js';
 import { popIn } from './tween.js';
 import { Tag, onMat } from './util.js';
+
+// Deep shelves (Pro Gear 'stock') put up to 10 parts on a shelf. One pile of that would be taller than the shop, so from
+// COLUMN_MAX + 1 parts on they stand in two columns: half the distance between the columns, by part (metres). The
+// paint canisters' shelf is narrow and deep: there the columns stand one behind the other.
+const COLUMN_MAX = 5;
+const HALF_GAP = { tire: 0.265, engine: 0.25, battery: 0.235, paint: 0.2, oil: 0.13 };
+const CAN_Z = [-0.07, 0.19];
 
 export class Station {
   constructor(ctx, fac, key, animate) {
@@ -28,6 +36,12 @@ export class Station {
     ctx.root.add(this.model.group);
     if (animate) popIn(this.model.group, 1, 0.5);
     this.stack = new PartStack(this.model.partAnchor, ctx.root);
+    const can = String(type).startsWith('spray:'), half = HALF_GAP[type] ?? 0.25;
+    this.stack.slot = (i, out) => {
+      if (this.max <= COLUMN_MAX) return out.set(0, i * PART_H, 0);
+      const col = i % 2, y = Math.floor(i / 2) * PART_H;
+      return can ? out.set(0, y, CAN_Z[col]) : out.set(col ? half : -half, y, 0);
+    };
     this.zonePos = new THREE.Vector3(cfg.x, 0, cfg.z + L.stationPickupOffsetZ);   // the mat's centre
     const hw = L.stationSize.w / 2, hd = L.stationSize.d / 2;
     // reaches back to the wall (garage: legacy bounds.minZ - 1)
@@ -89,7 +103,7 @@ export class Station {
     if (n > 0 && free > 0 && stock && (v.fast === 0 || free - reserve >= 1)) {
       v.still = 0; v.ring = 0;
       if (pl.pickTimer <= 0) {
-        this.stack.transferTo(pl.stack);
+        this.stack.transferTo(pl.stack); hands(pl.ch, 'pick', 0.85);
         pl.pickTimer = ECONOMY.pickupInterval;
         v.fast++;
         ui.sfx('pickup');
@@ -97,11 +111,13 @@ export class Station {
     } else if (n === 0 && free > 0 && stock) {
       // nothing (more) needed: extra parts only while standing still, one per filled ring
       if (pl.speed < PLAYER.stillSpeed) v.still += dt; else { v.still = 0; v.ring = 0; }
-      if (v.still > ECONOMY.pickupExtraWait) {
-        v.ring += dt / ECONOMY.pickupExtraInterval;
+      const quick = _maybe.has(this.type) && !pl.stack.countOf(this.type, true);
+      if (v.still > (quick ? MAYBE_WAIT : ECONOMY.pickupExtraWait)) {
+        v.ring += dt / (quick ? MAYBE_TIME : ECONOMY.pickupExtraInterval);
         if (v.ring >= 1) {
           v.ring = 0;
-          this.stack.transferTo(pl.stack);
+          if (quick) v.still = 0;          // one to try; more of the same only at the usual pace
+          this.stack.transferTo(pl.stack); hands(pl.ch, 'pick', 0.85);
           ui.sfx('pickup');
         }
       }
@@ -112,7 +128,7 @@ export class Station {
    * Mat look: empty shelf; the player on it (green, the extra ring, a tick once they hold what is needed); needed by a
    * bay while the player has a free hand (yellow, pulsing); idle. n = parts of this type still needed.
    */
-  updateMat(t, here, n, room) {
+  updateMat(t, here, n, room, held = 0) {
     const m = this.mat;
     if (this.stack.ready === 0) { m.set('empty'); m.glow(0); return; }
     if (here) {
@@ -121,7 +137,7 @@ export class Station {
       m.glow(0);
       return;
     }
-    const want = room && n > 0;
+    const want = room && (n > 0 || (_maybe.has(this.type) && !held));
     m.set(want ? 'want' : 'idle');
     m.glow(want ? 0.1 + 0.1 * Math.sin(t * 6.5) : 0);
   }
@@ -131,6 +147,8 @@ export class Station {
 
 const WORKING = new Set(['snap', 'raise', 'up']);
 const _need = {};
+const _maybe = new Set();        // part types a mystery fault on a bay may need (filled by neededParts)
+const MAYBE_WAIT = 0.12, MAYBE_TIME = 0.35;    // ... one of those is handed over after a short stop on its mat, never in passing
 
 /**
  * Parts the cars on this facility's bays still wait for and nobody is bringing (no mechanic claimed the job, it is
@@ -138,8 +156,11 @@ const _need = {};
  */
 export function neededParts(fac, pl, out = _need) {
   for (const k in out) delete out[k];
+  _maybe.clear();
   for (const b of fac.bays.list) {
     if (!b || !b.car || !WORKING.has(b.phase)) continue;
+    const maybe = b.car.job?.wants?.();          // a mystery fault: any of these could be it, nobody knows which
+    if (maybe) { for (const k of maybe) _maybe.add(k); continue; }
     for (const j of b.car.jobs) if (j.state === 'need' && !j.incoming && j.claim === null) out[j.type] = (out[j.type] || 0) + 1;
   }
   for (const k in out) out[k] = Math.max(0, out[k] - pl.stack.countOf(k, true));
@@ -176,7 +197,7 @@ export function createStations(ctx, fac) {
           s.pickup(dt, pl, need, reserve);
           neededParts(fac, pl, need);        // the hands may have changed: every mat sees the new counts
         } else s.visit = null;
-        s.updateMat(t, here, need[s.type] || 0, pl.onFoot && pl.stack.count < pl.capacity());
+        s.updateMat(t, here, need[s.type] || 0, pl.onFoot && pl.stack.count < pl.capacity(), pl.stack.countOf(s.type, true));
       }
     },
     dispose() { for (const s of list) s.dispose(); },

@@ -16,7 +16,10 @@
 //     (x (1 + tipFast) when fast) and a gem for a fast rescue when the repair pays out.
 // ctx.rescue (the contract with dispatcher.js, TOWN.md 4.5): calls, waitingCall(), claim(call, who), unclaim(call),
 // hookPose(call), hookRing(call), hook(truck, call, { onDone }), towOf(truck), dropPose(), drop(truck, { onDone }),
-// plus busy(truck), inDropZone(truck), hookFinalPose(call), guideTarget() (town.js guide) and syncTow(truck).
+// plus busy(truck), inDropZone(truck), hookFinalPose(call) and syncTow(truck).
+// Hauls: anything else that goes on the hook the same way, today the wreck of a project car (project.js). addHaul({ model, x, z, yaw,
+//   dropOk(truck, tow) -> bool, onHooked(truck), onDropped({ x, z, yaw }, truck) }) -> call with call.haul; no owner, no bonus, its own
+//   drop place, never saved here. A truck has one thing on the hook; while a haul is on it no new call comes in.
 // Saved: state.town.rescue = { next, call, more, first, last } (call = { spot, look, problems, story, owner, fastLeft }).
 // Debug: __game.rescue(spotId?) (a call now), __game.rescueState().
 import * as THREE from 'three';
@@ -28,13 +31,17 @@ import { ui } from '../ui/index.js';
 import { registerSystem } from './registry.js';
 import { ease } from './tween.js';
 import { Tag, clamp, angleDiff, detach, rand } from './util.js';
+import { ZONES, entryOf } from './guide-steps.js';
 import { circleHitsBoxes } from './collision.js';
+import { Walker } from './walker.js';
+import { getIn, getOut, nearDoor, beside, shirtOf, DOOR } from './getin.js';
 import { Tow, hitchLocal, setBoom } from './towing.js';
 import {
   STAGE, TRI_BACK, TOW_BOOM, DROP_HOLD, fx, fz, rx, rz, pick, save_, rampSpeed, planManoeuvre, rollLook,
   rollProblems, laneOffset, makeCall, rollStep, disposeCall, ownerToTruck, boardTruck, knockTri, updateOwner, doorAt,
-  doorSide,
+  doorSide, updateCapsule,
 } from './rescue-scene.js';
+const RIDER_MAX = 9;         // seconds until a dropped car leaves even if its owner is held up on the way to it
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _p = { x: 0, z: 0, yaw: 0 };
@@ -47,7 +54,8 @@ let current = null;    // the live system (debug helpers)
 
 function createRescue(ctx) {
   const calls = [];
-  const holds = [];        // dropped cars waiting for the truck to move on: { car, truck, t }
+  const hauls = [];        // project wrecks (see Hauls above)
+  const holds = [];        // dropped cars waiting for their owner and for the truck to move on: { car, truck, t, rider, seated }
   const offs = [];
   let truck = null;        // the tow truck PlayerVehicle (re-found every frame: rebuilt on upgrade / world rebuild)
   let hookHold = 0, dropTry = 0, saveT = 0, uiT = 0, chipKey = '', chipUntil = 0, chipT = 0;
@@ -99,9 +107,8 @@ function createRescue(ctx) {
     T.script = [{ kind: 'fn', fn: (dt) => stepHook(seq, dt) }];
     T.model.setBeacon?.(true);
     setBoom(T.model, 0);
-    call.label.setVisible(false);
-    ownerToTruck(ctx, call, F);
-    reserve(call);
+    call.label?.setVisible(false);
+    if (!call.haul) { ownerToTruck(ctx, call, F); reserve(call); }
     return true;
   }
 
@@ -158,6 +165,7 @@ function createRescue(ctx) {
         break;
       }
       case 'wait': {
+        if (call.haul) { finishHook(seq); break; }
         // the owner gets in before the truck leaves
         seq.wait += dt;
         const o = call.owner;
@@ -182,6 +190,12 @@ function createRescue(ctx) {
     tow.mover.tow = true; tow.mover.truck = T; tow.mover.ped = true;   // AI cars wait behind a towed car, never ghost through
     call.mover.hidden = true;
     call.state = 'towing';
+    if (call.haul) {
+      if (T.driver === 'player') ui.hint?.(null);
+      call.haul.onHooked?.(T);
+      seq.onDone?.(T);
+      return;
+    }
     call.wasFast = call.fastLeft > 0;
     const D = save_();
     if (D.call && D.call === call.data) D.call.fastLeft = Math.max(0, call.fastLeft);
@@ -208,12 +222,13 @@ function createRescue(ctx) {
   function drop(T, { onDone = null } = {}) {
     const call = towOf(T);
     if (!call || call.seq || call.state !== 'towing') return false;
-    if (!reserve(call)) return false;
+    if (!call.haul && !reserve(call)) return false;
     call.state = 'dropping';
     call.tow.speed = 0;
     // in place: lower the car where the truck stands (in the drop zone)
     const seq = { kind: 'drop', call, truck: T, phase: 'lower', t: 0, x0: 0, z0: 0, onDone };
     call.seq = seq;
+    if (call.haul) T.haulSeq = call;
     T.mode = 'auto'; T.speed = 0; T.vx = T.vz = 0; T.wheelSpeed = 0;
     T.script = [{ kind: 'fn', fn: (dt) => stepDrop(seq, dt) }];
     ctx.sfxAt('winch', T.pos);
@@ -256,7 +271,7 @@ function createRescue(ctx) {
         setBoom(T.model, TOW_BOOM + (1 - TOW_BOOM) * e);
         call.model.setTowed?.(1 - e);
         if (seq.t >= 1) {
-          handOver(call, T);
+          if (call.haul) putDown(call, T); else handOver(call, T);
           seq.phase = 'pull'; seq.t = 0; seq.x0 = T.pos.x; seq.z0 = T.pos.z;
         }
         break;
@@ -289,6 +304,19 @@ function createRescue(ctx) {
     return false;
   }
 
+  /** A haul stands on its wheels again: its owner (project.js) takes the model over where it is. */
+  function putDown(call, T) {
+    const tow = call.tow, at = { x: tow.pos.x, z: tow.pos.z, yaw: tow.h };
+    call.tow = null;
+    dropHaul(call, tow);
+    ctx.sfxAt('drop', at, T.driver === 'player');
+    call.haul.onDropped(at, T);
+  }
+  function dropHaul(call, tow = call.tow) {
+    const i = hauls.indexOf(call); if (i >= 0) hauls.splice(i, 1);
+    for (const m of [call.mover, tow?.mover]) { const k = ctx.movers.indexOf(m); if (k >= 0) ctx.movers.splice(k, 1); }
+  }
+
   /** The stand-in car becomes a garage car in the same frame (same look, same place); its owner gets out of the cab. */
   function handOver(call, T) {
     const fac = garage();
@@ -315,20 +343,20 @@ function createRescue(ctx) {
       car.model.setHazard?.(true);
       car.model.update?.(0, 0);
       car.rescue = { fast, spot: call.spot.id };
-      car.onFirstStop = rescueFirstStop;
-      // the owner gets out of the truck's passenger door and walks to the waiting area as this car's owner
+      // its owner gets out of the truck's passenger door, walks back to it and drives it into the lane; there they get out like any customer
       const P = { x: T.pos.x, z: T.pos.z, yaw: T.yaw };
       const side = doorSide(ctx, P);
-      const door = doorAt(P, side, {});
-      car.ownerStart = {
-        look: call.owner?.look,
-        from: { x: T.pos.x + fx(T.yaw) * 0.55 + rx(T.yaw) * 0.3 * side, y: 0.9, z: T.pos.z + fz(T.yaw) * 0.55 + rz(T.yaw) * 0.3 * side },
-        door,
-      };
-      fac.owners.spawnFor(car);
+      car.ownerLook = call.owner?.look || car.ownerLook;
+      car.model.setDriver?.(null);
+      const rider = new Walker(M.createCharacter(car.ownerLook), 3.4);
+      ctx.root.add(rider.group);
+      getOut(rider, T.model, { side: side > 0 ? 'R' : 'L', time: DOOR.customer, driver: false, onDone: () => {
+        const s = nearDoor(rider.pos, car.pos, car.yaw) === 'L' ? 1 : -1;
+        rider.path = [beside(car.pos, car.yaw, s * 1.35, 0.9), beside(car.pos, car.yaw, s * 1.12, -0.2)]; rider.out = true;
+      } });
       // its own waypoints stay short of its lane slot (never past it and back)
       for (let i = 0; i < car.path.length - 1; i++) if (car.slotX != null) car.path[i].x = Math.min(car.path[i].x, car.slotX - 1.2);
-      holds.push({ car, truck: T, t: 0, backTo: way.backTo });
+      holds.push({ car, truck: T, t: 0, backTo: way.backTo, rider, seated: false });
     }
     if (call.owner) { detach(call.owner.ch.group); call.owner = null; }
     detach(call.tri?.group);
@@ -346,14 +374,16 @@ function createRescue(ctx) {
     save();
   }
 
-  /** Garage car (rescued): its owner is already on the way, so the first stop only starts the clock and the bubble. */
-  function rescueFirstStop() {
-    if (this.rescueStarted) return;
-    this.rescueStarted = true;
-    this.startPatience();
-    this.fac.h('onArrived', this);
-    this.tag.setVisible(true);
-    this.jobsDirty = true;
+  /** The owner of a dropped car: out of the truck, over to the car, in by the nearer door. (Nobody waits longer than RIDER_MAX.) */
+  function updateRider(h, dt) {
+    const w = h.rider, car = h.car;
+    if (h.getsIn || !w.out) w.ch.update(dt, 0);
+    else if (w.step(dt)) {
+      h.getsIn = true;
+      getIn(w, car.model, { side: nearDoor(w.pos, car.pos, car.yaw), time: DOOR.leave, onDone: () => { h.seated = true; } });
+    }
+    if (!h.seated && h.t > RIDER_MAX) { h.seated = true; car.model.setDriver?.(shirtOf(car.ownerLook)); }
+    if (h.seated) detach(w.group);
   }
 
   /**
@@ -374,8 +404,9 @@ function createRescue(ctx) {
   function updateHolds(dt) {
     for (let i = holds.length - 1; i >= 0; i--) {
       const h = holds[i], car = h.car;
-      if (car.mode !== 'rescueHold') { holds.splice(i, 1); continue; }
+      if (car.mode !== 'rescueHold') { detach(h.rider.group); holds.splice(i, 1); continue; }
       h.t += dt;
+      if (!h.seated) { updateRider(h, dt); if (!h.seated) { car.updateCapsule?.(); car.wheelSpeed = 0; continue; } }
       car.updateCapsule?.();
       if (h.t < DROP_HOLD || !wayClear(car, h)) { car.wheelSpeed = 0; continue; }
       if (h.backTo != null) {
@@ -395,7 +426,7 @@ function createRescue(ctx) {
       holds.splice(i, 1);
     }
   }
-  const MOVING = new Set(['arriving', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
+  const MOVING = new Set(['arriving', 'offerIn', 'reversing', 'valet', 'driven', 'boarding', 'toPickup', 'exiting']);
   /** Nothing in the dropped car's way: not the truck (any part of it), not a garage car on the move. */
   function wayClear(car, h) {
     const boxes = _boxes;
@@ -421,7 +452,9 @@ function createRescue(ctx) {
       const o = list[i];
       if (o === car || !MOVING.has(o.mode)) continue;
       // a garage arrival stopped behind this car waits for it: let this one go first (else neither ever moves)
-      if (o.blockedBy === car || (o.blockT > 1 && Math.abs(o.speed || 0) < 0.05)) continue;
+      if (o.blockedBy === car || (o.blockT > 1 && Math.abs(o.speed || 0) < 0.05) || o.backT > 0) {
+        const c = o.capsule; if (h.t > 25 || ![[c.ax, c.az], [c.bx, c.bz]].some(([x, z]) => circleHitsBoxes(x, z, c.r - 0.3, _boxList))) continue; o.askBack?.(1); return false;      // (with its nose in the way: two steps back first)
+      }
       if (circleHitsBoxes(o.pos.x, o.pos.z, 0.9, _boxList)) return false;
     }
     return true;
@@ -441,12 +474,16 @@ function createRescue(ctx) {
   // ---------------------------------------------------------------- calls: open, save, remove
   function towOf(T) {
     for (let i = 0; i < calls.length; i++) { const c = calls[i]; if (c.truck === T && (c.state === 'towing' || c.state === 'dropping')) return c; }
-    return null;
+    for (const c of hauls) if (c.truck === T && (c.state === 'towing' || c.state === 'dropping')) return c;
+    return dropping(T);
   }
+  /** A haul is off the list once it stands on the ground; the truck still pulls its cradles out. */
+  const dropping = (T) => (T?.haulSeq && T.haulSeq.seq ? T.haulSeq : null);
   /** The truck is hooking / towing / dropping (it may not be left or used for another call). */
   function busy(T) {
     for (let i = 0; i < calls.length; i++) { const c = calls[i]; if (c.truck === T && (c.state === 'hooking' || c.state === 'towing' || c.state === 'dropping')) return true; }
-    return false;
+    for (const c of hauls) if (c.truck === T && c.state !== 'waiting') return true;
+    return !!dropping(T);
   }
   function removeCall(call) {
     const i = calls.indexOf(call);
@@ -472,6 +509,7 @@ function createRescue(ctx) {
   function spotFree(s) {
     const hx = s.x + fx(s.yaw) * 4.2, hzz = s.z + fz(s.yaw) * 4.2;
     const near = (p) => Math.hypot(p.x - s.x, p.z - s.z) < 5 || Math.hypot(p.x - hx, p.z - hzz) < 5;
+    for (const c of hauls) if (near(c.carPos)) return false;
     if (near(ctx.player.pos)) return false;
     for (const v of ctx.vehicles?.list || []) if (near(v.pos)) return false;
     for (const c of ctx.allCars) if (c.mode !== 'gone' && near(c.pos)) return false;
@@ -529,6 +567,7 @@ function createRescue(ctx) {
   function schedule(dt) {
     if (!truck || !townOpen() || !ctx.game.started || propLevel('tow') < 1) return;
     if (calls.length >= (RESCUE.maxCalls ?? 1)) return;
+    for (const c of hauls) if (c.state !== 'waiting' && c.truck === truck) return;       // one thing on the hook at a time
     const D = save_();
     if (D.next == null) D.next = D.first ? interval() : RESCUE.firstDelay;
     D.next -= dt;
@@ -541,18 +580,18 @@ function createRescue(ctx) {
     const near = ctx.near(g.position, 4);
     switch (c.state) {
       case 'arriving': rollStep(ctx, c, dt); c.fastLeft -= dt; break;
-      case 'waiting': c.fastLeft -= dt; if (c.tri.placed && !c.tri.down) knockTri(ctx, c); break;
+      case 'waiting': if (c.haul) break; c.fastLeft -= dt; if (c.tri.placed && !c.tri.down) knockTri(ctx, c); break;
       case 'towing': {
         const T = c.truck;
         if (T.model !== c.towModel) { c.towModel = T.model; setBoom(T.model, TOW_BOOM); T.model.setBeacon?.(true); }
         c.tow.update(dt);
-        if (!c.reserved) reserve(c);
+        if (!c.reserved && !c.haul) reserve(c);
         break;
       }
       default: break;
     }
     if (near || c.state === 'hooking') c.model.update(dt, c.tow ? c.tow.speed : c.speed);   // (hooking: the hood shuts)
-    updateOwner(ctx, c, dt, near);
+    if (!c.haul) updateOwner(ctx, c, dt, near);
   }
 
   // ---------------------------------------------------------------- the player's truck: hook ring, drop ring
@@ -566,8 +605,8 @@ function createRescue(ctx) {
       const f0 = fx(T.yaw), f1 = fz(T.yaw);
       if (!call && !busy(T)) {
         let hooked = false;
-        for (let i = 0; i < calls.length && !hooked; i++) {
-          const c = calls[i];
+        for (let i = 0; i < calls.length + hauls.length && !hooked; i++) {
+          const c = calls[i] || hauls[i - calls.length];
           if (c.state !== 'waiting') continue;
           const r = ringPos(c, T, _r);
           const tz = hz(0, T), tx = T.pos.x + f0 * tz, tzz = T.pos.z + f1 * tz;
@@ -584,6 +623,12 @@ function createRescue(ctx) {
             setInfo('Turn round: back up to its nose', r.x, r.z);
           }
         }
+      } else if (call?.haul) {
+        if (call.state === 'towing' && slow && call.haul.dropOk(T, call.tow)) {
+          dropTry += dt;
+          if (dropTry > 0.12) { dropTry = 0; drop(T, { onDone: backToPlayer }); }
+        } else dropTry = 0;
+        if (T.speed < 0.35 && T.bayAt?.()) ui.hint?.('Put the wreck down first');
       } else if (call && call.state === 'towing') {
         const D = RESCUE.drop;
         if (slow && inDropZone(T)) {
@@ -656,12 +701,13 @@ function createRescue(ctx) {
       ptr ||= ctx.pointers.add({ kind: 'rescue', text: 'Rescue', worldPos: _w });
       ptr.setPos(_w).setText(tc ? 'Garage' : 'Rescue').setVisible(true);
     } else ptr?.setVisible(false);
+    guideOn(disp ? null : tc, disp ? null : wc);
     // "Truck" pointer while a call waits, the truck is parked and you are on foot
-    if (truck) truck.setPointer(!!wc && truck.mode === 'parked' && ctx.player.onFoot && wc.claimedBy !== 'dispatcher', 'Truck');
+    if (truck) truck.setPointer((!!wc && wc.claimedBy !== 'dispatcher' || hauls.some((c) => c.state === 'waiting')) && truck.mode === 'parked' && ctx.player.onFoot, 'Truck');
     // hook ring: in front of the nearest waiting car while the player drives the truck
     const pl = truck && truck.driver === 'player' && truck.mode === 'driven' && !busy(truck);
     let ringCall = null, rd = Infinity;
-    if (pl) for (const c of calls) {
+    if (pl) for (const c of [...calls, ...hauls]) {
       if (c.state !== 'waiting') continue;
       const d = Math.hypot(c.carPos.x - truck.pos.x, c.carPos.z - truck.pos.z);
       if (d < rd) { rd = d; ringCall = c; }
@@ -684,19 +730,23 @@ function createRescue(ctx) {
     zone?.setActive(!!tc && tc.state === 'towing');
   }
 
+  /** The guide (guide.js): at the wheel of the truck to the place to hook up, then to the drop zone. On foot to the truck only for the very
+   *  first rescue: later the player decides, the pointers are enough. */
+  const DZ = RESCUE.drop, dropAt = { x: (DZ.minX + DZ.maxX) / 2, z: (DZ.minZ + DZ.maxZ) / 2 }, dropZone = { w: DZ.maxX - DZ.minX, d: DZ.maxZ - DZ.minZ, r: 0.35 }, _g = {};
+  function guideOn(tc, wc) {
+    const g = ctx.guide, first = !state.town.hints.rescueDone; if (!g) return;
+    if (tc?.state === 'towing') g.show('rescue', { pos: dropAt, icon: 'flag', zone: dropZone, kind: 'drop', key: 'drop' });
+    else if (wc?.state === 'waiting' && truck?.driver === 'player' && truck.mode === 'driven') g.show('rescue', { pos: ringPos(wc, truck, _g), icon: 'tow', zone: ZONES.hook, kind: 'hook', key: 'hook' + wc.id });
+    else if (wc?.state === 'waiting' && first && truck?.mode === 'parked' && ctx.player.onFoot) { const e = entryOf(truck); g.show('rescue', { pos: e, icon: 'steer', zone: e.zone, ring: e.ring, kind: 'truck', key: 'truck' }); }
+    else g.hide('rescue', !!(tc || wc));
+  }
+
   // ---------------------------------------------------------------- the API (TOWN.md 4.5 contract)
   function findTruck() {
     const list = ctx.vehicles?.list;
     if (list) for (let i = 0; i < list.length; i++) if (list[i].id === 'tow') return list[i];
     return null;
   }
-  function guideTarget() {
-    if (state.town.hints.rescueDone) return null;
-    for (const c of calls) if (c.state === 'towing' || c.state === 'dropping') return c.state === 'towing' && c.claimedBy !== 'dispatcher' ? RESCUE.drop : null;
-    for (const c of calls) if ((c.state === 'waiting' || c.state === 'arriving') && c.claimedBy !== 'dispatcher') return c.carPos;
-    return null;
-  }
-
   const api = {
     calls,
     /** The oldest unclaimed call that is ready to be hooked, or null. */
@@ -716,14 +766,28 @@ function createRescue(ctx) {
     /** The final pose after the hook-up (hitch under the car's front axle). */
     hookFinalPose: (call) => finalPose(call),
     hookRing: (call) => { const r = ringPos(call); return { x: r.x, z: r.z, r: r.r }; },
-    hook, towOf, drop, busy,
+    hook, towOf, drop, busy, hauls,
+    /** Something else for the hook (see Hauls at the top). The model stays its owner's; removeHaul gives it back at any time. */
+    addHaul({ model, x, z, yaw, dropOk, onHooked, onDropped }) {
+      const dm = model.dims, spot = { id: 'haul', x, z, yaw };
+      const c = {
+        id: -1, haul: { dropOk, onHooked, onDropped }, spot, state: 'waiting', carPos: new THREE.Vector3(x, 0, z), yaw, model, claimedBy: null, data: null, fastLeft: 0,
+        capsule: { ax: 0, az: 0, bx: 0, bz: 0, r: dm.width / 2, owner: null }, reserved: false, tow: null, truck: null, seq: null, label: null, owner: null, tri: null, speed: 0,
+        mover: { pos: new THREE.Vector3(x, 0, z), radius: dm.length / 2, hidden: true, owner: null, ped: true },
+      };
+      c.capsule.owner = c; c.mover.owner = c;
+      ctx.movers.push(c.mover);
+      updateCapsule(c);
+      hauls.push(c);
+      return c;
+    },
+    removeHaul(c) { if (c?.seq || c?.tow) return false; dropHaul(c); return true; },
     /** Truck centre + heading for the drop (RESCUE.drop.pose: in the drop zone, heading east). */
     dropPose() { const P = RESCUE.drop.pose; return { x: P.x, z: P.z, yaw: P.yaw }; },
     /** Is the truck where drop() works: centre in the zone, heading east or north (within dropAngle)? */
     inDropZone: (T) => inDropZone(T) && dropHeadingOk(T),
     /** Re-run the trailer of a truck now (call after moving the truck outside ctx.vehicles.update). */
     syncTow(T, dt = 1 / 60) { const c = towOf(T); if (c && c.state === 'towing') c.tow.update(dt); },
-    guideTarget,
     update(dt) {
       truck = findTruck();
       if (truck && truck.rescueSys !== api) {
@@ -733,6 +797,7 @@ function createRescue(ctx) {
       }
       schedule(dt);
       for (let i = 0; i < calls.length; i++) updateCall(calls[i], dt);
+      for (let i = hauls.length - 1; i >= 0; i--) updateCall(hauls[i], dt);
       updateHolds(dt);
       updatePlayerTruck(dt);
       updateUI(dt);
@@ -835,6 +900,7 @@ function createRescue(ctx) {
       if (c.tow) out.push(c.tow.capsule);
       else if (c.model.group.parent) out.push(c.capsule);
     }
+    for (const c of hauls) out.push(c.tow ? c.tow.capsule : c.capsule);
   }
   ctx.capsuleSources.push(pushCaps);
 

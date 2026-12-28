@@ -1,16 +1,21 @@
 // Gameplay entry: one rebuildable world per garage (the static environment is built by main.js).
 import * as engine from '../core/engine.js';
+import { warmCars, warmShapes } from './warmup.js';
 import { onUpdate } from '../core/engine.js';
 import { events } from '../core/events.js';
 import { state, addCash, isUnlocked, markUnlocked, openTown, openDistrict, addFame, fameNeed, fameLevel } from '../core/state.js';
 import { UNLOCKS, PROPERTIES, SERVICES, DISTRICTS, TOWN } from '../config.js';
 import { createWorld } from './world.js';
 import { updateTweens } from './tween.js';
+import { disposeSome } from './util.js';
+import { sailing } from './ferry-voyage.js';
 import { resetPartialPayments, padPosition } from './pads.js';
+import { auditPlaces } from './registry.js';
 
 export function initGame() {
   const game = { started: false };
   let world = createWorld(game);
+  if (import.meta.env?.DEV) for (const msg of auditPlaces(PROPERTIES)) console.warn('[wrench-bay] ' + msg);
 
   function start() {
     if (game.started) return;
@@ -21,17 +26,28 @@ export function initGame() {
   events.on('ui:play', start);
   const params = new URLSearchParams(location.search);
   if (params.has('autoplay') || state.tutorialDone) start();
+  // (a saved game already runs behind the title screen: what counts is PLAY)
+  let play = params.has('autoplay');
+  events.on('ui:play', () => { play = true; warmShapes(); });
+  if (play) warmShapes(); else warmCars(() => play);
 
-  events.on('shop:changed', () => {
-    world.dispose();
-    resetPartialPayments();
+  let next = false;
+  function build() {
+    next = false;
     world = createWorld(game);
     // nextShop() resets state.cash without an event: resync the HUD
     events.emit('cash:changed', { cash: state.cash, delta: 0 });
+  }
+  events.on('shop:changed', () => {
+    if (!next) world.dispose();
+    resetPartialPayments();
+    if (sailing()) next = true; else build();      // (on the voyage the next town is made in the next frame: both at once are a hitch, and the mist hides that nothing moves meanwhile)
   });
 
   const dbg = { timeScale: 1 };
   onUpdate((dt, t) => {
+    disposeSome(engine.scene);      // (what is left of the town before this one)
+    if (next) { build(); return; }
     // debug: __game.timeScale = 4 runs 4 simulation steps per frame
     const n = Math.max(1, Math.min(8, dbg.timeScale | 0));
     for (let i = 0; i < n; i++) {
@@ -76,7 +92,7 @@ export function initGame() {
       if (at) world.ctx.player.teleport(at.x, at.z);
     },
     teleport(x, z) { world.ctx.player.teleport(x, z); },
-    giveCash(n) { addCash(n); },
+    giveCash(n) { addCash(n, undefined, { gift: true }); },
     /** opts: { vip, type, problems: ['tire', ...] } */
     spawnCar(opts = {}) { return world.ctx.cars.spawn(opts, true); },
     /** Unlock the next n entries (default: all, which triggers "garage complete"). */

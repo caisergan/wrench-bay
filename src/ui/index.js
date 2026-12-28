@@ -1,8 +1,8 @@
 // UI entry: HUD, labels, panels, title screen, audio. See CONTRACTS.md "UI API".
 import { events } from '../core/events.js';
 import { state } from '../core/state.js';
-import { label, floatText, seeThrough } from './labels.js';
-import { pointer, hint, banner, chip } from './guidance.js';
+import { label, floatText, seeThrough, labelBoxes } from './labels.js';
+import { pointer, hint, banner, chip, stackBoxes } from './guidance.js';
 import { toast } from './toast.js';
 import { payDock } from './paydock.js';
 import { sfx, unlockAudio } from './audio.js';
@@ -12,7 +12,9 @@ import { buildTitle } from './title.js';
 import { fmt } from './format.js';
 import { flags } from './uistate.js';
 import { closeOpenModal, anyModalOpen } from './modal.js';
+import { nudge } from './nudge.js';
 import { canChooseView, viewForced } from '../core/view.js';
+import { film, title } from './voyage.js';
 
 let panels = null;
 
@@ -22,8 +24,13 @@ export const ui = {
   floatText,
   /** Bubbles over cars / stations fade while they cover this Object3D (the player's character); null = off. */
   seeThrough,
+  /** The labels near (x, y) and the chips below the card, as boxes in pixels: what the guide's pin must not cover. */
+  labelBoxes: (x, y, reach, out) => stackBoxes(out, labelBoxes(x, y, reach, out)),
   pointer,
   hint,
+  nudge,
+  /** Something quiet goes on (fishing): the pointers at the screen's edges are out of the picture, chips and cards stay. */
+  calm(on) { document.getElementById('ui')?.classList.toggle('calm', !!on); },
   banner,
   chip,
   anyModalOpen,
@@ -45,6 +52,8 @@ export const ui = {
   showGarageComplete() { panels && panels.showGarageComplete(); },
   /** Ferry confirm modal; "Set sail!" calls onSail (core: nextShop) and emits ui:sail. */
   showFerry(onSail) { panels && panels.showFerry(onSail); },
+  /** The voyage: the game's own things out of the picture (film(true), film(true, 'skip') = with the hint, film(false)); the next town's name: sailTitle({ name, mult }), 'mult', null. */
+  film, sailTitle: title,
   levelUp(level, unlocks) { panels && panels.levelUp(level, unlocks); },
   perfect(total) { panels && panels.perfect(total); },
   /** Welcome-back modal. No argument: real pendingOffline(). With { amount, seconds }: a preview (dev). */

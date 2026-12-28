@@ -1,14 +1,14 @@
 // One garage's dynamic world: everything lives under a root group that is disposed on rebuild (shop:changed).
 // ctx is the shared gameplay context every system receives (TOWN.md section 6a documents its fields).
 import * as THREE from 'three';
-import { scene, camTarget, viewReach, setCameraLead, setCameraZoom, setCameraFocus, leadForScreenY } from '../core/engine.js';
+import { scene, camTarget, viewReach, setCameraLead, setCameraZoom, setCameraFocus, setCameraTilt, leadForScreenY } from '../core/engine.js';
 import * as M from '../models/index.js';
 import { UNLOCKS, LAYOUT as L, TOWN } from '../config.js';
 import { state, isUnlocked, save, townOpen } from '../core/state.js';
 import { events } from '../core/events.js';
 import { ui } from '../ui/index.js';
 import { clearTweens, tween } from './tween.js';
-import { disposeTree } from './util.js';
+import { disposeLater } from './util.js';
 import { createCashSystem } from './cash.js';
 import { createPlayer } from './player.js';
 import { createExtras } from './extras.js';
@@ -18,7 +18,11 @@ import { createVehicles } from './vehicles.js';
 import { createTown } from './town.js';
 import { createPointers } from './pointers.js';
 import { systems as featureSystems, facilityDefs } from './registry.js';
+import { createOpening } from './warmup.js';
 import './features.js';
+
+/** Systems with much to make that is out of the picture at the start: their first turn comes in this frame, not all in the first one. */
+const LATER = { fishing: 2, walkers: 3 };
 
 export function createWorld(game) {
   const ctx = {
@@ -47,10 +51,11 @@ export function createWorld(game) {
   /** A sound effect at pos (x, z) in the world. Full volume on screen; past the screen edge it gets quieter and duller
    *  over about half a screen width and comes from its side, so a place you walk away from fades out behind you.
    *  mine = the player caused it (their delivery, repair, parking ...): only then may the phone vibrate. Staff,
-   *  customers, traffic and cash landing on a pile are sound only. */
-  ctx.sfxAt = (name, pos, mine = false) => {
+   *  customers, traffic and cash landing on a pile are sound only.
+   *  extra = what the sound is about, e.g. { n: 2 } for the second star (it arrives as o.n where the sound is made). */
+  ctx.sfxAt = (name, pos, mine = false, extra = null) => {
     const pan = Math.max(-1, Math.min(1, (pos.x - camTarget.x) / (2 * viewReach.x))) * 0.6;
-    ui.sfx(name, { vol: ctx.hearing(pos), pan, haptic: !!mine });
+    ui.sfx(name, { ...extra, vol: ctx.hearing(pos), pan, haptic: !!mine });
   };
   /** How loud a sound at pos (x, z) plays (ctx.sfxAt): 1 on screen, 0 from half a screen width past the edge.
    *  Below ~0.02 nothing plays: that is where a place is out of earshot (away.js). */
@@ -72,18 +77,21 @@ export function createWorld(game) {
     lead(x = 0, z = 0, zoom = 1) { setCameraLead(x, z); setCameraZoom(zoom); },
     lift(fy) { setCameraLead(0, fy == null ? 0 : Math.max(0, leadForScreenY(fy))); },
     focus(p) { setCameraFocus(p); },
-    reset() { setCameraLead(0, 0); setCameraZoom(1); setCameraFocus(null); },
+    /** Nearer and lower, for a scene that plays on one spot: zoom under 0.7, tilt in radians. reset() ends it. */
+    low(zoom, tilt) { setCameraZoom(zoom); setCameraTilt(tilt); },
+    reset() { setCameraLead(0, 0); setCameraZoom(1); setCameraFocus(null); setCameraTilt(0); },
   };
   const _fx = new THREE.Vector3();
   /** fx helpers bound to the scene; every one is optional in models (missing ones are skipped). */
   ctx.fx = {
     poof: (p, color) => M.poof(scene, _fx.set(p.x, (p.y || 0) + 0.5, p.z), color),
-    confetti: (p) => M.confetti(scene, _fx.set(p.x, (p.y || 0) + 1.2, p.z)),
+    confetti: (p) => M.confetti(scene, _fx.set(p.x, (p.y || 0) + 1.2, p.z), p.size),
     sparks: (p) => M.sparks(scene, _fx.set(p.x, p.y || 0.8, p.z)),
     dust: (p) => (M.dust ? M.dust(scene, _fx.set(p.x, p.y || 0.3, p.z)) : M.poof(scene, _fx.set(p.x, 0.4, p.z), 0xcdbf9f)),
     sparkle: (p) => M.sparkle?.(scene, _fx.set(p.x, p.y || 1, p.z)),
   };
 
+  ctx.opening = createOpening();
   ctx.cash = createCashSystem(ctx);
   ctx.extras = createExtras(ctx);
 
@@ -159,9 +167,9 @@ export function createWorld(game) {
   checkComplete();
 
   // feature systems (registry.js)
-  const features = [];
+  const features = [], later = []; let frame = 0;
   for (const s of featureSystems) {
-    try { const sys = s.factory(ctx); if (sys) { features.push(sys); ctx[s.id] ??= sys; } } catch (err) { console.error('[wrench-bay] feature', s.id, err); }
+    try { const sys = s.factory(ctx); if (sys) { features.push(sys); later.push(LATER[s.id] || 0); ctx[s.id] ??= sys; } } catch (err) { console.error('[wrench-bay] feature', s.id, err); }
   }
 
   const caps = ctx.capsules;
@@ -194,7 +202,9 @@ export function createWorld(game) {
       ctx.cash.update(dt, t);
       for (let i = 0; i < facs.length; i++) { facs[i].pads?.update(dt, t); facs[i].board?.update(dt, t); }
       ctx.town.update(dt, t);
-      for (let i = 0; i < features.length; i++) features[i].update?.(dt, t);
+      if (frame < 9) frame++;
+      for (let i = 0; i < features.length; i++) if (frame >= later[i]) features[i].update?.(dt, t);
+      if (frame > 3) ctx.opening.update();
       ctx.guide.update(dt, t);
       ctx.pointers.update(dt, t);
     },
@@ -211,7 +221,7 @@ export function createWorld(game) {
       ctx.pointers.dispose();
       ctx.cam.reset();
       scene.remove(ctx.root);
-      disposeTree(ctx.root);
+      disposeLater(ctx.root);
     },
   };
 }

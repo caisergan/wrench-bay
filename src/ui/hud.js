@@ -1,10 +1,11 @@
 // HUD: pause + cash pill, gems pill, garage / town card, fame badge + map button (once the town is open), streak chip,
 // hint + status chips, boost buttons, mission/shop buttons.
-import { state, activateBoost, progress, shopName } from '../core/state.js';
+import { state, activateBoost, progress, shopName, streakMult } from '../core/state.js';
 import { events } from '../core/events.js';
 import { BOOSTS } from '../config.js';
 import { ICON } from './icons.js';
 import { fmt, mmss, html } from './format.js';
+import { barHtml, setBar, counter } from './kit.js';
 import { sfx } from './audio.js';
 import { toast } from './toast.js';
 import { T } from './townstate.js';
@@ -16,34 +17,36 @@ function bump(el) {
 }
 
 export function buildHud(root, api) {
+  const ic = (key) => `<span class="hud-ic">${ICON[key]}</span>`;
+  const side = (cls, attr, key, name, extra = '') => `
+      <button class="${cls} tabbed" data-ui ${attr}><span class="kit-sticker">${extra}${ic(key)}</span>${name}</button>`;
+  const boost = (kind, key, name) => side('side-btn boost', `data-boost="${kind}"`, key, `<span><b>${name}</b><em></em></span>`, '<i class="lvl"><i></i></i>');
   const hud = html(`
   <div class="hud">
     <div class="hud-top">
-      <button class="icon-btn pressable" data-ui data-act="pause" aria-label="Pause">${ICON.pause}</button>
-      <div class="pill-stat cash-pill" data-ui>${ICON.cash}<b>0</b></div>
+      <button class="sq kit-sticker" data-ui data-act="pause" aria-label="Pause">${ic('pause')}</button>
+      <div class="money cash-pill kit-sticker" data-ui>${ic('cash')}<b class="kit-count">0</b></div>
       <span class="spacer"></span>
-      <button class="pill-stat gem-pill pressable" data-ui data-act="gems" aria-label="Shop">${ICON.gem}<b>0</b><em>+</em></button>
+      <button class="money gem-pill kit-sticker" data-ui data-act="gems" aria-label="Shop">${ic('gem')}<b class="kit-count">0</b><em></em></button>
     </div>
-    <div class="card" data-ui>
-      <div class="card-row"><span class="card-name"></span><span class="card-count"></span></div>
-      <div class="card-bar"><i></i></div>
+    <div class="goal">
+      <button class="fame-badge kit-sticker" data-ui data-act="fame" hidden aria-label="Fame">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23.5"/><circle class="fb-fg" cx="28" cy="28" r="23.5" pathLength="100"/></svg>
+        <span class="fb-star">${ICON.star}</span><b>0</b>
+      </button>
+      <div class="card kit-sticker on-shell" data-ui>
+        <div class="card-row"><span class="card-name"></span><span class="card-count"></span></div>
+        ${barHtml(0)}
+      </div>
+      <button class="map-btn tabbed" data-ui data-act="map" hidden aria-label="Town map"><span class="kit-sticker">${ic('map')}</span><span>Map</span></button>
     </div>
-    <button class="fame-badge pressable" data-ui data-act="fame" hidden aria-label="Fame">
-      <svg viewBox="0 0 50 50" aria-hidden="true"><circle class="fb-bg" cx="25" cy="25" r="21"/><circle class="fb-fg" cx="25" cy="25" r="21" pathLength="100"/></svg>
-      <span class="fb-star">${ICON.star}</span><b>0</b>
-    </button>
-    <button class="map-btn pressable" data-ui data-act="map" hidden aria-label="Town map">${ICON.map}<span>Map</span></button>
     <div class="stack">
-      <div class="streak" data-ui>${ICON.flame}<b>x1</b><small></small></div>
-      <div class="hint-pill">${ICON.arrowUp}<span></span></div>
+      <div class="streak kit-sticker" data-ui>${ic('flame')}<b>x1</b><small></small></div>
+      <div class="hint-pill kit-sticker">${ic('arrowUp')}<span class="hint-t"></span></div>
     </div>
-    <div class="col col-left">
-      <button class="side-btn pressable" data-ui data-act="missions">${ICON.clipboard}<span>Missions</span><u class="badge"></u></button>
-      <button class="side-btn pressable" data-ui data-act="shop">${ICON.bag}<span>Shop</span></button>
+    <div class="col col-left">${side('side-btn', 'data-act="missions"', 'clipboard', '<span>Missions</span>', '<u class="kit-badge">!</u>')}${side('side-btn', 'data-act="shop"', 'bag', '<span>Shop</span>')}
     </div>
-    <div class="col col-right">
-      <button class="side-btn boost pressable" data-ui data-boost="income">${ICON.x2}<span>2x Income</span><em></em></button>
-      <button class="side-btn boost pressable" data-ui data-boost="speed">${ICON.bolt}<span>Speed</span><em></em></button>
+    <div class="col col-right">${boost('income', 'x2', '2x Income')}${boost('speed', 'bolt', 'Speed')}
     </div>
   </div>`);
   root.appendChild(hud);
@@ -51,13 +54,12 @@ export function buildHud(root, api) {
   const $ = (s) => hud.querySelector(s);
   const cashB = $('.cash-pill b'), cashPill = $('.cash-pill');
   const gemB = $('.gem-pill b'), gemPill = $('.gem-pill');
-  const cardName = $('.card-name'), cardCount = $('.card-count'), cardBar = $('.card-bar i');
+  const cardName = $('.card-name'), cardCount = $('.card-count'), cardBar = $('.card .kit-bar');
   const fameBtn = $('.fame-badge'), mapBtn = $('.map-btn');
   const fameNum = fameBtn.querySelector('b'), fameRing = fameBtn.querySelector('.fb-fg');
 
-  const setCash = (c) => { cashB.textContent = fmt(c); };
-  const setGems = (g) => { gemB.textContent = fmt(g); };
-  setCash(state.cash); setGems(state.gems);
+  const setCash = counter(cashB, fmt), setGems = counter(gemB, fmt);
+  setCash(state.cash, true); setGems(state.gems, true);
 
   events.on('cash:changed', (e) => { setCash(e.cash); if (e.delta) bump(cashPill); });
   events.on('gems:changed', (e) => { setGems(e.gems); if (e.delta) bump(gemPill); });
@@ -79,7 +81,7 @@ export function buildHud(root, api) {
     }
     if (cardName.textContent !== name) cardName.textContent = name;
     cardCount.textContent = `${done}/${total}`;
-    cardBar.style.transform = `scaleX(${total ? Math.min(1, done / total) : 0})`;
+    setBar(cardBar, total ? done / total : 0);
   }
   function setProgress(p) { garageP = p || progress(); renderCard(); }
   setProgress(progress());
@@ -94,7 +96,6 @@ export function buildHud(root, api) {
     fameNum.textContent = f.level;
     fameRing.style.strokeDashoffset = String(100 - frac * 100);
     if (e && e.delta > 0) {
-      fameBtn.firstElementChild.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
       fameBtn.querySelector('.fb-star').animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(-14deg) scale(1.3)' }, { transform: 'rotate(0) scale(1)' }], { duration: 360, easing: 'ease-out' });
     }
   }
@@ -117,7 +118,7 @@ export function buildHud(root, api) {
 
   // ---- streak chip: hidden at 0, bumps up, visibly breaks on reset ----
   const chip = $('.streak'), chipB = chip.querySelector('b'), chipS = chip.querySelector('small');
-  let lastStreak = 0, lastMult = 1, breakAnim = null;
+  let lastStreak = 0, lastMult = 1, breakAnim = null, calmT = 0;
   const multTxt = (m) => 'x' + +m.toFixed(2);
   function onStreak(e) {
     const n = e.streak | 0, mult = e.mult || 1;
@@ -145,6 +146,7 @@ export function buildHud(root, api) {
     chipB.textContent = multTxt(mult);
     chipS.textContent = n >= 2 ? n + ' in a row' : '';
     chip.classList.add('on');
+    chip.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => chip.classList.add('calm'), 3500);      // the words only while it is news
     chip.classList.toggle('hot', n >= 5);
     if (n > lastStreak) {
       chip.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(-4deg)' }, { transform: 'scale(.96)' }, { transform: 'scale(1)' }],
@@ -153,10 +155,12 @@ export function buildHud(root, api) {
     lastStreak = n; lastMult = mult;
   }
   events.on('streak:changed', onStreak);
-  if (state.streak > 0) onStreak({ streak: state.streak, mult: 1 + state.streak * 0.05 });
+  if (state.streak > 0) onStreak({ streak: state.streak, mult: streakMult() });
 
   // ---- driving hint: the default text of the hint pill while a customer's car is driven (ui.hint() overrides it) ----
-  events.on('drive:start', (e) => setDefaultHint(e?.facility === 'paint' ? 'Drive into a free spray booth!' : 'Drive to a free lift!'));
+  const whereTo = (e) => (e?.facility === 'vip' ? (e.free === false ? 'No free gold lift' : 'To a gold lift, gently!') : e?.facility === 'paint' ? (e.free === false ? 'All booths are busy' : 'Drive into a free spray booth!') : e?.free === false ? 'All lifts are busy' : 'Drive to a free lift!');
+  events.on('drive:start', (e) => setDefaultHint(e?.own ? null : whereTo(e)));
+  events.on('drive:bays', (e) => setDefaultHint(whereTo(e)));      // a lift became free, or the last one was taken
   events.on('drive:end', () => setDefaultHint(null));
 
   // ---- boosts ----
@@ -165,13 +169,15 @@ export function buildHud(root, api) {
   function refreshBoosts() {
     const now = Date.now();
     for (const kind of ['income', 'speed']) {
-      const el = boostEls[kind], em = el.querySelector('em');
+      const el = boostEls[kind], em = el.querySelector('em'), cfg = BOOSTS[kind];
       const until = state.boosts[kind + 'Until'], ready = state.boosts[kind + 'ReadyAt'];
-      let st = 'ready', txt = '';
-      if (now < until) { st = 'active'; txt = mmss((until - now) / 1000); }
-      else if (now < ready) { st = 'cooldown'; txt = mmss((ready - now) / 1000); }
+      let st = 'ready', txt = '', p = 0;
+      if (now < until) { st = 'active'; txt = mmss((until - now) / 1000); p = (until - now) / 1000 / cfg.duration; }
+      else if (now < ready) { st = 'cooldown'; txt = mmss((ready - now) / 1000); p = 1 - (ready - now) / 1000 / cfg.cooldown; }
       if (el.dataset.state !== st) el.dataset.state = st;
       if (em.textContent !== txt) em.textContent = txt;
+      const lvl = Math.round((1 - Math.max(0, Math.min(1, p))) * 100);
+      if (el.lvl !== lvl) { el.lvl = lvl; el.querySelector('.lvl i').style.transform = `translateY(${lvl}%)`; }
     }
   }
   refreshBoosts();
@@ -200,7 +206,7 @@ export function buildHud(root, api) {
 
   return {
     el: hud,
-    setBadge(on) { hud.querySelector('.badge').classList.toggle('on', !!on); },
+    setBadge(on) { hud.querySelector('.kit-badge').classList.toggle('on', !!on); },
     setHidden(h) { hud.classList.toggle('away', h); },
   };
 }
